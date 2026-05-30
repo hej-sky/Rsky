@@ -33,11 +33,45 @@ Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 
 # ========================================
+# 第0步：选择打包环境
+# ========================================
+Write-Host "请选择打包环境：" -ForegroundColor Yellow
+Write-Host ""
+Write-Host "  [1] 开发环境 (development)" -ForegroundColor White
+Write-Host "      - 使用 .env.development 配置" -ForegroundColor Gray
+Write-Host "      - 保留 console 日志" -ForegroundColor Gray
+Write-Host ""
+Write-Host "  [2] 生产环境 (production)" -ForegroundColor White
+Write-Host "      - 使用 .env.production 配置" -ForegroundColor Gray
+Write-Host "      - 移除所有 console 日志" -ForegroundColor Gray
+Write-Host ""
+
+$envChoice = Read-Host "请输入选项 (1 或 2，默认 2)"
+
+if ($envChoice -eq "1") {
+    $BuildMode = "development"
+    $EnvFile = ".env.development"
+    $BuildCommand = "npm run build"
+    $EnvLabel = "开发环境"
+} else {
+    $BuildMode = "production"
+    $EnvFile = ".env.production"
+    $BuildCommand = "npm run build:prod"
+    $EnvLabel = "生产环境"
+}
+
+Write-Host ""
+Write-Host "已选择: $EnvLabel ($BuildMode)" -ForegroundColor Green
+Write-Host "  使用配置文件: $EnvFile" -ForegroundColor Gray
+Write-Host "  执行命令: $BuildCommand" -ForegroundColor Gray
+Write-Host ""
+
+# ========================================
 # 第1步：构建 admin 管理后台项目
 # ========================================
-Write-Host "[1/4] 构建 admin 项目..." -ForegroundColor Yellow
+Write-Host "[1/4] 构建 admin 项目 ($EnvLabel)..." -ForegroundColor Yellow
 Set-Location $AdminDir
-npm run build:prod
+Invoke-Expression $BuildCommand
 
 # 检查构建是否成功（npm 退出码为 0 表示成功）
 if ($LASTEXITCODE -ne 0) {
@@ -50,9 +84,9 @@ Write-Host ""
 # ========================================
 # 第2步：构建 frontend 前台项目
 # ========================================
-Write-Host "[2/4] 构建 frontend 项目..." -ForegroundColor Yellow
+Write-Host "[2/4] 构建 frontend 项目 ($EnvLabel)..." -ForegroundColor Yellow
 Set-Location $FrontendDir
-npm run build:prod
+Invoke-Expression $BuildCommand
 
 # 检查构建是否成功
 if ($LASTEXITCODE -ne 0) {
@@ -67,7 +101,7 @@ Write-Host ""
 # ========================================
 Write-Host "[3/4] 验证构建输出..." -ForegroundColor Yellow
 
-# npm run build:prod 生成的 dist 目录
+# npm run build 生成的 dist 目录
 $AdminDist    = Join-Path $AdminDir "dist"
 $FrontendDist = Join-Path $FrontendDir "dist"
 
@@ -121,6 +155,7 @@ Write-Host "========================================" -ForegroundColor Cyan
 Write-Host "  部署完成!" -ForegroundColor Green
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
+Write-Host "  打包环境: $EnvLabel ($BuildMode)" -ForegroundColor White
 Write-Host "  admin: $AdminAppDir" -ForegroundColor White
 Write-Host "  app:   $AppDir" -ForegroundColor White
 Write-Host ""
