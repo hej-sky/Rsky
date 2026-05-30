@@ -200,6 +200,7 @@ Route::group($frontendPrefix, function () {
     Route::group(function () {
         Route::get('user/info', '\\app\\controller\\index\\UserController/info');
         Route::post('user/update', '\\app\\controller\\index\\UserController/update');
+        Route::post('user/changePassword', '\\app\\controller\\index\\UserController/changePassword');
     });
 
     // ==========================================================================

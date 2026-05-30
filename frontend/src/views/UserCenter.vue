@@ -27,6 +27,7 @@
         </div>
         <div class="actions-section">
           <el-button type="primary" @click="openEditDialog">编辑资料</el-button>
+          <el-button type="warning" @click="openChangePasswordDialog">修改密码</el-button>
         </div>
       </el-card>
 
@@ -38,49 +39,60 @@
       </el-card>
     </div>
 
-    <el-dialog v-model="dialogVisible" title="编辑资料" width="680px" destroy-on-close>
-      <el-form :model="editForm" :rules="editRules" ref="editFormRef" label-width="90px">
+    <!-- 编辑资料对话框 -->
+    <el-dialog v-model="editDialogVisible" title="编辑资料" width="720px" destroy-on-close @closed="onEditDialogClosed">
+      <div class="view-toolbar">
+        <el-button v-if="!isEditing" type="primary" @click="startEdit">
+          <el-icon><Edit /></el-icon>编辑
+        </el-button>
+        <template v-else>
+          <el-button type="primary" @click="submitEdit" :loading="editLoading">保存</el-button>
+          <el-button @click="cancelEdit">取消</el-button>
+        </template>
+      </div>
+
+      <el-form :model="editForm" ref="editFormRef" label-width="90px" :class="{ 'is-readonly': !isEditing }">
         <el-divider content-position="left">基本信息</el-divider>
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="昵称" prop="nickname">
-              <el-input v-model="editForm.nickname" placeholder="请输入昵称" />
+              <el-input v-model="editForm.nickname" :readonly="!isEditing" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="真实姓名" prop="realname">
-              <el-input v-model="editForm.realname" placeholder="请输入真实姓名" />
+              <el-input v-model="editForm.realname" :readonly="!isEditing" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="邮箱" prop="email">
-              <el-input v-model="editForm.email" placeholder="请输入邮箱" />
+              <el-input v-model="editForm.email" :readonly="!isEditing" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="手机号" prop="mobile">
-              <el-input v-model="editForm.mobile" placeholder="请输入手机号" />
+              <el-input v-model="editForm.mobile" :readonly="!isEditing" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="电话" prop="phone">
-              <el-input v-model="editForm.phone" placeholder="请输入电话" />
+              <el-input v-model="editForm.phone" :readonly="!isEditing" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="座机" prop="tel">
-              <el-input v-model="editForm.tel" placeholder="请输入座机" />
+              <el-input v-model="editForm.tel" :readonly="!isEditing" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="性别" prop="gender">
-              <el-select v-model="editForm.gender" placeholder="请选择" style="width: 100%">
+              <el-select v-model="editForm.gender" :disabled="!isEditing" placeholder="请选择" style="width: 100%">
                 <el-option label="未知" :value="0" />
                 <el-option label="男" :value="1" />
                 <el-option label="女" :value="2" />
@@ -93,17 +105,17 @@
         <el-row :gutter="16">
           <el-col :span="8">
             <el-form-item label="年" prop="birthyear">
-              <el-input v-model="editForm.birthyear" placeholder="如：2000" />
+              <el-input v-model="editForm.birthyear" :readonly="!isEditing" placeholder="如：2000" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
             <el-form-item label="月" prop="birthmonth">
-              <el-input v-model="editForm.birthmonth" placeholder="1-12" />
+              <el-input v-model="editForm.birthmonth" :readonly="!isEditing" placeholder="1-12" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
             <el-form-item label="日" prop="birthday">
-              <el-input v-model="editForm.birthday" placeholder="1-31" />
+              <el-input v-model="editForm.birthday" :readonly="!isEditing" placeholder="1-31" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -112,19 +124,19 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="身份证号" prop="idcard">
-              <el-input v-model="editForm.idcard" placeholder="请输入身份证号" />
+              <el-input v-model="editForm.idcard" :readonly="!isEditing" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="学号" prop="studentid">
-              <el-input v-model="editForm.studentid" placeholder="请输入学号" />
+              <el-input v-model="editForm.studentid" :readonly="!isEditing" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="年级" prop="grade">
-              <el-input v-model="editForm.grade" placeholder="请输入年级" />
+              <el-input v-model="editForm.grade" :readonly="!isEditing" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -133,48 +145,59 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="地址" prop="address">
-              <el-input v-model="editForm.address" placeholder="请输入地址" />
+              <el-input v-model="editForm.address" :readonly="!isEditing" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="邮编" prop="zipcode">
-              <el-input v-model="editForm.zipcode" placeholder="请输入邮编" />
+              <el-input v-model="editForm.zipcode" :readonly="!isEditing" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="16">
           <el-col :span="8">
             <el-form-item label="国籍" prop="nationality">
-              <el-input v-model="editForm.nationality" placeholder="请输入国籍" />
+              <el-input v-model="editForm.nationality" :readonly="!isEditing" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
             <el-form-item label="省份" prop="resideprovince">
-              <el-input v-model="editForm.resideprovince" placeholder="请输入省份" />
+              <el-input v-model="editForm.resideprovince" :readonly="!isEditing" />
             </el-form-item>
           </el-col>
           <el-col :span="8">
             <el-form-item label="城市" prop="residecity">
-              <el-input v-model="editForm.residecity" placeholder="请输入城市" />
+              <el-input v-model="editForm.residecity" :readonly="!isEditing" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="16">
           <el-col :span="8">
             <el-form-item label="区/县" prop="residedist">
-              <el-input v-model="editForm.residedist" placeholder="请输入区/县" />
+              <el-input v-model="editForm.residedist" :readonly="!isEditing" />
             </el-form-item>
           </el-col>
         </el-row>
+      </el-form>
+      <template #footer v-if="isEditing">
+        <el-button @click="cancelEdit">取消</el-button>
+        <el-button type="primary" @click="submitEdit" :loading="editLoading">保存</el-button>
+      </template>
+    </el-dialog>
 
-        <el-divider content-position="left">安全设置</el-divider>
-        <el-form-item label="新密码" prop="password">
-          <el-input v-model="editForm.password" type="password" placeholder="留空则不修改密码" show-password />
+    <!-- 修改密码对话框 -->
+    <el-dialog v-model="changePasswordVisible" title="修改密码" width="450px" destroy-on-close>
+      <el-form :model="passwordForm" :rules="passwordRules" ref="passwordFormRef" label-width="80px">
+        <el-form-item label="新密码" prop="new_password">
+          <el-input v-model="passwordForm.new_password" type="password" placeholder="请输入新密码" show-password />
+        </el-form-item>
+        <el-form-item label="确认密码" prop="confirm_password">
+          <el-input v-model="passwordForm.confirm_password" type="password" placeholder="请再次输入新密码" show-password />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleUpdate" :loading="updateLoading">保存</el-button>
+        <el-button @click="changePasswordVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitChangePassword" :loading="changePasswordLoading">确定</el-button>
       </template>
     </el-dialog>
   </div>
@@ -183,13 +206,17 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+import { Edit } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
+import request from '@/utils/request'
 
 const router = useRouter()
 const userStore = useUserStore()
-const dialogVisible = ref(false)
-const updateLoading = ref(false)
+const editDialogVisible = ref(false)
+const isEditing = ref(false)
+const editLoading = ref(false)
+const editBackup = ref<any>({})
 const defaultAvatar = ''
 
 const userInfo = ref(userStore.userInfo)
@@ -213,20 +240,41 @@ const editForm = reactive({
   nationality: '',
   resideprovince: '',
   residecity: '',
-  residedist: '',
-  password: ''
+  residedist: ''
 })
-
-const editRules: FormRules = {
-  email: [
-    { type: 'email', message: '邮箱格式不正确', trigger: 'blur' }
-  ]
-}
 
 const editFormRef = ref<FormInstance>()
 
-const openEditDialog = () => {
-  const u = userInfo.value as any
+const changePasswordVisible = ref(false)
+const changePasswordLoading = ref(false)
+const passwordFormRef = ref<FormInstance>()
+const passwordForm = reactive({
+  new_password: '',
+  confirm_password: ''
+})
+
+const validateConfirmPassword = (rule: any, value: string, callback: any) => {
+  if (value !== passwordForm.new_password) {
+    callback(new Error('两次输入的密码不一致'))
+  } else {
+    callback()
+  }
+}
+
+const passwordRules: FormRules = {
+  new_password: [
+    { required: true, message: '请输入新密码', trigger: 'blur' },
+    { min: 6, message: '密码长度不能少于6位', trigger: 'blur' }
+  ],
+  confirm_password: [
+    { required: true, message: '请再次输入新密码', trigger: 'blur' },
+    { validator: validateConfirmPassword, trigger: 'blur' }
+  ]
+}
+
+const openEditDialog = async () => {
+  isEditing.value = false
+  const u = userStore.userInfo as any
   Object.assign(editForm, {
     nickname: u?.nickname || '',
     realname: u?.realname || '',
@@ -246,10 +294,76 @@ const openEditDialog = () => {
     nationality: u?.nationality || '',
     resideprovince: u?.resideprovince || '',
     residecity: u?.residecity || '',
-    residedist: u?.residedist || '',
-    password: ''
+    residedist: u?.residedist || ''
   })
-  dialogVisible.value = true
+  editBackup.value = { ...editForm }
+  editDialogVisible.value = true
+}
+
+const startEdit = () => {
+  editBackup.value = { ...editForm }
+  isEditing.value = true
+}
+
+const cancelEdit = () => {
+  Object.assign(editForm, editBackup.value)
+  isEditing.value = false
+}
+
+const submitEdit = async () => {
+  editLoading.value = true
+  try {
+    const data: any = {}
+    const editableFields = [
+      'nickname', 'realname', 'email', 'mobile', 'phone', 'tel', 'gender',
+      'birthyear', 'birthmonth', 'birthday', 'idcard', 'studentid', 'grade',
+      'address', 'zipcode', 'nationality', 'resideprovince', 'residecity', 'residedist'
+    ]
+    for (const field of editableFields) {
+      if (editForm[field as keyof typeof editForm] !== '') {
+        data[field] = editForm[field as keyof typeof editForm]
+      }
+    }
+    await userStore.updateUserInfo(data)
+    ElMessage.success('更新成功')
+    isEditing.value = false
+    if (userStore.userInfo) {
+      userInfo.value = { ...userStore.userInfo }
+    }
+  } catch (error: any) {
+    ElMessage.error(error.message || '更新失败')
+  } finally {
+    editLoading.value = false
+  }
+}
+
+const onEditDialogClosed = () => {
+  isEditing.value = false
+}
+
+const openChangePasswordDialog = () => {
+  passwordForm.new_password = ''
+  passwordForm.confirm_password = ''
+  changePasswordVisible.value = true
+}
+
+const submitChangePassword = async () => {
+  await passwordFormRef.value?.validate(async (valid) => {
+    if (valid) {
+      changePasswordLoading.value = true
+      try {
+        await request.post('/user/changePassword', {
+          new_password: passwordForm.new_password
+        })
+        ElMessage.success('密码修改成功')
+        changePasswordVisible.value = false
+      } catch (error: any) {
+        ElMessage.error(error.message || '密码修改失败')
+      } finally {
+        changePasswordLoading.value = false
+      }
+    }
+  })
 }
 
 onMounted(async () => {
@@ -263,39 +377,6 @@ const handleLogout = () => {
   userStore.logout()
   ElMessage.success('已退出登录')
   router.push('/')
-}
-
-const handleUpdate = async () => {
-  await editFormRef.value?.validate(async (valid) => {
-    if (valid) {
-      updateLoading.value = true
-      try {
-        const data: any = {}
-        const editableFields = [
-          'nickname', 'realname', 'email', 'mobile', 'phone', 'tel', 'gender',
-          'birthyear', 'birthmonth', 'birthday', 'idcard', 'studentid', 'grade',
-          'address', 'zipcode', 'nationality', 'resideprovince', 'residecity', 'residedist'
-        ]
-        for (const field of editableFields) {
-          if (editForm[field as keyof typeof editForm] !== '') {
-            data[field] = editForm[field as keyof typeof editForm]
-          }
-        }
-        if (editForm.password) data.password = editForm.password
-
-        await userStore.updateUserInfo(data)
-        ElMessage.success('更新成功')
-        dialogVisible.value = false
-        if (userStore.userInfo) {
-          userInfo.value = { ...userStore.userInfo }
-        }
-      } catch (error: any) {
-        ElMessage.error(error.message || '更新失败')
-      } finally {
-        updateLoading.value = false
-      }
-    }
-  })
 }
 </script>
 
@@ -328,6 +409,9 @@ const handleUpdate = async () => {
 .actions-section {
   margin-top: 20px;
   text-align: center;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
 }
 .not-logged-in {
   text-align: center;
@@ -336,5 +420,27 @@ const handleUpdate = async () => {
 .not-logged-in p {
   margin-bottom: 20px;
   color: #666;
+}
+.view-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.is-readonly :deep(.el-input__wrapper) {
+  background-color: #f5f7fa;
+  box-shadow: 0 0 0 1px #e4e7ed inset;
+  cursor: default;
+}
+.is-readonly :deep(.el-input__inner) {
+  cursor: default;
+  color: #606266;
+}
+.is-readonly :deep(.el-select) {
+  pointer-events: none;
+}
+.is-readonly :deep(.el-select .el-input__wrapper) {
+  background-color: #f5f7fa;
+  cursor: default;
 }
 </style>

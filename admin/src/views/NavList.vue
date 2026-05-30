@@ -18,8 +18,7 @@
         stripe
         row-key="catid"
         :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
-        :expand-row-keys="expandRowKeys"
-        @expand-change="handleExpandChange"
+        default-expand-all
       >
         <el-table-column prop="catname" label="栏目名称" min-width="200">
           <template #default="{ row }">
@@ -59,7 +58,24 @@
       </el-table>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="700px" destroy-on-close>
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="750px" destroy-on-close>
+      <el-alert
+        title="字段使用规则"
+        type="info"
+        :closable="false"
+        show-icon
+        style="margin-bottom: 16px"
+      >
+        <template #default>
+          <div style="font-size: 13px; line-height: 1.6">
+            <strong>1. 类型决定行为：</strong><br>
+            • <strong>列表 (0)</strong>：跳转至文章列表页（自动根据ID生成链接）。<br>
+            • <strong>单页 (1)</strong>：跳转至静态单页（如关于我们）。<br>
+            • <strong>外链 (2)</strong>：跳转至 <strong>PC链接</strong> 中填写的网址，此时 <strong>打开方式</strong> 字段生效。<br>
+            <strong>2. 栏目目录：</strong>用于生成SEO友好的短链接（如 <code>/news</code>），建议使用英文字母。
+          </div>
+        </template>
+      </el-alert>
       <el-form :model="form" :rules="rules" ref="formRef" label-width="100px">
         <el-row :gutter="20">
           <el-col :span="12">
@@ -83,12 +99,12 @@
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="栏目目录" prop="catdir">
-              <el-input v-model="form.catdir" placeholder="请输入栏目目录" />
+              <el-input v-model="form.catdir" placeholder="SEO路径，如 /about" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="副标题" prop="subtitle">
-              <el-input v-model="form.subtitle" placeholder="请输入副标题" />
+              <el-input v-model="form.subtitle" placeholder="可选" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -99,8 +115,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="PC链接" prop="pclink">
-              <el-input v-model="form.pclink" placeholder="请输入PC链接" />
+            <el-form-item label="SEO标题" prop="seo_title">
+              <el-input v-model="form.seo_title" placeholder="请输入SEO标题" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -129,13 +145,6 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="SEO标题" prop="seo_title">
-              <el-input v-model="form.seo_title" placeholder="请输入SEO标题" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
             <el-form-item label="类型" prop="type">
               <el-select v-model="form.type" style="width: 100%">
                 <el-option :value="0" label="列表" />
@@ -144,11 +153,14 @@
               </el-select>
             </el-form-item>
           </el-col>
+        </el-row>
+        <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="PC链接" prop="pclink">
-              <el-input v-model="form.pclink" placeholder="外链类型必填" />
+              <el-input v-model="form.pclink" placeholder="请输入PC链接" />
             </el-form-item>
           </el-col>
+          <el-col :span="12"></el-col>
         </el-row>
         <el-form-item label="SEO关键词" prop="seo_keywords">
           <el-input v-model="form.seo_keywords" placeholder="请输入SEO关键词" />
@@ -166,7 +178,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import request from '@/utils/request'
@@ -200,7 +212,6 @@ const queryForm = reactive({
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增栏目')
 const formRef = ref<FormInstance>()
-const expandRowKeys = ref<number[]>([])
 const navOptions = ref<NavItem[]>([])
 
 const form = reactive({
@@ -225,26 +236,22 @@ const rules: FormRules = {
   catdir: [{ required: true, message: '请输入栏目目录', trigger: 'blur' }]
 }
 
-const flatNavs = computed(() => {
-  const result: NavItem[] = []
-  const flatten = (items: NavItem[]) => {
-    items.forEach(item => {
-      result.push(item)
-      if (item.children && item.children.length > 0) {
-        flatten(item.children)
-      }
-    })
-  }
-  flatten(tableData.value)
-  return result
-})
-
 const loadData = async () => {
   try {
     const res = await request.get('/nav/tree')
     tableData.value = res.data || []
-    total.value = flatNavs.value.length
-    expandRowKeys.value = tableData.value.map(item => item.catid)
+    
+    const flatten = (items: NavItem[]): number => {
+      let count = 0
+      items.forEach(item => {
+        count++
+        if (item.children && item.children.length > 0) {
+          count += flatten(item.children)
+        }
+      })
+      return count
+    }
+    total.value = flatten(tableData.value)
   } catch (error) {
     console.error(error)
   }
@@ -256,14 +263,6 @@ const loadNavOptions = async () => {
     navOptions.value = res.data || []
   } catch (error) {
     console.error(error)
-  }
-}
-
-const handleExpandChange = (row: NavItem) => {
-  if (expandRowKeys.value.includes(row.catid)) {
-    expandRowKeys.value = expandRowKeys.value.filter(id => id !== row.catid)
-  } else {
-    expandRowKeys.value.push(row.catid)
   }
 }
 
@@ -298,8 +297,8 @@ const handleEdit = (row: NavItem) => {
   Object.assign(form, {
     catid: row.catid,
     parentid: row.parentid === 0 ? null : row.parentid,
-    catname: row.catname,
-    catdir: row.catdir,
+    catname: row.catname || '',
+    catdir: row.catdir || '',
     subtitle: row.subtitle || '',
     catimg: row.catimg || '',
     type: row.type ?? 0,

@@ -151,13 +151,6 @@ class UserController extends BaseController
                 }
             }
 
-            if (isset($data['password']) && $data['password']) {
-                if (strlen($data['password']) < 6) {
-                    return $this->error('密码长度不能少于6位');
-                }
-                $user->password = password_hash($data['password'], PASSWORD_DEFAULT);
-            }
-
             if (isset($data['email']) && $data['email']) {
                 $emailExists = User::where('email', $data['email'])->where('id', '<>', $user->id)->find();
                 if ($emailExists) {
@@ -168,6 +161,41 @@ class UserController extends BaseController
             $user->save();
 
             return $this->success($user, '更新成功');
+        } catch (\Exception $e) {
+            return $this->error('登录已过期', 401);
+        }
+    }
+
+    public function changePassword()
+    {
+        $token = Request::header('Authorization');
+        if (!$token) {
+            return $this->error('未登录', 401);
+        }
+
+        $token = str_replace('Bearer ', '', $token);
+
+        try {
+            $jwtSecret = env('JWT_SECRET');
+            $decoded = JWT::decode($token, new \Firebase\JWT\Key($jwtSecret, 'HS256'));
+
+            $user = User::find($decoded->user_id);
+            if (!$user) {
+                return $this->error('用户不存在', 404);
+            }
+
+            $newPassword = Request::post('new_password');
+            if (!$newPassword) {
+                return $this->error('请输入新密码');
+            }
+            if (strlen($newPassword) < 6) {
+                return $this->error('密码长度不能少于6位');
+            }
+
+            $user->password = password_hash($newPassword, PASSWORD_DEFAULT);
+            $user->save();
+
+            return $this->success(null, '密码修改成功');
         } catch (\Exception $e) {
             return $this->error('登录已过期', 401);
         }

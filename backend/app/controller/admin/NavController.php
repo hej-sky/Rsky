@@ -59,7 +59,7 @@ class NavController extends BaseController
 
     public function add()
     {
-        $data = Request::only(['catname', 'subtitle', 'parentid', 'listorder', 'display', 'type', 'link', 'icon', 'image', 'description', 'seo_title', 'seo_keywords', 'seo_description']);
+        $data = Request::only(['catname', 'catdir', 'subtitle', 'parentid', 'listorder', 'display', 'type', 'target', 'catimg', 'pclink', 'link', 'icon', 'image', 'description', 'seo_title', 'seo_keywords', 'seo_description']);
 
         if (empty($data['catname'])) {
             return $this->error('栏目名称不能为空');
@@ -91,7 +91,7 @@ class NavController extends BaseController
     public function edit($id)
     {
         $nav = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        $data = Request::only(['catname', 'subtitle', 'parentid', 'listorder', 'display', 'type', 'link', 'icon', 'image', 'description', 'seo_title', 'seo_keywords', 'seo_description']);
+        $data = Request::only(['catname', 'catdir', 'subtitle', 'parentid', 'listorder', 'display', 'type', 'target', 'catimg', 'pclink', 'link', 'icon', 'image', 'description', 'seo_title', 'seo_keywords', 'seo_description']);
 
         if (isset($data['parentid']) && $data['parentid'] == $id) {
             return $this->error('不能将自己设置为父级栏目');

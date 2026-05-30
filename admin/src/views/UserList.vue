@@ -601,8 +601,4 @@ onMounted(() => {
   background-color: #f5f7fa;
   cursor: default;
 }
-
-.is-readonly :deep(.el-switch) {
-  display: none;
-}
 </style>
