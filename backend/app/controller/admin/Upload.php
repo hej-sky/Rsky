@@ -3,7 +3,7 @@
 namespace app\controller\admin;
 
 use think\facade\Filesystem;
-use think\Request;
+use think\facade\Request;
 
 class Upload extends BaseController
 {
@@ -48,7 +48,7 @@ class Upload extends BaseController
             'svg' => 'image/svg+xml',
         ];
 
-        $mime = $file->getMimeType();
+        $mime = $file->getOriginalMime();
         if (isset($mimeTypes[$ext]) && $mime !== $mimeTypes[$ext]) {
             return $this->error('文件类型与扩展名不匹配');
         }
