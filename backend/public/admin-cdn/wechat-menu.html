@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信菜单管理 - RskyCMS Admin</title>
+  <link rel="stylesheet" href="libs/element-plus/index.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="layout-container"></div>
+  </div>
+  <script src="libs/vue.global.prod.js"></script>
+  <script src="libs/element-plus/index.full.js"></script>
+  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/locale-zh.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    const { createApp, ref, reactive, onMounted } = Vue;
+    const { ElMessage, ElMessageBox } = ElementPlus;
+    const { store, request } = RskyCMSAdmin;
+
+    function initPage(contentContainer) {
+      createApp({
+        template: `
+          <div class="page-container">
+            <el-card>
+              <template #header>
+                <div class="card-header">
+                  <span>微信菜单管理</span>
+                  <div>
+                    <el-button type="primary" @click="handleSave">
+                      <el-icon><Check /></el-icon> 保存
+                    </el-button>
+                    <el-button type="success" @click="handleSync">
+                      <el-icon><Upload /></el-icon> 同步到微信
+                    </el-button>
+                  </div>
+                </div>
+              </template>
+              <div class="menu-editor">
+                <div class="phone-preview">
+                  <div class="phone-header">微信菜单</div>
+                  <div class="menu-list">
+                    <div
+                      v-for="(item, index) in menuList"
+                      :key="index"
+                      class="menu-item-wrapper"
+                    >
+                      <el-popover trigger="click" placement="bottom" width="300">
+                        <template #default>
+                          <el-form :model="item" label-width="80px" size="small">
+                            <el-form-item label="菜单名称">
+                              <el-input v-model="item.name" />
+                            </el-form-item>
+                            <el-form-item label="类型">
+                              <el-select v-model="item.type" style="width: 100%;">
+                                <el-option label="链接" value="view" />
+                                <el-option label="点击" value="click" />
+                              </el-select>
+                            </el-form-item>
+                            <el-form-item label="内容">
+                              <el-input v-model="item.content" :placeholder="item.type === 'view' ? '请输入链接' : '请输入Key'" />
+                            </el-form-item>
+                          </el-form>
+                        </template>
+                        <template #reference>
+                          <div class="menu-button">
+                            {{ item.name || '未命名' }}
+                          </div>
+                        </template>
+                      </el-popover>
+                      <el-button size="small" type="danger" circle @click="removeMenu(index)">×</el-button>
+                      <div class="sub-menu-list" v-if="item.sub_button && item.sub_button.length">
+                        <div
+                          v-for="(sub, subIndex) in item.sub_button"
+                          :key="subIndex"
+                          class="sub-menu-item"
+                        >
+                          {{ sub.name || '未命名' }}
+                        </div>
+                      </div>
+                    </div>
+                    <el-button type="dashed" @click="addMenu" :disabled="menuList.length >= 3">
+                      + 添加菜单
+                    </el-button>
+                  </div>
+                </div>
+              </div>
+            </el-card>
+          </div>
+        `,
+        setup() {
+          const menuList = reactive([]);
+
+          const loadMenu = async () => {
+            try {
+              const res = await request.get('/wechat/menu');
+              if (res.code === 0 && res.data) {
+                menuList.push(...res.data);
+              }
+            } catch (e) {
+              ElMessage.error('加载菜单失败');
+            }
+          };
+
+          const addMenu = () => {
+            if (menuList.length >= 3) return;
+            menuList.push({ name: '', type: 'view', content: '', sub_button: [] });
+          };
+
+          const removeMenu = (index) => {
+            menuList.splice(index, 1);
+          };
+
+          const handleSave = async () => {
+            try {
+              const res = await request.post('/wechat/menu/save', { menu: JSON.parse(JSON.stringify(menuList)) });
+              if (res.code === 0) {
+                ElMessage.success('保存成功');
+              } else {
+                ElMessage.error(res.message || '保存失败');
+              }
+            } catch (e) {
+              ElMessage.error('保存失败');
+            }
+          };
+
+          const handleSync = async () => {
+            try {
+              const res = await request.post('/wechat/menu/sync', { menu: JSON.parse(JSON.stringify(menuList)) });
+              if (res.code === 0) {
+                ElMessage.success('同步成功');
+              } else {
+                ElMessage.error(res.message || '同步失败');
+              }
+            } catch (e) {
+              ElMessage.error('同步失败');
+            }
+          };
+
+          onMounted(() => { loadMenu(); });
+          return { menuList, addMenu, removeMenu, handleSave, handleSync };
+        }
+      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
+    }
+
+    store.checkAuth();
+    store.fetchUserInfo();
+    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
+      initPage(contentContainer);
+    });
+  </script>
+</body>
+</html>

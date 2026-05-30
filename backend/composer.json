@@ -1,0 +1,63 @@
+{
+    "name": "topthink/think",
+    "description": "the new thinkphp framework",
+    "type": "project",
+    "keywords": [
+        "framework",
+        "thinkphp",
+        "ORM"
+    ],
+    "homepage": "https://www.thinkphp.cn/",
+    "license": "Apache-2.0",
+    "authors": [
+        {
+            "name": "liu21st",
+            "email": "liu21st@gmail.com"
+        },
+        {
+            "name": "yunwuxin",
+            "email": "448901948@qq.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.0.0",
+        "topthink/framework": "^8.0",
+        "topthink/think-orm": "^3.0|^4.0",
+        "topthink/think-filesystem": "^2.0|^3.0",
+        "firebase/php-jwt": "^7.0",
+        "topthink/think-cors": "^1.0",
+        "topthink/think-multi-app": "^1.1",
+        "vlucas/phpdotenv": "^5.6",
+        "predis/predis": "^3.4"
+    },
+    "require-dev": {
+        "topthink/think-dumper": "^1.0",
+        "topthink/think-trace": "^2.0",
+        "phpunit/phpunit": "*"
+    },
+    "autoload": {
+    "psr-4": {
+      "app\\": "app",
+      "app\\modules\\advert\\": "modules/advert/backend/",
+      "app\\modules\\friendlink\\": "modules/friendlink/backend/",
+      "app\\modules\\guestbook\\": "modules/guestbook/backend/",
+      "app\\modules\\tag\\": "modules/tag/backend/",
+      "app\\modules\\wechat\\": "modules/wechat/backend/",
+      "app\\modules\\page\\": "modules/page/backend/",
+      "app\\modules\\content\\": "modules/content/backend/",
+      "app\\modules\\codegen\\": "modules/codegen/backend/"
+    },
+    "psr-0": {
+      "": "extend/"
+    }
+  },
+    "config": {
+        "preferred-install": "dist"
+    },
+    "scripts": {
+        "post-autoload-dump": [
+            "@php think service:discover",
+            "@php think vendor:publish"
+        ]
+    }
+}

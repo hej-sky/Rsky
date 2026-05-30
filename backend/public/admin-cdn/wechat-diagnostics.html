@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信诊断 - RskyCMS Admin</title>
+  <link rel="stylesheet" href="libs/element-plus/index.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="layout-container"></div>
+  </div>
+  <script src="libs/vue.global.prod.js"></script>
+  <script src="libs/element-plus/index.full.js"></script>
+  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/locale-zh.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    const { createApp, ref, reactive, onMounted } = Vue;
+    const { ElMessage, ElMessageBox } = ElementPlus;
+    const { store, request } = RskyCMSAdmin;
+
+    function initPage(contentContainer) {
+      createApp({
+        template: `
+          <div class="page-container">
+            <el-card>
+              <template #header>
+                <div class="card-header">
+                  <span>微信接口诊断</span>
+                  <el-button type="primary" @click="runDiagnose" :loading="loading">
+                    <el-icon><Refresh /></el-icon> 运行诊断
+                  </el-button>
+                </div>
+              </template>
+              <div v-if="results.length > 0">
+                <el-timeline>
+                  <el-timeline-item
+                    v-for="(item, index) in results"
+                    :key="index"
+                    :type="item.status === 'success' ? 'success' : item.status === 'warning' ? 'warning' : 'danger'"
+                    :timestamp="item.time"
+                  >
+                    <el-card>
+                      <h4>{{ item.name }}</h4>
+                      <p>{{ item.message }}</p>
+                      <div v-if="item.detail" class="detail-info">
+                        <pre>{{ item.detail }}</pre>
+                      </div>
+                    </el-card>
+                  </el-timeline-item>
+                </el-timeline>
+              </div>
+              <el-empty v-else description="点击运行诊断按钮开始检测" />
+            </el-card>
+          </div>
+        `,
+        setup() {
+          const loading = ref(false);
+          const results = ref([]);
+
+          const runDiagnose = async () => {
+            loading.value = true;
+            results.value = [];
+            try {
+              const res = await request.get('/wechat/diagnose');
+              if (res.code === 0) {
+                results.value = res.data || [];
+              } else {
+                ElMessage.error(res.message || '诊断失败');
+              }
+            } catch (e) {
+              ElMessage.error('诊断失败');
+            } finally {
+              loading.value = false;
+            }
+          };
+
+          onMounted(() => {});
+          return { loading, results, runDiagnose };
+        }
+      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
+    }
+
+    store.checkAuth();
+    store.fetchUserInfo();
+    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
+      initPage(contentContainer);
+    });
+  </script>
+</body>
+</html>

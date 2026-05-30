@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>登录 - RskyCMS</title>
+  <link rel="stylesheet" href="libs/element-plus/index.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <rsky-header site-name="RskyCMS" :nav-tree="[]" :is-logged-in="false"></rsky-header>
+    <div class="rsky-fullscreen-page">
+      <div class="rsky-fullscreen-container">
+        <el-card class="rsky-fullscreen-card">
+          <template #header>
+            <div class="rsky-card-header">
+              <span>用户登录</span>
+              <el-button link type="primary" onclick="window.location='register.html'">没有账号？去注册</el-button>
+            </div>
+          </template>
+          <el-form :model="form" :rules="rules" ref="formRef" label-width="80px">
+            <el-form-item label="用户名" prop="username">
+              <el-input v-model="form.username" placeholder="请输入用户名或邮箱" />
+            </el-form-item>
+            <el-form-item label="密码" prop="password">
+              <el-input v-model="form.password" type="password" placeholder="请输入密码" show-password @keyup.enter="handleSubmit" />
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" :loading="loading" @click="handleSubmit" style="width: 100%">登录</el-button>
+            </el-form-item>
+          </el-form>
+          <div v-if="wechatEnabled && wechatLoginEnabled">
+            <el-divider content-position="center">其他登录方式</el-divider>
+            <el-button type="success" style="width: 100%" @click="handleWechatLogin">
+              <el-icon><chat-dot-round /></el-icon> 微信快捷登录
+            </el-button>
+          </div>
+        </el-card>
+      </div>
+    </div>
+  </div>
+
+  <script src="libs/vue.global.prod.js"></script>
+  <script src="libs/element-plus/index.full.js"></script>
+  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    var { createApp, ref, reactive, onMounted } = Vue;
+
+    createApp({
+      components: { 'rsky-header': RskyCMS.layout.HeaderComponent },
+      setup: function () {
+        var formRef = ref(null);
+        var loading = ref(false);
+        var wechatEnabled = ref(false);
+        var wechatLoginEnabled = ref(false);
+        var form = reactive({ username: '', password: '' });
+        var rules = {
+          username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+          password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
+        };
+
+        function handleSubmit() {
+          formRef.value.validate(function (valid) {
+            if (!valid) return;
+            loading.value = true;
+            RskyCMS.store.login(form.username, form.password)
+              .then(function () { ElementPlus.ElMessage.success('登录成功'); window.location = 'index.html'; })
+              .catch(function (e) { ElementPlus.ElMessage.error(e.message || '登录失败'); })
+              .finally(function () { loading.value = false; });
+          });
+        }
+
+        function handleWechatLogin() {
+          var currentUrl = window.location.href.split('?')[0];
+          RskyCMS.api.get('/wechat/authorize', { redirect_uri: currentUrl, scope: 'snsapi_userinfo' })
+            .then(function (res) { if (res.data && res.data.url) window.location.href = res.data.url; })
+            .catch(function () { ElementPlus.ElMessage.error('获取微信授权链接失败'); });
+        }
+
+        function tryWechatAutoLogin() {
+          var ua = navigator.userAgent.toLowerCase();
+          if (ua.indexOf('micromessenger') === -1 || !wechatEnabled.value || !wechatLoginEnabled.value) return;
+          var urlParams = new URLSearchParams(window.location.search);
+          var code = urlParams.get('code'), state = urlParams.get('state');
+          if (code && state) {
+            RskyCMS.api.get('/wechat/callback', { code: code, state: state }).then(function (res) {
+              if (res.code === 200 && res.data.token && res.data.user) {
+                RskyCMS.store.setUser(res.data.user, res.data.wechat_user);
+                RskyCMS.store.setToken(res.data.token);
+                ElementPlus.ElMessage.success('微信登录成功');
+                window.history.replaceState({}, '', window.location.pathname);
+                window.location = 'index.html';
+              }
+            }).catch(function () {});
+          }
+        }
+
+        onMounted(function () {
+          RskyCMS.api.get('/wechat/config').then(function (res) {
+            wechatEnabled.value = res.data.wechat_service_enabled;
+            wechatLoginEnabled.value = res.data.wechat_login_enabled;
+            tryWechatAutoLogin();
+          }).catch(function () {});
+        });
+
+        return { formRef: formRef, form: form, rules: rules, loading: loading,
+          wechatEnabled: wechatEnabled, wechatLoginEnabled: wechatLoginEnabled,
+          handleSubmit: handleSubmit, handleWechatLogin: handleWechatLogin };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Frontend - Vue 3 前端展示系统 | RskyCMS</title>
+  <meta name="description" content="RskyCMS Frontend 是基于 Vue 3 + TypeScript + Element Plus 构建的现代化前端展示系统，支持自动路由生成、用户系统、内容管理等功能。">
+  <link rel="stylesheet" href="assets/css/element-plus.css">
+  <link rel="stylesheet" href="assets/css/highlight-github.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="index.html" class="site-logo">RskyCMS</a>
+        <button class="nav-toggle" @click="mobileMenuOpen = !mobileMenuOpen">☰</button>
+        <ul class="nav-menu" :class="{ open: mobileMenuOpen }">
+          <li><a href="index.html">首页</a></li>
+          <li><a href="about.html">综合介绍</a></li>
+          <li><a href="backend.html">Backend</a></li>
+          <li><a href="admin.html">Admin</a></li>
+          <li><a href="frontend.html" class="active">Frontend</a></li>
+          <li><a href="docs/guide.html">文档</a></li>
+        </ul>
+      </div>
+    </header>
+
+    <!-- Page Header -->
+    <section class="page-header">
+      <div class="container">
+        <h1>Frontend - Vue 3 前端展示系统</h1>
+        <p>基于 Vue 3 + TypeScript + Element Plus 构建的现代化前端界面</p>
+      </div>
+    </section>
+
+    <!-- Overview -->
+    <section class="section">
+      <div class="container">
+        <el-card class="overview-card">
+          <template #header>
+            <div class="card-header">
+              <el-icon><component :is="'Monitor'" /></el-icon>
+              <span>项目概述</span>
+            </div>
+          </template>
+          <p>RskyCMS Frontend 是一个基于 Vue 3 + TypeScript + Element Plus 构建的现代化前端展示系统。它提供了完整的用户界面，包括用户注册/登录、内容浏览、评论互动、留言反馈等功能。通过自动路由生成技术，开发者只需在 <code>views</code> 目录下添加组件，即可自动生成对应的页面路由，大幅提升开发效率。</p>
+        </el-card>
+      </div>
+    </section>
+
+    <!-- Tech Stack -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">技术栈</h2>
+        <el-table :data="techStack" border stripe style="width:100%">
+          <el-table-column prop="name" label="技术" width="200"></el-table-column>
+          <el-table-column prop="version" label="版本" width="150"></el-table-column>
+          <el-table-column prop="description" label="说明"></el-table-column>
+        </el-table>
+      </div>
+    </section>
+
+    <!-- Core Features -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">核心功能</h2>
+
+        <el-card style="margin-bottom:20px">
+          <template #header>
+            <div class="card-header">
+              <el-icon><component :is="'User'" /></el-icon>
+              <span>用户功能</span>
+            </div>
+          </template>
+          <el-steps :active="3" finish-status="success" simple style="margin-bottom:16px">
+            <el-step title="用户注册"></el-step>
+            <el-step title="用户登录"></el-step>
+            <el-step title="用户中心"></el-step>
+            <el-step title="内容浏览"></el-step>
+          </el-steps>
+          <el-descriptions :column="2" border>
+            <el-descriptions-item label="用户注册">支持邮箱/手机号注册，表单验证</el-descriptions-item>
+            <el-descriptions-item label="用户登录">JWT Token 认证，登录状态持久化</el-descriptions-item>
+            <el-descriptions-item label="用户中心">个人信息管理、密码修改、订单记录</el-descriptions-item>
+            <el-descriptions-item label="内容浏览">文章列表、分类筛选、全文搜索</el-descriptions-item>
+          </el-descriptions>
+        </el-card>
+
+        <el-card style="margin-bottom:20px">
+          <template #header>
+            <div class="card-header">
+              <el-icon><component :is="'ChatDotRound'" /></el-icon>
+              <span>交互功能</span>
+            </div>
+          </template>
+          <ul class="feature-list">
+            <li><el-tag type="primary" effect="plain">留言板</el-tag> 用户可发布留言、查看留言列表、回复他人留言</li>
+            <li><el-tag type="success" effect="plain">信息反馈</el-tag> 用户可提交意见反馈、Bug 报告、建议等</li>
+            <li><el-tag type="warning" effect="plain">评论系统</el-tag> 支持文章内容评论、嵌套回复、点赞等功能</li>
+          </ul>
+        </el-card>
+
+        <el-card>
+          <template #header>
+            <div class="card-header">
+              <el-icon><component :is="'Document'" /></el-icon>
+              <span>内容管理</span>
+            </div>
+          </template>
+          <el-descriptions :column="1" border>
+            <el-descriptions-item label="文章列表">支持分页、分类筛选、关键词搜索、排序等功能</el-descriptions-item>
+            <el-descriptions-item label="文章详情">Markdown 渲染、代码高亮、目录导航、评论互动</el-descriptions-item>
+            <el-descriptions-item label="单页面">关于我们、联系我们等静态页面展示</el-descriptions-item>
+          </el-descriptions>
+        </el-card>
+      </div>
+    </section>
+
+    <!-- Auto Route System -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">自动路由系统</h2>
+        <el-card>
+          <template #header>
+            <div class="card-header">
+              <el-icon><component :is="'Connection'" /></el-icon>
+              <span>基于 import.meta.glob 的路由自动生成</span>
+            </div>
+          </template>
+          <p>Frontend 采用基于 <code>import.meta.glob</code> 的路由自动生成方案。系统会扫描 <code>src/views</code> 目录下的所有 <code>.vue</code> 文件，并根据文件路径自动生成对应的路由配置。开发者无需手动编写路由代码，只需按照约定的目录结构放置组件即可。</p>
+
+          <h3>路由生成规则</h3>
+          <pre><code class="language-javascript">// src/router/index.ts
+const modules = import.meta.glob('../views/**/*.vue');
+
+const routes = Object.entries(modules).map(([path, module]) => {
+  const routePath = path
+    .replace('../views/', '')
+    .replace('.vue', '')
+    .replace(/\\/g, '/');
+  return {
+    path: routePath === 'index' ? '/' : `/${routePath}`,
+    component: module,
+    name: routePath.replace(/\//g, '-'),
+  };
+});
+</code></pre>
+
+          <h3>目录结构与路由映射</h3>
+          <el-table :data="routeMapping" border stripe>
+            <el-table-column prop="file" label="文件路径" width="300"></el-table-column>
+            <el-table-column prop="route" label="生成路由"></el-table-column>
+          </el-table>
+        </el-card>
+      </div>
+    </section>
+
+    <!-- Directory Structure -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">目录结构</h2>
+        <el-card>
+          <template #header>
+            <div class="card-header">
+              <el-icon><component :is="'Files'" /></el-icon>
+              <span>src 目录说明</span>
+            </div>
+          </template>
+          <pre><code class="language-bash">src/
+├── api/              # API 请求接口封装
+├── assets/           # 静态资源（图片、样式、字体等）
+├── components/       # 公共组件
+│   ├── layout/       # 布局组件（Header、Footer、Sidebar等）
+│   ├── common/       # 通用组件（表格、表单、弹窗等）
+│   └── business/     # 业务组件（文章卡片、用户头像等）
+├── router/           # 路由配置
+│   ├── index.ts      # 路由入口
+│   └── auto.ts       # 自动路由生成逻辑
+├── store/            # Pinia 状态管理
+│   ├── modules/      # 状态模块（user、app、menu等）
+│   └── index.ts      # Store 入口
+├── utils/            # 工具函数
+│   ├── request.ts    # Axios 请求封装
+│   ├── auth.ts       # 认证相关（Token管理）
+│   └── format.ts     # 格式化工具（日期、数字等）
+├── views/            # 页面组件（按模块划分）
+│   ├── home/         # 首页
+│   ├── article/      # 文章相关（列表、详情）
+│   ├── user/         # 用户中心
+│   ├── guestbook/    # 留言板
+│   ├── feedback/     # 意见反馈
+│   └── page/         # 单页面
+├── App.vue           # 根组件
+└── main.ts           # 应用入口
+</code></pre>
+        </el-card>
+      </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">快速开始</h2>
+        <el-card>
+          <template #header>
+            <div class="card-header">
+              <el-icon><component :is="'Cpu'" /></el-icon>
+              <span>环境要求</span>
+            </div>
+          </template>
+          <el-table :data="envData" border stripe style="margin-bottom:24px">
+            <el-table-column prop="name" label="组件" width="150"></el-table-column>
+            <el-table-column prop="version" label="最低版本" width="150"></el-table-column>
+            <el-table-column prop="recommend" label="推荐版本"></el-table-column>
+          </el-table>
+
+          <h3>安装依赖</h3>
+          <pre><code class="language-bash">cd frontend
+npm install
+</code></pre>
+
+          <h3>开发模式</h3>
+          <pre><code class="language-bash">npm run dev
+</code></pre>
+          <p>启动开发服务器，默认访问 <code>http://localhost:3000</code></p>
+
+          <h3>生产构建</h3>
+          <pre><code class="language-bash">npm run build
+</code></pre>
+          <p>构建产物将输出到 <code>dist</code> 目录，可部署到任意静态服务器。</p>
+
+          <el-alert title="提示" description="请确保 Node.js >= 18，npm >= 9，否则可能出现兼容性问题。" type="info" show-icon style="margin-top:20px"></el-alert>
+        </el-card>
+      </div>
+    </section>
+
+    <!-- API Integration -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">与 Backend 的交互方式</h2>
+        <el-card>
+          <template #header>
+            <div class="card-header">
+              <el-icon><component :is="'Link'" /></el-icon>
+              <span>前后端通信机制</span>
+            </div>
+          </template>
+          <p>Frontend 通过 Axios 与 Backend 进行数据交互，所有 API 请求均指向 <code>/api/v1/</code> 路径，采用 JWT Token 进行身份认证。</p>
+
+          <h3>请求示例</h3>
+          <pre><code class="language-javascript">// src/utils/request.ts
+import axios from 'axios';
+
+const request = axios.create({
+  baseURL: '/api/v1/',
+  timeout: 10000,
+});
+
+// 请求拦截器：添加 Token
+request.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// 响应拦截器：统一错误处理
+request.interceptors.response.use(
+  (response) => response.data,
+  (error) => {
+    if (error.response?.status === 401) {
+      // Token 过期，跳转登录
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  }
+);
+
+export default request;
+</code></pre>
+
+          <h3>常用接口说明</h3>
+          <el-table :data="apiList" border stripe>
+            <el-table-column prop="method" label="方法" width="100">
+              <template #default="scope">
+                <el-tag :type="scope.row.method === 'GET' ? 'success' : scope.row.method === 'POST' ? 'primary' : 'warning'">
+                  {{ scope.row.method }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="path" label="接口路径"></el-table-column>
+            <el-table-column prop="description" label="说明"></el-table-column>
+            <el-table-column prop="auth" label="需要认证" width="100">
+              <template #default="scope">
+                <el-tag v-if="scope.row.auth" type="danger" effect="plain">是</el-tag>
+                <el-tag v-else type="info" effect="plain">否</el-tag>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-card>
+      </div>
+    </section>
+
+    <!-- User Guide -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">功能使用手册</h2>
+
+        <el-card style="margin-bottom:20px">
+          <template #header>
+            <div class="card-header">
+              <el-icon><component :is="'List'" /></el-icon>
+              <span>内容列表</span>
+            </div>
+          </template>
+          <p>文章列表页支持以下功能：</p>
+          <ul>
+            <li><strong>分页</strong>：底部页码导航，支持跳转到指定页</li>
+            <li><strong>分类筛选</strong>：左侧分类树，点击切换当前分类</li>
+            <li><strong>关键词搜索</strong>：顶部搜索框，输入关键词实时搜索</li>
+            <li><strong>排序</strong>：支持按发布时间、浏览量、点赞数排序</li>
+          </ul>
+        </el-card>
+
+        <el-card style="margin-bottom:20px">
+          <template #header>
+            <div class="card-header">
+              <el-icon><component :is="'Reading'" /></el-icon>
+              <span>内容详情</span>
+            </div>
+          </template>
+          <p>文章详情页提供以下功能：</p>
+          <ul>
+            <li><strong>Markdown 渲染</strong>：使用 marked.js 将 Markdown 内容转换为 HTML</li>
+            <li><strong>代码高亮</strong>：使用 highlight.js 对代码块进行语法高亮</li>
+            <li><strong>目录导航</strong>：自动生成文章目录，支持锚点跳转</li>
+            <li><strong>评论互动</strong>：底部评论区，支持嵌套回复</li>
+          </ul>
+        </el-card>
+
+        <el-card style="margin-bottom:20px">
+          <template #header>
+            <div class="card-header">
+              <el-icon><component :is="'UserFilled'" /></el-icon>
+              <span>用户中心</span>
+            </div>
+          </template>
+          <p>用户中心包含以下模块：</p>
+          <ul>
+            <li><strong>个人信息</strong>：头像上传、昵称修改、密码修改</li>
+            <li><strong>我的文章</strong>：查看已发布的文章列表</li>
+            <li><strong>我的评论</strong>：查看历史评论记录</li>
+            <li><strong>我的收藏</strong>：查看收藏的文章列表</li>
+          </ul>
+        </el-card>
+
+        <el-card style="margin-bottom:20px">
+          <template #header>
+            <div class="card-header">
+              <el-icon><component :is="'ChatLineSquare'" /></el-icon>
+              <span>留言板</span>
+            </div>
+          </template>
+          <p>留言板功能说明：</p>
+          <ul>
+            <li><strong>发布留言</strong>：登录用户可发布留言，支持富文本</li>
+            <li><strong>留言列表</strong>：按时间倒序展示，支持分页</li>
+            <li><strong>回复功能</strong>：可对他人留言进行回复</li>
+            <li><strong>举报功能</strong>：用户可举报不当留言</li>
+          </ul>
+        </el-card>
+
+        <el-card>
+          <template #header>
+            <div class="card-header">
+              <el-icon><component :is="'Notebook'" /></el-icon>
+              <span>单页展示</span>
+            </div>
+          </template>
+          <p>单页面（如关于我们、联系我们等）通过动态路由加载，内容由 Backend API 提供。页面支持 Markdown 渲染和富文本展示。</p>
+        </el-card>
+      </div>
+    </section>
+
+    <!-- Theme Customization -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">主题定制</h2>
+        <el-card>
+          <template #header>
+            <div class="card-header">
+              <el-icon><component :is="'MagicStick'" /></el-icon>
+              <span>Element Plus 主题定制</span>
+            </div>
+          </template>
+          <p>Frontend 使用 Element Plus 作为 UI 框架，支持通过 SCSS 变量覆盖的方式进行主题定制。</p>
+
+          <h3>方式一：SCSS 变量覆盖</h3>
+          <pre><code class="language-scss">// src/assets/styles/theme.scss
+@forward 'element-plus/theme-chalk/src/common/var.scss' with (
+  $colors: (
+    'primary': (
+      'base': #409eff,
+      'light-3': #79bbff,
+      'light-5': #a0cfff,
+      'light-7': #c6e2ff,
+      'light-8': #d9ecff,
+      'light-9': #ecf5ff,
+      'dark-2': #337ecc,
+    ),
+  ),
+  $font-size: (
+    'extra-large': 20px,
+    'large': 18px,
+    'medium': 16px,
+    'base': 14px,
+    'small': 13px,
+    'extra-small': 12px,
+  ),
+);
+</code></pre>
+
+          <h3>方式二：CSS 变量覆盖</h3>
+          <pre><code class="language-css">/* src/assets/styles/custom.css */
+:root {
+  --el-color-primary: #409eff;
+  --el-color-primary-light-3: #79bbff;
+  --el-color-primary-light-5: #a0cfff;
+  --el-color-primary-light-7: #c6e2ff;
+  --el-color-primary-light-8: #d9ecff;
+  --el-color-primary-light-9: #ecf5ff;
+  --el-color-primary-dark-2: #337ecc;
+  --el-font-size-base: 14px;
+  --el-border-radius-base: 4px;
+}
+</code></pre>
+
+          <h3>在入口文件中引入主题</h3>
+          <pre><code class="language-typescript">// src/main.ts
+import { createApp } from 'vue';
+import App from './App.vue';
+import ElementPlus from 'element-plus';
+import './assets/styles/theme.scss';
+import 'element-plus/dist/index.css';
+
+const app = createApp(App);
+app.use(ElementPlus);
+app.mount('#app');
+</code></pre>
+
+          <el-alert title="提示" description="推荐使用 SCSS 变量覆盖方式，可以享受编译时的类型检查和代码提示。" type="success" show-icon style="margin-top:20px"></el-alert>
+        </el-card>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container">
+        <p>RskyCMS - 基于 MIT 开源协议发布</p>
+        <p>Copyright © 2024 RskyCMS. All rights reserved.</p>
+        <div class="footer-links">
+          <a href="https://github.com/" target="_blank">GitHub</a>
+          <a href="https://gitee.com/" target="_blank">Gitee</a>
+          <a href="docs/guide.html">使用文档</a>
+          <a href="docs/tools.html">工具文档</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="assets/js/vue.global.js"></script>
+  <script src="assets/js/element-plus.full.js"></script>
+  <script src="assets/js/icons-vue.js"></script>
+  <script src="assets/js/marked.min.js"></script>
+  <script src="assets/js/highlight.min.js"></script>
+  <script src="assets/js/highlight-javascript.min.js"></script>
+  <script src="assets/js/highlight-bash.min.js"></script>
+  <script src="assets/js/highlight-typescript.min.js"></script>
+  <script src="assets/js/highlight-css.min.js"></script>
+  <script>
+    const { createApp, ref, onMounted } = Vue;
+    const app = createApp({
+      setup() {
+        const mobileMenuOpen = ref(false);
+        const techStack = [
+          { name: 'Vue', version: '^3.4.0', description: '渐进式 JavaScript 框架' },
+          { name: 'TypeScript', version: '^5.3.0', description: 'JavaScript 的超集，提供类型安全' },
+          { name: 'Element Plus', version: '^2.14.0', description: '基于 Vue 3 的组件库' },
+          { name: 'Pinia', version: '^2.1.0', description: 'Vue 官方推荐的状态管理库' },
+          { name: 'Vue Router', version: '^4.2.0', description: 'Vue 官方路由管理器' },
+          { name: 'Axios', version: '^1.6.0', description: '基于 Promise 的 HTTP 客户端' },
+          { name: 'Vite', version: '^5.0.0', description: '下一代前端构建工具' },
+        ];
+        const envData = [
+          { name: 'Node.js', version: '>=18', recommend: '20 LTS' },
+          { name: 'npm', version: '>=9', recommend: '10+' },
+        ];
+        const routeMapping = [
+          { file: 'src/views/home/index.vue', route: '/' },
+          { file: 'src/views/article/list.vue', route: '/article/list' },
+          { file: 'src/views/article/detail.vue', route: '/article/detail' },
+          { file: 'src/views/user/center.vue', route: '/user/center' },
+          { file: 'src/views/guestbook/index.vue', route: '/guestbook' },
+          { file: 'src/views/feedback/index.vue', route: '/feedback' },
+          { file: 'src/views/page/about.vue', route: '/page/about' },
+        ];
+        const apiList = [
+          { method: 'POST', path: '/auth/login', description: '用户登录', auth: false },
+          { method: 'POST', path: '/auth/register', description: '用户注册', auth: false },
+          { method: 'GET', path: '/articles', description: '获取文章列表', auth: false },
+          { method: 'GET', path: '/articles/:id', description: '获取文章详情', auth: false },
+          { method: 'GET', path: '/user/profile', description: '获取用户信息', auth: true },
+          { method: 'PUT', path: '/user/profile', description: '更新用户信息', auth: true },
+          { method: 'GET', path: '/guestbook', description: '获取留言列表', auth: false },
+          { method: 'POST', path: '/guestbook', description: '发布留言', auth: true },
+          { method: 'GET', path: '/comments/:articleId', description: '获取文章评论', auth: false },
+          { method: 'POST', path: '/comments', description: '发表评论', auth: true },
+        ];
+        return { mobileMenuOpen, techStack, envData, routeMapping, apiList };
+      }
+    });
+    app.use(ElementPlus);
+    app.mount('#app');
+  </script>
+</body>
+</html>

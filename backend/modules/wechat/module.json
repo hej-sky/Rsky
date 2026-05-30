@@ -1,0 +1,82 @@
+{
+    "code": "wechat",
+    "name": "微信管理",
+    "description": "微信公众号管理模块，包含微信配置、分组管理、微信菜单、消息回复、消息管理、微信场景、素材管理、高级群发",
+    "version": "1.0.0",
+    "author": "RskyCMS",
+    "icon": "Tickets",
+    "is_system": false,
+    "sort": 28,
+    "dependencies": [],
+    "route_aliases": {
+        "masssend": "wechat",
+        "wechatautoreply": "wechat",
+        "wechatuser": "wechat"
+    },
+    "menus": [
+        {
+            "name": "模块配置",
+            "path": "\/module\/wechat\/config-base",
+            "component": "ModuleConfig",
+            "sort": 0
+        },
+        {
+            "name": "微信配置",
+            "path": "\/module\/wechat\/config",
+            "component": "WechatConfig",
+            "sort": 1
+        },
+        {
+            "name": "分组管理",
+            "path": "\/module\/wechat\/groups",
+            "component": "WechatGroupList",
+            "sort": 2
+        },
+        {
+            "name": "微信菜单",
+            "path": "\/module\/wechat\/menu",
+            "component": "WechatMenuList",
+            "sort": 3
+        },
+        {
+            "name": "消息回复",
+            "path": "\/module\/wechat\/auto-reply",
+            "component": "AutoReplyList",
+            "sort": 4
+        },
+        {
+            "name": "消息管理",
+            "path": "\/module\/wechat\/messages",
+            "component": "WechatMessageList",
+            "sort": 5
+        },
+        {
+            "name": "微信场景",
+            "path": "\/module\/wechat\/scenes",
+            "component": "WechatSceneList",
+            "sort": 6
+        },
+        {
+            "name": "素材管理",
+            "path": "\/module\/wechat\/material",
+            "component": "WechatMaterialList",
+            "sort": 7
+        },
+        {
+            "name": "高级群发",
+            "path": "\/module\/wechat\/mass-send",
+            "component": "MassSendList",
+            "sort": 8
+        },
+        {
+            "name": "粉丝管理",
+            "path": "\/module\/wechat\/users",
+            "component": "WechatUserList",
+            "sort": 9
+        }
+    ],
+    "config": {
+        "frontend_domain": "http:\/\/localhost:5174",
+        "detail_path": "\/"
+    }
+}

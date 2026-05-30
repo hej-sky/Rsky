@@ -1,0 +1,1554 @@
+{
+	"info": {
+		"_postman_id": "rsky-cms-api-tests",
+		"name": "RSky CMS API Tests",
+		"description": "RSky CMS 所有 API 接口测试用例集合",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "rsky-cms"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000",
+			"type": "string"
+		},
+		{
+			"key": "admin_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "user_token",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "前台视图页面",
+			"item": [
+				{
+					"name": "首页",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/web",
+							"host": ["{{base_url}}"],
+							"path": ["web"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "测试页",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/web/test/view",
+							"host": ["{{base_url}}"],
+							"path": ["web", "test", "view"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "内容列表页",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/web/content/list",
+							"host": ["{{base_url}}"],
+							"path": ["web", "content", "list"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "内容详情页",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/web/content/detail/1",
+							"host": ["{{base_url}}"],
+							"path": ["web", "content", "detail", "1"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "分类页",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/web/category/1",
+							"host": ["{{base_url}}"],
+							"path": ["web", "category", "1"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "单页详情(按ID)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/web/page/detail/1",
+							"host": ["{{base_url}}"],
+							"path": ["web", "page", "detail", "1"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "单页访问(按别名)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/web/page/about",
+							"host": ["{{base_url}}"],
+							"path": ["web", "page", "about"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "后台视图页面",
+			"item": [
+				{
+					"name": "登录页",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/manage/login",
+							"host": ["{{base_url}}"],
+							"path": ["manage", "login"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "后台首页",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/manage/",
+							"host": ["{{base_url}}"],
+							"path": ["manage", ""]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "内容管理",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/manage/content",
+							"host": ["{{base_url}}"],
+							"path": ["manage", "content"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "分类管理",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/manage/category",
+							"host": ["{{base_url}}"],
+							"path": ["manage", "category"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "页面管理",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/manage/page",
+							"host": ["{{base_url}}"],
+							"path": ["manage", "page"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "用户管理",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/manage/user",
+							"host": ["{{base_url}}"],
+							"path": ["manage", "user"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "前台API接口 (/api/v1/)",
+			"item": [
+				{
+					"name": "用户模块",
+					"item": [
+						{
+							"name": "用户注册",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\": \"testuser\",\n    \"password\": \"Test123456\",\n    \"email\": \"test@example.com\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/v1/user/register",
+									"host": ["{{base_url}}"],
+									"path": ["api", "v1", "user", "register"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "用户登录",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\": \"testuser\",\n    \"password\": \"Test123456\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/v1/user/login",
+									"host": ["{{base_url}}"],
+									"path": ["api", "v1", "user", "login"]
+								},
+								"event": [
+									{
+										"listen": "test",
+										"script": {
+											"exec": [
+												"var jsonData = pm.response.json();",
+												"if (jsonData.data && jsonData.data.token) {",
+												"    pm.collectionVariables.set(\"user_token\", jsonData.data.token);",
+												"}"
+											],
+											"type": "text/javascript"
+										}
+									}
+								]
+							},
+							"response": []
+						},
+						{
+							"name": "获取用户信息",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{user_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/v1/user/info",
+									"host": ["{{base_url}}"],
+									"path": ["api", "v1", "user", "info"]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "内容模块",
+					"item": [
+						{
+							"name": "内容列表",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/v1/content/list?page=1&limit=10",
+									"host": ["{{base_url}}"],
+									"path": ["api", "v1", "content", "list"],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										},
+										{
+											"key": "limit",
+											"value": "10"
+										},
+										{
+											"key": "catid",
+											"value": "",
+											"disabled": true
+										},
+										{
+											"key": "keyword",
+											"value": "",
+											"disabled": true
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "内容详情",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/v1/content/detail/1",
+									"host": ["{{base_url}}"],
+									"path": ["api", "v1", "content", "detail", "1"]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "分类模块",
+					"item": [
+						{
+							"name": "分类列表",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/v1/category/all",
+									"host": ["{{base_url}}"],
+									"path": ["api", "v1", "category", "all"]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "单页模块",
+					"item": [
+						{
+							"name": "单页列表",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/v1/page/all",
+									"host": ["{{base_url}}"],
+									"path": ["api", "v1", "page", "all"]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "配置模块",
+					"item": [
+						{
+							"name": "配置列表",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/v1/config/list",
+									"host": ["{{base_url}}"],
+									"path": ["api", "v1", "config", "list"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "获取所有配置",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/v1/config/all",
+									"host": ["{{base_url}}"],
+									"path": ["api", "v1", "config", "all"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "获取单个配置值",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/v1/config/getValue?key=site_name",
+									"host": ["{{base_url}}"],
+									"path": ["api", "v1", "config", "getValue"],
+									"query": [
+										{
+											"key": "key",
+											"value": "site_name"
+										}
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "验证码",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/captcha",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "captcha"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "后台API接口 (/api/admin/v1/)",
+			"item": [
+				{
+					"name": "认证模块",
+					"item": [
+						{
+							"name": "管理员登录",
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\": \"admin\",\n    \"password\": \"admin123\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/auth/login",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "auth", "login"]
+								},
+								"event": [
+									{
+										"listen": "test",
+										"script": {
+											"exec": [
+												"var jsonData = pm.response.json();",
+												"if (jsonData.data && jsonData.data.token) {",
+												"    pm.collectionVariables.set(\"admin_token\", jsonData.data.token);",
+												"}"
+											],
+											"type": "text/javascript"
+										}
+									}
+								]
+							},
+							"response": []
+						},
+						{
+							"name": "管理员退出",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/auth/logout",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "auth", "logout"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "获取管理员信息",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/auth/info",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "auth", "info"]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "管理员管理",
+					"item": [
+						{
+							"name": "管理员列表",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/admin/list?page=1&limit=10",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "admin", "list"],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										},
+										{
+											"key": "limit",
+											"value": "10"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "添加管理员",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\": \"newadmin\",\n    \"password\": \"Admin123456\",\n    \"nickname\": \"新管理员\",\n    \"email\": \"admin@example.com\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/admin/add",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "admin", "add"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "编辑管理员",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"nickname\": \"修改后的名称\",\n    \"email\": \"newemail@example.com\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/admin/edit/1",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "admin", "edit", "1"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "删除管理员",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/admin/delete/2",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "admin", "delete", "2"]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "菜单管理",
+					"item": [
+						{
+							"name": "获取菜单树",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/menu/tree",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "menu", "tree"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "菜单列表",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/menu/list",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "menu", "list"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "添加菜单",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"测试菜单\",\n    \"url\": \"/test\",\n    \"sort\": 100,\n    \"pid\": 0,\n    \"icon\": \"fa fa-test\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/menu/add",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "menu", "add"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "编辑菜单",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"修改后的菜单\",\n    \"sort\": 50\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/menu/edit/1",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "menu", "edit", "1"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "删除菜单",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/menu/delete/1",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "menu", "delete", "1"]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "内容管理",
+					"item": [
+						{
+							"name": "内容列表",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/content/list?page=1&limit=10",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "content", "list"],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										},
+										{
+											"key": "limit",
+											"value": "10"
+										},
+										{
+											"key": "catid",
+											"value": "",
+											"disabled": true
+										},
+										{
+											"key": "keyword",
+											"value": "",
+											"disabled": true
+										},
+										{
+											"key": "status",
+											"value": "",
+											"disabled": true
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "内容详情",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/content/detail/1",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "content", "detail", "1"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "添加内容",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"title\": \"测试文章标题\",\n    \"catid\": 1,\n    \"content\": \"文章内容\",\n    \"status\": 1,\n    \"listorder\": 0\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/content/add",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "content", "add"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "编辑内容",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"title\": \"修改后的标题\",\n    \"content\": \"修改后的内容\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/content/edit/1",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "content", "edit", "1"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "删除内容",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/content/delete/1",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "content", "delete", "1"]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "分类管理",
+					"item": [
+						{
+							"name": "分类列表",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/category/list",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "category", "list"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "分类树",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/category/tree",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "category", "tree"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "分类详情",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/category/detail/1",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "category", "detail", "1"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "添加分类",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"测试分类\",\n    \"pid\": 0,\n    \"sort\": 100,\n    \"status\": 1\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/category/add",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "category", "add"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "编辑分类",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"name\": \"修改后的分类名\",\n    \"sort\": 50\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/category/edit/1",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "category", "edit", "1"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "删除分类",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/category/delete/1",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "category", "delete", "1"]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "单页管理",
+					"item": [
+						{
+							"name": "单页列表",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/page/list",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "page", "list"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "单页详情",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/page/detail/1",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "page", "detail", "1"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "添加单页",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"title\": \"测试单页\",\n    \"content\": \"单页内容\",\n    \"pagedir\": \"test-page\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/page/add",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "page", "add"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "编辑单页",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"title\": \"修改后的标题\",\n    \"content\": \"修改后的内容\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/page/edit/1",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "page", "edit", "1"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "删除单页",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/page/delete/1",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "page", "delete", "1"]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "用户管理",
+					"item": [
+						{
+							"name": "用户列表",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/user/list?page=1&limit=10",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "user", "list"],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										},
+										{
+											"key": "limit",
+											"value": "10"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "用户详情",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/user/detail/1",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "user", "detail", "1"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "添加用户",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"username\": \"newuser\",\n    \"password\": \"User123456\",\n    \"email\": \"user@example.com\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/user/add",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "user", "add"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "编辑用户",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"email\": \"newemail@example.com\"\n}"
+								},
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/user/edit/1",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "user", "edit", "1"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "删除用户",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/user/delete/1",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "user", "delete", "1"]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "系统配置",
+					"item": [
+						{
+							"name": "配置列表",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/config/list",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "config", "list"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "获取所有配置",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/config/all",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "config", "all"]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "获取单个配置",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/config/getValue?key=site_name",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "config", "getValue"],
+									"query": [
+										{
+											"key": "key",
+											"value": "site_name"
+										}
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "上传模块",
+					"item": [
+						{
+							"name": "上传图片",
+							"request": {
+								"auth": {
+									"type": "bearer",
+									"bearer": [
+										{
+											"key": "token",
+											"value": "{{admin_token}}",
+											"type": "string"
+										}
+									]
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "formdata",
+									"formdata": [
+										{
+											"key": "file",
+											"type": "file",
+											"src": ""
+										}
+									]
+								},
+								"url": {
+									"raw": "{{base_url}}/api/admin/v1/upload/image",
+									"host": ["{{base_url}}"],
+									"path": ["api", "admin", "v1", "upload", "image"]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "仪表盘统计",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{admin_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/admin/v1/dashboard/stats",
+							"host": ["{{base_url}}"],
+							"path": ["api", "admin", "v1", "dashboard", "stats"]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

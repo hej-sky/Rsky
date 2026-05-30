@@ -1,0 +1,24 @@
+{
+  "code": "codegen",
+  "name": "代码生成器",
+  "description": "通过可视化配置自动生成CRUD代码和页面",
+  "version": "1.0.0",
+  "author": "RskyCMS",
+  "icon": "MagicStick",
+  "is_system": false,
+  "sort": 100,
+  "menus": [
+    {
+      "name": "代码生成器",
+      "path": "/module/codegen/list",
+      "component": "CodegenList",
+      "sort": 1
+    },
+    {
+      "name": "添加生成配置",
+      "path": "/module/codegen/add",
+      "component": "CodegenAdd",
+      "sort": 2
+    }
+  ]
+}

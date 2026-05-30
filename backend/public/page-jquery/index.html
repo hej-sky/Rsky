@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RskyCMS</title>
+  <link rel="stylesheet" href="lib/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div style="min-height:100vh;display:flex;flex-direction:column;">
+    <header class="header" id="siteHeader"></header>
+    <main class="main">
+      <div class="banner" id="siteBanner">
+        <h2 id="bannerTitle">RskyCMS</h2>
+        <p id="bannerDesc">一个功能完善的内容管理系统</p>
+        <div class="banner-actions" id="wechatLoginBtn" style="display:none;">
+          <button class="btn btn-success btn-lg" id="wechatLoginAction">微信授权登录</button>
+        </div>
+      </div>
+      <div class="content-section">
+        <h3>最新内容</h3>
+        <div class="row" id="contentList"></div>
+      </div>
+    </main>
+    <footer class="footer" id="siteFooter"></footer>
+  </div>
+
+  <script src="lib/jQuery/3.7.0/jquery.min.js"></script>
+  <script src="lib/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ajax.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+  $(function() {
+    var ajax = RskyCMS.ajax;
+    var common = RskyCMS.common;
+    var siteConfig = { siteName: 'RskyCMS', siteDescription: '', siteCopyright: '' };
+
+    common.loadSiteConfig(function(cfg) {
+      siteConfig = cfg;
+      document.title = siteConfig.siteName;
+      $('#bannerTitle').text(siteConfig.siteName);
+      $('#bannerDesc').text(siteConfig.siteDescription || '一个功能完善的内容管理系统');
+      common.renderHeader($('#siteHeader'), siteConfig.siteName, 'home');
+      common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
+    });
+
+    ajax.get('/content/list', { limit: 6, status: 1 })
+      .done(function(res) {
+        var list = res.data.list || [];
+        if (list.length === 0) {
+          common.showEmpty($('#contentList'), '暂无内容');
+          return;
+        }
+        var html = '';
+        list.forEach(function(item) {
+          html += '<div class="col-12 col-sm-6 col-md-4">';
+          html += '<div class="card content-card" onclick="location.href=\'content-detail.html?id=' + item.id + '\'">';
+          if (item.thumb) {
+            html += '<img src="' + item.thumb + '" class="card-cover" alt="">';
+          } else {
+            html += '<div class="card-cover-placeholder">📄</div>';
+          }
+          html += '<div class="card-body">';
+          html += '<h4>' + (item.title || '') + '</h4>';
+          html += '<p class="desc">' + (item.description || '暂无描述') + '</p>';
+          html += '<div class="meta">';
+          html += '<span>' + (item.author || '') + '</span>';
+          html += '<span>' + common.formatTime(item.inputtime) + '</span>';
+          html += '</div></div></div></div>';
+        });
+        $('#contentList').html(html);
+      })
+      .fail(function() {
+        common.showEmpty($('#contentList'), '加载失败');
+      });
+
+    ajax.get('/wechat/config')
+      .done(function(res) {
+        var data = res.data || {};
+        if (data.wechat_service_enabled && data.wechat_login_enabled && !ajax.isLoggedIn()) {
+          $('#wechatLoginBtn').show();
+        }
+      })
+      .fail(function() {});
+
+    $('#wechatLoginAction').on('click', function() {
+      var currentUrl = window.location.href.split('?')[0];
+      ajax.get('/wechat/authorize', { redirect_uri: currentUrl, scope: 'snsapi_userinfo' })
+        .done(function(res) {
+          if (res.data && res.data.url) {
+            window.location.href = res.data.url;
+          }
+        })
+        .fail(function() {
+          ajax.showMessage('获取微信授权链接失败', 'danger');
+        });
+    });
+
+    var urlParams = new URLSearchParams(window.location.search);
+    var code = urlParams.get('code');
+    var state = urlParams.get('state');
+    if (code && state) {
+      ajax.get('/wechat/callback', { code: code, state: state })
+        .done(function(res) {
+          if (res.data && res.data.token && res.data.user) {
+            ajax.setToken(res.data.token);
+            common.setUserInfo(res.data.user);
+            if (res.data.wechat_user) common.setWechatUserInfo(res.data.wechat_user);
+            ajax.showMessage('微信登录成功', 'success');
+            window.history.replaceState({}, '', window.location.pathname);
+          }
+        })
+        .fail(function() {});
+    }
+  });
+  </script>
+</body>
+</html>

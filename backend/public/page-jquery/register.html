@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>注册 - RskyCMS</title>
+  <link rel="stylesheet" href="lib/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-container">
+      <div class="card auth-card">
+        <div class="card-header">
+          <div class="auth-header">
+            <h5>用户注册</h5>
+            <a href="login.html" class="text-decoration-none">已有账号？去登录</a>
+          </div>
+        </div>
+        <div class="card-body">
+          <form id="registerForm">
+            <div class="mb-3">
+              <label class="form-label">用户名</label>
+              <input type="text" class="form-control" id="username" placeholder="请输入用户名（3-20个字符）" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">密码</label>
+              <input type="password" class="form-control" id="password" placeholder="请输入密码（至少6位）" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">确认密码</label>
+              <input type="password" class="form-control" id="confirmPassword" placeholder="请再次输入密码" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">昵称</label>
+              <input type="text" class="form-control" id="nickname" placeholder="请输入昵称（可选）">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">邮箱</label>
+              <input type="email" class="form-control" id="email" placeholder="请输入邮箱（可选）">
+            </div>
+            <button type="submit" class="btn btn-primary w-100" id="registerBtn">注册</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lib/jQuery/3.7.0/jquery.min.js"></script>
+  <script src="lib/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ajax.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+  $(function() {
+    var ajax = RskyCMS.ajax;
+    var common = RskyCMS.common;
+
+    if (ajax.isLoggedIn()) {
+      window.location.href = 'index.html';
+      return;
+    }
+
+    $('#registerForm').on('submit', function(e) {
+      e.preventDefault();
+      var username = $('#username').val().trim();
+      var password = $('#password').val().trim();
+      var confirmPassword = $('#confirmPassword').val().trim();
+      var nickname = $('#nickname').val().trim();
+      var email = $('#email').val().trim();
+
+      if (!username || !password) {
+        ajax.showMessage('请输入用户名和密码', 'warning');
+        return;
+      }
+      if (username.length < 3 || username.length > 20) {
+        ajax.showMessage('用户名长度必须在3-20个字符之间', 'warning');
+        return;
+      }
+      if (password.length < 6) {
+        ajax.showMessage('密码长度不能少于6位', 'warning');
+        return;
+      }
+      if (password !== confirmPassword) {
+        ajax.showMessage('两次输入的密码不一致', 'warning');
+        return;
+      }
+
+      var $btn = $('#registerBtn');
+      $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> 注册中...');
+
+      ajax.post('/user/register', {
+        username: username,
+        password: password,
+        nickname: nickname,
+        email: email
+      })
+        .done(function(res) {
+          ajax.setToken(res.data.token);
+          common.setUserInfo(res.data.user);
+          ajax.showMessage('注册成功', 'success');
+          setTimeout(function() { window.location.href = 'index.html'; }, 500);
+        })
+        .fail(function() {
+          $btn.prop('disabled', false).text('注册');
+        });
+    });
+  });
+  </script>
+</body>
+</html>

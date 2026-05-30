@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>内容列表 - RskyCMS</title>
+  <link rel="stylesheet" href="lib/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div style="min-height:100vh;display:flex;flex-direction:column;">
+    <header class="header" id="siteHeader"></header>
+    <main class="main">
+      <div class="breadcrumb-bar">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">首页</a></li>
+            <li class="breadcrumb-item active" id="breadcrumbCurrent">内容列表</li>
+          </ol>
+        </nav>
+      </div>
+      <div class="row">
+        <div class="col-12 col-sm-18 col-md-8">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 style="font-size:22px;font-weight:600;color:#303133;" id="listTitle">全部内容</h2>
+            <select class="form-select" style="width:160px;" id="catSelect">
+              <option value="0">全部分类</option>
+            </select>
+          </div>
+          <div id="contentList"></div>
+          <div id="pagination"></div>
+        </div>
+        <div class="col-12 col-sm-6 col-md-4">
+          <div class="card sidebar-card">
+            <div class="card-header"><span class="sidebar-title">分类</span></div>
+            <div class="card-body">
+              <div class="category-list" id="categoryList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <footer class="footer" id="siteFooter"></footer>
+  </div>
+
+  <script src="lib/jQuery/3.7.0/jquery.min.js"></script>
+  <script src="lib/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ajax.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+  $(function() {
+    var ajax = RskyCMS.ajax;
+    var common = RskyCMS.common;
+    var siteConfig = { siteName: 'RskyCMS', siteDescription: '', siteCopyright: '' };
+    var pagination = { page: 1, pageSize: 10, total: 0 };
+    var filterCatid = 0;
+    var categories = [];
+
+    common.loadSiteConfig(function(cfg) {
+      siteConfig = cfg;
+      document.title = '内容列表 - ' + siteConfig.siteName;
+      common.renderHeader($('#siteHeader'), siteConfig.siteName, 'content');
+      common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
+    });
+
+    var catidParam = common.getQueryParam('catid');
+    if (catidParam) filterCatid = parseInt(catidParam);
+
+    function loadCategories() {
+      ajax.get('/category/all')
+        .done(function(res) {
+          categories = res.data || [];
+          renderCategories();
+          renderCatSelect();
+        })
+        .fail(function() {});
+    }
+
+    function renderCategories() {
+      var html = '<div class="category-item' + (filterCatid === 0 ? ' active' : '') + '" data-id="0">全部</div>';
+      categories.forEach(function(cat) {
+        html += '<div class="category-item' + (filterCatid === cat.id ? ' active' : '') + '" data-id="' + cat.id + '">' + cat.name + '</div>';
+      });
+      $('#categoryList').html(html);
+
+      $('#categoryList').on('click', '.category-item', function() {
+        filterCatid = parseInt($(this).data('id'));
+        pagination.page = 1;
+        loadData();
+        renderCategories();
+        renderCatSelect();
+      });
+    }
+
+    function renderCatSelect() {
+      var html = '<option value="0">全部分类</option>';
+      categories.forEach(function(cat) {
+        html += '<option value="' + cat.id + '"' + (filterCatid === cat.id ? ' selected' : '') + '>' + cat.name + '</option>';
+      });
+      $('#catSelect').html(html);
+    }
+
+    $('#catSelect').on('change', function() {
+      filterCatid = parseInt($(this).val());
+      pagination.page = 1;
+      loadData();
+      renderCategories();
+    });
+
+    function loadData() {
+      common.showLoading($('#contentList'));
+      var params = { page: pagination.page, limit: pagination.pageSize, status: 1 };
+      if (filterCatid) params.catid = filterCatid;
+
+      var currentCatName = '';
+      if (filterCatid) {
+        var cat = categories.find(function(c) { return c.id === filterCatid; });
+        currentCatName = cat ? cat.name : '';
+      }
+      $('#listTitle').text(currentCatName || '全部内容');
+      $('#breadcrumbCurrent').text(currentCatName || '内容列表');
+
+      ajax.get('/content/list', params)
+        .done(function(res) {
+          var list = res.data.list || [];
+          pagination.total = res.data.total || 0;
+          if (list.length === 0) {
+            common.showEmpty($('#contentList'), '暂无内容');
+            $('#pagination').html('');
+            return;
+          }
+          var html = '';
+          list.forEach(function(item) {
+            html += '<div class="content-item" onclick="location.href=\'content-detail.html?id=' + item.id + '\'">';
+            if (item.thumb) {
+              html += '<img src="' + item.thumb + '" class="item-thumb" alt="">';
+            }
+            html += '<div class="item-body">';
+            html += '<h3>' + (item.title || '') + '</h3>';
+            html += '<p class="item-desc">' + (item.description || '暂无描述') + '</p>';
+            html += '<div class="item-meta">';
+            if (item.author) html += '<span>👤 ' + item.author + '</span>';
+            html += '<span>🕐 ' + common.formatTime(item.inputtime) + '</span>';
+            if (item.click) html += '<span>👁 ' + item.click + '</span>';
+            html += '</div></div></div>';
+          });
+          $('#contentList').html(html);
+          common.renderPagination($('#pagination'), pagination, function(page) {
+            pagination.page = page;
+            loadData();
+          });
+        })
+        .fail(function() {
+          common.showError($('#contentList'), '加载数据失败');
+        });
+    }
+
+    loadCategories();
+    loadData();
+  });
+  </script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>留言板 - RskyCMS</title>
+  <link rel="stylesheet" href="libs/element-plus/index.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="rsky-header">
+      <div class="rsky-header-content">
+        <a href="index.html" class="rsky-logo">{{ siteName }}</a>
+        <nav class="rsky-nav">
+          <a href="guestbook.html">留言板</a>
+          <a href="feedback-list.html">反馈列表</a>
+          <a v-if="isLoggedIn" href="user-center.html">用户中心</a>
+          <a v-if="isLoggedIn" @click.prevent="handleLogout" style="cursor:pointer">退出</a>
+          <a v-if="!isLoggedIn" href="login.html">登录</a>
+          <a v-if="!isLoggedIn" href="register.html">注册</a>
+        </nav>
+      </div>
+    </header>
+    <main class="rsky-main">
+      <div class="rsky-breadcrumb-bar">
+        <el-breadcrumb separator="/">
+          <el-breadcrumb-item><a href="index.html">首页</a></el-breadcrumb-item>
+          <el-breadcrumb-item>留言板</el-breadcrumb-item>
+        </el-breadcrumb>
+      </div>
+      <el-row :gutter="24">
+        <el-col :xs="24" :sm="16">
+          <el-card class="rsky-form-card">
+            <template #header><h2>提交留言</h2></template>
+            <el-form :model="form" :rules="rules" ref="formRef" label-width="80px">
+              <el-form-item label="姓名" prop="name">
+                <el-input v-model="form.name" placeholder="请输入姓名" />
+              </el-form-item>
+              <el-row :gutter="16">
+                <el-col :span="12">
+                  <el-form-item label="邮箱" prop="email">
+                    <el-input v-model="form.email" placeholder="请输入邮箱" />
+                  </el-form-item>
+                </el-col>
+                <el-col :span="12">
+                  <el-form-item label="电话" prop="mobile">
+                    <el-input v-model="form.mobile" placeholder="请输入电话" />
+                  </el-form-item>
+                </el-col>
+              </el-row>
+              <el-form-item label="标题" prop="title">
+                <el-input v-model="form.title" placeholder="请输入标题" />
+              </el-form-item>
+              <el-form-item label="内容" prop="bookmsg">
+                <el-input v-model="form.bookmsg" type="textarea" :rows="5" placeholder="请输入留言内容" />
+              </el-form-item>
+              <el-form-item>
+                <el-button type="primary" @click="handleSubmit" :loading="submitLoading">提交</el-button>
+                <el-button @click="handleReset">重置</el-button>
+              </el-form-item>
+            </el-form>
+          </el-card>
+          <el-card class="rsky-list-card">
+            <template #header><h2>留言列表</h2></template>
+            <div>
+              <el-alert v-if="moduleError" title="留言模块未安装或未启用" type="warning" show-icon :closable="false"></el-alert>
+              <template v-else>
+                <div class="rsky-guestbook-item" v-for="item in guestbookList" :key="item.id">
+                  <div class="rsky-item-header">
+                    <span class="rsky-item-name">{{ item.name }}</span>
+                    <span class="rsky-item-time">{{ formatTime(item.addtime) }}</span>
+                  </div>
+                  <div class="rsky-item-title" v-if="item.title">{{ item.title }}</div>
+                  <div class="rsky-item-content">{{ item.bookmsg }}</div>
+                  <div class="rsky-item-reply" v-if="item.reply">
+                    <span class="rsky-reply-label">管理员回复：</span>{{ item.reply }}
+                  </div>
+                </div>
+                <el-empty v-if="!loading && guestbookList.length === 0" description="暂无留言" />
+                <div class="rsky-pagination-area" v-if="total > pageSize">
+                  <el-pagination v-model:current-page="currentPage" :page-size="pageSize" :total="total" layout="prev, pager, next" @current-change="loadList" />
+                </div>
+              </template>
+            </div>
+          </el-card>
+        </el-col>
+        <el-col :xs="24" :sm="8">
+          <el-card class="rsky-tips-card">
+            <template #header><h3>留言须知</h3></template>
+            <div class="rsky-tips-content">
+              <p>1. 请文明留言，遵守相关法律法规。</p>
+              <p>2. 请勿发布广告、垃圾信息或敏感内容。</p>
+              <p>3. 管理员会对留言进行审核，审核通过后才会显示。</p>
+              <p>4. 如需删除留言，请联系网站管理员。</p>
+            </div>
+          </el-card>
+        </el-col>
+      </el-row>
+    </main>
+    <footer class="rsky-footer">
+      <p>&copy; {{ currentYear }} {{ siteName }}. {{ siteCopyright }}</p>
+    </footer>
+  </div>
+
+  <script src="libs/vue.global.prod.js"></script>
+  <script src="libs/element-plus/index.full.js"></script>
+  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    var { createApp, ref, reactive, onMounted, computed } = Vue;
+
+    createApp({
+      setup: function () {
+        var formRef = ref(null);
+        var guestbookList = ref([]);
+        var loading = ref(false);
+        var submitLoading = ref(false);
+        var moduleError = ref(false);
+        var total = ref(0);
+        var currentPage = ref(1);
+        var pageSize = ref(10);
+        var siteName = ref('RskyCMS');
+        var siteCopyright = ref('');
+        var isLoggedIn = computed(function () { return RskyCMS.store.state.isLoggedIn; });
+        var currentYear = new Date().getFullYear();
+        var form = reactive({ name: '', email: '', mobile: '', title: '', bookmsg: '' });
+        var rules = {
+          name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
+          bookmsg: [{ required: true, message: '请输入留言内容', trigger: 'blur' }]
+        };
+
+        function formatTime(timestamp) {
+          if (!timestamp) return '';
+          if (typeof timestamp === 'number') return new Date(timestamp * 1000).toLocaleDateString();
+          return timestamp;
+        }
+
+        function loadList() {
+          loading.value = true;
+          RskyCMS.api.get('/guestbook/frontList', { page: currentPage.value, limit: pageSize.value })
+            .then(function (res) { guestbookList.value = res.data.list || []; total.value = res.data.total || 0; })
+            .catch(function (err) { if (err && err.status === 403) moduleError.value = true; })
+            .finally(function () { loading.value = false; });
+        }
+
+        function handleSubmit() {
+          formRef.value.validate(function (valid) {
+            if (!valid) return;
+            submitLoading.value = true;
+            RskyCMS.api.post('/guestbook/add', JSON.parse(JSON.stringify(form)))
+              .then(function () {
+                ElementPlus.ElMessage.success('留言提交成功，请等待审核');
+                handleReset();
+                currentPage.value = 1;
+                loadList();
+              })
+              .catch(function (e) { ElementPlus.ElMessage.error(e.message || '提交失败'); })
+              .finally(function () { submitLoading.value = false; });
+          });
+        }
+
+        function handleReset() { form.name = ''; form.email = ''; form.mobile = ''; form.title = ''; form.bookmsg = ''; }
+
+        function handleLogout() {
+          RskyCMS.store.logout();
+          ElementPlus.ElMessage.success('已退出登录');
+          window.location.href = 'index.html';
+        }
+
+        function loadConfig() {
+          return RskyCMS.api.get('/config/list', { group: 'cms' }).then(function (res) {
+            var configs = res.data || [];
+            configs.forEach(function (item) {
+              if (item.key === 'site_name') siteName.value = item.value || 'RskyCMS';
+              if (item.key === 'site_copyright') siteCopyright.value = item.value || '';
+            });
+            document.title = '留言板 - ' + siteName.value;
+          }).catch(function () {});
+        }
+
+        onMounted(function () {
+          loadConfig();
+          loadList();
+        });
+
+        return { formRef: formRef, form: form, rules: rules, guestbookList: guestbookList, loading: loading,
+          submitLoading: submitLoading, moduleError: moduleError, total: total, currentPage: currentPage, pageSize: pageSize,
+          siteName: siteName, siteCopyright: siteCopyright, currentYear: currentYear, isLoggedIn: isLoggedIn,
+          formatTime: formatTime, handleSubmit: handleSubmit, handleReset: handleReset, handleLogout: handleLogout, loadList: loadList };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

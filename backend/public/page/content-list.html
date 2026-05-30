@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>内容列表 - RskyCMS</title>
+  <link rel="stylesheet" href="libs/element-plus/index.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <rsky-header :site-name="siteName" :nav-tree="navTree" :is-logged-in="isLoggedIn"></rsky-header>
+    <main class="rsky-main">
+      <div class="rsky-breadcrumb-bar">
+        <el-breadcrumb separator="/">
+          <el-breadcrumb-item><a href="index.html">首页</a></el-breadcrumb-item>
+          <el-breadcrumb-item>{{ currentCatName || '内容列表' }}</el-breadcrumb-item>
+        </el-breadcrumb>
+      </div>
+      <div v-loading="loading">
+        <el-result v-if="moduleUninstalled" icon="warning" title="模块已卸载" sub-title="内容管理模块已被管理员卸载，此功能暂时不可用。">
+          <template #extra>
+            <el-button type="primary" onclick="window.location='index.html'">返回首页</el-button>
+          </template>
+        </el-result>
+        <template v-else>
+          <el-row :gutter="24">
+            <el-col :xs="24" :sm="18">
+              <div class="rsky-list-header">
+                <h2>{{ currentCatName || '内容列表' }}</h2>
+                <el-select v-model="selectedCatId" placeholder="选择分类" clearable @change="handleCatChange" style="width: 180px;">
+                  <el-option v-for="cat in categories" :key="cat.id" :label="cat.name" :value="cat.id" />
+                </el-select>
+              </div>
+              <div class="rsky-content-item" v-for="item in contentList" :key="item.id" @click="window.location='content-detail.html?id='+item.id">
+                <img v-if="item.thumb" class="rsky-item-thumb" :src="item.thumb" :alt="item.title" />
+                <div class="rsky-item-body">
+                  <h3>{{ item.title }}</h3>
+                  <p class="rsky-item-desc">{{ item.description || '暂无描述' }}</p>
+                  <div class="rsky-item-meta">
+                    <span v-if="item.author"><el-icon><user /></el-icon> {{ item.author }}</span>
+                    <span><el-icon><clock /></el-icon> {{ formatTime(item.inputtime) }}</span>
+                    <span v-if="item.click"><el-icon><view /></el-icon> {{ item.click }}</span>
+                  </div>
+                </div>
+              </div>
+              <el-empty v-if="!loading && contentList.length === 0" description="暂无内容" />
+              <div class="rsky-pagination-area" v-if="total > pageSize">
+                <el-pagination v-model:current-page="currentPage" :page-size="pageSize" :total="total" layout="prev, pager, next" @current-change="loadContent" />
+              </div>
+            </el-col>
+            <el-col :xs="24" :sm="6">
+              <el-card class="rsky-sidebar-card">
+                <template #header><span class="rsky-sidebar-title">分类导航</span></template>
+                <div class="rsky-category-list">
+                  <div class="rsky-category-item" :class="{ active: !selectedCatId }" @click="handleCatClick(null)">全部</div>
+                  <div class="rsky-category-item" :class="{ active: selectedCatId === cat.id }" v-for="cat in categories" :key="cat.id" @click="handleCatClick(cat.id)">{{ cat.name }}</div>
+                </div>
+              </el-card>
+            </el-col>
+          </el-row>
+        </template>
+      </div>
+    </main>
+    <rsky-footer :site-name="siteName" :site-copyright="siteCopyright"></rsky-footer>
+  </div>
+
+  <script src="libs/vue.global.prod.js"></script>
+  <script src="libs/element-plus/index.full.js"></script>
+  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    var { createApp, ref, computed, onMounted } = Vue;
+
+    createApp({
+      components: {
+        'rsky-header': RskyCMS.layout.HeaderComponent,
+        'rsky-footer': RskyCMS.layout.FooterComponent
+      },
+      setup: function () {
+        var contentList = ref([]);
+        var categories = ref([]);
+        var loading = ref(false);
+        var total = ref(0);
+        var currentPage = ref(1);
+        var pageSize = ref(10);
+        var selectedCatId = ref(null);
+        var siteName = ref('RskyCMS');
+        var siteCopyright = ref('');
+        var navTree = ref([]);
+        var isLoggedIn = computed(function () { return RskyCMS.store.state.isLoggedIn; });
+        var moduleUninstalled = ref(false);
+
+        var currentCatName = computed(function () {
+          if (!selectedCatId.value) return '';
+          var found = categories.value.find(function (c) { return c.id === selectedCatId.value; });
+          return found ? found.name : '';
+        });
+
+        function formatTime(timestamp) {
+          if (!timestamp) return '';
+          if (typeof timestamp === 'number') return new Date(timestamp * 1000).toLocaleDateString();
+          return timestamp;
+        }
+
+        function loadCategories() {
+          RskyCMS.api.get('/category/all').then(function (res) { categories.value = res.data || []; }).catch(function (err) { 
+            if (err && err.status === 403) moduleUninstalled.value = true;
+          });
+        }
+
+        function loadContent() {
+          loading.value = true;
+          var params = { page: currentPage.value, limit: pageSize.value, status: 1 };
+          if (selectedCatId.value) params.catid = selectedCatId.value;
+          RskyCMS.api.get('/content/list', params)
+            .then(function (res) { contentList.value = res.data.list || []; total.value = res.data.total || 0; })
+            .catch(function (err) { 
+              if (err && err.status === 403) {
+                moduleUninstalled.value = true;
+              } else {
+                ElementPlus.ElMessage.error('加载内容列表失败');
+              }
+            })
+            .finally(function () { loading.value = false; });
+        }
+
+        function handleCatChange(val) { currentPage.value = 1; selectedCatId.value = val || null; loadContent(); }
+        function handleCatClick(catId) { currentPage.value = 1; selectedCatId.value = catId; loadContent(); }
+
+        function loadConfig() {
+          return RskyCMS.layout.loadConfig().then(function (config) {
+            siteName.value = config.siteName;
+            siteCopyright.value = config.siteCopyright;
+            document.title = '内容列表 - ' + config.siteName;
+          });
+        }
+
+        onMounted(function () {
+          var urlParams = new URLSearchParams(window.location.search);
+          var catid = urlParams.get('catid');
+          if (catid) selectedCatId.value = Number(catid);
+
+          loadConfig();
+          RskyCMS.layout.loadNavTree().then(function (tree) { navTree.value = tree; });
+          loadCategories();
+          loadContent();
+        });
+
+        return { contentList: contentList, categories: categories, loading: loading, total: total,
+          currentPage: currentPage, pageSize: pageSize, selectedCatId: selectedCatId,
+          currentCatName: currentCatName, siteName: siteName, siteCopyright: siteCopyright,
+          navTree: navTree, isLoggedIn: isLoggedIn, moduleUninstalled: moduleUninstalled,
+          formatTime: formatTime, loadContent: loadContent,
+          handleCatChange: handleCatChange, handleCatClick: handleCatClick, window: window };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

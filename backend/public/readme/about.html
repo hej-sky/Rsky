@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RskyCMS - 综合介绍 - 基于 ThinkPHP 8 + Vue 3 的现代化内容管理系统</title>
+  <meta name="description" content="RskyCMS 是一个功能完善的内容管理系统，采用前后端分离架构，支持插件化扩展，跨平台运行。">
+  <link rel="stylesheet" href="assets/css/element-plus.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="index.html" class="site-logo">RskyCMS</a>
+        <button class="nav-toggle" @click="mobileMenuOpen = !mobileMenuOpen">&#9776;</button>
+        <ul class="nav-menu" :class="{ open: mobileMenuOpen }">
+          <li><a href="index.html">首页</a></li>
+          <li><a href="about.html" class="active">综合介绍</a></li>
+          <li><a href="backend.html">Backend</a></li>
+          <li><a href="admin.html">Admin</a></li>
+          <li><a href="frontend.html">Frontend</a></li>
+          <li><a href="docs/guide.html">文档</a></li>
+        </ul>
+      </div>
+    </header>
+
+    <!-- Page Header -->
+    <section class="page-header">
+      <div class="container">
+        <h1>RskyCMS 综合介绍</h1>
+        <p>深入了解 RskyCMS 的架构设计、功能特性与技术实现</p>
+      </div>
+    </section>
+
+    <!-- 项目定位与介绍 -->
+    <section class="section">
+      <div class="container">
+        <el-card class="intro-card">
+          <template #header>
+            <h2><el-icon><InfoFilled /></el-icon> 项目定位与介绍</h2>
+          </template>
+          <div class="intro-content">
+            <p>RskyCMS 是一款基于 <strong>PHP 8.0+ + ThinkPHP 8.x + MySQL 5.7+</strong> 构建的现代化内容管理系统。系统采用<strong>前后端分离架构</strong>，前端使用 <strong>Vue 3 + Element Plus</strong> 技术栈，提供完整的后台管理和前端展示解决方案。</p>
+            <p>系统以<strong>插件化架构</strong>为核心理念，通过模块管理实现功能的按需安装、启用、禁用与卸载，满足不同业务场景的灵活需求。同时提供多种静态资源部署方案，适配不同服务器环境和性能要求。</p>
+            <p>RskyCMS 的目标是为开发者和企业提供一个<strong>开箱即用、易于扩展、安全可靠</strong>的 CMS 平台，既可作为独立的内容管理后台使用，也可通过 RESTful API 为移动端、小程序等第三方应用提供数据服务。</p>
+          </div>
+        </el-card>
+      </div>
+    </section>
+
+    <!-- 整体架构 -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">整体架构说明</h2>
+        <p class="section-subtitle">前后端分离架构，三大子项目协同工作</p>
+        <el-row :gutter="24" justify="center">
+          <el-col :xs="24" :sm="8" v-for="arch in architecture" :key="arch.name">
+            <el-card class="arch-card" shadow="hover">
+              <div class="arch-icon" :class="arch.class">{{ arch.icon }}</div>
+              <h3>{{ arch.name }}</h3>
+              <p class="arch-desc">{{ arch.desc }}</p>
+              <ul class="arch-list">
+                <li v-for="item in arch.items" :key="item">{{ item }}</li>
+              </ul>
+            </el-card>
+          </el-col>
+        </el-row>
+        <div class="arch-relation">
+          <el-card>
+            <template #header>
+              <strong>三者的关系</strong>
+            </template>
+            <div class="relation-text">
+              <p><strong>Backend</strong> 是整个系统的核心，提供所有 RESTful API 接口和业务逻辑处理能力。<strong>Admin</strong> 和 <strong>Frontend</strong> 是两个独立的前端项目，均通过 HTTP 请求调用 Backend 的 API 接口。</p>
+              <p>Admin 负责后台管理功能（内容管理、用户管理、系统配置等），Frontend 负责前端网站展示（文章列表、详情、用户中心、表单提交等）。两者互不依赖，可以独立部署在不同域名或服务器上。</p>
+              <p>此外，Backend 还内置了多种前台静态资源方案（page、page-jquery、app 等），可以直接通过 Nginx/Apache 提供服务，无需 Node.js 运行环境。</p>
+            </div>
+          </el-card>
+        </div>
+      </div>
+    </section>
+
+    <!-- 功能特性 -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">功能特性详解</h2>
+
+        <el-tabs v-model="activeTab" type="border-card" class="feature-tabs">
+          <!-- 基本功能 -->
+          <el-tab-pane label="基本功能" name="basic">
+            <el-table :data="basicFeatures" border stripe>
+              <el-table-column prop="name" label="功能" min-width="140"></el-table-column>
+              <el-table-column prop="desc" label="说明"></el-table-column>
+            </el-table>
+          </el-tab-pane>
+
+          <!-- 内容管理 -->
+          <el-tab-pane label="内容管理" name="content">
+            <el-table :data="contentFeatures" border stripe>
+              <el-table-column prop="name" label="功能" min-width="140"></el-table-column>
+              <el-table-column prop="desc" label="说明"></el-table-column>
+            </el-table>
+          </el-tab-pane>
+
+          <!-- 模块管理 -->
+          <el-tab-pane label="模块管理" name="module">
+            <el-table :data="moduleFeatures" border stripe>
+              <el-table-column prop="name" label="功能" min-width="140"></el-table-column>
+              <el-table-column prop="desc" label="说明"></el-table-column>
+            </el-table>
+          </el-tab-pane>
+
+          <!-- 安全特性 -->
+          <el-tab-pane label="安全特性" name="security">
+            <p class="security-intro">RskyCMS 内置了 11 项安全措施，全方位保护系统安全：</p>
+            <el-table :data="securityFeatures" border stripe>
+              <el-table-column prop="name" label="安全措施" min-width="140"></el-table-column>
+              <el-table-column prop="desc" label="说明"></el-table-column>
+            </el-table>
+          </el-tab-pane>
+
+          <!-- 前端展示功能 -->
+          <el-tab-pane label="前端展示" name="frontend">
+            <el-table :data="frontendFeatures" border stripe>
+              <el-table-column prop="name" label="功能" min-width="140"></el-table-column>
+              <el-table-column prop="desc" label="说明"></el-table-column>
+            </el-table>
+          </el-tab-pane>
+        </el-tabs>
+      </div>
+    </section>
+
+    <!-- 插件模块 -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">插件模块列表</h2>
+        <p class="section-subtitle">系统采用插件化架构，每个插件独立封装，可按需安装与卸载</p>
+        <el-table :data="plugins" border stripe class="plugin-table">
+          <el-table-column prop="name" label="插件标识" width="140"></el-table-column>
+          <el-table-column prop="title" label="插件名称" width="120"></el-table-column>
+          <el-table-column prop="desc" label="功能描述"></el-table-column>
+          <el-table-column prop="status" label="状态" width="100">
+            <template #default="scope">
+              <el-tag :type="scope.row.status === '内置' ? 'success' : 'info'" size="small">{{ scope.row.status }}</el-tag>
+            </template>
+          </el-table-column>
+        </el-table>
+        <p class="plugin-note">注：上表列出了 7 个核心功能插件（已排除 feedback 和 survey 独立模块）。</p>
+      </div>
+    </section>
+
+    <!-- 前后端分离静态资源模块 -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">前后端分离静态资源模块</h2>
+        <p class="section-subtitle">Backend 内置多套静态资源方案，适配不同场景和服务器环境</p>
+
+        <el-card class="resource-card" v-for="group in resourceGroups" :key="group.title" style="margin-bottom:24px">
+          <template #header>
+            <h3>{{ group.title }}</h3>
+          </template>
+          <el-table :data="group.items" border stripe>
+            <el-table-column prop="name" :label="group.nameLabel" min-width="120"></el-table-column>
+            <el-table-column prop="tech" label="技术方案" min-width="140"></el-table-column>
+            <el-table-column prop="desc" label="说明"></el-table-column>
+            <el-table-column prop="scene" label="适用场景" min-width="160"></el-table-column>
+          </el-table>
+        </el-card>
+
+        <el-alert title="方案选择建议" type="warning" show-icon :closable="false" style="margin-top:16px">
+          <p>对于生产环境，后台推荐选择 <strong>admin</strong>（Vue 3 SPA）或 <strong>admin-cdn</strong>（CDN 加速）方案；前台推荐选择 <strong>app</strong>（Vue 3 SPA）方案以获得最佳体验。在共享虚拟主机等受限环境中，可选择 <strong>page-jquery</strong> 方案。</p>
+        </el-alert>
+      </div>
+    </section>
+
+    <!-- UI主题支持 -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">UI 主题支持</h2>
+        <el-row :gutter="24" justify="center">
+          <el-col :xs="24" :sm="12" :md="8" v-for="theme in themes" :key="theme.name">
+            <el-card shadow="hover" class="theme-card">
+              <div class="theme-icon">{{ theme.icon }}</div>
+              <h4>{{ theme.name }}</h4>
+              <p>{{ theme.desc }}</p>
+            </el-card>
+          </el-col>
+        </el-row>
+      </div>
+    </section>
+
+    <!-- 部署架构 -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">部署架构说明</h2>
+        <el-card>
+          <el-descriptions :column="1" border>
+            <el-descriptions-item label="部署模式">前后端分离部署，Backend 独立运行 PHP-FPM + Nginx/Apache，Admin 和 Frontend 可独立部署到不同域名或同一域名不同路径下</el-descriptions-item>
+            <el-descriptions-item label="Web 服务器">推荐使用 Nginx 作为反向代理和静态资源服务器，Apache 也可支持</el-descriptions-item>
+            <el-descriptions-item label="PHP 运行">需要 PHP 8.0+ 环境，推荐 PHP 8.2+，需安装 pdo_mysql、mbstring、json、curl 等扩展</el-descriptions-item>
+            <el-descriptions-item label="数据库">MySQL 5.7+ 或 MariaDB 10.2+，推荐使用 MySQL 8.0+ 获得最佳性能</el-descriptions-item>
+            <el-descriptions-item label="静态资源">前端构建产物可部署到 CDN，也可与后端部署在同一服务器</el-descriptions-item>
+            <el-descriptions-item label="跨域处理">通过 CORS 中间件配置允许的前端域名，支持多前端同时访问</el-descriptions-item>
+            <el-descriptions-item label="可选方案">内置 page、page-jquery、admin-layui 等多种静态资源方案，无需 Node.js 即可运行</el-descriptions-item>
+          </el-descriptions>
+        </el-card>
+      </div>
+    </section>
+
+    <!-- 跨平台支持 -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">跨平台支持详情</h2>
+        <el-table :data="platforms" border stripe>
+          <el-table-column prop="os" label="操作系统" width="160"></el-table-column>
+          <el-table-column prop="php" label="PHP 环境" width="180"></el-table-column>
+          <el-table-column prop="server" label="Web 服务器" width="160"></el-table-column>
+          <el-table-column prop="notes" label="说明"></el-table-column>
+        </el-table>
+        <div style="margin-top:20px">
+          <el-alert title="关于 Windows 环境" type="info" show-icon :closable="false">
+            Windows 环境下建议使用 <strong>XAMPP</strong>、<strong>phpstudy</strong> 或 <strong>Docker Desktop</strong> 搭建开发环境。生产环境推荐使用 Linux 系统以获得更好的性能和稳定性。
+          </el-alert>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container">
+        <p>RskyCMS - 基于 MIT 开源协议发布</p>
+        <p>Copyright &copy; 2024 RskyCMS. All rights reserved.</p>
+        <div class="footer-links">
+          <a href="https://github.com/" target="_blank">GitHub</a>
+          <a href="https://gitee.com/" target="_blank">Gitee</a>
+          <a href="docs/guide.html">使用文档</a>
+          <a href="docs/tools.html">工具文档</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="assets/js/vue.global.js"></script>
+  <script src="assets/js/element-plus.full.js"></script>
+  <script src="assets/js/icons-vue.js"></script>
+  <script>
+    const { createApp, ref } = Vue;
+    const app = createApp({
+      setup() {
+        const mobileMenuOpen = ref(false);
+        const activeTab = ref('basic');
+
+        const architecture = [
+          {
+            name: 'Backend',
+            icon: '&#9881;',
+            class: 'backend',
+            desc: 'ThinkPHP 8 后端 API 服务',
+            items: ['提供 RESTful API 接口', '插件化模块管理', 'JWT 身份认证', '数据库迁移与管理', '自动路由生成', '多种静态资源方案']
+          },
+          {
+            name: 'Admin',
+            icon: '&#128187;',
+            class: 'admin',
+            desc: 'Vue 3 后台管理系统',
+            items: ['自动路由生成', '混合路由模式', '权限与角色管理', '菜单动态配置', '数据可视化仪表盘', '多端适配响应式布局']
+          },
+          {
+            name: 'Frontend',
+            icon: '&#127760;',
+            class: 'frontend',
+            desc: 'Vue 3 前端展示系统',
+            items: ['自动路由生成', '动态栏目导航', '用户注册与登录', '内容展示与检索', '在线表单提交', '问卷调查功能']
+          }
+        ];
+
+        const basicFeatures = [
+          { name: '自动路由', desc: '前端基于 import.meta.glob 扫描页面文件自动生成路由；后端基于 PHP ReflectionClass 分析控制器类自动生成路由，无需手动配置' },
+          { name: '混合路由模式', desc: 'Admin 端同时支持自动路由和手动路由，核心页面使用自动路由生成，特殊业务页面可手动配置路由参数' },
+          { name: '权限管理', desc: '基于 RBAC（基于角色的访问控制）模型，支持多级权限控制，可精确到按钮级别的权限管理' },
+          { name: '菜单管理', desc: '动态菜单配置，支持多级嵌套菜单，菜单项与权限绑定，根据用户角色自动过滤可见菜单' },
+          { name: '角色管理', desc: '灵活的角色体系，可自定义角色并分配权限组合，支持角色继承和权限叠加' },
+          { name: '管理员管理', desc: '后台管理员的增删改查，支持状态管理（启用/禁用），个人资料修改和密码修改' },
+          { name: '用户管理', desc: '前台用户管理，支持用户列表查询、状态管理、密码重置等操作' },
+          { name: '系统配置', desc: '全局配置管理，支持键值对配置项，分类管理，实时生效' }
+        ];
+
+        const contentFeatures = [
+          { name: '栏目管理', desc: '支持多级栏目（分类）创建和管理，支持无限层级嵌套，可配置栏目属性、模板、排序等' },
+          { name: '内容管理', desc: '完整的文章/内容 CRUD 操作，支持富文本编辑器、缩略图上传、自定义字段、内容状态管理（草稿/发布）' },
+          { name: '页面管理', desc: '单页面（Page）管理，支持自定义页面 URL、标题、内容、SEO 设置，适用于关于我们、联系我们等固定页面' },
+          { name: '标签管理', desc: '内容标签系统，支持标签的增删改查、标签与内容关联、热门标签统计等' },
+          { name: '导航管理', desc: '前台导航菜单管理，支持多级导航、自定义链接、图标设置、排序控制' },
+          { name: '广告管理', desc: '广告位和广告内容管理，支持多种广告类型（图片/代码/链接），可指定展示位置和排序' }
+        ];
+
+        const moduleFeatures = [
+          { name: '模块安装', desc: '支持在线安装插件模块，自动执行数据库迁移、配置初始化、菜单注册等流程' },
+          { name: '模块卸载', desc: '支持安全卸载模块，清理模块数据和配置，防止数据残留' },
+          { name: '启用/禁用', desc: '无需卸载即可临时禁用模块，方便调试和维护，禁用后相关 API 和页面自动隐藏' },
+          { name: '模块配置', desc: '每个模块可独立配置参数，配置项通过后台界面管理，修改后实时生效' },
+          { name: '模块列表', desc: '可视化模块列表展示，显示模块状态、版本、描述等信息，支持按状态筛选' }
+        ];
+
+        const securityFeatures = [
+          { name: 'JWT 认证', desc: '基于 JSON Web Token 的身份认证机制，无状态认证，支持 Token 刷新和过期管理' },
+          { name: '登录保护', desc: '登录失败次数限制、账号锁定机制、登录日志记录，防止暴力破解' },
+          { name: 'CORS 跨域控制', desc: '可配置允许的跨域来源、请求方法和请求头，防止非法跨域请求' },
+          { name: 'SQL 注入防护', desc: '使用 ORM 参数化查询和预处理语句，从根本上防止 SQL 注入攻击' },
+          { name: 'XSS 防护', desc: '对用户输入内容进行过滤和转义，防止跨站脚本攻击' },
+          { name: 'CSRF 防护', desc: '基于 Token 的跨站请求伪造防护机制，确保请求的合法性' },
+          { name: '文件上传安全', desc: '文件类型白名单校验、文件大小限制、上传目录隔离、文件名随机化' },
+          { name: '密码加密存储', desc: '使用 bcrypt 或 argon2 等强哈希算法存储密码，防止密码泄露' },
+          { name: '接口频率限制', desc: 'API 请求频率限制，防止恶意刷接口和 DDoS 攻击' },
+          { name: '权限校验', desc: '每个 API 接口都进行权限校验，未授权请求直接拦截，防止越权访问' },
+          { name: '日志审计', desc: '完整的操作日志记录，包括登录日志、操作日志、错误日志，便于安全审计和问题追溯' }
+        ];
+
+        const frontendFeatures = [
+          { name: '动态栏目导航', desc: '根据后台配置的栏目数据自动生成前台导航菜单，支持多级下拉菜单' },
+          { name: '内容列表', desc: '分页展示内容列表，支持按栏目、标签筛选，支持搜索功能' },
+          { name: '内容详情', desc: '富文本内容展示，支持图片懒加载、代码高亮、分享功能' },
+          { name: '用户注册/登录', desc: '完整的用户注册和登录功能，支持密码找回、邮箱验证' },
+          { name: '用户中心', desc: '个人中心页面，支持个人信息修改、密码修改、历史记录查看' },
+          { name: '友情链接', desc: '友情链接展示，支持分类管理，可配置是否显示' },
+          { name: '留言板', desc: '前台留言板功能，支持游客和登录用户留言，后台审核管理' },
+          { name: '意见反馈', desc: '在线意见反馈表单，支持自定义问卷模板，后台统计分析' },
+          { name: '问卷调查', desc: '在线问卷调查功能，支持多种题型（单选/多选/填空），结果统计分析' },
+          { name: '响应式设计', desc: '前台页面支持响应式布局，适配手机、平板、桌面等不同设备' }
+        ];
+
+        const plugins = [
+          { name: 'wechat', title: '微信模块', desc: '微信公众号集成，支持微信菜单管理、素材管理、消息自动回复、用户同步、分组管理、群发消息、场景二维码、微信诊断等完整功能', status: '可选' },
+          { name: 'advert', title: '广告模块', desc: '广告位和广告内容管理，支持图片广告、代码广告、链接广告等多种类型，可控制展示位置和排序', status: '可选' },
+          { name: 'tag', title: '标签模块', desc: '内容标签系统，支持标签的增删改查、标签与内容关联、热门标签统计、标签云展示', status: '可选' },
+          { name: 'friendlink', title: '友情链接', desc: '友情链接分类管理，支持友情链接的增删改查、状态控制、排序管理，前台展示分类展示', status: '可选' },
+          { name: 'guestbook', title: '留言板', desc: '前台留言板功能，支持留言提交、后台审核管理、留言回复、留言分类，可配置是否需要登录', status: '可选' },
+          { name: 'content', title: '内容模块', desc: '核心内容管理插件，提供栏目管理、内容管理、内容发布、内容审核等完整的 CMS 内容管理能力', status: '内置' },
+          { name: 'page', title: '单页模块', desc: '单页面管理插件，支持自定义页面的创建和编辑，适用于关于我们、联系我们、帮助中心等固定页面', status: '内置' }
+        ];
+
+        const resourceGroups = [
+          {
+            title: '后台管理端（3 种方案）',
+            nameLabel: '方案名称',
+            items: [
+              { name: 'admin', tech: 'Vue 3 + Vite + Element Plus', desc: '完整的 Vue 3 单页应用（SPA），通过 Vite 构建，代码分割和懒加载优化', scene: '生产环境推荐，需要 Node.js 构建' },
+              { name: 'admin-cdn', tech: 'Vue 3 (全局) + Element Plus (CDN)', desc: '基于 Vue 3 全局构建版本，Element Plus 等依赖使用本地 CDN 目录，无需构建工具', scene: '共享虚拟主机，无需 Node.js' },
+              { name: 'admin-layui', tech: 'Layui + jQuery', desc: '基于 Layui 传统 UI 框架的后台方案，适合熟悉 Layui 的用户，轻量级', scene: '传统项目迁移，Layui 用户' }
+            ]
+          },
+          {
+            title: '前台展示端（4 种方案）',
+            nameLabel: '方案名称',
+            items: [
+              { name: 'app', tech: 'Vue 3 + Vite + Element Plus', desc: '完整的 Vue 3 单页应用，包含完整的前台功能：内容展示、用户系统、表单提交等', scene: '生产环境推荐，最佳体验' },
+              { name: 'page', tech: 'Vue 3 (全局) + Element Plus (CDN)', desc: '基于 Vue 3 全局构建版本的多页应用，每个页面对应一个 HTML 文件，无需构建工具', scene: '共享虚拟主机，SEO 友好' },
+              { name: 'page-jquery', tech: 'jQuery + Bootstrap', desc: '基于 jQuery + Bootstrap 的传统多页方案，兼容性最好，适合老旧浏览器', scene: '兼容性要求高，老旧浏览器' },
+              { name: 'wechat', tech: '微信 H5 / 公众号', desc: '专为微信公众号环境优化的 H5 页面，适配微信浏览器，支持微信 JSSDK', scene: '微信公众号场景' }
+            ]
+          }
+        ];
+
+        const themes = [
+          { name: 'Element Plus', icon: '&#127912;', desc: '后台管理默认使用 Element Plus 组件库，提供丰富的 UI 组件和一致的设计语言' },
+          { name: 'Element Plus (CDN)', icon: '&#128268;', desc: 'admin-cdn 和 page 方案中使用本地 CDN 版本的 Element Plus，无需外部网络请求' },
+          { name: 'Bootstrap', icon: '&#9889;', desc: 'page-jquery 方案使用 Bootstrap 5.x 作为 UI 框架，适合传统 jQuery 项目' },
+          { name: 'Layui', icon: '&#128296;', desc: 'admin-layui 方案使用 Layui 2.x 作为 UI 框架，轻量且学习成本低' },
+          { name: '自定义主题', icon: '&#9999;', desc: '支持通过 CSS 变量和主题配置自定义界面颜色、字体等，满足品牌定制需求' },
+          { name: '响应式适配', icon: '&#128241;', desc: '所有前端方案均支持响应式设计，自动适配手机、平板、桌面等不同屏幕尺寸' }
+        ];
+
+        const platforms = [
+          { os: 'Windows 10/11', php: 'PHP 8.0+ (XAMPP/phpstudy)', server: 'Nginx / Apache', notes: '开发环境推荐，使用 XAMPP 或 phpstudy 快速搭建，生产环境建议使用 Linux' },
+          { os: 'Linux (Ubuntu/CentOS)', php: 'PHP 8.0+ (系统包/编译)', server: 'Nginx / Apache', notes: '生产环境推荐，性能最佳，支持 Docker 容器化部署' },
+          { os: 'macOS', php: 'PHP 8.0+ (Homebrew)', server: 'Nginx / Apache', notes: '开发环境友好，可通过 Homebrew 安装 PHP 和相关扩展，或使用 Docker' }
+        ];
+
+        return {
+          mobileMenuOpen,
+          activeTab,
+          architecture,
+          basicFeatures,
+          contentFeatures,
+          moduleFeatures,
+          securityFeatures,
+          frontendFeatures,
+          plugins,
+          resourceGroups,
+          themes,
+          platforms
+        };
+      }
+    });
+    app.use(ElementPlus);
+    for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
+      app.component(key, component);
+    }
+    app.mount('#app');
+  </script>
+  <style>
+    .intro-card { max-width: 900px; margin: 0 auto; }
+    .intro-card .el-card__header { background: linear-gradient(135deg, #409eff, #66b1ff); color: #fff; }
+    .intro-card .el-card__header h2 { display: flex; align-items: center; gap: 8px; font-size: 20px; }
+    .intro-card .el-card__header .el-icon { font-size: 24px; }
+    .intro-content p { margin-bottom: 16px; line-height: 1.8; color: #606266; }
+    .intro-content p:last-child { margin-bottom: 0; }
+
+    .arch-card { margin-bottom: 24px; text-align: center; height: 100%; }
+    .arch-icon { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; font-size: 28px; }
+    .arch-icon.backend { background: linear-gradient(135deg, #67c23a, #85ce61); color: #fff; }
+    .arch-icon.admin { background: linear-gradient(135deg, #409eff, #79bbff); color: #fff; }
+    .arch-icon.frontend { background: linear-gradient(135deg, #e6a23c, #eebe77); color: #fff; }
+    .arch-card h3 { font-size: 18px; margin-bottom: 8px; color: #303133; }
+    .arch-desc { color: #909399; font-size: 14px; margin-bottom: 16px; }
+    .arch-list { list-style: none; padding: 0; text-align: left; }
+    .arch-list li { padding: 6px 0; color: #606266; font-size: 14px; border-bottom: 1px solid #f0f0f0; }
+    .arch-list li:last-child { border-bottom: none; }
+    .arch-list li::before { content: '✓ '; color: #67c23a; font-weight: 700; }
+    .arch-relation { max-width: 800px; margin: 32px auto 0; }
+    .relation-text p { margin-bottom: 12px; line-height: 1.8; color: #606266; }
+    .relation-text p:last-child { margin-bottom: 0; }
+
+    .feature-tabs { max-width: 900px; margin: 0 auto; }
+    .security-intro { margin-bottom: 16px; color: #606266; font-size: 15px; }
+
+    .plugin-table { max-width: 900px; margin: 0 auto; }
+    .plugin-note { text-align: center; color: #909399; font-size: 14px; margin-top: 16px; }
+
+    .resource-card .el-card__header h3 { margin: 0; font-size: 18px; color: #303133; }
+
+    .theme-card { margin-bottom: 24px; text-align: center; height: 100%; }
+    .theme-icon { font-size: 36px; margin-bottom: 12px; }
+    .theme-card h4 { font-size: 16px; margin-bottom: 8px; color: #303133; }
+    .theme-card p { color: #606266; font-size: 14px; line-height: 1.6; }
+
+    @media (max-width: 768px) {
+      .intro-card, .feature-tabs, .plugin-table, .arch-relation { margin-left: 0; margin-right: 0; }
+    }
+  </style>
+</body>
+</html>

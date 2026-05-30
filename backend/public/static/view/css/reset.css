@@ -1,0 +1,396 @@
+/**
+ * RSky CMS 前台视图 - CSS重置样式表
+ * 
+ * 功能说明：
+ * - 重置浏览器默认样式
+ * - 提供基础样式一致性
+ * - 设置全局盒子模型
+ * 
+ * @author     RSky CMS
+ * @version    1.0.0
+ */
+
+/* 防止用户自定义背景颜色对网页的影响 */
+html {
+    color: #000;
+    background: #fff;
+}
+
+/* 允许在不同的操作系统中以不同的渲染方式显示文本 */
+body,
+div,
+dl,
+dt,
+dd,
+ul,
+ol,
+li,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+pre,
+code,
+form,
+fieldset,
+legend,
+input,
+textarea,
+p,
+blockquote,
+th,
+td {
+    margin: 0;
+    padding: 0;
+}
+
+/* 设置表格的边框合并为细线 */
+table {
+    border-collapse: collapse;
+    border-spacing: 0;
+}
+
+/* 设置fieldset和legend的样式 */
+fieldset,
+img {
+    border: 0;
+}
+
+/* 修复火狐浏览器中input输入框的padding问题 */
+input,
+textarea {
+    padding: 1px;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    *font-size: 100%;
+}
+
+/* 修复IE浏览器中address和font-style的样式问题 */
+address,
+caption,
+cite,
+code,
+dfn,
+em,
+th,
+var {
+    font-style: normal;
+    font-weight: normal;
+}
+
+/* 统一列表标签的样式 */
+li {
+    list-style: none;
+}
+
+/* 统一标题的字体大小 */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-size: 100%;
+    font-weight: normal;
+}
+
+/* 统一引用标签的样式 */
+q:before,
+q:after {
+    content: '';
+}
+
+/* 统一缩写标签的样式 */
+abbr,
+acronym {
+    border: 0;
+    font-variant: normal;
+}
+
+/* 统一输入标签的样式 */
+input,
+textarea,
+select {
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+}
+
+/* 统一输出标签的样式 */
+output {
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+}
+
+/* 统一按钮的样式 */
+button {
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    *overflow: visible;
+}
+
+/* 统一下划线的样式 */
+u,
+ins {
+    text-decoration: none;
+}
+
+/* 统一删除线的样式 */
+s,
+strike,
+del {
+    text-decoration: line-through;
+}
+
+/* 统一强调的样式 */
+strong {
+    font-weight: bold;
+}
+
+em {
+    font-style: italic;
+}
+
+/* 修复Safari浏览器中figure的margin问题 */
+figure {
+    margin: 0;
+}
+
+/* 统一画布的样式 */
+canvas {
+    display: inline-block;
+    vertical-align: baseline;
+}
+
+/* 统一SVG的样式 */
+svg:not(:root) {
+    overflow: hidden;
+}
+
+/* 统一ruby注释的样式 */
+ruby {
+    overflow: hidden;
+}
+
+rt {
+    additive-mode: true;
+    text-decoration: none;
+}
+
+rp {
+    display: none;
+}
+
+/* 统一音频、视频、控制面板的样式 */
+audio:not([controls]) {
+    display: none;
+    height: 0;
+}
+
+video {
+    display: inline-block;
+    *display: inline;
+    *zoom: 1;
+}
+
+/* 统一嵌入式对象的样式 */
+object {
+    outline: none;
+}
+
+/* 统一内联框架的样式 */
+iframe {
+    display: block;
+    border: none;
+}
+
+/* 统一图片的样式 */
+img {
+    -ms-interpolation-mode: bicubic;
+    image-rendering: optimizeQuality;
+}
+
+/* 统一链接的样式 */
+a {
+    outline: none;
+    color: inherit;
+    text-decoration: none;
+}
+
+/* 统一鼠标指针样式 */
+a:hover {
+    color: inherit;
+    text-decoration: none;
+}
+
+a:focus {
+    outline: thin dotted;
+    outline: 1px auto -webkit-focus-ring-color;
+    outline-offset: -2px;
+}
+
+/* 统一标记的样式 */
+mark {
+    background: #ff0;
+    color: #000;
+}
+
+/* 统一代码块的样式 */
+pre,
+code,
+kbd,
+pre,
+samp {
+    font-family: monospace, monospace;
+    _font-family: 'courier new', monospace;
+    font-size: 1em;
+}
+
+/* 统一预格式化文本的样式 */
+pre {
+    white-space: pre;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow: auto;
+}
+
+/* 统一键盘输入的样式 */
+kbd {
+    padding: 2px 4px;
+    font-size: 0.9em;
+    background-color: #f5f5f5;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2), 0 0 0 2px #fff inset;
+}
+
+/* 统一样本的样式 */
+samp {
+    font-size: 1em;
+}
+
+/* 统一变量和代码片段的样式 */
+var,
+code {
+    font-family: monospace, monospace;
+    font-size: 1em;
+}
+
+/* 统一联系的样式 */
+abbr[title] {
+    border-bottom: 1px dotted;
+    cursor: help;
+}
+
+/* 统一首字母缩写的样式 */
+acronym {
+    border-bottom: 1px dotted;
+    cursor: help;
+    font-variant: normal;
+}
+
+/* 统一引用和引文的样式 */
+blockquote,
+q {
+    quotes: none;
+}
+
+blockquote:before,
+blockquote:after,
+q:before,
+q:after {
+    content: '';
+    content: none;
+}
+
+/* 统一表格的样式 */
+table {
+    border-collapse: collapse;
+    border-spacing: 0;
+}
+
+/* 统一表格单元格内容的对齐方式 */
+th {
+    text-align: left;
+}
+
+/* 统一水平线的样式 */
+hr {
+    -moz-box-sizing: content-box;
+    box-sizing: content-box;
+    height: 0;
+    border: 0;
+    border-top: 1px solid #ccc;
+    margin: 1em 0;
+}
+
+/* 统一打印样式 */
+@media print {
+    * {
+        background: transparent !important;
+        color: black !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+        filter: none !important;
+        -ms-filter: none !important;
+    }
+
+    a,
+    a:visited {
+        text-decoration: underline;
+    }
+
+    a[href]:after {
+        content: " (" attr(href) ")";
+    }
+
+    abbr[title]:after {
+        content: " (" attr(title) ")";
+    }
+
+    .ir a:after,
+    a[href^="javascript:"]:after,
+    a[href^="#"]:after {
+        content: "";
+    }
+
+    pre,
+    blockquote {
+        border: 1px solid #999;
+        page-break-inside: avoid;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+
+    tr,
+    img {
+        page-break-inside: avoid;
+    }
+
+    img {
+        max-width: 100% !important;
+    }
+
+    @page {
+        margin: 0.5cm;
+    }
+
+    p,
+    h2,
+    h3 {
+        orphans: 3;
+        widows: 3;
+    }
+
+    h2,
+    h3 {
+        page-break-after: avoid;
+    }
+}

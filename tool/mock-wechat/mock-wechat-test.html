@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mock 微信授权测试</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .card { background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); padding: 24px; margin-bottom: 20px; }
+        h1 { font-size: 24px; margin-bottom: 8px; color: #333; }
+        h2 { font-size: 18px; margin-bottom: 16px; color: #409eff; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+        .subtitle { color: #666; font-size: 14px; margin-bottom: 20px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 500; color: #333; font-size: 14px; }
+        .form-group input, .form-group select { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        .form-group input:focus { border-color: #409eff; outline: none; box-shadow: 0 0 0 2px rgba(64,158,255,0.2); }
+        .form-group .hint { font-size: 12px; color: #999; margin-top: 4px; }
+        .btn { padding: 10px 24px; border: none; border-radius: 4px; font-size: 14px; cursor: pointer; margin-right: 10px; margin-top: 10px; }
+        .btn-primary { background: #409eff; color: #fff; }
+        .btn-primary:hover { background: #337ecc; }
+        .btn-success { background: #67c23a; color: #fff; }
+        .btn-success:hover { background: #529b2e; }
+        .btn-warning { background: #e6a23c; color: #fff; }
+        .btn-warning:hover { background: #cf9236; }
+        .result { background: #f8f9fa; border: 1px solid #e4e7ed; border-radius: 4px; padding: 16px; margin-top: 16px; font-family: monospace; font-size: 13px; white-space: pre-wrap; word-break: break-all; max-height: 400px; overflow-y: auto; }
+        .result.success { border-color: #67c23a; background: #f0f9eb; }
+        .result.error { border-color: #f56c6c; background: #fef0f0; }
+        .status-badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; }
+        .status-success { background: #e1f3d8; color: #67c23a; }
+        .status-error { background: #fde2e2; color: #f56c6c; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .warning { background: #fff7ed; border: 1px solid #f0ad4e; border-radius: 4px; padding: 12px; margin-bottom: 16px; font-size: 13px; color: #8a6d3b; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Mock 微信授权测试</h1>
+            <p class="subtitle">无需真实微信公众号配置，模拟完整的微信授权登录流程</p>
+            <div class="warning">
+                <strong>环境要求：</strong> 仅在开发环境启用，需在 .env 中设置 MOCK_ENABLED=true 和 MOCK_WECHAT=true
+            </div>
+        </div>
+
+        <!-- 测试1: Mock 登录 -->
+        <div class="card">
+            <h2>1. Mock 登录（简单模式）</h2>
+            <div class="grid">
+                <div class="form-group">
+                    <label>OpenID</label>
+                    <input type="text" id="openid1" value="mock_openid_001" placeholder="用户OpenID">
+                    <div class="hint">唯一标识，相同 OpenID 会匹配到同一用户</div>
+                </div>
+                <div class="form-group">
+                    <label>UnionID</label>
+                    <input type="text" id="unionid1" value="" placeholder="可选">
+                </div>
+            </div>
+            <div class="grid">
+                <div class="form-group">
+                    <label>昵称</label>
+                    <input type="text" id="nickname1" value="测试用户A" placeholder="用户昵称">
+                </div>
+                <div class="form-group">
+                    <label>头像 URL</label>
+                    <input type="text" id="avatar1" value="" placeholder="可选">
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="testMockLogin()">执行登录</button>
+            <button class="btn btn-warning" onclick="testMockLoginNew()">测试新用户（随机ID）</button>
+            <div id="result1" class="result" style="display:none;"></div>
+        </div>
+
+        <!-- 测试2: Mock 回调 -->
+        <div class="card">
+            <h2>2. Mock 回调（模拟完整 OAuth 流程）</h2>
+            <p style="font-size:13px;color:#666;margin-bottom:12px;">模拟微信 OAuth2.0 回调，返回 access_token 和 user_info</p>
+            <div class="grid">
+                <div class="form-group">
+                    <label>OpenID</label>
+                    <input type="text" id="openid2" value="mock_callback_001">
+                </div>
+                <div class="form-group">
+                    <label>UnionID</label>
+                    <input type="text" id="unionid2" value="mock_unionid_001">
+                </div>
+            </div>
+            <div class="grid">
+                <div class="form-group">
+                    <label>昵称</label>
+                    <input type="text" id="nickname2" value="回调用户B">
+                </div>
+                <div class="form-group">
+                    <label>性别</label>
+                    <select id="sex2">
+                        <option value="0">未知</option>
+                        <option value="1">男</option>
+                        <option value="2">女</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn btn-success" onclick="testMockCallback()">执行回调</button>
+            <div id="result2" class="result" style="display:none;"></div>
+        </div>
+
+        <!-- 测试3: Token 验证 -->
+        <div class="card">
+            <h2>3. Token 验证</h2>
+            <div class="form-group">
+                <label>JWT Token</label>
+                <input type="text" id="token" placeholder="从上方登录结果中复制 token" style="font-size:12px;">
+            </div>
+            <button class="btn btn-primary" onclick="verifyToken()">验证 Token</button>
+            <div id="result3" class="result" style="display:none;"></div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = 'http://localhost:8000/api/v1';
+        let currentToken = '';
+
+        function showResult(elementId, data, isError = false) {
+            const el = document.getElementById(elementId);
+            el.style.display = 'block';
+            el.className = 'result ' + (isError ? 'error' : 'success');
+            
+            if (data.token) {
+                currentToken = data.token;
+                document.getElementById('token').value = data.token;
+            }
+            
+            const output = {
+                status: isError ? '失败' : '成功',
+                user: data.user,
+                token: data.token ? data.token.substring(0, 50) + '...' : null,
+                ...(data.is_new_user !== undefined && { isNewUser: data.is_new_user }),
+                ...(data.mock_info && { mockInfo: data.mock_info }),
+            };
+            el.textContent = JSON.stringify(output, null, 2);
+        }
+
+        async function testMockLogin() {
+            const params = new URLSearchParams({
+                openid: document.getElementById('openid1').value,
+                unionid: document.getElementById('unionid1').value,
+                nickname: document.getElementById('nickname1').value,
+                avatar: document.getElementById('avatar1').value,
+            });
+            
+            try {
+                const res = await fetch(BASE_URL + '/wechat/mock-login?' + params);
+                const data = await res.json();
+                showResult('result1', data.data, data.code !== 200);
+            } catch (e) {
+                showResult('result1', { error: e.message }, true);
+            }
+        }
+
+        async function testMockLoginNew() {
+            const randomId = Math.random().toString(36).substring(2, 8);
+            document.getElementById('openid1').value = 'mock_new_' + randomId;
+            document.getElementById('nickname1').value = '新用户' + randomId;
+            await testMockLogin();
+        }
+
+        async function testMockCallback() {
+            const params = new URLSearchParams({
+                openid: document.getElementById('openid2').value,
+                unionid: document.getElementById('unionid2').value,
+                nickname: document.getElementById('nickname2').value,
+                sex: document.getElementById('sex2').value,
+            });
+            
+            try {
+                const res = await fetch(BASE_URL + '/wechat/mock-callback?' + params);
+                const data = await res.json();
+                showResult('result2', data.data, data.code !== 200);
+            } catch (e) {
+                showResult('result2', { error: e.message }, true);
+            }
+        }
+
+        async function verifyToken() {
+            const token = document.getElementById('token').value;
+            if (!token) {
+                alert('请先复制上方的 token');
+                return;
+            }
+            
+            try {
+                const res = await fetch(BASE_URL + '/user/info', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const data = await res.json();
+                showResult('result3', data, data.code !== 200);
+            } catch (e) {
+                showResult('result3', { error: e.message }, true);
+            }
+        }
+    </script>
+</body>
+</html>

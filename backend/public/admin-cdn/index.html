@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>仪表盘 - RskyCMS 管理后台</title>
+  <link rel="stylesheet" href="libs/element-plus/index.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="layout-container"></div>
+  </div>
+
+  <script src="libs/vue.global.prod.js"></script>
+  <script src="libs/element-plus/index.full.js"></script>
+  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/locale-zh.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    const { createApp, ref, reactive, onMounted, onUnmounted } = Vue;
+    const { store, request } = RskyCMSAdmin;
+
+    function initDashboard(contentContainer) {
+      createApp({
+        template: `
+          <div>
+            <el-row :gutter="20">
+              <el-col :span="6">
+                <el-card class="stat-card">
+                  <div class="stat-label">内容总数</div>
+                  <div class="stat-value">{{ stats.contentCount || 0 }}</div>
+                </el-card>
+              </el-col>
+              <el-col :span="6">
+                <el-card class="stat-card">
+                  <div class="stat-label">用户总数</div>
+                  <div class="stat-value">{{ stats.userCount || 0 }}</div>
+                </el-card>
+              </el-col>
+              <el-col :span="6">
+                <el-card class="stat-card">
+                  <div class="stat-label">留言数</div>
+                  <div class="stat-value">{{ stats.guestbookCount || 0 }}</div>
+                </el-card>
+              </el-col>
+              <el-col :span="6">
+                <el-card class="stat-card">
+                  <div class="stat-label">反馈数</div>
+                  <div class="stat-value">{{ stats.feedbackCount || 0 }}</div>
+                </el-card>
+              </el-col>
+            </el-row>
+            <el-row :gutter="20" style="margin-top: 20px;">
+              <el-col :span="12">
+                <el-card>
+                  <template #header>快捷操作</template>
+                  <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                    <el-button @click="go('content-list.html')">内容管理</el-button>
+                    <el-button @click="go('user-list.html')">用户管理</el-button>
+                    <el-button @click="go('category-list.html')">分类管理</el-button>
+                    <el-button @click="go('guestbook-list.html')">留言管理</el-button>
+                    <el-button @click="go('feedback-list.html')">反馈管理</el-button>
+                    <el-button @click="go('config-list.html')">系统配置</el-button>
+                  </div>
+                </el-card>
+              </el-col>
+              <el-col :span="12">
+                <el-card>
+                  <template #header>系统信息</template>
+                  <div>
+                    <div class="detail-row"><span class="detail-label">系统版本</span><span class="detail-value">RskyCMS v1.0</span></div>
+                    <div class="detail-row"><span class="detail-label">运行环境</span><span class="detail-value">PHP + MySQL</span></div>
+                    <div class="detail-row"><span class="detail-label">服务器时间</span><span class="detail-value">{{ currentTime }}</span></div>
+                  </div>
+                </el-card>
+              </el-col>
+            </el-row>
+          </div>
+        `,
+        setup() {
+          const stats = reactive({
+            contentCount: 0,
+            userCount: 0,
+            guestbookCount: 0,
+            feedbackCount: 0
+          });
+          let timer = null;
+
+          const currentTime = ref(new Date().toLocaleString());
+
+          const loadStats = async () => {
+            try {
+              const res = await request.get('/dashboard/stats');
+              Object.assign(stats, res.data || {});
+            } catch (error) {
+              console.error('加载统计数据失败:', error);
+            }
+          };
+
+          const go = (page) => {
+            window.location.href = page;
+          };
+
+          onMounted(() => {
+            loadStats();
+            timer = setInterval(() => {
+              currentTime.value = new Date().toLocaleString();
+            }, 1000);
+          });
+
+          onUnmounted(() => {
+            if (timer) clearInterval(timer);
+          });
+
+          return { stats, currentTime, go };
+        }
+      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
+    }
+
+    store.checkAuth();
+    store.fetchUserInfo();
+    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
+      initDashboard(contentContainer);
+    });
+  </script>
+</body>
+</html>

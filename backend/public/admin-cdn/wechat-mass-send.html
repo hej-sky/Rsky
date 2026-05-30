@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>群发消息 - RskyCMS Admin</title>
+  <link rel="stylesheet" href="libs/element-plus/index.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="layout-container"></div>
+  </div>
+  <script src="libs/vue.global.prod.js"></script>
+  <script src="libs/element-plus/index.full.js"></script>
+  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/locale-zh.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    const { createApp, ref, reactive, onMounted } = Vue;
+    const { ElMessage, ElMessageBox } = ElementPlus;
+    const { store, request } = RskyCMSAdmin;
+
+    function initPage(contentContainer) {
+      createApp({
+        template: `
+          <div class="page-container">
+            <el-card>
+              <template #header>
+                <div class="card-header">
+                  <span>群发消息</span>
+                </div>
+              </template>
+              <el-form :model="formData" :rules="rules" ref="formRef" label-width="100px" style="max-width: 600px;">
+                <el-form-item label="标题" prop="title">
+                  <el-input v-model="formData.title" placeholder="请输入群发标题" />
+                </el-form-item>
+                <el-form-item label="发送对象" prop="target">
+                  <el-select v-model="formData.target" placeholder="请选择发送对象" style="width: 100%;">
+                    <el-option label="全部用户" value="all" />
+                    <el-option label="按标签" value="tag" />
+                    <el-option label="按分组" value="group" />
+                  </el-select>
+                </el-form-item>
+                <el-form-item label="内容" prop="content">
+                  <el-input v-model="formData.content" type="textarea" :rows="8" placeholder="请输入群发内容" />
+                </el-form-item>
+                <el-form-item>
+                  <el-button type="primary" @click="handleSubmit" :loading="submitting">发送</el-button>
+                </el-form-item>
+              </el-form>
+            </el-card>
+          </div>
+        `,
+        setup() {
+          const formRef = ref(null);
+          const submitting = ref(false);
+          const formData = reactive({ title: '', content: '', target: 'all' });
+          const rules = {
+            title: [{ required: true, message: '请输入群发标题', trigger: 'blur' }],
+            target: [{ required: true, message: '请选择发送对象', trigger: 'change' }],
+            content: [{ required: true, message: '请输入群发内容', trigger: 'blur' }]
+          };
+
+          const handleSubmit = async () => {
+            if (!formRef.value) return;
+            await formRef.value.validate(async (valid) => {
+              if (!valid) return;
+              submitting.value = true;
+              try {
+                const res = await request.post('/wechat/mass-send/save', { ...formData });
+                if (res.code === 0) {
+                  ElMessage.success('群发任务已提交');
+                  window.location.href = 'wechat-mass-send-list.html';
+                } else {
+                  ElMessage.error(res.message || '发送失败');
+                }
+              } catch (e) {
+                ElMessage.error('发送失败');
+              } finally {
+                submitting.value = false;
+              }
+            });
+          };
+
+          onMounted(() => {});
+          return { formRef, submitting, formData, rules, handleSubmit };
+        }
+      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
+    }
+
+    store.checkAuth();
+    store.fetchUserInfo();
+    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
+      initPage(contentContainer);
+    });
+  </script>
+</body>
+</html>

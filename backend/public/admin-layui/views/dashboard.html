@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>仪表盘 - RskyCMS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <div class="page-container">
+    <div class="layui-row layui-col-space15">
+      <div class="layui-col-md3">
+        <div class="layui-card stat-card">
+          <div class="stat-label">内容总数</div>
+          <div class="stat-value" id="contentCount">0</div>
+        </div>
+      </div>
+      <div class="layui-col-md3">
+        <div class="layui-card stat-card">
+          <div class="stat-label">用户总数</div>
+          <div class="stat-value" id="userCount">0</div>
+        </div>
+      </div>
+      <div class="layui-col-md3">
+        <div class="layui-card stat-card">
+          <div class="stat-label">留言数</div>
+          <div class="stat-value" id="guestbookCount">0</div>
+        </div>
+      </div>
+      <div class="layui-col-md3">
+        <div class="layui-card stat-card">
+          <div class="stat-label">反馈数</div>
+          <div class="stat-value" id="feedbackCount">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layui-row layui-col-space15" style="margin-top: 15px;">
+      <div class="layui-col-md6">
+        <div class="layui-card">
+          <div class="layui-card-header">快捷操作</div>
+          <div class="layui-card-body">
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+              <button class="layui-btn" onclick="parent.layui.admin.openTab('内容管理', 'views/content-list.html', '/content/list')">内容管理</button>
+              <button class="layui-btn" onclick="parent.layui.admin.openTab('用户管理', 'views/user-list.html', '/user/list')">用户管理</button>
+              <button class="layui-btn" onclick="parent.layui.admin.openTab('分类管理', 'views/category-list.html', '/category/list')">分类管理</button>
+              <button class="layui-btn" onclick="parent.layui.admin.openTab('留言管理', 'views/guestbook-list.html', '/module/guestbook/list')">留言管理</button>
+              <button class="layui-btn" onclick="parent.layui.admin.openTab('反馈管理', 'views/feedback-list.html', '/module/feedback/list')">反馈管理</button>
+              <button class="layui-btn" onclick="parent.layui.admin.openTab('系统配置', 'views/config-list.html', '/config/list')">系统配置</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="layui-col-md6">
+        <div class="layui-card">
+          <div class="layui-card-header">系统信息</div>
+          <div class="layui-card-body">
+            <div class="detail-row">
+              <span class="detail-label">系统版本</span>
+              <span class="detail-value">RskyCMS v1.0</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">运行环境</span>
+              <span class="detail-value">PHP + MySQL</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">服务器时间</span>
+              <span class="detail-value" id="currentTime"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['layer'], function() {
+      const layer = layui.layer;
+      const { request } = RskyCMSAdmin;
+
+      function loadStats() {
+        request.get('/dashboard/stats').then(function(res) {
+          const data = res.data || {};
+          document.getElementById('contentCount').textContent = data.contentCount || 0;
+          document.getElementById('userCount').textContent = data.userCount || 0;
+          document.getElementById('guestbookCount').textContent = data.guestbookCount || 0;
+          document.getElementById('feedbackCount').textContent = data.feedbackCount || 0;
+        }).catch(function(err) {
+          console.error('加载统计数据失败:', err);
+        });
+      }
+
+      function updateTime() {
+        document.getElementById('currentTime').textContent = new Date().toLocaleString();
+      }
+
+      loadStats();
+      updateTime();
+      setInterval(updateTime, 1000);
+    });
+  </script>
+</body>
+</html>

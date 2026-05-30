@@ -1,0 +1,798 @@
+# RskyCMS 内容管理系统
+
+## 项目介绍
+
+RskyCMS 是一个功能完善的内容管理系统，采用前后端分离架构，支持插件化扩展。
+
+### 技术栈
+
+- 后端：PHP 8.0+ + ThinkPHP 8.x + MySQL 5.7+
+- 后台管理：Vite + Vue 3 + Element Plus（默认）
+- 前端展示：Vite + Vue 3 + Element Plus
+
+### 跨平台支持
+
+- ✅ Windows 10/11
+- ✅ Linux (Ubuntu/Debian/CentOS)
+- ✅ macOS
+
+## 项目结构
+
+```
+RskyCMS/
+├── backend/           # 后端项目 (ThinkPHP 8.x)
+│   ├── app/           # 应用目录
+│   │   ├── controller/  # API控制器
+│   │   ├── admin/       # 后台应用控制器
+│   │   │   └── controller/
+│   │   │       ├── Index.php      # 后台入口（跳转）
+│   │   │       └── ViewExample.php# 视图示例控制器
+│   │   ├── index/       # 前台应用控制器
+│   │   │   └── controller/
+│   │   │       ├── Index.php      # 前台入口（跳转）
+│   │   │       └── ViewExample.php# 视图示例控制器
+│   │   ├── model/       # 核心模型
+│   │   ├── service/     # 核心服务
+│   │   └── middleware/   # 核心中间件
+│   ├── modules/        # 插件模块目录
+│   │   ├── advert/      # 广告管理插件
+│   │   ├── codegen/     # 代码生成器插件
+│   │   ├── content/     # 内容管理插件（单页+内容）
+│   │   ├── feedback/    # 信息反馈插件
+│   │   ├── friendlink/   # 友情链接插件
+│   │   ├── guestbook/    # 留言管理插件
+│   │   ├── page/        # 单页插件
+│   │   ├── survey/      # 问卷调查插件
+│   │   ├── tag/          # 标签管理插件
+│   │   └── wechat/      # 微信管理插件
+│   ├── config/        # 配置文件
+│   ├── route/         # 路由定义
+│   ├── view/          # 视图模板
+│   │   ├── admin/       # 后台视图
+│   │   │   └── view_example/# 后台视图示例
+│   │   └── index/       # 前台视图
+│   │       └── view_example/# 前台视图示例
+│   └── public/        # 入口目录（包含前后端分离静态资源）
+│       ├── admin/       # 后台管理（Vite + Vue 3 打包版）
+│       ├── admin-cdn/   # 后台管理（Vue 3 + CDN 引入）
+│       ├── admin-layui/ # 后台管理（Layui + CDN 引入）
+│       ├── app/         # 前端展示（Vite + Vue 3 打包版）
+│       ├── page/        # 前端展示（Vue 3 + CDN 引入）
+│       ├── page-jquery/# 前端展示（jQuery + CDN 引入）
+│       └── wechat/      # 微信端页面
+├── admin/             # 后台管理系统源文件 (Vue 3 + Element Plus)
+├── frontend/          # 前端展示系统源文件 (Vue 3 + Element Plus)
+│   └── src/
+│       └── views/
+│           └── modules/   # 插件前端组件目录
+│               ├── advert/     # 广告插件
+│               ├── codegen/    # 代码生成器插件
+│               ├── content/    # 内容插件
+│               ├── feedback/   # 反馈插件
+│               ├── friendlink/ # 友情连接插件
+│               ├── guestbook/ # 留言板插件
+│               ├── page/      # 单页插件
+│               ├── survey/    # 问卷插件
+│               ├── tag/       # 标签插件
+│               └── wechat/    # 微信插件
+├── .trae/            # IDE 配置和文档
+│   ├── documents/    # 项目文档
+│   └── skills/       # 自定义技能
+├── cms_rsky_cn.sql  # 数据库初始化脚本
+├── DEPLOY.md        # 部署文档
+├── adminLayui.md    # Layui 后台说明
+├── build-and-deploy.ps1  # 自动化部署脚本
+├── start-dev.bat    # Windows 开发启动脚本
+├── start-dev.sh     # Linux/macOS 开发启动脚本
+├── start-dev.py     # 跨平台启动脚本 (推荐)
+└── README.md
+```
+
+## 自动路由系统
+
+项目采用**混合路由模式**：手动路由 + 自动路由。
+
+### 核心特性
+
+- **前端自动路由**：基于 Vite `import.meta.glob` 扫描 `.vue` 文件，按照文件命名约定自动生成路由
+- **后端自动路由**：基于 PHP ReflectionClass 反射机制扫描控制器类和方法，按照方法命名约定自动生成路由
+- **共享组件路由**：支持放在根目录的共享组件，可在路由配置中手动注册
+
+### 新增模块页面步骤
+
+**前端**：
+1. 在 `admin/src/views/modules/` 目录下创建模块文件夹（如 `views/modules/exam/`）
+2. 在模块文件夹中新建 `.vue` 页面组件（如 `ExamList.vue`, `ExamAdd.vue`）
+3. 遵循命名规范：`{模块名Pascal}{功能}.vue`
+4. 路由自动生成并注册
+
+**后端**：
+1. 在 `backend/modules/{模块名}/backend/controller/` 目录下创建控制器文件
+2. 控制器中遵循命名规范（`list()`, `detail()`, `add()`, `edit()`, `delete()` 等）
+3. 添加 `getConfig()` 和 `saveConfig()` 方法用于模块配置
+4. 路由自动注册（24小时缓存）
+
+### 详细文档
+
+- [.trae/documents/自动路由系统使用指南.md](.trae/documents/自动路由系统使用指南.md)
+- [.trae/documents/CMS插件模块开发标准规范.md](.trae/documents/CMS插件模块开发标准规范.md)
+
+---
+
+## 功能特性
+
+### 基本功能
+
+1. **管理员管理** - 新增、修改、删除、状态管理、个人信息修改
+2. **角色管理** - 新增、修改、删除、权限设置
+3. **菜单管理** - 排序、分类、无限子类、名称、链接（内链/外链）、状态
+4. **前台栏目管理** - 排序、分类、无限子类、名称、副标题、链接（内链/外链）、状态
+5. **用户管理** - 注册、登录、微信OpenID关联、个人信息管理
+6. **系统配置** - CMS基本配置、微信配置
+
+### 内容管理
+
+1. **单页面管理** - 新增、修改、删除、SEO设置
+2. **分类管理** - 新增、修改、删除、列表直接修改排序、无限子类
+3. **内容管理** - 新增、修改、删除、批量操作（删除/移动分类/属性标记）、缩略图、SEO
+
+### 模块管理
+
+1. **模块安装/卸载** - 支持插件化安装和卸载
+2. **模块启用/禁用** - 灵活控制模块状态
+
+### 代码生成器
+
+- 可视化配置自动生成 CRUD 代码和页面
+- 支持 11 种字段表单类型
+- 零侵入设计，路由自动注册
+- 完整卸载还原
+- 详细文档：[代码生成插件详细文档](.trae/documents/代码生成插件详细文档.md)
+
+### 安全特性
+
+1. **JWT 认证** - 基于 JSON Web Token 的无状态认证机制
+2. **登录保护** - 登录失败次数限制、账号锁定机制
+3. **CORS 跨域** - 可配置的跨域资源共享策略
+4. **批量赋值防护** - 控制器使用 `Request::only()` 白名单过滤输入字段
+5. **SQL 注入防护** - ORM 参数绑定 + LIKE 通配符转义
+6. **XSS 防护** - 输出转义 + 前端输入过滤
+7. **CSRF 防护** - Token 验证机制
+8. **密码安全** - `password_hash` 哈希存储、最小长度策略
+9. **路由鉴权** - 敏感接口统一通过 Auth 中间件保护
+10. **错误信息脱敏** - 生产环境不暴露内部错误详情
+11. **上传安全** - 文件类型白名单、大小限制、需登录鉴权
+
+### 插件模块
+
+| 插件         | 功能说明                               |
+| ---------- | ---------------------------------- |
+| codegen    | 代码生成器（可视化配置自动生成CRUD代码和页面，零侵入安装卸载） |
+| wechat     | 微信公众平台管理（消息处理、自动回复、粉丝管理、群发消息、素材管理） |
+| advert     | 广告管理（广告位管理、广告投放）                   |
+| tag        | 标签管理（内容标签关联、标签云展示）                 |
+| friendlink | 友情链接管理（分类管理、链接管理）                  |
+| guestbook  | 留言管理（前台留言提交、后台审核回复）                |
+| content    | 内容管理（分类管理、内容管理）                    |
+| page       | 单页管理（单页面创建、内容管理）                   |
+
+### 前端展示功能
+
+1. **动态栏目导航** - 根据后台栏目配置动态渲染导航菜单，支持多级栏目
+2. **内容列表** - 分类筛选、分页展示、缩略图显示
+3. **内容详情** - 完整内容展示、相关内容推荐、SEO优化
+4. **单页面展示** - 页面内容渲染、SEO优化
+5. **留言板** - 留言提交、留言列表展示、管理员回复
+6. **用户系统** - 注册、登录、用户中心、微信授权登录
+7. **标签云** - 标签展示、内容关联、分类筛选
+8. **广告展示** - 广告位展示、图片广告、文字广告、自定义广告
+9. **合作伙伴** - 友情连接展示、分类管理
+10. **问卷调查** - 问卷展示、在线答题、结果统计
+
+### UI主题支持
+
+| 主题               | 技术栈                  | 端口   | 说明        |
+| ---------------- | -------------------- | ---- | --------- |
+| Element Plus（默认） | Vue 3 + Element Plus | 5173 | 功能完善，推荐使用 |
+
+### 前后端分离静态资源模块
+
+项目在 `backend/public` 目录下提供多种前后端分离的静态资源方案：
+
+**管理后台模块：**
+| 模块名称 | 技术栈 | 访问路径 | 说明 |
+| ------- | ------ | ------- | ---- |
+| admin | Vite + Vue 3 + Element Plus 打包版 | /admin/ | 完整功能的后台管理，推荐使用 |
+| admin-cdn | Vue 3 + Element Plus CDN 引入 | /admin-cdn/ | 无需构建，直接使用 CDN 资源的轻量级后台 |
+| admin-layui | Layui CDN 引入 | /admin-layui/ | 基于 Layui 的传统风格后台 |
+
+**前端展示模块：**
+| 模块名称 | 技术栈 | 访问路径 | 说明 |
+| ------- | ------ | ------- | ---- |
+| app | Vite + Vue 3 + Element Plus 打包版 | /app/ | 完整功能的前台展示，推荐使用 |
+| page | Vue 3 + Element Plus CDN 引入 | /page/ | 无需构建，直接使用 CDN 资源的轻量级前台 |
+| page-jquery | jQuery + Bootstrap CDN 引入 | /page-jquery/ | 基于 jQuery 的传统风格前台 |
+| wechat | 自定义微信端 | /wechat/ | 微信公众号专属页面（反馈、调研、等级测试等） |
+
+## 快速开始
+
+### 环境要求
+
+| 组件 | 最低版本 | 推荐版本 |
+|------|---------|---------|
+| PHP | 8.0+ | 8.2+ |
+| MySQL | 5.7+ | 8.0+ |
+| Node.js | 16+ | 18+ |
+| NPM | 8+ | 9+ |
+| Composer | 2.0+ | 最新 |
+
+### 1. 数据库配置
+
+1. 创建数据库，导入 `database.sql`
+2. 复制 `backend/.example.env` 为 `backend/.env`
+3. 修改 `backend/.env` 文件配置数据库连接、JWT 密钥等参数
+
+### 2. 安装依赖
+
+**后端依赖：**
+```bash
+cd backend
+composer install
+```
+
+**前端依赖：**
+```bash
+cd admin && npm install
+cd ../frontend && npm install
+```
+
+### 3. 快速启动（推荐）
+
+项目提供三种启动方式，推荐使用跨平台 Python 脚本：
+
+#### 方式一：跨平台 Python 脚本（推荐）
+
+```bash
+# Windows / Linux / macOS 通用
+python start-dev.py
+```
+
+#### 方式二：Windows 批处理脚本
+
+```bash
+start-dev.bat
+```
+
+#### 方式三：Linux/macOS Shell 脚本
+
+```bash
+bash start-dev.sh
+```
+
+#### 方式四：手动启动（调试用）
+
+**后端启动：**
+```bash
+cd backend
+php think run -p 8000
+```
+
+**后台管理启动：**
+```bash
+cd admin
+npm run dev
+```
+
+**前端展示启动：**
+```bash
+cd frontend
+npm run dev
+```
+
+### 4. 访问地址
+
+| 服务 | 地址 | 端口 |
+|------|------|------|
+| 后端 API | http://localhost:8000 | 8000 |
+| 后台管理（Vite打包版） | http://localhost:8000/admin/ | 8000 |
+| 后台管理（Vue CDN版） | http://localhost:8000/admin-cdn/ | 8000 |
+| 后台管理（Layui版） | http://localhost:8000/admin-layui/ | 8000 |
+| 前端展示（Vite打包版） | http://localhost:8000/app/ | 8000 |
+| 前端展示（Vue CDN版） | http://localhost:8000/page/ | 8000 |
+| 前端展示（jQuery版） | http://localhost:8000/page-jquery/ | 8000 |
+| 微信端页面 | http://localhost:8000/wechat/ | 8000 |
+| 前台原生视图 | http://localhost:8000/web/ | 8000 |
+| 后台原生视图 | http://localhost:8000/manage/ | 8000 |
+| 前台API | http://localhost:8000/api/v1/ | 8000 |
+| 后台API | http://localhost:8000/api/admin/v1/ | 8000 |
+
+### 开发环境地址
+
+| 服务 | 地址 | 端口 |
+|------|------|------|
+| 后端 API | http://localhost:8000 | 8000 |
+| 后台管理开发 | http://localhost:5173 | 5173 |
+| 前端展示开发 | http://localhost:5174 | 5174 |
+
+## 配置说明
+
+### 环境变量配置
+
+在 `backend/.env` 中配置以下主要参数：
+
+```env
+# 应用调试模式
+APP_DEBUG = true
+# 应用环境
+APP_ENV = local
+
+# 数据库配置
+DB_TYPE = mysql
+DB_HOST = 127.0.0.1
+DB_NAME = db_name
+DB_USER = your_db_user
+DB_PASS = your_db_password
+DB_PORT = 3306
+DB_CHARSET = utf8mb4
+DB_PREFIX =
+DB_DSN =
+
+# Redis配置
+REDIS_HOST = 127.0.0.1
+REDIS_PORT = 6379
+REDIS_PASSWORD =
+REDIS_SELECT = 0
+REDIS_TIMEOUT = 0
+REDIS_POOL = 5
+
+# 缓存和会话配置
+CACHE_DRIVER = file
+SESSION_DRIVER = file
+SESSION_EXPIRE = 7200
+
+# JWT配置
+JWT_SECRET = your_strong_random_secret_key_here
+JWT_EXPIRE = 7200
+
+# 日志配置
+LOG_CHANNEL = file
+LOG_LEVEL = debug
+LOG_MAX_FILES = 30
+
+# 上传配置
+UPLOAD_MAX_SIZE = 10485760
+UPLOAD_ALLOW_TYPES = jpg,jpeg,png,gif,bmp,webp,svg
+
+# CORS配置
+CORS_ORIGINS = https://admin.yourdomain.com,https://www.yourdomain.com
+CORS_ALLOWED_METHODS = GET,POST,PUT,DELETE,PATCH,OPTIONS
+CORS_ALLOWED_HEADERS = Content-Type,Authorization,X-Requested-With
+CORS_ALLOW_CREDENTIALS = true
+CORS_MAX_AGE = 86400
+
+# 登录配置
+LOGIN_MAX_ATTEMPTS = 5
+LOGIN_LOCKOUT_TIME = 900
+
+# 默认语言
+DEFAULT_LANG = zh-cn
+
+# 密码策略
+PASSWORD_MIN_LENGTH = 6
+PASSWORD_REQUIRE_SPECIAL = false
+PASSWORD_REQUIRE_NUMBER = false
+PASSWORD_REQUIRE_UPPERCASE = false
+
+# 微信配置
+WECHAT_APPID = your_wechat_dev_appid
+WECHAT_APPSECRET = your_wechat_dev_appsecret
+WECHAT_TOKEN = your_wechat_dev_token
+WECHAT_ENCODING_AES_KEY = your_wechat_dev_encoding_aes_key
+
+# 路由前缀配置（新路径方案）
+ROUTE_PREFIX_FRONTEND = api/v1
+ROUTE_PREFIX_ADMIN = api/admin/v1
+```
+
+### 微信配置
+
+1. 在后台管理系统"系统配置"页面配置微信公众平台相关参数
+2. 在微信公众平台设置服务器地址和网页授权域名
+
+## 默认账号
+
+- 管理员：admin
+- 密码：admin123
+
+> **安全提示**：首次登录后请立即修改管理员密码！
+
+## 数据库表结构
+
+### 核心表
+
+| 表名         | 说明    |
+| ---------- | ----- |
+| admin      | 管理员表  |
+| role       | 角色表   |
+| permission | 权限表   |
+| menu       | 菜单表   |
+| nav        | 前台栏目表 |
+| user       | 用户表   |
+| config     | 配置表   |
+| page       | 单页面表  |
+| category   | 分类表   |
+| content    | 内容表   |
+| module     | 模块表   |
+| guestbook  | 留言表   |
+| tag        | 标签表   |
+
+### 广告相关表
+
+| 表名               | 说明    |
+| ---------------- | ----- |
+| advert\_position | 广告位表  |
+| advert           | 广告表   |
+| plugin\_ad       | 插件广告表 |
+
+### 友情链接表
+
+| 表名                   | 说明      |
+| -------------------- | ------- |
+| friendlink\_category | 友情链接分类表 |
+| friendlink           | 友情链接表   |
+
+### 微信相关表
+
+| 表名                  | 说明      |
+| ------------------- | ------- |
+| wechat\_auto\_reply | 自动回复表   |
+| mass\_send          | 群发消息表   |
+| wechat\_group       | 微信粉丝分组表 |
+| wechat\_material    | 微信素材表   |
+| wechat\_menu        | 微信菜单表   |
+| wechat\_message     | 微信消息表   |
+| wechat\_scene       | 微信场景表   |
+| wechat\_user        | 微信粉丝表   |
+
+## Redis 智能缓存系统
+
+RskyCMS 采用智能 Redis 缓存驱动（AutoRedis），自动在 Redis 可用时提供高性能缓存，不可用时自动降级到 File 缓存，确保系统高可用性。
+
+### 核心特性
+
+| 特性 | 说明 |
+|------|------|
+| **自动降级** | Redis 连接失败（超时2秒）时自动切换到 File 缓存 |
+| **零侵入设计** | 应用代码只需调用 `Cache::get/set/delete` |
+| **连接池** | 支持 Redis 连接池配置，提高并发性能 |
+| **标签缓存** | 支持 Tag 机制，便于批量清理 |
+| **路由缓存** | 自动路由扫描结果缓存24小时 |
+
+### 配置示例
+
+```env
+# Redis 配置
+REDIS_HOST = 127.0.0.1
+REDIS_PORT = 6379
+REDIS_PASSWORD =
+REDIS_SELECT = 0
+
+# 缓存驱动（auto_redis / redis / file）
+CACHE_DRIVER = auto_redis
+
+# 会话驱动（redis / file）
+SESSION_DRIVER = redis
+```
+
+### 缓存应用场景
+
+| 场景 | 说明 |
+|------|------|
+| **路由缓存** | 自动路由扫描结果，大幅提升启动速度 |
+| **权限缓存** | API 权限前缀列表缓存 |
+| **模块缓存** | 模块路由检查缓存 |
+| **API输出缓存** | API 输出规则结果缓存 |
+| **登录限制** | 登录失败次数限制 |
+| **验证码** | 图形验证码缓存 |
+| **Token黑名单** | JWT Token 黑名单管理 |
+
+### 降级机制
+
+```
+Redis 可用 → 高性能 Redis 缓存
+     ↓（连接超时2秒）
+Redis 不可用 → 自动降级到 File 缓存
+     ↓（Redis 恢复后）
+自动切换回 Redis 缓存
+```
+
+### 环境推荐配置
+
+| 环境 | CACHE_DRIVER | SESSION_DRIVER |
+|------|--------------|----------------|
+| **开发环境** | `auto_redis` | `file` |
+| **生产环境** | `auto_redis` | `redis` |
+| **无 Redis** | `file` | `file` |
+
+## 打包部署
+
+项目提供一键打包部署脚本，用于将前端构建产物自动部署到后端 `public` 目录。
+
+### 一键打包脚本
+
+| 脚本文件 | 功能说明 |
+|---------|---------|
+| build-and-deploy.ps1 | Windows PowerShell 脚本，一键构建并部署 admin 和 frontend |
+
+#### 使用方法
+
+```powershell
+.\build-and-deploy.ps1
+```
+
+#### 脚本执行流程
+
+1. 使用 `npm run build:prod` 构建 admin 项目
+2. 使用 `npm run build:prod` 构建 frontend 项目
+3. 验证构建输出目录是否存在
+4. 清空 `backend/public/admin` 和 `backend/public/app` 目录
+5. 将构建产物分别复制到对应目录
+
+#### 部署目标
+
+| 项目 | 构建输出目录 | 部署目标目录 |
+|------|-------------|-------------|
+| admin | `admin/dist/` | `backend/public/admin/` |
+| frontend | `frontend/dist/` | `backend/public/app/` |
+
+> **注意**：脚本会先清空目标目录再复制文件，请确保目标目录无重要数据。
+
+## 开发启动脚本说明
+
+项目提供三种启动脚本，均使用相对路径，可在任意位置运行：
+
+| 脚本文件 | 适用平台 | 说明 |
+|---------|---------|------|
+| start-dev.py | Windows / Linux / macOS | 跨平台 Python 脚本（推荐），自动检测操作系统 |
+| start-dev.bat | Windows | 批处理脚本，使用 `%~dp0` 获取脚本目录 |
+| start-dev.sh | Linux / macOS | Shell 脚本，使用 `dirname` 获取脚本目录 |
+
+### 跨平台脚本特性
+
+- **自动检测操作系统**：使用 Python `platform.system()` 判断 Windows/Linux/macOS
+- **相对路径支持**：自动获取脚本所在目录，无需硬编码路径
+- **服务管理**：支持按 Ctrl+C 停止所有服务
+- **新窗口启动**：Windows 下自动打开新命令窗口
+
+## 工具脚本
+
+项目提供以下实用脚本：
+
+### 开发启动脚本
+
+| 脚本文件 | 适用平台 | 说明 |
+|---------|---------|------|
+| start-dev.py | Windows / Linux / macOS | 跨平台 Python 脚本（推荐），自动检测操作系统 |
+| start-dev.bat | Windows | 批处理脚本，使用 `%~dp0` 获取脚本目录 |
+| start-dev.sh | Linux / macOS | Shell 脚本，使用 `dirname` 获取脚本目录 |
+
+### 部署脚本
+
+| 脚本文件 | 功能说明 |
+|---------|---------|
+| build-and-deploy.ps1 | Windows PowerShell 脚本，一键构建并部署 admin 和 frontend |
+
+### 维护工具
+
+| 工具文件 | 功能说明 | 使用命令 |
+|---------|---------|---------|
+| diagnose_module.php | 模块诊断工具 | `php public/diagnose_module.php` |
+| test_plugin_structure.php | 插件结构验证工具 | `php public/test_plugin_structure.php` |
+| plugin_structure_report.php | 项目结构报告工具 | `php public/plugin_structure_report.php` |
+
+### 批量复制工具
+
+| 工具文件 | 功能说明 |
+|---------|---------|
+| tool/batch_copy.bat | 批量复制目录工具，自动排除指定文件夹，创建时间戳目录 |
+
+#### 使用说明
+
+双击运行 `tool/batch_copy.bat` 脚本，按提示输入目录路径：
+
+```
+========================================
+  Batch Copy Tool
+========================================
+
+[INFO] Current time: 2026-05-26 14:30:25
+
+Enter source directory [default: D:\gitee\rsky-cms]: 
+Enter target directory [default: W:\RskyCMS]: 
+
+[INFO] Starting copy...
+[INFO] From: D:\gitee\rsky-cms
+[INFO] To: W:\RskyCMS\20260526_143025
+[INFO] Excluded folders: .git, .idea, node_modules
+```
+
+**主要功能**：
+- 支持自定义源目录和目标目录（带默认值）
+- 自动在目标目录创建时间戳文件夹（格式：`yyyyMMdd_HHmmss`）
+- 自动排除以下文件夹：`.git`、`.idea`、`node_modules`
+- 显示详细执行日志和进度
+- 复制完成后等待用户确认才关闭窗口
+
+## 更新日志
+
+### v3.5.0 (2026-05)
+
+**代码生成器插件（Codegen）：**
+
+- 新增代码生成器模块，支持可视化配置自动生成 CRUD 代码和页面
+- 支持 11 种字段表单类型：text/textarea/number/date/datetime/select/radio/checkbox/image/file/other
+- 自动生成后端代码：Controller（8个标准方法）+ Model + SQL + module.json
+- 自动生成 admin 后台页面：List.vue（搜索+分页+增删改查）+ Add.vue（添加/编辑）
+- 自动生成 frontend 前台页面：{PascalName}List.vue（卡片布局+分页）+ {PascalName}Detail.vue（详情展示）
+- 零侵入设计：路由自动注册，无需修改现有路由文件
+- 完整卸载还原：备份→生成→注入→记录，卸载时精准清理
+- 四层防护策略：零侵入设计→基础设施依赖→精准注入标记→完整备份还原
+- 9 个 API 接口：list/detail/add/edit/delete/generate/uninstall/preview/cleanup
+- 前台页面支持模块卸载检测（403→友好提示）
+- 前台页面自带 header/footer，无布局组件依赖
+
+**环境变量分层配置：**
+
+- 后端：`.env`（基础）→ `.env.development` → `.env.production`
+- admin：`.env`（基础）→ `.env.development` → `.env.production`
+- frontend：`.env`（基础）→ `.env.development` → `.env.production`
+- 三个独立开关：`VITE_ENABLE_ROUTE_LOG`、`VITE_ENABLE_REQUEST_LOG`、`VITE_ENABLE_DEBUG_TOOL`
+
+**通用组件和 Composable：**
+
+- 新增 admin 通用组件：UploadImage.vue（图片上传）、UploadFile.vue（文件上传）
+- 新增 admin Composable：useListPage.ts（列表页通用逻辑）、useFormPage.ts（表单页通用逻辑）
+
+### v3.4.0 (2026-05)
+
+**插件系统重构 - 前端插件化：**
+
+- 将单页功能(page)和内容管理(content)拆分为独立插件
+- 为所有插件创建前端 Vue 3 组件
+- 新增前端插件目录 `frontend/src/views/modules/`
+- 插件列表：
+  - `advert` - 广告插件（AdvertList.vue）
+  - `content` - 内容插件（ContentList.vue, ContentDetail.vue）
+  - `feedback` - 反馈插件（FeedbackList.vue, FeedbackView.vue）
+  - `friendlink` - 友情连接插件（FriendlinkList.vue）
+  - `guestbook` - 留言板插件（Guestbook.vue）
+  - `page` - 单页插件（PageList.vue, PageDetail.vue）
+  - `survey` - 问卷插件（SurveyList.vue, SurveyView.vue）
+  - `tag` - 标签插件（TagList.vue）
+- 所有插件前端组件都支持模块卸载检测
+- 更新路由配置，指向模块化组件目录
+- 后端 ModuleCheck 中间件添加 page 和 content 模块支持
+- 更新 ModuleService 添加新模块菜单路径和组件映射
+
+**文档更新：**
+
+- README.md 补充新的前端插件目录结构
+- README.md 更新插件模块列表
+- README.md 补充前端展示功能列表
+- 更新插件开发规范文档
+
+### v3.3.0 (2026-05)
+
+**安全加固：**
+
+- 修复上传接口未鉴权漏洞：upload 路由移至 Auth 中间件保护区域
+- 修复微信配置接口公开访问风险：wechat 路由移至 Auth 中间件保护区域
+- 修复登录用户名枚举漏洞：统一返回"用户名或密码错误"提示
+- 修复批量赋值漏洞：所有控制器改用 `Request::only()` 白名单过滤
+- 修复 SQL LIKE 注入风险：搜索关键词转义 `%` 和 `_` 通配符
+- 修复 AdminController 编辑密码无法修改的 bug
+- 修复 ExceptionHandle `isAjax` 判断过于宽泛（移除 `isGet` 判断）
+- 修复 Upload 控制器暴露内部错误信息
+- 修复 CaptchaController 硬编码字体路径，优先使用项目字体
+- 生产环境 `.env` 配置修正：关闭调试模式、日志级别调整为 warning
+
+**代码优化：**
+
+- 消除 BaseController 三重代码重复：admin/index BaseController 继承公共 `app\controller\BaseController`
+- 统一 API 响应格式：`common.php` 中 `msg` 字段统一为 `message`
+- ModuleService 补充 survey 模块菜单配置
+
+**文档更新：**
+
+- README.md 补充 survey/feedback 插件模块说明
+- README.md 补充问卷调查和信息反馈数据库表
+- README.md 新增安全特性章节
+- DEPLOY.md 修正生产环境配置说明
+
+### v3.2.0 (2026-05)
+
+**文档完善与静态资源模块说明：**
+
+- 完善根目录 README.md，添加前后端分离静态资源模块说明
+- 更新 backend/README.md，详细介绍 public 目录下各静态资源模块
+- 补充访问地址列表，完整列出所有可用的前端/后台访问入口
+- 整理项目结构，清晰说明多种技术栈的前端方案
+
+### v3.1.0 (2026-05)
+
+**插件文件整理：**
+
+- 插件文件统一归类到 `modules/{plugin}/backend/` 目录
+- 插件控制器移至 `backend/modules/{plugin}/backend/controller/`
+- 插件模型移至 `backend/modules/{plugin}/backend/model/`
+- 插件中间件移至 `backend/modules/{plugin}/backend/middleware/`
+- 插件命令移至 `backend/modules/{plugin}/backend/command/`
+- 插件服务移至 `backend/modules/{plugin}/backend/service/`
+- 所有插件文件使用统一的命名空间 `app\modules\{plugin}\*`
+- 新增诊断工具：`backend/public/diagnose_module.php`
+
+**维护工具：**
+
+- `diagnose_module.php` - 模块诊断工具
+- `test_plugin_structure.php` - 插件结构验证工具
+- `plugin_structure_report.php` - 项目结构报告工具
+
+**启动脚本：**
+
+- 新增跨平台启动脚本 `start-dev.py`
+- 更新 `start-dev.bat` 使用相对路径 `%~dp0`
+- 更新 `start-dev.sh` 使用相对路径 `dirname`
+
+**相关文档**：
+
+- [CMS插件模块开发标准规范](.trae/documents/CMS插件模块开发标准规范.md)
+
+### v3.0.0 (2026-05)
+
+**完善功能：**
+
+- 管理员管理完善：增加状态管理、个人信息修改、密码修改
+- 角色管理完善：增加权限关联、排序
+- 菜单管理完善：增加内链/外链类型、排序、图标
+- 前台栏目管理完善：增加副标题、链接类型、SEO设置、无限子类
+- 用户管理完善：增加微信OpenID关联（绑定/解绑）
+- 系统配置完善：增加分组管理、动态配置
+- 单页面管理完善：增加SEO设置
+- 分类管理完善：增加列表直接修改排序、无限子类
+- 内容管理完善：增加批量操作（删除/移动分类/属性标记）
+- 模块管理完善：增加安装/卸载/同步功能
+- 留言管理完善：增加审核、批量操作
+- 数据库脚本完善：根据现有数据结构重新生成完整的database.sql
+
+**前端展示完善：**
+
+- 动态栏目导航：根据后台栏目配置动态渲染
+- 内容列表：分类筛选、分页、缩略图
+- 内容详情：完整展示、相关推荐、SEO
+- 单页面展示：内容渲染、SEO
+- 留言板：提交、列表、管理员回复
+- UI美化：统一配色、响应式布局、动画效果
+
+**后台UI美化：**
+
+- 统一渐变配色方案
+- 优化卡片、表格、按钮样式
+- 优化侧边栏菜单
+- 优化弹窗样式
+
+**文档完善：**
+
+- 新增部署文档 DEPLOY.md
+- 完善说明文档
+- 更新数据库表结构文档
+
+### v2.0.0 (2026-05)
+
+- 前台用户注册与登录系统
+- 微信公众号功能
+- 后台配置管理功能
+
+## 许可证
+
+MIT License
+

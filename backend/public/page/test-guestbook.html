@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>留言板测试 - RskyCMS</title>
+  <link rel="stylesheet" href="libs/element-plus/index.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <main class="rsky-main">
+      <h2>留言板测试</h2>
+      <el-card class="rsky-form-card">
+        <template #header><h2>提交留言</h2></template>
+        <el-form :model="form" :rules="rules" ref="formRef" label-width="80px">
+          <el-form-item label="姓名" prop="name">
+            <el-input v-model="form.name" placeholder="请输入姓名" />
+          </el-form-item>
+          <el-form-item label="内容" prop="bookmsg">
+            <el-input v-model="form.bookmsg" type="textarea" :rows="5" placeholder="请输入留言内容" />
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" @click="handleSubmit" :loading="submitLoading">提交</el-button>
+            <el-button @click="handleReset">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+      <el-card class="rsky-list-card">
+        <template #header><h2>留言列表</h2></template>
+        <div v-if="moduleError">留言模块未安装</div>
+        <div v-else>
+          <div class="rsky-guestbook-item" v-for="item in guestbookList" :key="item.id">
+            <span>{{ item.name }}</span>
+            <span>{{ item.bookmsg }}</span>
+          </div>
+          <el-empty v-if="guestbookList.length === 0" description="暂无留言" />
+        </div>
+      </el-card>
+    </main>
+  </div>
+
+  <script src="libs/vue.global.prod.js"></script>
+  <script src="libs/element-plus/index.full.js"></script>
+  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script>
+    var { createApp, ref, reactive, onMounted } = Vue;
+
+    createApp({
+      setup: function () {
+        var formRef = ref(null);
+        var guestbookList = ref([]);
+        var submitLoading = ref(false);
+        var moduleError = ref(false);
+        var form = reactive({ name: '', bookmsg: '' });
+        var rules = {
+          name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
+          bookmsg: [{ required: true, message: '请输入留言内容', trigger: 'blur' }]
+        };
+
+        function handleSubmit() {
+          formRef.value.validate(function (valid) {
+            if (!valid) return;
+            submitLoading.value = true;
+            setTimeout(function() {
+              ElementPlus.ElMessage.success('测试成功');
+              submitLoading.value = false;
+            }, 500);
+          });
+        }
+
+        function handleReset() { form.name = ''; form.bookmsg = ''; }
+
+        onMounted(function () {
+          guestbookList.value = [
+            { id: 1, name: '测试用户', bookmsg: '这是一条测试留言' },
+            { id: 2, name: '用户B', bookmsg: '另一条留言' }
+          ];
+        });
+
+        return { formRef, form, rules, guestbookList, submitLoading, moduleError,
+          handleSubmit, handleReset };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

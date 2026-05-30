@@ -1,0 +1,27 @@
+{
+    "code": "guestbook",
+    "name": "留言管理",
+    "description": "网站留言管理模块",
+    "version": "1.0.0",
+    "author": "RskyCMS",
+    "icon": "Setting",
+    "is_system": false,
+    "sort": 25,
+    "dependencies": [],
+    "menus": [
+        {
+            "name": "模块配置",
+            "path": "\/module\/guestbook\/config",
+            "component": "ModuleConfig"
+        },
+        {
+            "name": "留言列表",
+            "path": "\/module\/guestbook\/list",
+            "component": "GuestbookList"
+        }
+    ],
+    "config": {
+        "frontend_domain": "http:\/\/localhost:5174",
+        "detail_path": "\/"
+    }
+}

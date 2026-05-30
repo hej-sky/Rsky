@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RskyCMS - 基于 ThinkPHP 8 + Vue 3 的现代化内容管理系统</title>
+  <meta name="description" content="RskyCMS 是一个功能完善的内容管理系统，基于 PHP 8.0+ + ThinkPHP 8.x + MySQL 5.7+，采用前后端分离架构，支持插件化扩展，跨平台支持。">
+  <link rel="stylesheet" href="assets/css/element-plus.css">
+  <link rel="stylesheet" href="assets/css/highlight-github.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="index.html" class="site-logo">RskyCMS</a>
+        <button class="nav-toggle" @click="mobileMenuOpen = !mobileMenuOpen">☰</button>
+        <ul class="nav-menu" :class="{ open: mobileMenuOpen }">
+          <li><a href="index.html" class="active">首页</a></li>
+          <li><a href="about.html">综合介绍</a></li>
+          <li><a href="backend.html">Backend</a></li>
+          <li><a href="admin.html">Admin</a></li>
+          <li><a href="frontend.html">Frontend</a></li>
+          <li><a href="docs/guide.html">文档</a></li>
+        </ul>
+      </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <h1>RskyCMS 内容管理系统</h1>
+        <p>基于 ThinkPHP 8 + Vue 3 的现代化内容管理系统<br>支持插件化扩展，前后端分离，跨平台运行</p>
+        <div class="hero-buttons">
+          <a href="docs/guide.html" class="btn btn-primary">快速开始</a>
+          <a href="about.html" class="btn btn-outline">了解更多</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">核心特性</h2>
+        <div class="feature-grid">
+          <div class="feature-card" v-for="feature in features" :key="feature.title">
+            <div class="feature-icon">{{ feature.icon }}</div>
+            <h3>{{ feature.title }}</h3>
+            <p>{{ feature.desc }}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">三大子项目</h2>
+        <p class="section-subtitle">采用前后端分离架构，每个子项目独立部署、独立运行</p>
+        <div class="project-grid">
+          <div class="project-card" v-for="project in projects" :key="project.name">
+            <div class="project-header" :class="project.class">
+              <h3>{{ project.name }}</h3>
+              <p>{{ project.desc }}</p>
+            </div>
+            <div class="project-body">
+              <ul>
+                <li v-for="item in project.features" :key="item">{{ item }}</li>
+              </ul>
+            </div>
+            <div class="project-footer">
+              <a :href="project.link" class="project-link">了解详情 →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tech Stack -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">技术栈</h2>
+        <div class="tech-tags">
+          <span class="tech-tag">PHP 8.0+</span>
+          <span class="tech-tag">ThinkPHP 8.x</span>
+          <span class="tech-tag">MySQL 5.7+</span>
+          <span class="tech-tag">Vue 3</span>
+          <span class="tech-tag">Element Plus</span>
+          <span class="tech-tag">TypeScript</span>
+          <span class="tech-tag">Vite</span>
+          <span class="tech-tag">Composer</span>
+          <span class="tech-tag">Node.js 16+</span>
+          <span class="tech-tag">JWT</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">快速开始</h2>
+        <div class="quick-start">
+          <h3>环境要求</h3>
+          <el-table :data="envData" border style="margin-bottom:24px">
+            <el-table-column prop="name" label="组件" width="150"></el-table-column>
+            <el-table-column prop="min" label="最低版本" width="120"></el-table-column>
+            <el-table-column prop="rec" label="推荐版本"></el-table-column>
+          </el-table>
+          <h3>3步启动</h3>
+          <ol>
+            <li>安装后端依赖：<code>cd backend && composer install</code></li>
+            <li>配置数据库：复制 <code>.env.example</code> 为 <code>.env</code>，修改数据库配置</li>
+            <li>导入数据库并启动：<code>php think migrate:run</code>，然后启动服务</li>
+          </ol>
+          <el-alert title="详细部署指南请查看文档页面" type="info" show-icon style="margin-top:20px"></el-alert>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container">
+        <p>RskyCMS - 基于 MIT 开源协议发布</p>
+        <p>Copyright © 2024 RskyCMS. All rights reserved.</p>
+        <div class="footer-links">
+          <a href="https://github.com/" target="_blank">GitHub</a>
+          <a href="https://gitee.com/" target="_blank">Gitee</a>
+          <a href="docs/guide.html">使用文档</a>
+          <a href="docs/tools.html">工具文档</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="assets/js/vue.global.js"></script>
+  <script src="assets/js/element-plus.full.js"></script>
+  <script src="assets/js/icons-vue.js"></script>
+  <script>
+    const { createApp, ref } = Vue;
+    const app = createApp({
+      setup() {
+        const mobileMenuOpen = ref(false);
+        const features = [
+          { icon: '🚀', title: '自动路由系统', desc: '前端基于 import.meta.glob 扫描自动生成路由，后端基于 PHP ReflectionClass 自动生成路由' },
+          { icon: '🧩', title: '插件化架构', desc: '支持模块安装/卸载/启用/禁用，7个功能插件，灵活扩展' },
+          { icon: '🔒', title: '完善的安全特性', desc: 'JWT认证、登录保护、CORS、SQL注入防护、XSS防护、CSRF防护等11项安全措施' },
+          { icon: '🌐', title: '跨平台支持', desc: '支持 Windows 10/11、Linux、macOS 跨平台运行' }
+        ];
+        const projects = [
+          {
+            name: 'Backend',
+            desc: 'ThinkPHP 8 后端API服务',
+            class: 'backend',
+            features: ['插件化架构', '自动路由系统', '安全特性完善', '多种静态资源方案'],
+            link: 'backend.html'
+          },
+          {
+            name: 'Admin',
+            desc: 'Vue 3 后台管理系统',
+            class: 'admin',
+            features: ['自动路由生成', '混合路由模式', '权限管理', '菜单/角色管理'],
+            link: 'admin.html'
+          },
+          {
+            name: 'Frontend',
+            desc: 'Vue 3 前端展示系统',
+            class: 'frontend',
+            features: ['自动路由生成', '动态栏目导航', '用户系统', '多模块展示'],
+            link: 'frontend.html'
+          }
+        ];
+        const envData = [
+          { name: 'PHP', min: '8.0+', rec: '8.2+' },
+          { name: 'MySQL', min: '5.7+', rec: '8.0+' },
+          { name: 'Node.js', min: '16+', rec: '18+' },
+          { name: 'Composer', min: '2.0+', rec: '最新' }
+        ];
+        return { mobileMenuOpen, features, projects, envData };
+      }
+    });
+    app.use(ElementPlus);
+    app.mount('#app');
+  </script>
+</body>
+</html>

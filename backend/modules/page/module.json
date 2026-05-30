@@ -1,0 +1,23 @@
+{
+  "code": "page",
+  "name": "单页面管理",
+  "description": "单页面管理模块，用于管理独立页面如关于我们、联系方式等",
+  "version": "1.0.0",
+  "author": "RskyCMS",
+  "icon": "Document",
+  "is_system": false,
+  "sort": 10,
+  "menus": [
+    {
+      "name": "模块配置",
+      "path": "/module/page/config",
+      "component": "ModuleConfig"
+    },
+    {
+      "name": "单页面列表",
+      "path": "/module/page/list",
+      "component": "PageList",
+      "sort": 1
+    }
+  ]
+}

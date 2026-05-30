@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>注册 - RskyCMS</title>
+  <link rel="stylesheet" href="libs/element-plus/index.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <rsky-header site-name="RskyCMS" :nav-tree="[]" :is-logged-in="false"></rsky-header>
+    <div class="rsky-fullscreen-page">
+      <div class="rsky-fullscreen-container">
+        <el-card class="rsky-fullscreen-card">
+          <template #header>
+            <div class="rsky-card-header">
+              <span>用户注册</span>
+              <el-button link type="primary" onclick="window.location='login.html'">已有账号？去登录</el-button>
+            </div>
+          </template>
+          <el-form :model="form" :rules="rules" ref="formRef" label-width="80px">
+            <el-form-item label="用户名" prop="username">
+              <el-input v-model="form.username" placeholder="请输入用户名（3-20个字符）" />
+            </el-form-item>
+            <el-form-item label="密码" prop="password">
+              <el-input v-model="form.password" type="password" placeholder="请输入密码（至少6位）" show-password />
+            </el-form-item>
+            <el-form-item label="确认密码" prop="confirmPassword">
+              <el-input v-model="form.confirmPassword" type="password" placeholder="请再次输入密码" show-password />
+            </el-form-item>
+            <el-form-item label="昵称" prop="nickname">
+              <el-input v-model="form.nickname" placeholder="请输入昵称（可选）" />
+            </el-form-item>
+            <el-form-item label="邮箱" prop="email">
+              <el-input v-model="form.email" placeholder="请输入邮箱（可选）" />
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" :loading="loading" @click="handleSubmit" style="width: 100%">注册</el-button>
+            </el-form-item>
+          </el-form>
+        </el-card>
+      </div>
+    </div>
+  </div>
+
+  <script src="libs/vue.global.prod.js"></script>
+  <script src="libs/element-plus/index.full.js"></script>
+  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    var { createApp, ref, reactive, onMounted } = Vue;
+
+    createApp({
+      components: { 'rsky-header': RskyCMS.layout.HeaderComponent },
+      setup: function () {
+        var formRef = ref(null);
+        var loading = ref(false);
+        var form = reactive({ username: '', password: '', confirmPassword: '', nickname: '', email: '' });
+        var rules = {
+          username: [
+            { required: true, message: '请输入用户名', trigger: 'blur' },
+            { min: 3, max: 20, message: '长度3-20个字符', trigger: 'blur' }
+          ],
+          password: [
+            { required: true, message: '请输入密码', trigger: 'blur' },
+            { min: 6, message: '密码至少6位', trigger: 'blur' }
+          ],
+          confirmPassword: [
+            { required: true, message: '请再次输入密码', trigger: 'blur' },
+            { validator: function (rule, value, cb) {
+                if (value !== form.password) cb(new Error('两次输入密码不一致'));
+                else cb();
+              }, trigger: 'blur' }
+          ],
+          email: [{ type: 'email', message: '邮箱格式不正确', trigger: 'blur' }]
+        };
+
+        function handleSubmit() {
+          formRef.value.validate(function (valid) {
+            if (!valid) return;
+            loading.value = true;
+            var data = { username: form.username, password: form.password };
+            if (form.nickname) data.nickname = form.nickname;
+            if (form.email) data.email = form.email;
+
+            RskyCMS.api.post('/user/register', data)
+              .then(function (res) {
+                localStorage.setItem('user_token', res.data.token);
+                localStorage.setItem('user_info', JSON.stringify(res.data.user));
+                RskyCMS.store.state.token = res.data.token;
+                RskyCMS.store.state.userInfo = res.data.user;
+                RskyCMS.store.state.isLoggedIn = true;
+                ElementPlus.ElMessage.success('注册成功');
+                window.location = 'index.html';
+              })
+              .catch(function (e) { ElementPlus.ElMessage.error(e.message || '注册失败'); })
+              .finally(function () { loading.value = false; });
+          });
+        }
+
+        return { formRef: formRef, form: form, rules: rules, loading: loading, handleSubmit: handleSubmit };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

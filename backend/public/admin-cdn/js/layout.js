@@ -1,0 +1,401 @@
+window.RskyCMSAdmin = window.RskyCMSAdmin || {};
+
+// 统一的页面路径映射配置
+RskyCMSAdmin.PATH_FILE_MAP = {
+  '/dashboard': 'index.html',
+  '/admin/list': 'admin-list.html',
+  '/admin/profile': 'admin-profile.html',
+  '/role/list': 'role-list.html',
+  '/menu/list': 'menu-list.html',
+  '/config/list': 'config-list.html',
+  '/module/list': 'module-list.html',
+  '/page/list': 'page-list.html',
+  '/category/list': 'category-list.html',
+  '/nav/list': 'nav-list.html',
+  '/content/list': 'content-list.html',
+  '/user/list': 'user-list.html',
+  '/module/advert/position/list': 'advert-position-list.html',
+  '/module/advert/list': 'advert-list.html',
+  '/module/advert/config': 'advert-config.html',
+  '/module/friendlink/category/list': 'friendlink-category-list.html',
+  '/module/friendlink/list': 'friendlink-list.html',
+  '/module/friendlink/config': 'friendlink-config.html',
+  '/module/guestbook/list': 'guestbook-list.html',
+  '/module/guestbook/config': 'guestbook-config.html',
+  '/module/feedback/list': 'feedback-list.html',
+  '/module/feedback/add': 'feedback-add.html',
+  '/module/feedback/questionnaire': 'feedback-questionnaire.html',
+  '/module/feedback/config': 'feedback-config.html',
+  '/module/tag/list': 'tag-list.html',
+  '/module/wechat/config': 'wechat-config.html',
+  '/module/wechat/config-base': 'wechat-config-base.html',
+  '/module/wechat/auto-reply': 'wechat-auto-reply-list.html',
+  '/module/wechat/users': 'wechat-user-list.html',
+  '/module/wechat/mass-send': 'wechat-mass-send-list.html',
+  '/module/wechat/groups': 'wechat-group-list.html',
+  '/module/wechat/diagnostics': 'wechat-diagnostics.html',
+  '/module/wechat/menu': 'wechat-menu.html',
+  '/module/wechat/messages': 'wechat-message-list.html',
+  '/module/wechat/scenes': 'wechat-scene-list.html',
+  '/module/wechat/material': 'wechat-material-list.html'
+};
+
+(function() {
+  const { store, request } = RskyCMSAdmin;
+  const { createApp, ref, computed, onMounted, nextTick } = Vue;
+  
+  const PATH_FILE_MAP = RskyCMSAdmin.PATH_FILE_MAP;
+
+  // 反向映射: 文件名 -> 路径
+  const FILE_PATH_MAP = {};
+  Object.keys(PATH_FILE_MAP).forEach(path => {
+    FILE_PATH_MAP[PATH_FILE_MAP[path]] = path;
+  });
+
+  const registeredIcons = {};
+  
+  function registerGlobalIcons(app) {
+    const icons = window.ElementPlusIconsVue || {};
+    const iconNames = ['Search', 'Plus', 'Edit', 'Delete', 'Refresh', 'Back', 'Check', 'Upload'];
+    iconNames.forEach(name => {
+      if (icons[name]) {
+        app.component(name, icons[name]);
+        registeredIcons[name] = icons[name];
+      }
+    });
+    return app;
+  }
+
+  const BREADCRUMB_MAP = {
+    'index.html': ['首页'],
+    'admin-list.html': ['系统管理', '管理员管理'],
+    'admin-profile.html': ['系统管理', '管理员资料'],
+    'role-list.html': ['权限管理', '角色管理'],
+    'menu-list.html': ['权限管理', '菜单管理'],
+    'config-list.html': ['系统管理', '系统配置'],
+    'module-list.html': ['系统管理', '模块管理'],
+    'page-list.html': ['内容管理', '单页面管理'],
+    'category-list.html': ['内容管理', '分类管理'],
+    'nav-list.html': ['内容管理', '前台栏目管理'],
+    'content-list.html': ['内容管理', '内容列表'],
+    'user-list.html': ['用户管理', '用户列表'],
+    'advert-position-list.html': ['模块', '广告', '广告位管理'],
+    'advert-list.html': ['模块', '广告', '广告管理'],
+    'friendlink-category-list.html': ['模块', '友情链接', '分类管理'],
+    'friendlink-list.html': ['模块', '友情链接', '友情链接'],
+    'guestbook-list.html': ['模块', '留言管理'],
+    'feedback-list.html': ['模块', '信息反馈', '列表'],
+    'feedback-add.html': ['模块', '信息反馈', '添加'],
+    'feedback-questionnaire.html': ['模块', '信息反馈', '问卷查看'],
+    'feedback-config.html': ['模块', '信息反馈', '模块配置'],
+    'tag-list.html': ['模块', '标签管理', '标签列表'],
+    'wechat-config.html': ['模块', '微信管理', '微信配置'],
+    'wechat-config-base.html': ['模块', '微信管理', '微信基础配置'],
+    'wechat-auto-reply-list.html': ['模块', '微信管理', '自动回复'],
+    'wechat-user-list.html': ['模块', '微信管理', '微信用户'],
+    'wechat-mass-send.html': ['模块', '微信管理', '群发消息'],
+    'wechat-mass-send-list.html': ['模块', '微信管理', '群发记录'],
+    'wechat-group-list.html': ['模块', '微信管理', '微信群组'],
+    'wechat-diagnostics.html': ['模块', '微信管理', '诊断工具'],
+    'wechat-menu.html': ['模块', '微信管理', '微信菜单'],
+    'wechat-message-list.html': ['模块', '微信管理', '微信消息'],
+    'wechat-scene-list.html': ['模块', '微信管理', '场景二维码'],
+    'wechat-material-list.html': ['模块', '微信管理', '素材管理'],
+    'friendlink-config.html': ['模块', '友情链接', '模块配置'],
+    'guestbook-config.html': ['模块', '留言管理', '模块配置'],
+    'advert-config.html': ['模块', '广告', '模块配置']
+  };
+
+  const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+  const currentBreadcrumb = BREADCRUMB_MAP[currentPage] || ['首页'];
+  const currentMenuPath = FILE_PATH_MAP[currentPage] || '/dashboard';
+
+  function getIconComponent(iconName) {
+    if (iconName && window.ElementPlusIconsVue && window.ElementPlusIconsVue[iconName]) {
+      return window.ElementPlusIconsVue[iconName];
+    }
+    return null;
+  }
+
+  async function fetchMenuTree() {
+    const cached = sessionStorage.getItem('admin_menu_tree');
+    if (cached) {
+      try {
+        return JSON.parse(cached);
+      } catch (e) {
+        console.error('菜单缓存解析失败', e);
+      }
+    }
+
+    const res = await request.get('/menu/tree');
+    const menuList = res.data || [];
+    sessionStorage.setItem('admin_menu_tree', JSON.stringify(menuList));
+    return menuList;
+  }
+
+  async function injectLayout(customBreadcrumb) {
+    const container = document.getElementById('layout-container');
+    if (!container) {
+      console.error('找不到 #layout-container 元素');
+      return Promise.reject(new Error('找不到 #layout-container'));
+    }
+
+    container.innerHTML = `
+      <div id="admin-layout-root"></div>
+    `;
+
+    const rootEl = document.getElementById('admin-layout-root');
+    let menuList = [];
+
+    try {
+      menuList = await fetchMenuTree();
+    } catch (error) {
+      console.error('加载菜单失败:', error);
+    }
+
+    const isCollapse = ref(localStorage.getItem('admin_sidebar_collapse') === 'true');
+
+    const breadcrumb = customBreadcrumb || currentBreadcrumb;
+
+    const activeMenuPath = currentMenuPath;
+
+    // 自动展开当前页面对应的父菜单
+    const initialExpandedMenus = computeExpandedMenus(menuList, activeMenuPath);
+
+    const layoutApp = createApp({
+      setup() {
+        const menuTree = ref(menuList);
+        const username = ref(store.userInfo?.username || '管理员');
+        const expandedMenus = ref(initialExpandedMenus);
+
+        const getIcon = (iconName) => {
+          return getIconComponent(iconName) || window.ElementPlusIconsVue?.Document || null;
+        };
+
+        const handleToggleCollapse = () => {
+          isCollapse.value = !isCollapse.value;
+          localStorage.setItem('admin_sidebar_collapse', isCollapse.value ? 'true' : 'false');
+        };
+
+        const handleClearCache = async () => {
+          try {
+            await request.post('/system/clearCache');
+            localStorage.clear();
+            sessionStorage.clear();
+            ElementPlus.ElMessage.success('缓存已清除');
+          } catch (error) {
+            localStorage.clear();
+            sessionStorage.clear();
+            ElementPlus.ElMessage.success('本地缓存已清除');
+          }
+        };
+
+        const handleUserCommand = (command) => {
+          if (command === 'logout') {
+            ElementPlus.ElMessageBox.confirm('确定要退出登录吗？', '提示', {
+              confirmButtonText: '确定',
+              cancelButtonText: '取消',
+              type: 'warning'
+            }).then(() => {
+              store.logout();
+              ElementPlus.ElMessage.success('退出成功');
+              window.location.href = 'login.html';
+            }).catch(() => {});
+          } else if (command === 'profile') {
+            window.location.href = 'admin-profile.html';
+          }
+        };
+
+        const pathToFileMap = PATH_FILE_MAP;
+
+        const toggleSubMenu = (menuId) => {
+          const index = expandedMenus.value.indexOf(menuId);
+          if (index > -1) {
+            expandedMenus.value.splice(index, 1);
+          } else {
+            expandedMenus.value.push(menuId);
+          }
+        };
+
+        const handleMenuSelect = (index) => {
+          if (index && !index.startsWith('sub-') && index !== '#') {
+            const htmlFile = pathToFileMap[index];
+            if (htmlFile) {
+              window.location.href = htmlFile;
+            } else {
+              ElementPlus.ElMessage.error(`无法找到页面: ${index}`);
+            }
+          }
+        };
+
+        const avatarText = computed(() => {
+          const u = store.userInfo?.username || 'A';
+          return u.charAt(0).toUpperCase();
+        });
+
+        return {
+          isCollapse,
+          menuTree,
+          breadcrumb,
+          activeMenuPath,
+          username,
+          avatarText,
+          expandedMenus,
+          getIcon,
+          handleToggleCollapse,
+          handleClearCache,
+          handleUserCommand,
+          handleMenuSelect,
+          toggleSubMenu
+        };
+      },
+      template: `
+        <el-container class="admin-layout" style="height: 100vh;">
+          <el-aside :class="['admin-aside', { collapsed: isCollapse }]">
+            <div class="admin-logo">
+              <div class="logo-icon" v-show="!isCollapse">R</div>
+              <span class="logo-text" v-show="!isCollapse">RskyCMS</span>
+              <span class="logo-text-mini" v-show="isCollapse">R</span>
+            </div>
+            <div class="custom-menu">
+              <div v-for="item in menuTree" :key="item.id" class="menu-item">
+                <div
+                  v-if="item.path && (!item.children || item.children.length === 0)"
+                  class="menu-link"
+                  :class="{ active: activeMenuPath === item.path }"
+                  @click="handleMenuSelect(item.path)"
+                >
+                  <span class="menu-icon" v-if="getIcon(item.icon)"><component :is="getIcon(item.icon)" /></span>
+                  <span class="menu-text">{{ item.name }}</span>
+                  <span v-if="isCollapse" class="menu-tooltip">{{ item.name }}</span>
+                </div>
+                <div v-else-if="item.children && item.children.length > 0" class="menu-group">
+                  <div class="menu-group-header" @click="toggleSubMenu(item.id)">
+                    <span class="menu-icon" v-if="getIcon(item.icon)"><component :is="getIcon(item.icon)" /></span>
+                    <span class="menu-text">{{ item.name }}</span>
+                    <span class="menu-arrow" :class="{ expanded: expandedMenus.includes(item.id) }">›</span>
+                    <span v-if="isCollapse" class="menu-tooltip">{{ item.name }}</span>
+                  </div>
+                  <div v-show="expandedMenus.includes(item.id)" class="menu-group-items">
+                    <div v-for="child in item.children" :key="child.id" class="menu-child">
+                      <div
+                        v-if="child.path && (!child.children || child.children.length === 0)"
+                        class="menu-link child-link"
+                        :class="{ active: activeMenuPath === child.path }"
+                        @click="handleMenuSelect(child.path)"
+                      >
+                        <span class="menu-icon" v-if="getIcon(child.icon)"><component :is="getIcon(child.icon)" /></span>
+                        <span class="menu-text">{{ child.name }}</span>
+                      </div>
+                      <div v-else-if="child.children && child.children.length > 0" class="menu-subgroup">
+                        <div class="menu-group-header" @click="toggleSubMenu(child.id)">
+                          <span class="menu-icon" v-if="child.icon"><component :is="getIcon(child.icon)" /></span>
+                          <span class="menu-text">{{ child.name }}</span>
+                          <span class="menu-arrow" :class="{ expanded: expandedMenus.includes(child.id) }">›</span>
+                        </div>
+                        <div v-show="expandedMenus.includes(child.id)" class="menu-group-items">
+                          <div
+                            v-for="grand in child.children"
+                            :key="grand.id"
+                            class="menu-link grandchild-link"
+                            :class="{ active: activeMenuPath === grand.path }"
+                            @click="handleMenuSelect(grand.path || '#')"
+                          >
+                            <span class="menu-text">{{ grand.name }}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </el-aside>
+          <el-container class="admin-main">
+            <el-header class="admin-header">
+              <div class="header-left">
+                <el-icon class="collapse-btn" @click="handleToggleCollapse">
+                  <component :is="isCollapse ? getIcon('Expand') : getIcon('Fold')" />
+                </el-icon>
+                <el-breadcrumb separator="/">
+                  <el-breadcrumb-item v-for="(item, idx) in breadcrumb" :key="idx">{{ item }}</el-breadcrumb-item>
+                </el-breadcrumb>
+              </div>
+              <div class="header-right">
+                <el-tooltip content="清除缓存" placement="bottom">
+                  <div class="header-icon-btn" @click="handleClearCache">
+                    <el-icon class="header-icon"><component :is="getIcon('Refresh')" /></el-icon>
+                    <span class="header-icon-text">清除缓存</span>
+                  </div>
+                </el-tooltip>
+                <el-dropdown trigger="click" @command="handleUserCommand">
+                  <div class="user-dropdown">
+                    <el-avatar :size="32" class="user-avatar">{{ avatarText }}</el-avatar>
+                    <span class="user-name">{{ username }}</span>
+                    <el-icon class="el-icon--right"><component :is="getIcon('ArrowDown')" /></el-icon>
+                  </div>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item command="profile">
+                        <el-icon><component :is="getIcon('User')" /></el-icon>个人信息
+                      </el-dropdown-item>
+                      <el-dropdown-item divided command="logout">
+                        <el-icon><component :is="getIcon('SwitchButton')" /></el-icon>退出登录
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+              </div>
+            </el-header>
+            <el-main class="admin-content">
+              <div id="content-area"></div>
+            </el-main>
+          </el-container>
+        </el-container>
+      `
+    });
+
+    layoutApp.use(ElementPlus, {
+      locale: RskyCMSAdmin.locale
+    });
+    registerGlobalIcons(layoutApp);
+    layoutApp.mount(rootEl);
+
+    return new Promise((resolve) => {
+      nextTick(() => {
+        const contentContainer = document.getElementById('content-area');
+        resolve({ menuList, contentContainer });
+      });
+    });
+  }
+
+  /**
+   * 根据当前活动路径，计算需要展开的父菜单ID列表
+   */
+  function computeExpandedMenus(menuList, activePath) {
+    const expanded = [];
+    function findPath(items, parentIds) {
+      for (const item of items) {
+        if (item.path === activePath) {
+          expanded.push(...parentIds);
+          return true;
+        }
+        if (item.children && item.children.length > 0) {
+          if (findPath(item.children, [...parentIds, item.id])) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+    findPath(menuList, []);
+    return expanded;
+  }
+
+  RskyCMSAdmin.layout = {
+    injectLayout,
+    BREADCRUMB_MAP,
+    registerGlobalIcons,
+    computeExpandedMenus
+  };
+})();

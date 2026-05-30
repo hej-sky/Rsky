@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>留言配置 - RskyCMS Admin</title>
+  <link rel="stylesheet" href="libs/element-plus/index.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="layout-container"></div>
+  </div>
+  <script src="libs/vue.global.prod.js"></script>
+  <script src="libs/element-plus/index.full.js"></script>
+  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/locale-zh.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    const { createApp, ref, reactive, onMounted } = Vue;
+    const { ElMessage } = ElementPlus;
+    const { store, request } = RskyCMSAdmin;
+
+    function initPage(contentContainer) {
+      createApp({
+        template: `
+          <div class="page-container">
+            <el-card>
+              <template #header>
+                <div class="card-header">
+                  <div class="card-title-area">
+                    <span class="card-title">留言配置</span>
+                    <span class="card-desc">配置留言模块参数</span>
+                  </div>
+                </div>
+              </template>
+              <el-form :model="formData" label-width="160px" style="max-width: 600px;">
+                <el-divider content-position="left">基本设置</el-divider>
+                <el-form-item label="启用留言功能">
+                  <el-switch v-model="formData.enabled" :active-value="'1'" :inactive-value="'0'" />
+                  <span style="margin-left:10px;color:#909399;">开启后前台显示留言表单</span>
+                </el-form-item>
+                <el-form-item label="每页显示数量">
+                  <el-input-number v-model="formData.pageSize" :min="5" :max="50" />
+                </el-form-item>
+                <el-divider content-position="left">表单字段设置</el-divider>
+                <el-form-item label="显示姓名字段">
+                  <el-switch v-model="formData.showName" :active-value="'1'" :inactive-value="'0'" />
+                </el-form-item>
+                <el-form-item label="显示邮箱字段">
+                  <el-switch v-model="formData.showEmail" :active-value="'1'" :inactive-value="'0'" />
+                </el-form-item>
+                <el-form-item label="显示手机字段">
+                  <el-switch v-model="formData.showPhone" :active-value="'1'" :inactive-value="'0'" />
+                </el-form-item>
+                <el-form-item label="显示公司字段">
+                  <el-switch v-model="formData.showCompany" :active-value="'1'" :inactive-value="'0'" />
+                </el-form-item>
+                <el-form-item label="姓名字段必填">
+                  <el-switch v-model="formData.nameRequired" :active-value="'1'" :inactive-value="'0'" />
+                </el-form-item>
+                <el-divider content-position="left">通知设置</el-divider>
+                <el-form-item label="开启邮件通知">
+                  <el-switch v-model="formData.emailNotify" :active-value="'1'" :inactive-value="'0'" />
+                  <span style="margin-left:10px;color:#909399;">收到新留言时发送邮件通知</span>
+                </el-form-item>
+                <el-form-item label="通知邮箱">
+                  <el-input v-model="formData.notifyEmail" placeholder="请输入接收通知的邮箱地址" />
+                </el-form-item>
+                <el-form-item>
+                  <el-button type="primary" @click="handleSubmit">保存配置</el-button>
+                </el-form-item>
+              </el-form>
+            </el-card>
+          </div>
+        `,
+        setup() {
+          const formData = reactive({
+            enabled: '1',
+            pageSize: 10,
+            showName: '1',
+            showEmail: '1',
+            showPhone: '0',
+            showCompany: '0',
+            nameRequired: '1',
+            emailNotify: '0',
+            notifyEmail: ''
+          });
+
+          const loadConfig = async () => {
+            try {
+              const res = await request.get('/guestbook/getConfig');
+              if (res.data) {
+                Object.assign(formData, res.data);
+              }
+            } catch (e) {
+              console.error('加载配置失败:', e);
+            }
+          };
+
+          const handleSubmit = async () => {
+            try {
+              await request.post('/guestbook/saveConfig', formData);
+              ElMessage.success('保存成功');
+            } catch (e) {
+              ElMessage.error('保存失败');
+            }
+          };
+
+          onMounted(() => { loadConfig(); });
+          return { formData, handleSubmit };
+        }
+      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
+    }
+
+    store.checkAuth();
+    store.fetchUserInfo();
+    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
+      initPage(contentContainer);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+#!/usr/bin/env php
+<?php
+
+// 命令行入口文件
+// 加载基础文件
+require __DIR__ . '/vendor/autoload.php';
+
+// 应用初始化
+$app = new \think\App(__DIR__);
+
+// 初始化应用（加载配置、服务等）
+$app->initialize();
+
+// 执行命令行应用
+$app->console->run();

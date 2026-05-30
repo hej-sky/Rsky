@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 - RskyCMS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/css/layui.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="login-wrapper">
+    <div class="login-box">
+      <div class="login-logo">
+        <div class="logo-icon">R</div>
+        <h2>RskyCMS</h2>
+        <p>内容管理系统</p>
+      </div>
+      
+      <form class="layui-form login-form" lay-filter="loginForm">
+        <div class="layui-form-item">
+          <div class="layui-input-wrap">
+            <div class="layui-input-prefix">
+              <i class="layui-icon layui-icon-username"></i>
+            </div>
+            <input type="text" name="username" lay-verify="required" placeholder="请输入用户名" autocomplete="off" class="layui-input" lay-affix="clear">
+          </div>
+        </div>
+        
+        <div class="layui-form-item">
+          <div class="layui-input-wrap">
+            <div class="layui-input-prefix">
+              <i class="layui-icon layui-icon-password"></i>
+            </div>
+            <input type="password" name="password" lay-verify="required" placeholder="请输入密码" autocomplete="off" class="layui-input" lay-affix="eye">
+          </div>
+        </div>
+        
+        <div class="layui-form-item">
+          <div class="captcha-row">
+            <div class="layui-input-wrap">
+              <div class="layui-input-prefix">
+                <i class="layui-icon layui-icon-vercode"></i>
+              </div>
+              <input type="text" name="captcha" lay-verify="required" placeholder="请输入验证码" autocomplete="off" class="layui-input">
+            </div>
+            <div class="captcha-box" id="captchaBox">
+              <img id="captchaImg" src="" alt="验证码">
+            </div>
+          </div>
+        </div>
+        
+        <div class="layui-form-item">
+          <button type="submit" class="login-btn" lay-submit lay-filter="loginSubmit">登 录</button>
+        </div>
+      </form>
+      
+      <div class="login-footer">RskyCMS &copy; <span id="year"></span></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/layui.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    layui.use(['form', 'layer'], function() {
+      const form = layui.form;
+      const layer = layui.layer;
+      const { config, store, request } = RskyCMSAdmin;
+
+      const captchaImg = document.getElementById('captchaImg');
+      const captchaBox = document.getElementById('captchaBox');
+
+      function refreshCaptcha() {
+        captchaImg.src = config.apiBaseURL + '/captcha?t=' + Date.now();
+      }
+
+      captchaBox.addEventListener('click', refreshCaptcha);
+
+      refreshCaptcha();
+
+      form.on('submit(loginSubmit)', function(data) {
+        const field = data.field;
+        
+        const loadIndex = layer.load(1, { shade: [0.3, '#000'] });
+        
+        request.post('/auth/login', {
+          username: field.username,
+          password: field.password,
+          captcha: field.captcha
+        }).then(function(res) {
+          layer.close(loadIndex);
+          store.setToken(res.data.token);
+          store.setUserInfo(res.data.user);
+          layer.msg('登录成功', { icon: 1, time: 1000 }, function() {
+            location.href = 'index.html';
+          });
+        }).catch(function(err) {
+          layer.close(loadIndex);
+          layer.msg(err.message || '登录失败', { icon: 2 });
+          refreshCaptcha();
+        });
+        
+        return false;
+      });
+    });
+  </script>
+</body>
+</html>

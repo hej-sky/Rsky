@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Backend - RskyCMS 后端API服务</title>
+  <meta name="description" content="RskyCMS Backend 是基于 ThinkPHP 8 + PHP 8 构建的 RESTful API 服务，支持插件化扩展、自动路由、JWT认证等特性。">
+  <link rel="stylesheet" href="assets/css/element-plus.css">
+  <link rel="stylesheet" href="assets/css/highlight-github.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="index.html" class="site-logo">RskyCMS</a>
+        <button class="nav-toggle" @click="mobileMenuOpen = !mobileMenuOpen">&#9776;</button>
+        <ul class="nav-menu" :class="{ open: mobileMenuOpen }">
+          <li><a href="index.html">首页</a></li>
+          <li><a href="about.html">综合介绍</a></li>
+          <li><a href="backend.html" class="active">Backend</a></li>
+          <li><a href="admin.html">Admin</a></li>
+          <li><a href="frontend.html">Frontend</a></li>
+          <li><a href="docs/guide.html">文档</a></li>
+        </ul>
+      </div>
+    </header>
+
+    <!-- Page Header -->
+    <section class="page-header page-header--backend">
+      <div class="container">
+        <el-breadcrumb separator="/">
+          <el-breadcrumb-item><a href="index.html">首页</a></el-breadcrumb-item>
+          <el-breadcrumb-item>Backend</el-breadcrumb-item>
+        </el-breadcrumb>
+        <h1>Backend - ThinkPHP 8 后端API服务</h1>
+        <p>基于 PHP 8.0+ 与 ThinkPHP 8.x 构建的高性能 RESTful API 服务层</p>
+      </div>
+    </section>
+
+    <!-- Project Overview -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">项目概述</h2>
+        <el-card class="overview-card">
+          <p class="overview-text">
+            RskyCMS Backend 是整个系统的核心后端服务层，基于 <strong>ThinkPHP 8</strong> 框架与 <strong>PHP 8</strong> 运行环境构建。
+            采用现代化的 RESTful API 设计风格，为 Admin（后台管理系统）和 Frontend（前端展示系统）提供统一的数据接口服务。
+          </p>
+          <p class="overview-text">
+            项目内置了 <strong>自动路由生成系统</strong>、<strong>插件化模块架构</strong>、<strong>JWT 身份认证</strong> 等核心能力，
+            并提供了灵活的多套静态资源部署方案，满足不同场景下的部署需求。
+          </p>
+          <el-tag type="success" effect="plain" style="margin-top:12px">MIT 开源协议</el-tag>
+          <el-tag type="primary" effect="plain" style="margin-top:12px;margin-left:8px">RESTful API</el-tag>
+          <el-tag type="warning" effect="plain" style="margin-top:12px;margin-left:8px">插件化架构</el-tag>
+        </el-card>
+      </div>
+    </section>
+
+    <!-- Tech Stack -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">技术栈</h2>
+        <el-table :data="techStack" border stripe class="data-table">
+          <el-table-column prop="name" label="技术/依赖" width="200"></el-table-column>
+          <el-table-column prop="version" label="版本要求" width="200"></el-table-column>
+          <el-table-column prop="desc" label="说明"></el-table-column>
+        </el-table>
+      </div>
+    </section>
+
+    <!-- Core Features -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">核心特性</h2>
+        <div class="feature-grid">
+          <el-card class="feature-card" v-for="feature in coreFeatures" :key="feature.title" shadow="hover">
+            <div class="feature-icon">{{ feature.icon }}</div>
+            <h3>{{ feature.title }}</h3>
+            <p>{{ feature.desc }}</p>
+          </el-card>
+        </div>
+      </div>
+    </section>
+
+    <!-- Auto Route System -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">自动路由系统</h2>
+        <p class="section-subtitle">
+          基于 PHP <code>ReflectionClass</code> 反射机制，自动扫描控制器方法并生成路由规则，
+          开发者只需遵循方法命名规范，无需手动配置路由。
+        </p>
+
+        <h3 style="margin:24px 0 16px">方法命名规范</h3>
+        <el-table :data="routeRules" border stripe class="data-table">
+          <el-table-column prop="method" label="方法名前缀" width="180">
+            <template #default="scope">
+              <el-tag type="primary">{{ scope.row.method }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="httpMethod" label="HTTP 方法" width="140">
+            <template #default="scope">
+              <el-tag :type="scope.row.tagType" effect="dark" size="small">{{ scope.row.httpMethod }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="desc" label="功能说明"></el-table-column>
+        </el-table>
+
+        <h3 style="margin:24px 0 16px">路由示例</h3>
+        <pre><code class="language-php">// 控制器: app/api/controller/content/Article.php
+class Article {
+    public function list() { return 'GET /api/v1/content/article/list'; }
+    public function detail() { return 'GET /api/v1/content/article/detail'; }
+    public function add() { return 'POST /api/v1/content/article/add'; }
+    public function edit() { return 'POST /api/v1/content/article/edit'; }
+    public function delete() { return 'POST /api/v1/content/article/delete'; }
+    public function getConfig() { return 'GET /api/v1/content/article/getConfig'; }
+    public function saveConfig() { return 'POST /api/v1/content/article/saveConfig'; }
+}</code></pre>
+      </div>
+    </section>
+
+    <!-- Module System -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">插件化模块系统</h2>
+        <p class="section-subtitle">
+          Backend 采用插件化架构，每个功能模块独立安装、独立配置，可灵活启用或禁用。
+          模块安装后自动注册路由、数据表、配置项等。
+        </p>
+
+        <h3 style="margin:24px 0 16px">模块目录结构</h3>
+        <pre><code>plugin/
+&#9500;&#9472;&#9472; wechat/           # 微信管理模块
+&#9474;   &#9500;&#9472;&#9472; module.json   # 模块配置描述
+&#9474;   &#9500;&#9472;&#9472; api/          # API控制器
+&#9474;   &#9500;&#9472;&#9472; model/        # 数据模型
+&#9474;   &#9514;&#9472;&#9472; config/       # 配置文件
+&#9500;&#9472;&#9472; advert/           # 广告管理模块
+&#9474;   &#9500;&#9472;&#9472; module.json
+&#9474;   &#9500;&#9472;&#9472; api/
+&#9474;   &#9500;&#9472;&#9472; model/
+&#9474;   &#9514;&#9472;&#9472; config/
+&#9474;   ...
+&#9500;&#9472;&#9472; tag/              # 标签管理模块
+&#9500;&#9472;&#9472; friendlink/       # 友情链接模块
+&#9500;&#9472;&#9472; guestbook/        # 留言板模块
+&#9500;&#9472;&#9472; content/          # 内容管理模块
+&#9514;&#9472;&#9472; page/             # 单页管理模块</code></pre>
+
+        <h3 style="margin:24px 0 16px">module.json 配置示例</h3>
+        <pre><code class="language-json">{
+  "name": "wechat",
+  "title": "微信管理",
+  "description": "微信公众号、小程序相关功能管理",
+  "version": "1.0.0",
+  "author": "RskyCMS Team",
+  "require": {
+    "php": ">=8.0",
+    "thinkphp": "^8.0"
+  },
+  "tables": ["wechat_menu", "wechat_reply", "wechat_user"],
+  "config": {
+    "app_id": "",
+    "app_secret": "",
+    "token": ""
+  }
+}</code></pre>
+      </div>
+    </section>
+
+    <!-- Plugin Modules -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">插件模块列表</h2>
+        <p class="section-subtitle">共 7 个插件模块，覆盖内容管理、用户交互、第三方集成等核心场景</p>
+        <el-table :data="pluginModules" border stripe class="data-table">
+          <el-table-column prop="name" label="模块名称" width="150">
+            <template #default="scope">
+              <el-tag type="warning">{{ scope.row.name }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="title" label="模块标题" width="150"></el-table-column>
+          <el-table-column prop="desc" label="功能描述"></el-table-column>
+          <el-table-column prop="tables" label="数据表" width="200">
+            <template #default="scope">
+              <el-tag v-for="t in scope.row.tables" :key="t" size="small" style="margin:2px">{{ t }}</el-tag>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </section>
+
+    <!-- Static Resource Schemes -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">静态资源部署方案</h2>
+        <p class="section-subtitle">Backend 支持多种静态资源部署方式，适应不同后台与前台项目的集成需求</p>
+        <el-table :data="staticSchemes" border stripe class="data-table">
+          <el-table-column prop="name" label="方案名称" width="180">
+            <template #default="scope">
+              <el-tag :type="scope.row.tagType">{{ scope.row.name }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="target" label="目标项目" width="150"></el-table-column>
+          <el-table-column prop="path" label="存放路径" width="200"></el-table-column>
+          <el-table-column prop="desc" label="说明"></el-table-column>
+        </el-table>
+      </div>
+    </section>
+
+    <!-- API Conventions -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">API 接口约定</h2>
+
+        <el-descriptions :column="2" border style="margin-bottom:24px">
+          <el-descriptions-item label="前台 API 前缀">
+            <el-tag type="success">/api/v1</el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="后台 API 前缀">
+            <el-tag type="danger">/api/admin/v1</el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="认证方式">
+            JWT Bearer Token
+          </el-descriptions-item>
+          <el-descriptions-item label="请求头">
+            <code>Authorization: Bearer &lt;token&gt;</code>
+          </el-descriptions-item>
+          <el-descriptions-item label="响应格式">
+            JSON (<code>application/json</code>)
+          </el-descriptions-item>
+          <el-descriptions-item label="字符编码">
+            UTF-8
+          </el-descriptions-item>
+        </el-descriptions>
+
+        <h3 style="margin:24px 0 16px">统一响应格式</h3>
+        <pre><code class="language-json">// 成功响应
+{
+  "code": 0,
+  "msg": "success",
+  "data": { ... }
+}
+
+// 分页响应
+{
+  "code": 0,
+  "msg": "success",
+  "data": {
+    "list": [ ... ],
+    "total": 100,
+    "page": 1,
+    "page_size": 20,
+    "last_page": 5
+  }
+}
+
+// 错误响应
+{
+  "code": 401,
+  "msg": "未授权，请先登录",
+  "data": null
+}</code></pre>
+      </div>
+    </section>
+
+    <!-- API Interfaces -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">核心接口一览</h2>
+
+        <h3 style="margin:24px 0 16px">前台 API（/api/v1）</h3>
+        <el-table :data="frontendAPIs" border stripe class="data-table">
+          <el-table-column prop="method" label="方法" width="100">
+            <template #default="scope">
+              <el-tag :type="scope.row.method === 'GET' ? 'success' : 'warning'" size="small">{{ scope.row.method }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="path" label="接口路径" width="280"></el-table-column>
+          <el-table-column prop="desc" label="说明"></el-table-column>
+        </el-table>
+
+        <h3 style="margin:24px 0 16px">后台 API（/api/admin/v1）</h3>
+        <el-table :data="adminAPIs" border stripe class="data-table">
+          <el-table-column prop="method" label="方法" width="100">
+            <template #default="scope">
+              <el-tag :type="scope.row.method === 'GET' ? 'success' : 'warning'" size="small">{{ scope.row.method }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="path" label="接口路径" width="280"></el-table-column>
+          <el-table-column prop="desc" label="说明"></el-table-column>
+          <el-table-column prop="auth" label="需认证" width="100" align="center">
+            <template #default="scope">
+              <el-tag v-if="scope.row.auth" type="danger" size="small">是</el-tag>
+              <el-tag v-else type="info" size="small">否</el-tag>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">快速开始</h2>
+
+        <el-card class="quickstart-card">
+          <h3 style="margin-top:0">环境要求</h3>
+          <el-table :data="envReqs" border stripe style="margin-bottom:24px">
+            <el-table-column prop="name" label="组件" width="150"></el-table-column>
+            <el-table-column prop="min" label="最低版本" width="120"></el-table-column>
+            <el-table-column prop="rec" label="推荐版本"></el-table-column>
+          </el-table>
+
+          <h3>安装步骤</h3>
+          <el-steps direction="vertical" :space="60" style="margin-bottom:24px">
+            <el-step title="克隆项目" description="git clone &lt;repository-url&gt;"></el-step>
+            <el-step title="安装 PHP 依赖" description="cd backend &amp;&amp; composer install"></el-step>
+            <el-step title="配置环境变量" description="复制 .env.example 为 .env，修改数据库等配置"></el-step>
+            <el-step title="创建数据库" description="CREATE DATABASE rsky_cms CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"></el-step>
+            <el-step title="执行数据库迁移" description="php think migrate:run"></el-step>
+            <el-step title="启动开发服务" description="php think run -p 8000"></el-step>
+          </el-steps>
+
+          <h3>验证服务</h3>
+          <p>启动后访问以下地址验证：</p>
+          <ul>
+            <li>API 首页：<code>http://localhost:8000/api/v1</code></li>
+            <li>健康检查：<code>http://localhost:8000/api/v1/health</code></li>
+          </ul>
+        </el-card>
+      </div>
+    </section>
+
+    <!-- CLI Tools -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">命令行工具</h2>
+        <p class="section-subtitle">ThinkPHP 提供的 CLI 命令，用于日常开发、数据库管理、模块操作等</p>
+        <el-table :data="cliTools" border stripe class="data-table">
+          <el-table-column prop="command" label="命令" width="300">
+            <template #default="scope">
+              <code>{{ scope.row.command }}</code>
+            </template>
+          </el-table-column>
+          <el-table-column prop="desc" label="说明"></el-table-column>
+        </el-table>
+      </div>
+    </section>
+
+    <!-- Collaboration -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">协作关系</h2>
+        <p class="section-subtitle">Backend 与 Admin、Frontend 之间的数据流与协作关系</p>
+
+        <el-card class="collab-card">
+          <div class="collab-diagram">
+            <div class="collab-node collab-node--backend">
+              <h3>Backend</h3>
+              <p>ThinkPHP 8 API 服务</p>
+              <el-tag size="small">PHP 8</el-tag>
+              <el-tag size="small" type="primary">RESTful API</el-tag>
+            </div>
+            <div class="collab-arrows">
+              <div class="collab-arrow">
+                <span class="arrow-label">JSON API</span>
+                <div class="arrow-line"></div>
+                <span class="arrow-label">JWT Auth</span>
+              </div>
+            </div>
+            <div class="collab-targets">
+              <div class="collab-node collab-node--admin">
+                <h3>Admin</h3>
+                <p>Vue 3 后台管理</p>
+                <el-tag size="small" type="success">管理操作</el-tag>
+                <el-tag size="small" type="warning">数据维护</el-tag>
+              </div>
+              <div class="collab-node collab-node--frontend">
+                <h3>Frontend</h3>
+                <p>Vue 3 前端展示</p>
+                <el-tag size="small" type="success">内容展示</el-tag>
+                <el-tag size="small" type="warning">用户交互</el-tag>
+              </div>
+            </div>
+          </div>
+
+          <el-divider></el-divider>
+
+          <h3 style="margin-top:0">数据流说明</h3>
+          <el-timeline>
+            <el-timeline-item timestamp="Admin &#8594; Backend" placement="top">
+              <el-card>
+                <h4>后台管理数据流</h4>
+                <p>Admin 通过 <code>/api/admin/v1/*</code> 接口进行数据增删改查，需 JWT 认证。管理员登录后获取 Token，后续请求携带 Token 进行身份验证。</p>
+              </el-card>
+            </el-timeline-item>
+            <el-timeline-item timestamp="Frontend &#8594; Backend" placement="top">
+              <el-card>
+                <h4>前端展示数据流</h4>
+                <p>Frontend 通过 <code>/api/v1/*</code> 接口获取展示数据。部分内容需登录后可见（如用户中心），部分公开内容无需认证（如文章列表）。</p>
+              </el-card>
+            </el-timeline-item>
+            <el-timeline-item timestamp="Backend &#8594; Database" placement="top">
+              <el-card>
+                <h4>数据持久化</h4>
+                <p>Backend 使用 ThinkORM 进行数据库操作，统一使用 MySQL 数据库，数据模型由各插件模块独立定义。</p>
+              </el-card>
+            </el-timeline-item>
+          </el-timeline>
+        </el-card>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container">
+        <p>RskyCMS - 基于 MIT 开源协议发布</p>
+        <p>Copyright &copy; 2024 RskyCMS. All rights reserved.</p>
+        <div class="footer-links">
+          <a href="https://github.com/" target="_blank">GitHub</a>
+          <a href="https://gitee.com/" target="_blank">Gitee</a>
+          <a href="docs/guide.html">使用文档</a>
+          <a href="docs/tools.html">工具文档</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="assets/js/vue.global.js"></script>
+  <script src="assets/js/element-plus.full.js"></script>
+  <script src="assets/js/icons-vue.js"></script>
+  <script>
+    const { createApp, ref } = Vue;
+    const app = createApp({
+      setup() {
+        const mobileMenuOpen = ref(false);
+
+        const techStack = [
+          { name: 'PHP', version: '>=8.0', desc: '运行环境，推荐使用 PHP 8.2+' },
+          { name: 'ThinkPHP', version: '^8.0', desc: '核心 Web 框架' },
+          { name: 'think-orm', version: '^3.0 / ^4.0', desc: '数据库 ORM 框架' },
+          { name: 'firebase/php-jwt', version: '^7.0', desc: 'JWT Token 生成与验证' },
+          { name: 'MySQL', version: '>=5.7', desc: '关系型数据库，推荐 8.0+' }
+        ];
+
+        const coreFeatures = [
+          { icon: '&#128736;', title: '自动路由系统', desc: '基于 ReflectionClass 反射机制，自动扫描控制器方法命名生成路由，减少手动配置' },
+          { icon: '&#129523;', title: '插件化架构', desc: '支持模块安装/卸载/启用/禁用，7个功能插件覆盖内容管理、用户交互、第三方集成' },
+          { icon: '&#128274;', title: '安全特性', desc: 'JWT 认证、CORS 配置、SQL 注入防护、XSS 防护、参数验证、请求频率限制等 11 项安全措施' },
+          { icon: '&#127760;', title: 'API 服务', desc: '前台 API (/api/v1) 与后台 API (/api/admin/v1) 分离，统一响应格式，支持分页' },
+          { icon: '&#128196;', title: '原生视图页面', desc: '内置原生 PHP 视图模板，支持 API 文档页、健康检查页等无需前端项目的展示需求' }
+        ];
+
+        const routeRules = [
+          { method: 'list', httpMethod: 'GET', desc: '获取列表数据，支持分页、筛选、排序', tagType: 'success' },
+          { method: 'detail', httpMethod: 'GET', desc: '获取单条详情，通过 ID 或唯一标识查询', tagType: 'success' },
+          { method: 'add', httpMethod: 'POST', desc: '新增一条记录，接收表单或 JSON 数据', tagType: 'warning' },
+          { method: 'edit', httpMethod: 'POST', desc: '编辑已有记录，通过 ID 定位并更新', tagType: 'warning' },
+          { method: 'delete', httpMethod: 'POST', desc: '删除一条或多条记录，支持软删除', tagType: 'warning' },
+          { method: 'getConfig', httpMethod: 'GET', desc: '获取模块配置参数', tagType: 'success' },
+          { method: 'saveConfig', httpMethod: 'POST', desc: '保存模块配置参数', tagType: 'warning' }
+        ];
+
+        const pluginModules = [
+          { name: 'wechat', title: '微信管理', desc: '微信公众号菜单配置、自动回复、用户管理', tables: ['wechat_menu', 'wechat_reply', 'wechat_user'] },
+          { name: 'advert', title: '广告管理', desc: '广告位管理、广告内容投放、展示统计', tables: ['advert_position', 'advert_item', 'advert_log'] },
+          { name: 'tag', title: '标签管理', desc: '文章标签的增删改查、关联内容管理', tables: ['tag', 'tag_relation'] },
+          { name: 'friendlink', title: '友情链接', desc: '友情链接的添加、排序、状态管理', tables: ['friendlink'] },
+          { name: 'guestbook', title: '留言板', desc: '用户留言提交、后台回复、状态管理', tables: ['guestbook', 'guestbook_reply'] },
+          { name: 'content', title: '内容管理', desc: '文章、分类、专题等核心内容管理', tables: ['article', 'article_category', 'article_tag'] },
+          { name: 'page', title: '单页管理', desc: '静态单页内容管理（如关于我们、联系我们）', tables: ['page'] }
+        ];
+
+        const staticSchemes = [
+          { name: '方案一：Admin 构建产物', target: 'Admin', path: 'backend/public/admin/', tagType: 'primary', desc: 'Admin 项目 npm run build 后的 dist 目录内容复制到 backend/public/admin/，通过后端静态文件服务访问' },
+          { name: '方案二：Admin 开发服务', target: 'Admin', path: 'backend/public/admin-dev/', tagType: 'primary', desc: 'Admin 开发模式下 npm run dev 的产物，自动监听文件变化并更新到该目录，用于开发调试' },
+          { name: '方案三：Admin 手动开发', target: 'Admin', path: 'backend/public/admin-manual/', tagType: 'primary', desc: '纯手工编写的 Admin 管理页面（HTML+CSS+JS），不依赖 Vue 构建工具，适合简单场景' },
+          { name: '方案四：Frontend 构建产物', target: 'Frontend', path: 'backend/public/frontend/', tagType: 'success', desc: 'Frontend 项目 npm run build 后的 dist 目录内容复制到 backend/public/frontend/，通过后端静态文件服务访问' }
+        ];
+
+        const frontendAPIs = [
+          { method: 'GET', path: '/api/v1/content/article/list', desc: '获取文章列表' },
+          { method: 'GET', path: '/api/v1/content/article/detail', desc: '获取文章详情' },
+          { method: 'GET', path: '/api/v1/content/category/list', desc: '获取分类列表' },
+          { method: 'GET', path: '/api/v1/tag/list', desc: '获取标签列表' },
+          { method: 'GET', path: '/api/v1/friendlink/list', desc: '获取友情链接' },
+          { method: 'GET', path: '/api/v1/advert/list', desc: '获取广告列表' },
+          { method: 'POST', path: '/api/v1/guestbook/add', desc: '提交留言' },
+          { method: 'GET', path: '/api/v1/page/detail', desc: '获取单页内容' },
+          { method: 'POST', path: '/api/v1/user/login', desc: '用户登录' },
+          { method: 'POST', path: '/api/v1/user/register', desc: '用户注册' }
+        ];
+
+        const adminAPIs = [
+          { method: 'GET', path: '/api/admin/v1/auth/login', desc: '管理员登录', auth: false },
+          { method: 'POST', path: '/api/admin/v1/auth/logout', desc: '管理员退出', auth: true },
+          { method: 'GET', path: '/api/admin/v1/system/menu', desc: '获取菜单树', auth: true },
+          { method: 'GET', path: '/api/admin/v1/system/role/list', desc: '获取角色列表', auth: true },
+          { method: 'GET', path: '/api/admin/v1/system/user/list', desc: '获取用户列表', auth: true },
+          { method: 'POST', path: '/api/admin/v1/content/article/add', desc: '新增文章', auth: true },
+          { method: 'POST', path: '/api/admin/v1/content/article/edit', desc: '编辑文章', auth: true },
+          { method: 'POST', path: '/api/admin/v1/content/article/delete', desc: '删除文章', auth: true },
+          { method: 'GET', path: '/api/admin/v1/wechat/menu/list', desc: '微信菜单列表', auth: true },
+          { method: 'POST', path: '/api/admin/v1/system/config/saveConfig', desc: '保存系统配置', auth: true }
+        ];
+
+        const envReqs = [
+          { name: 'PHP', min: '8.0', rec: '8.2+' },
+          { name: 'MySQL', min: '5.7', rec: '8.0+' },
+          { name: 'Composer', min: '2.0', rec: '最新版本' },
+          { name: '扩展要求', min: 'pdo, mbstring, json', rec: 'redis, gd, openssl' }
+        ];
+
+        const cliTools = [
+          { command: 'php think run', desc: '启动 PHP 内置开发服务器（默认端口 8000）' },
+          { command: 'php think run -p 8080', desc: '启动开发服务器并指定端口' },
+          { command: 'php think migrate:run', desc: '执行所有待执行的数据库迁移' },
+          { command: 'php think migrate:rollback', desc: '回滚最后一次数据库迁移' },
+          { command: 'php think migrate:status', desc: '查看数据库迁移状态' },
+          { command: 'php think module:install <name>', desc: '安装指定插件模块' },
+          { command: 'php think module:uninstall <name>', desc: '卸载指定插件模块' },
+          { command: 'php think module:enable <name>', desc: '启用指定插件模块' },
+          { command: 'php think module:disable <name>', desc: '禁用指定插件模块' },
+          { command: 'php think module:list', desc: '列出所有已安装的模块' },
+          { command: 'php think cache:clear', desc: '清除应用缓存' },
+          { command: 'php think optimize:schema', desc: '生成数据库字段缓存，提升性能' },
+          { command: 'php think version', desc: '查看 ThinkPHP 框架版本' }
+        ];
+
+        return {
+          mobileMenuOpen,
+          techStack,
+          coreFeatures,
+          routeRules,
+          pluginModules,
+          staticSchemes,
+          frontendAPIs,
+          adminAPIs,
+          envReqs,
+          cliTools
+        };
+      }
+    });
+    app.use(ElementPlus);
+    app.mount('#app');
+  </script>
+</body>
+</html>

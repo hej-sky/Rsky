@@ -1,0 +1,38 @@
+{
+  "code": "content",
+  "name": "内容管理",
+  "description": "内容管理模块，用于管理文章、新闻等内容发布",
+  "version": "1.0.0",
+  "author": "RskyCMS",
+  "icon": "Document",
+  "is_system": false,
+  "sort": 11,
+  "route_aliases": {
+    "category": "content"
+  },
+  "menus": [
+    {
+      "name": "模块配置",
+      "path": "/module/content/config",
+      "component": "ModuleConfig"
+    },
+    {
+      "name": "内容列表",
+      "path": "/module/content/list",
+      "component": "ContentList",
+      "sort": 1
+    },
+    {
+      "name": "分类管理",
+      "path": "/module/content/category/list",
+      "component": "CategoryList",
+      "sort": 2
+    },
+    {
+      "name": "接口规则",
+      "path": "/module/content/api-rules",
+      "component": "ApiRuleList",
+      "sort": 3
+    }
+  ]
+}

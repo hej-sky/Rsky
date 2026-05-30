@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>单页列表 - RskyCMS</title>
+  <link rel="stylesheet" href="libs/element-plus/index.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <rsky-header :site-name="siteName" :nav-tree="navTree" :is-logged-in="isLoggedIn"></rsky-header>
+    <main class="rsky-main">
+      <div class="rsky-breadcrumb-bar">
+        <el-breadcrumb separator="/">
+          <el-breadcrumb-item><a href="index.html">首页</a></el-breadcrumb-item>
+          <el-breadcrumb-item>单页列表</el-breadcrumb-item>
+        </el-breadcrumb>
+      </div>
+      <div v-loading="loading">
+        <el-result v-if="moduleUninstalled" icon="warning" title="模块已卸载" sub-title="单页管理模块已被管理员卸载，此功能暂时不可用。">
+          <template #extra>
+            <el-button type="primary" onclick="window.location='index.html'">返回首页</el-button>
+          </template>
+        </el-result>
+        <template v-else>
+          <div class="rsky-list-header">
+            <h2>单页列表</h2>
+          </div>
+          <div class="rsky-page-item" v-for="item in pageList" :key="item.catid" @click="window.location='page-detail.html?id='+item.catid">
+            <div class="rsky-page-body">
+              <h3>{{ item.title }}</h3>
+              <p class="rsky-page-desc">{{ item.description || '暂无描述' }}</p>
+              <div class="rsky-page-meta">
+                <span><el-icon><clock /></el-icon> {{ formatTime(item.updatetime) }}</span>
+              </div>
+            </div>
+          </div>
+          <el-empty v-if="!loading && pageList.length === 0" description="暂无单页" />
+        </template>
+      </div>
+    </main>
+    <rsky-footer :site-name="siteName" :site-copyright="siteCopyright"></rsky-footer>
+  </div>
+
+  <script src="libs/vue.global.prod.js"></script>
+  <script src="libs/element-plus/index.full.js"></script>
+  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    var { createApp, ref, computed, onMounted } = Vue;
+
+    createApp({
+      components: {
+        'rsky-header': RskyCMS.layout.HeaderComponent,
+        'rsky-footer': RskyCMS.layout.FooterComponent
+      },
+      setup: function () {
+        var pageList = ref([]);
+        var loading = ref(false);
+        var siteName = ref('RskyCMS');
+        var siteCopyright = ref('');
+        var navTree = ref([]);
+        var isLoggedIn = computed(function () { return RskyCMS.store.state.isLoggedIn; });
+        var moduleUninstalled = ref(false);
+
+        function formatTime(timestamp) {
+          if (!timestamp) return '';
+          if (typeof timestamp === 'number') return new Date(timestamp * 1000).toLocaleDateString();
+          return timestamp;
+        }
+
+        function loadPages() {
+          loading.value = true;
+          RskyCMS.api.get('/page/all')
+            .then(function (res) { pageList.value = res.data || []; })
+            .catch(function (err) { 
+              if (err && err.status === 403) {
+                moduleUninstalled.value = true;
+              } else {
+                ElementPlus.ElMessage.error('加载单页列表失败');
+              }
+            })
+            .finally(function () { loading.value = false; });
+        }
+
+        function loadConfig() {
+          return RskyCMS.layout.loadConfig().then(function (config) {
+            siteName.value = config.siteName;
+            siteCopyright.value = config.siteCopyright;
+            document.title = '单页列表 - ' + config.siteName;
+          });
+        }
+
+        onMounted(function () {
+          loadConfig();
+          RskyCMS.layout.loadNavTree().then(function (tree) { navTree.value = tree; });
+          loadPages();
+        });
+
+        return { pageList: pageList, loading: loading, siteName: siteName, siteCopyright: siteCopyright,
+          navTree: navTree, isLoggedIn: isLoggedIn, moduleUninstalled: moduleUninstalled,
+          formatTime: formatTime, window: window };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

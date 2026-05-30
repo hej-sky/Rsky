@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>留言板 - RskyCMS</title>
+  <link rel="stylesheet" href="lib/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div style="min-height:100vh;display:flex;flex-direction:column;">
+    <header class="header" id="siteHeader"></header>
+    <main class="main">
+      <div class="breadcrumb-bar">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">首页</a></li>
+            <li class="breadcrumb-item active">留言板</li>
+          </ol>
+        </nav>
+      </div>
+      <div class="row">
+        <div class="col-12 col-md-8">
+          <div class="card" style="border:none;border-radius:8px;margin-bottom:24px;">
+            <div class="card-header" style="background:#fff;border-bottom:1px solid #f0f0f0;">
+              <span style="font-weight:600;font-size:16px;">提交留言</span>
+            </div>
+            <div class="card-body">
+              <form id="guestbookForm">
+                <div class="mb-3">
+                  <label class="form-label">姓名 <span class="text-danger">*</span></label>
+                  <input type="text" class="form-control" id="gbName" placeholder="请输入您的姓名" required>
+                </div>
+                <div class="row mb-3">
+                  <div class="col-md-6">
+                    <label class="form-label">邮箱</label>
+                    <input type="email" class="form-control" id="gbEmail" placeholder="请输入邮箱">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">电话</label>
+                    <input type="text" class="form-control" id="gbPhone" placeholder="请输入电话">
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">主题</label>
+                  <input type="text" class="form-control" id="gbTitle" placeholder="请输入留言主题">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">内容 <span class="text-danger">*</span></label>
+                  <textarea class="form-control" id="gbMessage" rows="5" placeholder="请输入留言内容" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" id="submitBtn">提交留言</button>
+                <button type="reset" class="btn btn-secondary">重置</button>
+              </form>
+            </div>
+          </div>
+          <div class="card" style="border:none;border-radius:8px;margin-bottom:24px;">
+            <div class="card-header" style="background:#fff;border-bottom:1px solid #f0f0f0;">
+              <span style="font-weight:600;font-size:16px;">留言列表</span>
+            </div>
+            <div class="card-body" id="guestbookList">
+            </div>
+            <div id="pagination"></div>
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="card sidebar-card">
+            <div class="card-header"><span class="sidebar-title">留言须知</span></div>
+            <div class="card-body">
+              <div class="tips-content">
+                <p>1. 请文明留言，遵守相关法律法规</p>
+                <p>2. 留言提交后需管理员审核后才会显示</p>
+                <p>3. 带有 * 号的为必填项</p>
+                <p>4. 管理员会尽快回复您的留言</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <footer class="footer" id="siteFooter"></footer>
+  </div>
+
+  <script src="lib/jQuery/3.7.0/jquery.min.js"></script>
+  <script src="lib/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ajax.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+  $(function() {
+    var ajax = RskyCMS.ajax;
+    var common = RskyCMS.common;
+    var siteConfig = { siteName: 'RskyCMS', siteDescription: '', siteCopyright: '' };
+    var pagination = { page: 1, pageSize: 10, total: 0 };
+
+    common.loadSiteConfig(function(cfg) {
+      siteConfig = cfg;
+      document.title = '留言板 - ' + siteConfig.siteName;
+      common.renderHeader($('#siteHeader'), siteConfig.siteName, 'guestbook');
+      common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
+    });
+
+    function loadList() {
+      common.showLoading($('#guestbookList'));
+      ajax.get('/guestbook/frontList', { page: pagination.page, limit: pagination.pageSize })
+        .done(function(res) {
+          var list = res.data.list || [];
+          pagination.total = res.data.total || 0;
+          if (list.length === 0) {
+            common.showEmpty($('#guestbookList'), '暂无留言');
+            $('#pagination').html('');
+            return;
+          }
+          var html = '';
+          list.forEach(function(item) {
+            html += '<div class="guestbook-item">';
+            html += '<div class="item-header">';
+            html += '<span class="item-name">' + (item.name || '匿名') + '</span>';
+            html += '<span class="item-time">' + common.formatTime(item.booktime) + '</span>';
+            html += '</div>';
+            if (item.title) html += '<div class="item-title">' + item.title + '</div>';
+            html += '<div class="item-content">' + (item.bookmsg || '') + '</div>';
+            if (item.reply) {
+              html += '<div class="item-reply"><span class="reply-label">管理员回复：</span>' + item.reply + '</div>';
+            }
+            html += '</div>';
+          });
+          $('#guestbookList').html(html);
+          common.renderPagination($('#pagination'), pagination, function(page) {
+            pagination.page = page;
+            loadList();
+          });
+        })
+        .fail(function(xhr) {
+          if (xhr.message === '403') {
+            $('#guestbookList').html('<div class="alert alert-warning">留言模块未安装或未启用，请联系管理员</div>');
+          } else {
+            common.showError($('#guestbookList'), '加载留言列表失败');
+          }
+        });
+    }
+
+    $('#guestbookForm').on('submit', function(e) {
+      e.preventDefault();
+      var name = $('#gbName').val().trim();
+      var bookmsg = $('#gbMessage').val().trim();
+      if (!name || !bookmsg) {
+        ajax.showMessage('请输入姓名和留言内容', 'warning');
+        return;
+      }
+      var $btn = $('#submitBtn');
+      $btn.prop('disabled', true);
+
+      ajax.post('/guestbook/add', {
+        name: name,
+        email: $('#gbEmail').val().trim(),
+        mobile: $('#gbPhone').val().trim(),
+        title: $('#gbTitle').val().trim(),
+        bookmsg: bookmsg
+      })
+        .done(function() {
+          ajax.showMessage('留言提交成功，等待管理员审核', 'success');
+          $('#guestbookForm')[0].reset();
+          loadList();
+        })
+        .fail(function() {
+          ajax.showMessage('提交失败，请稍后重试', 'danger');
+        })
+        .always(function() {
+          $btn.prop('disabled', false);
+        });
+    });
+
+    loadList();
+  });
+  </script>
+</body>
+</html>

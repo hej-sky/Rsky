@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>内容管理 - RskyCMS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <div class="page-container">
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="searchForm">
+          <div class="layui-form-item">
+            <div class="layui-inline">
+              <label class="layui-form-label">标题</label>
+              <div class="layui-input-inline" style="width: 200px;">
+                <input type="text" name="title" placeholder="请输入标题" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <label class="layui-form-label">状态</label>
+              <div class="layui-input-inline" style="width: 150px;">
+                <select name="status">
+                  <option value="">全部</option>
+                  <option value="1">发布</option>
+                  <option value="0">草稿</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
+              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-body">
+        <table id="contentTable" lay-filter="contentTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <script type="text/html" id="toolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增</button>
+      <button class="layui-btn layui-btn-sm layui-btn-danger" lay-event="batchDel"><i class="layui-icon layui-icon-delete"></i> 批量删除</button>
+    </div>
+  </script>
+
+  <script type="text/html" id="statusTpl">
+    {{# if(d.status === 1){ }}
+      <span class="layui-badge layui-bg-green">发布</span>
+    {{# } else { }}
+      <span class="layui-badge">草稿</span>
+    {{# } }}
+  </script>
+
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  </script>
+
+  <script type="text/html" id="formTpl">
+    <form class="layui-form" lay-filter="contentForm" style="padding: 20px;">
+      <input type="hidden" name="id">
+      <div class="layui-form-item">
+        <label class="layui-form-label">标题<span style="color: red;">*</span></label>
+        <div class="layui-input-block">
+          <input type="text" name="title" lay-verify="required" placeholder="请输入标题" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">分类ID<span style="color: red;">*</span></label>
+        <div class="layui-input-block">
+          <input type="number" name="category_id" lay-verify="required" placeholder="请输入分类ID" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">状态</label>
+        <div class="layui-input-block">
+          <input type="checkbox" name="status" lay-skin="switch" lay-text="发布|草稿" value="1" checked>
+        </div>
+      </div>
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">内容</label>
+        <div class="layui-input-block">
+          <textarea name="content" placeholder="请输入内容" class="layui-textarea"></textarea>
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
+          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+      </div>
+    </form>
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      const tableIns = table.render({
+        elem: '#contentTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/content/list',
+        headers: {
+          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
+        },
+        toolbar: '#toolbarTpl',
+        defaultToolbar: ['filter', 'exports', 'print'],
+        page: true,
+        limit: 10,
+        limits: [10, 20, 50, 100],
+        parseData: function(res) {
+          return {
+            code: res.code === 0 ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
+        cols: [[
+          { type: 'checkbox', fixed: 'left' },
+          { field: 'id', title: 'ID', width: 80, sort: true },
+          { field: 'title', title: '标题', minWidth: 200 },
+          { field: 'category_id', title: '分类ID', width: 100 },
+          { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
+          { field: 'created_at', title: '创建时间', width: 180 },
+          { title: '操作', width: 150, fixed: 'right', toolbar: '#operateTpl' }
+        ]]
+      });
+
+      let searchParams = {};
+      form.on('submit(searchSubmit)', function(data) {
+        searchParams = data.field;
+        tableIns.reload({
+          page: { curr: 1 },
+          where: searchParams
+        });
+        return false;
+      });
+
+      table.on('toolbar(contentTable)', function(obj) {
+        if (obj.event === 'add') {
+          openForm('新增内容');
+        } else if (obj.event === 'batchDel') {
+          const checkStatus = table.checkStatus('contentTable');
+          const data = checkStatus.data;
+          if (data.length === 0) {
+            layer.msg('请选择要删除的数据', { icon: 0 });
+            return;
+          }
+          layer.confirm('确定要删除选中的 ' + data.length + ' 条数据吗？', { icon: 3, title: '提示' }, function(index) {
+            const ids = data.map(function(item) { return item.id; });
+            request.post('/content/delete', { ids: ids }).then(function(res) {
+              layer.msg('删除成功', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) {
+              layer.msg(err.message || '删除失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        }
+      });
+
+      table.on('tool(contentTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'edit') {
+          openForm('编辑内容', data);
+        } else if (obj.event === 'del') {
+          layer.confirm('确定要删除这条数据吗？', { icon: 3, title: '提示' }, function(index) {
+            request.post('/content/delete', { id: data.id }).then(function(res) {
+              layer.msg('删除成功', { icon: 1 });
+              obj.del();
+            }).catch(function(err) {
+              layer.msg(err.message || '删除失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        }
+      });
+
+      let formIndex = null;
+      function openForm(title, data) {
+        formIndex = layer.open({
+          type: 1,
+          title: title,
+          content: $('#formTpl').html(),
+          area: ['700px', '500px'],
+          success: function(layero, index) {
+            form.render(null, 'contentForm');
+            if (data) {
+              form.val('contentForm', {
+                id: data.id,
+                title: data.title,
+                category_id: data.category_id,
+                status: data.status === 1 ? true : false,
+                content: data.content
+              });
+            }
+          }
+        });
+      }
+
+      form.on('submit(formSubmit)', function(data) {
+        const field = data.field;
+        field.status = field.status === 'on' ? 1 : 0;
+        
+        request.post('/content/save', field).then(function(res) {
+          layer.msg('保存成功', { icon: 1 });
+          layer.close(formIndex);
+          tableIns.reload();
+        }).catch(function(err) {
+          layer.msg(err.message || '保存失败', { icon: 2 });
+        });
+        return false;
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,479 @@
+{
+  "info": {
+    "_postman_id": "rskycms-content-api-output",
+    "name": "RskyCMS 内容管理 - 自定义接口输出",
+    "description": "内容管理插件自定义接口输出功能 API 集合，用于团队联调测试。包含前台公开接口（列表/详情）和后台管理接口（CRUD）。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "string",
+      "description": "后端服务地址（根据实际环境修改）"
+    },
+    {
+      "key": "frontendPrefix",
+      "value": "api/v1",
+      "type": "string",
+      "description": "前台路由前缀"
+    },
+    {
+      "key": "adminPrefix",
+      "value": "api/admin/v1",
+      "type": "string",
+      "description": "后台路由前缀"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string",
+      "description": "JWT Token，用于后台接口鉴权"
+    }
+  ],
+  "item": [
+    {
+      "name": "前台公开接口",
+      "item": [
+        {
+          "name": "1. 列表查询 - 使用规则获取内容列表",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/{{frontendPrefix}}/content/output/article-list?page=1&limit=10&catid=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{frontendPrefix}}", "content", "output", "article-list"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "页码，默认1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "每页数量，不超过规则配置的max_page_size"
+                },
+                {
+                  "key": "catid",
+                  "value": "5",
+                  "description": "动态过滤参数，根据规则的filter_conditions配置"
+                }
+              ]
+            },
+            "description": "根据配置的规则获取内容列表，支持分页、过滤和自定义参数。\n\n**使用方式**：\n- `rule_key` 替换为实际配置的规则标识\n- `page` 和 `limit` 为可选分页参数\n- 其他参数根据规则的 filter_conditions 配置动态解析（如 catid={{catid}}）"
+          },
+          "response": [
+            {
+              "name": "成功响应示例",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/{{frontendPrefix}}/content/output/article-list?page=1&limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["{{frontendPrefix}}", "content", "output", "article-list"],
+                  "query": [
+                    {"key": "page", "value": "1"},
+                    {"key": "limit", "value": "10"}
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "body": "{\n  \"code\": 200,\n  \"msg\": \"success\",\n  \"data\": {\n    \"list\": [\n      {\n        \"id\": 1,\n        \"articleTitle\": \"文章标题\",\n        \"coverImage\": \"/uploads/thumb.jpg\",\n        \"description\": \"文章简介\",\n        \"publishDate\": \"2024-01-15 10:30:00\"\n      }\n    ],\n    \"total\": 100,\n    \"page\": 1,\n    \"limit\": 10\n  }\n}"
+            },
+            {
+              "name": "错误响应示例",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/{{frontendPrefix}}/content/output/not-exist-rule",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["{{frontendPrefix}}", "content", "output", "not-exist-rule"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 404,\n  \"msg\": \"规则不存在或未启用\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "2. 详情查询 - 使用规则和内容ID获取详情",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/{{frontendPrefix}}/content/output/article-list?id=123",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{frontendPrefix}}", "content", "output", "article-list"],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "123",
+                  "description": "内容ID，必填"
+                },
+                {
+                  "key": "fields",
+                  "value": "",
+                  "description": "可选，指定输出字段：逗号分隔(如 id,title,thumb) 或 '*' 表示全部，不传使用规则配置"
+                }
+              ]
+            },
+            "description": "根据配置的规则和内容ID获取单条数据的详情。\n\n**使用方式**：\n- `rule_key` 替换为实际配置的规则标识\n- `id` 参数指定要查询的内容ID\n- `fields` 参数可选：\n  - 不传：使用规则配置的 output_fields 或 detail_fields\n  - `fields=*`：输出规则配置的所有字段\n  - `fields=id,title,thumb`：只输出指定的字段"
+          },
+          "response": [
+            {
+              "name": "成功响应示例（使用规则字段）",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/{{frontendPrefix}}/content/output/article-list?id=123",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["{{frontendPrefix}}", "content", "output", "article-list"],
+                  "query": [{"key": "id", "value": "123"}]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "body": "{\n  \"code\": 200,\n  \"msg\": \"success\",\n  \"data\": {\n    \"id\": 123,\n    \"articleTitle\": \"文章标题\",\n    \"coverImage\": \"/uploads/thumb.jpg\",\n    \"description\": \"文章简介\",\n    \"publishDate\": \"2024-01-15 10:30:00\"\n  }\n}"
+            },
+            {
+              "name": "成功响应示例（指定字段）",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/{{frontendPrefix}}/content/output/article-list?id=123&fields=id,title,thumb",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["{{frontendPrefix}}", "content", "output", "article-list"],
+                  "query": [
+                    {"key": "id", "value": "123"},
+                    {"key": "fields", "value": "id,title,thumb"}
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 200,\n  \"msg\": \"success\",\n  \"data\": {\n    \"id\": 123,\n    \"title\": \"文章标题\",\n    \"thumb\": \"/uploads/thumb.jpg\"\n  }\n}"
+            },
+            {
+              "name": "错误响应示例（内容不存在）",
+              "originalRequest": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{baseUrl}}/{{frontendPrefix}}/content/output/article-list?id=99999",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["{{frontendPrefix}}", "content", "output", "article-list"],
+                  "query": [{"key": "id", "value": "99999"}]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 404,\n  \"msg\": \"内容不存在\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "3. 详情查询 - RESTful 风格",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/{{frontendPrefix}}/content/output/article-list/123",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{frontendPrefix}}", "content", "output", "article-list", "123"],
+              "query": [
+                {
+                  "key": "fields",
+                  "value": "",
+                  "description": "可选，指定输出字段"
+                }
+              ]
+            },
+            "description": "RESTful 风格的详情查询接口，ID 直接作为路径参数。\n\n**使用方式**：\n- URL 路径中最后一个参数为内容ID\n- 支持 `fields` 查询参数指定输出字段"
+          },
+          "response": []
+        }
+      ],
+      "description": "前台公开接口，无需鉴权，根据后台配置的规则输出数据。"
+    },
+    {
+      "name": "后台管理接口",
+      "item": [
+        {
+          "name": "0. 登录获取Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.token) {",
+                  "        pm.collectionVariables.set('token', jsonData.data.token);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\",\n  \"captcha\": \"1234\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/{{adminPrefix}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{adminPrefix}}", "auth", "login"]
+            },
+            "description": "先调用登录接口获取 JWT Token，后续的后台管理接口自动使用该 Token。成功登录后会自动设置 collectionVariables 中的 token。"
+          },
+          "response": [
+            {
+              "name": "登录成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 200,\n  \"message\": \"success\",\n  \"data\": {\n    \"token\": \"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...\",\n    \"user\": {\n      \"id\": 1,\n      \"username\": \"admin\"\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "1. 规则列表 - 分页查询",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/{{adminPrefix}}/content/api-rules?keyword=&status=&page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{adminPrefix}}", "content", "api-rules"],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "",
+                  "description": "搜索关键词（匹配规则名称或rule_key）"
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "description": "状态筛选：1-启用，0-禁用，空-全部"
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "页码"
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "每页数量"
+                }
+              ]
+            },
+            "description": "获取规则列表，支持关键词搜索、状态筛选和分页。"
+          },
+          "response": [
+            {
+              "name": "成功响应示例",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "body": "{\n  \"code\": 200,\n  \"message\": \"success\",\n  \"data\": {\n    \"list\": [\n      {\n        \"id\": 1,\n        \"name\": \"文章列表\",\n        \"rule_key\": \"article-list\",\n        \"table_name\": \"content\",\n        \"status\": 1,\n        \"sort\": 0,\n        \"create_time\": \"2024-01-15 10:30:00\",\n        \"update_time\": \"2024-01-15 10:30:00\"\n      }\n    ],\n    \"total\": 1,\n    \"page\": 1,\n    \"limit\": 10\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "2. 创建规则",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"文章列表\",\n  \"rule_key\": \"article-list\",\n  \"table_name\": \"content\",\n  \"output_fields\": {\n    \"mode\": \"whitelist\",\n    \"fields\": [\n      {\"field\": \"id\"},\n      {\"field\": \"title\", \"alias\": \"articleTitle\"},\n      {\"field\": \"thumb\", \"alias\": \"coverImage\"},\n      {\"field\": \"description\"},\n      {\"field\": \"inputtime\", \"alias\": \"publishDate\", \"type\": \"date\"}\n    ]\n  },\n  \"detail_fields\": \"\",\n  \"filter_conditions\": {\n    \"status\": 1,\n    \"catid\": \"{{catid}}\"\n  },\n  \"order_rule\": \"listorder ASC, id DESC\",\n  \"page_size\": 10,\n  \"max_page_size\": 50,\n  \"allow_detail\": 1,\n  \"enable_cache\": 0,\n  \"cache_ttl\": 300,\n  \"status\": 1,\n  \"sort\": 0,\n  \"description\": \"文章列表输出规则，支持按分类筛选\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/{{adminPrefix}}/content/api-rules/add",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{adminPrefix}}", "content", "api-rules", "add"]
+            },
+            "description": "创建新的 API 输出规则。\n\n**必填字段**：\n- name：规则名称\n- rule_key：规则标识（唯一，只允许英文、数字、中划线）\n\n**output_fields 配置**：\n- mode：\"whitelist\"（白名单）或 \"blacklist\"（黑名单）\n- fields：字段数组，支持 alias、type、format、default 配置\n\n**filter_conditions 配置**：\n- 固定值：{\"status\": 1}\n- 动态参数：{\"catid\": \"{{catid}}\"}，请求时替换为实际参数\n- LIKE 查询：{\"flag\": {\"like\": \"%4%\"}}"
+          },
+          "response": [
+            {
+              "name": "创建成功",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 200,\n  \"message\": \"success\",\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"文章列表\",\n    \"rule_key\": \"article-list\",\n    ...\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "3. 规则详情",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/{{adminPrefix}}/content/api-rules/detail/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{adminPrefix}}", "content", "api-rules", "detail", "1"]
+            },
+            "description": "根据 ID 获取规则详情。"
+          },
+          "response": []
+        },
+        {
+          "name": "4. 更新规则",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"文章列表（更新）\",\n  \"description\": \"更新后的描述\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/{{adminPrefix}}/content/api-rules/edit/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{adminPrefix}}", "content", "api-rules", "edit", "1"]
+            },
+            "description": "更新规则信息。\n- 仅传入需要修改的字段\n- rule_key 不允许修改\n- 更新成功后自动清除相关缓存"
+          },
+          "response": []
+        },
+        {
+          "name": "5. 删除规则",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/{{adminPrefix}}/content/api-rules/delete/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{adminPrefix}}", "content", "api-rules", "delete", "1"]
+            },
+            "description": "根据 ID 删除规则。\n- 删除成功后自动清除相关缓存"
+          },
+          "response": []
+        },
+        {
+          "name": "6. 切换规则状态",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/{{adminPrefix}}/content/api-rules/toggleStatus/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{adminPrefix}}", "content", "api-rules", "toggleStatus", "1"]
+            },
+            "description": "切换规则的启用/禁用状态。\n- 1 变 0（禁用），0 变 1（启用）\n- 切换成功后自动清除相关缓存"
+          },
+          "response": []
+        },
+        {
+          "name": "7. 复制规则",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/{{adminPrefix}}/content/api-rules/copy/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{adminPrefix}}", "content", "api-rules", "copy", "1"]
+            },
+            "description": "复制一条规则。\n- 新规则名称：原名称 + \"（副本）\"\n- 新 rule_key：原 rule_key + \"-copy\"\n- 新规则状态默认禁用（0）"
+          },
+          "response": []
+        },
+        {
+          "name": "8. 获取数据表字段列表",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/{{adminPrefix}}/content/api-rules/tableFields?table_name=content",
+              "host": ["{{baseUrl}}"],
+              "path": ["{{adminPrefix}}", "content", "api-rules", "tableFields"],
+              "query": [
+                {
+                  "key": "table_name",
+                  "value": "content",
+                  "description": "数据表名称，默认 content"
+                }
+              ]
+            },
+            "description": "获取指定数据表的字段列表，用于字段配置编辑器。"
+          },
+          "response": [
+            {
+              "name": "成功响应示例",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"code\": 200,\n  \"message\": \"success\",\n  \"data\": {\n    \"id\": {\"type\": \"int\", \"default\": null},\n    \"title\": {\"type\": \"varchar\", \"default\": \"\"},\n    \"content\": {\"type\": \"longtext\", \"default\": \"\"},\n    \"status\": {\"type\": \"tinyint\", \"default\": 1},\n    \"inputtime\": {\"type\": \"int\", \"default\": 0}\n  }\n}"
+            }
+          ]
+        }
+      ],
+      "description": "后台管理接口，需要 JWT Token 鉴权。所有请求需在 Header 中添加 Authorization: Bearer {token}。"
+    }
+  ]
+}

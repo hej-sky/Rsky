@@ -1,0 +1,32 @@
+{
+    "code": "advert",
+    "name": "广告管理",
+    "description": "广告管理模块，支持分类管理、链接管理",
+    "version": "1.1.0",
+    "author": "RskyCMS",
+    "icon": "Ad",
+    "is_system": false,
+    "sort": 21,
+    "dependencies": [],
+    "menus": [
+        {
+            "name": "模块配置",
+            "path": "\/module\/advert\/config",
+            "component": "ModuleConfig"
+        },
+        {
+            "name": "广告位管理",
+            "path": "\/module\/advert\/position\/list",
+            "component": "AdvertPositionList"
+        },
+        {
+            "name": "广告列表",
+            "path": "\/module\/advert\/list",
+            "component": "AdvertList"
+        }
+    ],
+    "config": {
+        "frontend_domain": "http:\/\/localhost:5174",
+        "detail_path": "\/"
+    }
+}

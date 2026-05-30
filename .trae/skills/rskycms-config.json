@@ -1,0 +1,221 @@
+{
+  "name": "rskycms",
+  "displayName": "RskyCMS 内容管理系统",
+  "description": "基于 PHP ThinkPHP 8 + Vue 3 + Element Plus 的内容管理系统开发规范",
+  "version": "1.2.0",
+  "author": "RskyCMS Team",
+  "tags": ["php", "thinkphp", "vue", "element-plus", "cms"],
+  "project": {
+    "rootDir": "d:\\gitee\\rsky-cms",
+    "backendDir": "backend",
+    "adminDir": "admin",
+    "frontendPaths": {
+      "vueCdn": "backend/public/page",
+      "jquery": "backend/public/page-jquery",
+      "h5": "backend/public/h5",
+      "adminCdn": "backend/public/admin-cdn"
+    }
+  },
+  "techStack": {
+    "backend": {
+      "language": "php",
+      "framework": "thinkphp",
+      "version": "8.x",
+      "phpVersion": "8.0+"
+    },
+    "admin": {
+      "framework": "vue",
+      "version": "3.x",
+      "ui": "element-plus",
+      "stateManagement": "pinia",
+      "buildTool": "vite",
+      "language": "typescript",
+      "devPort": 5173
+    },
+    "frontend": {
+      "type": "static-html",
+      "variants": ["vue-cdn", "jquery", "h5", "admin-cdn"]
+    }
+  },
+  "structure": {
+    "controllerPath": "backend/app/controller",
+    "modelPath": "backend/app/model",
+    "middlewarePath": "backend/app/middleware",
+    "servicePath": "backend/app/service",
+    "routePath": "backend/route",
+    "configPath": "backend/config",
+    "adminViewPath": "admin/src/views",
+    "adminConfigPath": "admin/src/config",
+    "storePath": "admin/src/stores",
+    "utilsPath": "admin/src/utils",
+    "modulesPath": "backend/modules",
+    "frontendVueCdnPath": "backend/public/page",
+    "frontendJqueryPath": "backend/public/page-jquery",
+    "frontendH5Path": "backend/public/h5",
+    "adminCdnPath": "backend/public/admin-cdn",
+    "sqlPath": "backend/sql"
+  },
+  "middleware": {
+    "Auth": "JWT 认证中间件",
+    "Cors": "跨域处理中间件",
+    "ModuleCheck": "模块启用检查中间件",
+    "WechatApiCheck": "微信 API 配置检查中间件（wechat 模块内）"
+  },
+  "services": {
+    "ModuleService": "模块管理服务（安装、卸载、同步）",
+    "ModuleLoader": "模块加载服务"
+  },
+  "modules": [
+    {"code": "codegen", "name": "代码生成器"},
+    {"code": "wechat", "name": "微信公众号管理"},
+    {"code": "advert", "name": "广告管理"},
+    {"code": "content", "name": "内容管理"},
+    {"code": "friendlink", "name": "友情链接管理"},
+    {"code": "guestbook", "name": "留言管理"},
+    {"code": "page", "name": "单页管理"},
+    {"code": "tag", "name": "标签管理"}
+  ],
+  "routePrefix": {
+    "frontend": "api/v1",
+    "admin": "api/admin/v1",
+    "envFrontend": "ROUTE_PREFIX_FRONTEND",
+    "envAdmin": "ROUTE_PREFIX_ADMIN"
+  },
+  "rules": {
+    "backend": {
+      "controllerExtends": "app\\controller\\BaseController",
+      "responseMethods": ["success", "error"],
+      "listQueryMethod": "listQuery",
+      "modelFinder": "findModelOrFail"
+    },
+    "admin": {
+      "scriptSyntax": "<script setup lang=\"ts\">",
+      "requestUtil": "@/utils/request",
+      "userStore": "stores/user",
+      "apiPrefix": "/api/admin/v1",
+      "pathAlias": "@",
+      "configPath": "admin/src/config/index.ts"
+    },
+    "frontend": {
+      "vueCdnApiPrefix": "/api/v1",
+      "jqueryApiPrefix": "/api/v1",
+      "configFile": "js/config.js"
+    },
+    "ui": {
+      "primaryColor": "#667eea",
+      "gradient": "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+      "cardBorderRadius": "12px",
+      "themeSystem": {
+        "engine": "css-variables",
+        "variablePrefix": "--rs-",
+        "coreFile": "admin/src/theme/index.ts",
+        "settingsStore": "admin/src/stores/settings.ts",
+        "localStorageKey": "rskycms_settings",
+        "presets": [
+          {"name": "default", "label": "默认蓝紫", "mode": "light", "primary": "#667eea"},
+          {"name": "tech-blue", "label": "科技蓝", "mode": "light", "primary": "#409eff"},
+          {"name": "fresh-green", "label": "清新绿", "mode": "light", "primary": "#67c23a"},
+          {"name": "warm-orange", "label": "活力橙", "mode": "light", "primary": "#e6a23c"},
+          {"name": "elegant-red", "label": "中国红", "mode": "light", "primary": "#f56c6c"},
+          {"name": "dark", "label": "暗黑模式", "mode": "dark", "primary": "#667eea"},
+          {"name": "dark-blue", "label": "深蓝暗黑", "mode": "dark", "primary": "#409eff"},
+          {"name": "dark-green", "label": "深绿暗黑", "mode": "dark", "primary": "#67c23a"}
+        ],
+        "darkModeClass": "html.dark",
+        "cssVariables": [
+          "--rs-primary", "--rs-primary-light", "--rs-primary-dark",
+          "--rs-sidebar-bg", "--rs-sidebar-text", "--rs-sidebar-active-bg", "--rs-sidebar-active-text", "--rs-sidebar-hover-bg",
+          "--rs-header-bg", "--rs-header-text",
+          "--rs-main-bg", "--rs-card-bg",
+          "--rs-text-primary", "--rs-text-regular", "--rs-text-secondary", "--rs-text-placeholder",
+          "--rs-border", "--rs-border-light", "--rs-shadow",
+          "--rs-dialog-header-bg", "--rs-dialog-header-text"
+        ]
+      },
+      "responsive": {
+        "breakpoints": {
+          "desktop": ">=1200px",
+          "tablet-landscape": "992px-1199px",
+          "tablet-portrait": "768px-991px",
+          "mobile": "<768px"
+        },
+        "mobileSidebar": "drawer",
+        "mobileDetection": "window.innerWidth < 768",
+        "hideOnMobileClass": "hide-on-mobile"
+      },
+      "globalComponents": [
+        {"name": "ThemeSwitcher", "path": "admin/src/components/ThemeSwitcher.vue", "description": "明暗模式切换 + 主题色选择面板"},
+        {"name": "GlobalSearch", "path": "admin/src/components/GlobalSearch.vue", "description": "Ctrl+K 全局搜索菜单和页面"},
+        {"name": "NotificationCenter", "path": "admin/src/components/NotificationCenter.vue", "description": "通知消息列表 + 未读标记"},
+        {"name": "FullscreenToggle", "path": "admin/src/components/FullscreenToggle.vue", "description": "全屏/退出全屏切换"},
+        {"name": "Tabs", "path": "admin/src/components/Tabs.vue", "description": "多标签页管理"},
+        {"name": "ErrorPage", "path": "admin/src/views/ErrorPage.vue", "description": "404/500 统一错误页面"}
+      ],
+      "loginPage": {
+        "layout": "split",
+        "leftPanel": "品牌展示区（深色渐变 + 动画）",
+        "rightPanel": "登录表单区（纯白背景）",
+        "mobileLayout": "单栏全屏"
+      },
+      "performance": {
+        "menuCache": "sessionStorage:rskycms_menu_tree",
+        "iconRegistration": "on-demand-import",
+        "routeLoading": "lazy-import",
+        "iconCache": "Map-cache-in-Layout"
+      }
+    }
+  },
+  "commands": {
+    "backend": {
+      "dev": "cd backend && php think run",
+      "install": "cd backend && composer install"
+    },
+    "admin": {
+      "dev": "cd admin && npm run dev",
+      "install": "cd admin && npm install",
+      "build": "cd admin && npm run build"
+    }
+  },
+  "database": {
+    "type": "mysql",
+    "minVersion": "5.7+",
+    "charset": "utf8mb4",
+    "initScript": "backend/sql/cms_rsky_cn.sql"
+  },
+  "files": {
+    "skillDoc": ".trae/skills/rskycms-skill.md",
+    "database": "backend/sql/cms_rsky_cn.sql",
+    "readme": "README.md",
+    "routeConfig": "backend/config/route-prefix.php",
+    "corsConfig": "backend/config/cors.php",
+    "codegenDoc": ".trae/documents/代码生成插件详细文档.md"
+  },
+  "codegen": {
+    "moduleCode": "codegen",
+    "moduleName": "代码生成器",
+    "apiPrefix": "/api/admin/v1/codegen",
+    "targetPaths": {
+      "backend": "backend/modules/{name}/",
+      "admin": "admin/src/views/modules/{name}/",
+      "frontend": "frontend/src/views/modules/{name}/"
+    },
+    "generatedFiles": {
+      "backend": ["Controller.php", "Model.php", "install.sql", "uninstall.sql", "module.json"],
+      "admin": ["List.vue", "Add.vue"],
+      "frontend": ["{PascalName}List.vue", "{PascalName}Detail.vue"]
+    },
+    "formTypes": ["text", "textarea", "number", "date", "datetime", "select", "radio", "checkbox", "image", "file", "other"],
+    "apiEndpoints": [
+      "GET  /list",
+      "GET  /detail/:id",
+      "POST /add",
+      "POST /edit/:id",
+      "POST /delete/:id",
+      "POST /generate/:id",
+      "POST /uninstall/:id",
+      "GET  /preview/:id",
+      "POST /cleanup/:id",
+      "GET  /backup-list/:id"
+    ]
+  }
+}

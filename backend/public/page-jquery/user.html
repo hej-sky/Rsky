@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>用户中心 - RskyCMS</title>
+  <link rel="stylesheet" href="lib/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="user-center-page">
+    <div class="user-container">
+      <div class="card" style="border:none;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.04);" id="userCard">
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">编辑资料</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="editForm">
+            <div class="mb-3">
+              <label class="form-label">昵称</label>
+              <input type="text" class="form-control" id="editNickname" placeholder="请输入昵称">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">邮箱</label>
+              <input type="email" class="form-control" id="editEmail" placeholder="请输入邮箱">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">新密码</label>
+              <input type="password" class="form-control" id="editPassword" placeholder="留空则不修改密码">
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="button" class="btn btn-primary" id="saveBtn">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lib/jQuery/3.7.0/jquery.min.js"></script>
+  <script src="lib/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ajax.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+  $(function() {
+    var ajax = RskyCMS.ajax;
+    var common = RskyCMS.common;
+
+    if (!ajax.isLoggedIn()) {
+      renderNotLoggedIn();
+      return;
+    }
+
+    var userInfo = common.getUserInfo();
+    if (!userInfo) {
+      ajax.get('/user/info')
+        .done(function(res) {
+          userInfo = res.data;
+          common.setUserInfo(userInfo);
+          renderUserCard(userInfo);
+        })
+        .fail(function() {
+          renderNotLoggedIn();
+        });
+    } else {
+      renderUserCard(userInfo);
+    }
+
+    function renderUserCard(info) {
+      var initial = (info.nickname || info.username || '?').charAt(0);
+      var html = '<div class="card-header d-flex justify-content-between align-items-center" style="background:#fff;border-bottom:1px solid #f0f0f0;">';
+      html += '<span style="font-size:18px;font-weight:600;">用户中心</span>';
+      html += '<button class="btn btn-danger btn-sm" id="logoutBtn">退出登录</button>';
+      html += '</div>';
+      html += '<div class="card-body">';
+      html += '<div class="user-info">';
+      html += '<div class="user-avatar">' + initial + '</div>';
+      html += '<div>';
+      html += '<table class="info-table">';
+      html += '<tr><th>用户名</th><td>' + (info.username || '-') + '</td></tr>';
+      html += '<tr><th>昵称</th><td>' + (info.nickname || '-') + '</td></tr>';
+      html += '<tr><th>邮箱</th><td>' + (info.email || '-') + '</td></tr>';
+      html += '</table>';
+      html += '</div></div>';
+      html += '<div class="text-center mt-3"><button class="btn btn-primary" id="editBtn">编辑资料</button></div>';
+      html += '</div>';
+      $('#userCard').html(html);
+
+      $('#editNickname').val(info.nickname || '');
+      $('#editEmail').val(info.email || '');
+
+      $('#logoutBtn').on('click', function() {
+        if (confirm('确定要退出登录吗？')) common.logout();
+      });
+
+      $('#editBtn').on('click', function() {
+        new bootstrap.Modal(document.getElementById('editModal')).show();
+      });
+    }
+
+    function renderNotLoggedIn() {
+      var html = '<div class="card-body"><div class="not-logged-in">';
+      html += '<p>您还未登录</p>';
+      html += '<a href="login.html" class="btn btn-primary">去登录</a>';
+      html += '</div></div>';
+      $('#userCard').html(html);
+    }
+
+    $('#saveBtn').on('click', function() {
+      var data = {};
+      var nickname = $('#editNickname').val().trim();
+      var email = $('#editEmail').val().trim();
+      var password = $('#editPassword').val().trim();
+
+      if (nickname) data.nickname = nickname;
+      if (email) data.email = email;
+      if (password) data.password = password;
+
+      var $btn = $(this);
+      $btn.prop('disabled', true);
+
+      ajax.post('/user/update', data)
+        .done(function(res) {
+          var info = res.data;
+          common.setUserInfo(info);
+          ajax.showMessage('更新成功', 'success');
+          bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
+          renderUserCard(info);
+        })
+        .fail(function() {
+          ajax.showMessage('更新失败', 'danger');
+        })
+        .always(function() {
+          $btn.prop('disabled', false);
+        });
+    });
+  });
+  </script>
+</body>
+</html>

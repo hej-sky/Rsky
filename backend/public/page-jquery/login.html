@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 - RskyCMS</title>
+  <link rel="stylesheet" href="lib/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-container">
+      <div class="card auth-card">
+        <div class="card-header">
+          <div class="auth-header">
+            <h5>用户登录</h5>
+            <a href="register.html" class="text-decoration-none">没有账号？去注册</a>
+          </div>
+        </div>
+        <div class="card-body">
+          <form id="loginForm">
+            <div class="mb-3">
+              <label class="form-label">用户名</label>
+              <input type="text" class="form-control" id="username" placeholder="请输入用户名或邮箱" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">密码</label>
+              <input type="password" class="form-control" id="password" placeholder="请输入密码" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100" id="loginBtn">登录</button>
+          </form>
+          <div id="wechatSection" style="display:none;">
+            <hr class="my-4">
+            <p class="text-center text-muted mb-3">其他登录方式</p>
+            <button class="btn btn-success w-100" id="wechatLoginBtn">微信快捷登录</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lib/jQuery/3.7.0/jquery.min.js"></script>
+  <script src="lib/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ajax.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+  $(function() {
+    var ajax = RskyCMS.ajax;
+    var common = RskyCMS.common;
+
+    if (ajax.isLoggedIn()) {
+      window.location.href = 'index.html';
+      return;
+    }
+
+    ajax.get('/wechat/config')
+      .done(function(res) {
+        var data = res.data || {};
+        if (data.wechat_service_enabled && data.wechat_login_enabled) {
+          $('#wechatSection').show();
+        }
+      })
+      .fail(function() {});
+
+    $('#loginForm').on('submit', function(e) {
+      e.preventDefault();
+      var username = $('#username').val().trim();
+      var password = $('#password').val().trim();
+      if (!username || !password) {
+        ajax.showMessage('请输入用户名和密码', 'warning');
+        return;
+      }
+      var $btn = $('#loginBtn');
+      $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> 登录中...');
+
+      ajax.post('/user/login', { username: username, password: password })
+        .done(function(res) {
+          ajax.setToken(res.data.token);
+          common.setUserInfo(res.data.user);
+          ajax.showMessage('登录成功', 'success');
+          setTimeout(function() { window.location.href = 'index.html'; }, 500);
+        })
+        .fail(function() {
+          $btn.prop('disabled', false).text('登录');
+        });
+    });
+
+    $('#wechatLoginBtn').on('click', function() {
+      var currentUrl = window.location.href.split('?')[0];
+      ajax.get('/wechat/authorize', { redirect_uri: currentUrl, scope: 'snsapi_userinfo' })
+        .done(function(res) {
+          if (res.data && res.data.url) window.location.href = res.data.url;
+        })
+        .fail(function() { ajax.showMessage('获取微信授权链接失败', 'danger'); });
+    });
+
+    var urlParams = new URLSearchParams(window.location.search);
+    var code = urlParams.get('code');
+    var state = urlParams.get('state');
+    if (code && state) {
+      ajax.get('/wechat/callback', { code: code, state: state })
+        .done(function(res) {
+          if (res.data && res.data.token && res.data.user) {
+            ajax.setToken(res.data.token);
+            common.setUserInfo(res.data.user);
+            if (res.data.wechat_user) common.setWechatUserInfo(res.data.wechat_user);
+            ajax.showMessage('微信登录成功', 'success');
+            window.history.replaceState({}, '', window.location.pathname);
+            setTimeout(function() { window.location.href = 'index.html'; }, 500);
+          }
+        })
+        .fail(function() {});
+    }
+  });
+  </script>
+</body>
+</html>

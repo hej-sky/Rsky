@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RskyCMS 管理后台</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/css/layui.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="layui-layout-body">
+  <div class="layui-layout layui-layout-admin">
+    <div class="layui-header">
+      <div class="layui-logo admin-logo">
+        <span class="logo-icon">R</span>
+        <span class="logo-text">RskyCMS</span>
+      </div>
+      <ul class="layui-nav layui-layout-left">
+        <li class="layui-nav-item">
+          <a href="javascript:;" id="toggleSidebar" title="折叠菜单">
+            <i class="layui-icon layui-icon-shrink-right"></i>
+          </a>
+        </li>
+      </ul>
+      <ul class="layui-nav layui-layout-right">
+        <li class="layui-nav-item">
+          <a href="javascript:;" id="clearCache" title="清除缓存">
+            <i class="layui-icon layui-icon-refresh"></i>
+            <span>清除缓存</span>
+          </a>
+        </li>
+        <li class="layui-nav-item">
+          <a href="javascript:;">
+            <div class="user-info">
+              <div class="user-avatar" id="userAvatar">A</div>
+              <span class="user-name" id="userName">管理员</span>
+            </div>
+          </a>
+          <dl class="layui-nav-child">
+            <dd><a href="javascript:;" id="profileBtn"><i class="layui-icon layui-icon-user"></i> 个人信息</a></dd>
+            <dd><a href="javascript:;" id="logoutBtn"><i class="layui-icon layui-icon-logout"></i> 退出登录</a></dd>
+          </dl>
+        </li>
+      </ul>
+    </div>
+
+    <div class="layui-side layui-bg-black">
+      <div class="layui-side-scroll">
+        <ul class="layui-nav layui-nav-tree" id="sideMenu" lay-filter="sideMenu" lay-shrink="all">
+        </ul>
+      </div>
+    </div>
+
+    <div class="layui-body">
+      <div class="layui-tab layui-tab-brief" lay-filter="adminTab" lay-allowclose="true">
+        <ul class="layui-tab-title">
+          <li class="layui-this" lay-id="dashboard">首页</li>
+        </ul>
+        <div class="layui-tab-content" id="adminTabContent">
+          <div class="layui-tab-item layui-show">
+            <iframe src="views/dashboard.html" frameborder="0" class="admin-iframe"></iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/layui.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/admin.js"></script>
+  <script>
+    layui.use(['element', 'layer', 'admin'], function() {
+      const element = layui.element;
+      const layer = layui.layer;
+      const admin = layui.admin;
+      const $ = layui.$;
+      const { store, request } = RskyCMSAdmin;
+
+      store.checkAuth();
+
+      const userInfo = store.userInfo;
+      if (userInfo) {
+        $('#userName').text(userInfo.username || '管理员');
+        $('#userAvatar').text((userInfo.username || 'A').charAt(0).toUpperCase());
+      }
+
+      store.fetchUserInfo().then(function(info) {
+        if (info) {
+          $('#userName').text(info.username || '管理员');
+          $('#userAvatar').text((info.username || 'A').charAt(0).toUpperCase());
+        }
+      });
+
+      admin.fetchMenuTree().then(function(menuList) {
+        admin.renderMenu(menuList);
+        admin.init();
+      }).catch(function(err) {
+        console.error('加载菜单失败:', err);
+        layer.msg('加载菜单失败', { icon: 2 });
+      });
+    });
+  </script>
+</body>
+</html>

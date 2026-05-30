@@ -1,0 +1,27 @@
+{
+    "code": "tag",
+    "name": "标签管理",
+    "description": "内容标签管理模块，用于文章分类标签",
+    "version": "1.0.0",
+    "author": "RskyCMS",
+    "icon": "Goods",
+    "is_system": false,
+    "sort": 14,
+    "dependencies": [],
+    "menus": [
+        {
+            "name": "模块配置",
+            "path": "\/module\/tag\/config",
+            "component": "ModuleConfig"
+        },
+        {
+            "name": "标签管理",
+            "path": "\/module\/tag\/list",
+            "component": "TagList"
+        }
+    ],
+    "config": {
+        "frontend_domain": "http:\/\/localhost:5174",
+        "detail_path": "\/"
+    }
+}

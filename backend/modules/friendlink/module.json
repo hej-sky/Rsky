@@ -1,0 +1,32 @@
+{
+    "code": "friendlink",
+    "name": "友情链接",
+    "description": "友情链接管理模块，支持分类管理、链接管理",
+    "version": "1.0.0",
+    "author": "RskyCMS",
+    "icon": "Link",
+    "is_system": false,
+    "sort": 21,
+    "dependencies": [],
+    "menus": [
+        {
+            "name": "模块配置",
+            "path": "\/module\/friendlink\/config",
+            "component": "ModuleConfig"
+        },
+        {
+            "name": "分类管理",
+            "path": "\/module\/friendlink\/category\/list",
+            "component": "FriendlinkCategoryList"
+        },
+        {
+            "name": "链接管理",
+            "path": "\/module\/friendlink\/list",
+            "component": "FriendlinkList"
+        }
+    ],
+    "config": {
+        "frontend_domain": "http:\/\/localhost:5174",
+        "detail_path": "\/"
+    }
+}
