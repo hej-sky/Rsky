@@ -16,6 +16,9 @@ export default defineConfig(({ command, mode }) => {
             outDir: 'dist',
             assetsDir: './static',
             sourcemap: false,
+            esbuild: {
+                drop: env.VITE_DROP_CONSOLE === 'true' ? ['console', 'debugger'] : []
+            },
             rollupOptions: {
                 output: {
                     manualChunks: (id) => {
