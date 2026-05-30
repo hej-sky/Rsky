@@ -134,4 +134,36 @@ class ModuleController extends BaseController
         }
         return $this->error('模块配置文件不存在');
     }
+
+    public function refreshAfterInstall()
+    {
+        try {
+            $cacheDir = runtime_path() . 'cache';
+            if (is_dir($cacheDir)) {
+                $this->deleteDirectory($cacheDir);
+            }
+
+            $routeCacheFile = runtime_path() . 'route.php';
+            if (file_exists($routeCacheFile)) {
+                @unlink($routeCacheFile);
+            }
+
+            return $this->success(null, '缓存已清除，请刷新页面查看新菜单');
+        } catch (\Exception $e) {
+            return $this->error('清除缓存失败: ' . $e->getMessage());
+        }
+    }
+
+    private function deleteDirectory($dir)
+    {
+        if (!is_dir($dir)) {
+            return;
+        }
+        $files = array_diff(scandir($dir), ['.', '..']);
+        foreach ($files as $file) {
+            $path = $dir . DIRECTORY_SEPARATOR . $file;
+            is_dir($path) ? $this->deleteDirectory($path) : @unlink($path);
+        }
+        @rmdir($dir);
+    }
 }

@@ -835,6 +835,7 @@ Route::group($adminPrefix, function () {
         Route::post('module/install/:code', '\\app\\controller\\admin\\ModuleController/install');
         Route::post('module/uninstall/:code', '\\app\\controller\\admin\\ModuleController/uninstall');
         Route::post('module/sync', '\\app\\controller\\admin\\ModuleController/sync');
+        Route::post('module/refreshAfterInstall', '\\app\\controller\\admin\\ModuleController/refreshAfterInstall');
 
         // 系统管理
         Route::get('system/info', '\\app\\controller\\admin\\SystemController/getSystemInfo');

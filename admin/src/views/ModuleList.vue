@@ -209,8 +209,21 @@ const handleInstall = async (item: any) => {
       type: item.is_installed ? 'warning' : 'info'
     })
     await request.post(`/module/install/${item.code}`)
-    ElMessage.success('安装成功')
-    loadAllData()
+    
+    await request.post('/module/refreshAfterInstall')
+    sessionStorage.removeItem('rskycms_menu_tree')
+    
+    ElMessageBox.alert(
+      `模块"${item.name}"安装成功！缓存已清除，请刷新页面查看新添加的菜单。`,
+      '安装成功',
+      {
+        confirmButtonText: '立即刷新',
+        type: 'success',
+        callback: () => {
+          window.location.reload()
+        }
+      }
+    )
   } catch (error) {
     if (error !== 'cancel') {
       console.error(error)
@@ -226,8 +239,21 @@ const handleUninstall = async (item: any) => {
       type: 'warning'
     })
     await request.post(`/module/uninstall/${item.code}`)
-    ElMessage.success('卸载成功')
-    loadAllData()
+    
+    await request.post('/module/refreshAfterInstall')
+    sessionStorage.removeItem('rskycms_menu_tree')
+    
+    ElMessageBox.alert(
+      `模块"${item.name}"卸载成功！缓存已清除，请刷新页面。`,
+      '卸载成功',
+      {
+        confirmButtonText: '立即刷新',
+        type: 'success',
+        callback: () => {
+          window.location.reload()
+        }
+      }
+    )
   } catch (error) {
     if (error !== 'cancel') {
       console.error(error)
