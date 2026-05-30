@@ -701,32 +701,6 @@ Route::group($adminPrefix, function () {
         Route::get('content/list-with-access', '\\app\\modules\\content\\controller\\AdminController/listWithAccess');
         Route::get('content/:id/check-access', '\\app\\modules\\content\\controller\\AdminController/checkAccess');
 
-        // 【content】- API输出规则管理(后台)
-        Route::get('content/api-rules', function () {
-            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'list');
-        });
-        Route::get('content/api-rules/detail/:id', function ($id) {
-            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'detail', $id);
-        });
-        Route::post('content/api-rules/add', function () {
-            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'add');
-        });
-        Route::post('content/api-rules/edit/:id', function ($id) {
-            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'edit', $id);
-        });
-        Route::post('content/api-rules/delete/:id', function ($id) {
-            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'delete', $id);
-        });
-        Route::post('content/api-rules/toggleStatus/:id', function ($id) {
-            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'toggleStatus', $id);
-        });
-        Route::post('content/api-rules/copy/:id', function ($id) {
-            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'copy', $id);
-        });
-        Route::get('content/api-rules/tableFields', function () {
-            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'getTableFields');
-        });
-
         // ==========================================================================
         // 【tag】- 标签模块(后台)
         // ==========================================================================
@@ -872,6 +846,33 @@ Route::group($adminPrefix, function () {
         
         // 自动路由注册
         AutoRouteService::registerCachedRoutes('admin');
+        
+        // 【content】- API输出规则管理(后台)
+        // 注意：这些路由必须在自动路由之后注册，以确保优先匹配
+        Route::get('content/api-rules', function () {
+            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'list');
+        });
+        Route::get('content/api-rules/detail/:id', function ($id) {
+            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'detail', $id);
+        });
+        Route::post('content/api-rules/add', function () {
+            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'add');
+        });
+        Route::post('content/api-rules/edit/:id', function ($id) {
+            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'edit', $id);
+        });
+        Route::post('content/api-rules/delete/:id', function ($id) {
+            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'delete', $id);
+        });
+        Route::post('content/api-rules/toggleStatus/:id', function ($id) {
+            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'toggleStatus', $id);
+        });
+        Route::post('content/api-rules/copy/:id', function ($id) {
+            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'copy', $id);
+        });
+        Route::get('content/api-rules/tableFields', function () {
+            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'getTableFields');
+        });
         
     })->middleware([\app\middleware\Auth::class, \app\middleware\PermissionCheck::class]);
 });

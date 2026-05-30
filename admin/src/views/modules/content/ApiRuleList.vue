@@ -94,7 +94,7 @@
 
     <!-- 新增/编辑规则弹窗 -->
     <ApiRuleForm
-      v-model="formVisible"
+      v-model:visible="formVisible"
       :rule-id="currentRuleId"
       @success="loadData"
     />
@@ -132,7 +132,7 @@ const currentRuleId = ref(0)
 const loadData = async () => {
   loading.value = true
   try {
-    const res = await request.get('/content/api-rules/list', {
+    const res = await request.get('/content/api-rules', {
       params: {
         page: queryForm.page,
         limit: queryForm.limit,

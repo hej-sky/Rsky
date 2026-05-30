@@ -58,7 +58,9 @@ const SPECIAL_ROUTE_MAPPINGS: Record<string, string> = {
   'AutoReplyList': 'auto-reply',
   'WechatDiagnostics': 'diagnostics',
   'MassSendList': 'mass-send',
-  'MassSend': 'mass-send'
+  'MassSend': 'mass-send',
+  // 内容模块
+  'ApiRuleList': 'api-rules'
 }
 
 /**
