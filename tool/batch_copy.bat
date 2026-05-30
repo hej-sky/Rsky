@@ -10,9 +10,14 @@ echo [INFO] Current time: %date% %time%
 echo.
 
 :: Set default source directory
-set "SOURCE_DIR=D:\gitee\rsky-cms"
-set /p "SOURCE_DIR=Enter source directory [default: %SOURCE_DIR%]: "
-if "%SOURCE_DIR%"=="" set "SOURCE_DIR=D:\gitee\rsky-cms"
+set "DEFAULT_SOURCE=D:\gitee\rsky-cms"
+set "SOURCE_DIR=%DEFAULT_SOURCE%"
+set /p "INPUT=Enter source directory [default: %DEFAULT_SOURCE%]: "
+if "%INPUT%"=="" (
+    echo [INFO] Using default: %SOURCE_DIR%
+) else (
+    set "SOURCE_DIR=%INPUT%"
+)
 echo [INFO] Source directory: %SOURCE_DIR%
 
 if not exist "%SOURCE_DIR%" (
@@ -23,9 +28,14 @@ if not exist "%SOURCE_DIR%" (
 echo.
 
 :: Set default target directory
-set "TARGET_DIR=W:\RskyCMS"
-set /p "TARGET_DIR=Enter target directory [default: %TARGET_DIR%]: "
-if "%TARGET_DIR%"=="" set "TARGET_DIR=W:\RskyCMS"
+set "DEFAULT_TARGET=W:\RskyCMS"
+set "TARGET_DIR=%DEFAULT_TARGET%"
+set /p "INPUT=Enter target directory [default: %DEFAULT_TARGET%]: "
+if "%INPUT%"=="" (
+    echo [INFO] Using default: %TARGET_DIR%
+) else (
+    set "TARGET_DIR=%INPUT%"
+)
 echo [INFO] Target directory: %TARGET_DIR%
 
 if not exist "%TARGET_DIR%" (
