@@ -4,6 +4,8 @@ import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
+  const dropConsole = env.VITE_DROP_CONSOLE === 'true'
+  
   return {
     plugins: [vue()],
     base: env.VITE_BASE_PATH || '/',
@@ -16,8 +18,12 @@ export default defineConfig(({ command, mode }) => {
       outDir: 'dist',
       assetsDir: './static',
       sourcemap: false,
-      esbuild: {
-        drop: env.VITE_DROP_CONSOLE === 'true' ? ['console', 'debugger'] : []
+      minify: 'terser',
+      terserOptions: {
+        compress: {
+          drop_console: dropConsole,
+          drop_debugger: dropConsole
+        }
       },
       rollupOptions: {
         output: {
