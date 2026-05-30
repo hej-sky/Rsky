@@ -6,7 +6,7 @@
   "author": "RskyCMS",
   "icon": "Document",
   "is_system": false,
-  "sort": 10,
+  "sort": 14,
   "menus": [
     {
       "name": "模块配置",

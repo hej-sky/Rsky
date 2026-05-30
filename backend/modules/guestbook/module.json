@@ -6,7 +6,7 @@
     "author": "RskyCMS",
     "icon": "Setting",
     "is_system": false,
-    "sort": 25,
+    "sort": 16,
     "dependencies": [],
     "menus": [
         {
