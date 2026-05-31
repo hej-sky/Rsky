@@ -172,7 +172,7 @@ class AdminController extends BaseController
 
     public function add()
     {
-        $data = Request::only(['title', 'pagedir', 'catid', 'content', 'seo_title', 'seo_keywords', 'seo_description', 'status', 'template']);
+        $data = Request::only(['title', 'pagedir', 'catid', 'content', 'keywords', 'description', 'status', 'template']);
 
         if (empty($data['title'])) {
             return $this->error('页面标题不能为空');
@@ -191,7 +191,7 @@ class AdminController extends BaseController
     public function edit($id)
     {
         $page = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        $data = Request::only(['title', 'pagedir', 'catid', 'content', 'seo_title', 'seo_keywords', 'seo_description', 'status', 'template']);
+        $data = Request::only(['title', 'pagedir', 'catid', 'content', 'keywords', 'description', 'status', 'template']);
 
         $data['updatetime'] = time();
 
