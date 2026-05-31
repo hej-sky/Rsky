@@ -476,6 +476,7 @@ class WechatController extends \app\controller\BaseController
         $settings = [
             'wechat_service_enabled' => ConfigModel::getValue('wechat_service_enabled', '0'),
             'wechat_login_enabled' => ConfigModel::getValue('wechat_login_enabled', '0'),
+            'wechat_web_auth_enabled' => ConfigModel::getValue('wechat_web_auth_enabled', '0'),
             'wechat_appid' => ConfigModel::getValue('wechat_appid', ''),
             'wechat_appsecret' => ConfigModel::getValue('wechat_appsecret', ''),
             'wechat_token' => ConfigModel::getValue('wechat_token', ''),
@@ -494,6 +495,9 @@ class WechatController extends \app\controller\BaseController
         }
         if (isset($data['wechat_login_enabled'])) {
             ConfigModel::setValue('wechat', 'wechat_login_enabled', $data['wechat_login_enabled']);
+        }
+        if (isset($data['wechat_web_auth_enabled'])) {
+            ConfigModel::setValue('wechat', 'wechat_web_auth_enabled', $data['wechat_web_auth_enabled']);
         }
         if (isset($data['wechat_appid'])) {
             ConfigModel::setValue('wechat', 'wechat_appid', $data['wechat_appid']);
