@@ -37,12 +37,16 @@
           </template>
         </el-table-column>
         <el-table-column prop="create_time" label="创建时间" min-width="170" />
-        <el-table-column label="操作" width="240" align="center" fixed="right">
+        <el-table-column label="操作" width="320" align="center" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" size="small" link @click="handleView(row)">查看</el-button>
             <el-divider direction="vertical" />
             <el-button type="warning" size="small" link @click="handleChangePassword(row)">改密</el-button>
             <el-divider direction="vertical" />
+            <el-button v-if="wechatModuleInstalled && wechatServiceEnabled" type="success" size="small" link @click="handleBindWechat(row)" :loading="bindingRow === row.id">
+              <el-icon><ChatDotRound /></el-icon>{{ row.wechat_fan ? '查看' : '关联' }}微信
+            </el-button>
+            <el-divider v-if="wechatModuleInstalled && wechatServiceEnabled" direction="vertical" />
             <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
@@ -281,14 +285,111 @@
         <el-button type="primary" @click="submitChangePassword" :loading="changePasswordLoading">确定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 微信粉丝详情对话框 -->
+    <el-dialog v-model="wechatFanDetailVisible" title="微信粉丝信息" width="600px" destroy-on-close>
+      <div v-if="currentUserWechatFan" class="wechat-fan-detail">
+        <div class="wechat-fan-header">
+          <el-avatar :size="64" :src="currentUserWechatFan.headimgurl" class="wechat-fan-avatar">
+            {{ currentUserWechatFan.nickname?.charAt(0) }}
+          </el-avatar>
+          <div class="wechat-fan-info">
+            <h3>{{ currentUserWechatFan.nickname || '-' }}</h3>
+            <el-tag :type="currentUserWechatFan.status === 1 ? 'success' : 'info'" effect="dark" round size="small">
+              {{ currentUserWechatFan.status_text }}
+            </el-tag>
+          </div>
+        </div>
+        <el-divider />
+        <div class="detail-grid">
+          <div class="detail-row">
+            <span class="detail-label">OpenID：</span>
+            <span class="detail-value detail-value-copy" @click="copyText(currentUserWechatFan.openid)">
+              {{ currentUserWechatFan.openid }}
+              <el-icon><CopyDocument /></el-icon>
+            </span>
+          </div>
+          <div class="detail-row" v-if="currentUserWechatFan.unionid">
+            <span class="detail-label">UnionID：</span>
+            <span class="detail-value">{{ currentUserWechatFan.unionid }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">性别：</span>
+            <span class="detail-value">{{ currentUserWechatFan.sex_text }}</span>
+          </div>
+          <div class="detail-row" v-if="currentUserWechatFan.province || currentUserWechatFan.city">
+            <span class="detail-label">地区：</span>
+            <span class="detail-value">{{ currentUserWechatFan.country || '' }} {{ currentUserWechatFan.province || '' }} {{ currentUserWechatFan.city || '' }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">关注时间：</span>
+            <span class="detail-value">{{ currentUserWechatFan.subscribe_time }}</span>
+          </div>
+        </div>
+      </div>
+      <div v-else class="wechat-fan-empty">
+        <el-empty description="该用户暂未关联微信粉丝" />
+      </div>
+      <template #footer>
+        <el-button @click="wechatFanDetailVisible = false">关闭</el-button>
+        <el-button v-if="!currentUserWechatFan" type="primary" @click="openBindFanDialog">关联粉丝</el-button>
+        <el-button v-else type="danger" @click="handleUnbindFan">解除关联</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 关联粉丝对话框 -->
+    <el-dialog v-model="bindFanDialogVisible" :title="currentUser ? '为用户关联微信粉丝' : ''" width="600px" destroy-on-close>
+      <div class="bind-fan-dialog-content">
+        <p class="bind-fan-tip">为用户 <strong>{{ currentUser?.nickname || currentUser?.username }}</strong> 关联微信粉丝</p>
+        <el-input
+          v-model="fanSearchKeyword"
+          placeholder="搜索粉丝昵称 / OpenID / UnionID"
+          clearable
+          prefix-icon="Search"
+          @input="handleSearchFans"
+        />
+        <el-table
+          :data="fanSearchResults"
+          style="width: 100%; margin-top: 12px"
+          stripe
+          max-height="300"
+          @row-click="handleSelectFan"
+          highlight-current-row
+        >
+          <el-table-column prop="id" label="ID" width="60" align="center" />
+          <el-table-column prop="openid" label="OpenID" width="180" show-overflow-tooltip />
+          <el-table-column prop="nickname" label="昵称" min-width="120">
+            <template #default="{ row }">
+              <div class="fan-cell">
+                <el-avatar :size="24" :src="row.headimgurl" class="fan-avatar">{{ row.nickname?.charAt(0) }}</el-avatar>
+                <span>{{ row.nickname || '-' }}</span>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" width="80" align="center">
+            <template #default="{ row }">
+              <el-tag v-if="row.is_bound" type="warning" size="small">已关联</el-tag>
+              <el-tag v-else type="success" size="small">可用</el-tag>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div v-if="fanSearchResults.length === 0 && fanSearchKeyword" class="empty-tip">
+          未找到匹配的微信粉丝
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="bindFanDialogVisible = false">取消</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus, Edit } from '@element-plus/icons-vue'
+import { Plus, Edit, ChatDotRound, CopyDocument, Link } from '@element-plus/icons-vue'
 import request from '@/utils/request'
+import { useWechatPlugin } from '@/composables/useWechatPlugin'
 
 const tableData = ref<any[]>([])
 const total = ref(0)
@@ -297,6 +398,10 @@ const queryForm = reactive({
   limit: 10,
   keyword: ''
 })
+
+const wechatModuleInstalled = ref(false)
+const wechatServiceEnabled = ref(false)
+const bindingRow = ref<number | null>(null)
 
 const addDialogVisible = ref(false)
 const addFormRef = ref<FormInstance>()
@@ -353,6 +458,12 @@ const passwordForm = reactive({
   new_password: '',
   confirm_password: ''
 })
+
+const wechatFanDetailVisible = ref(false)
+const currentUserWechatFan = ref<any>(null)
+const bindFanDialogVisible = ref(false)
+const fanSearchKeyword = ref('')
+const fanSearchResults = ref<any[]>([])
 
 const validateConfirmPassword = (rule: any, value: string, callback: any) => {
   if (value !== passwordForm.new_password) {
@@ -525,8 +636,124 @@ const submitChangePassword = async () => {
   })
 }
 
+const checkWechatModule = async () => {
+  const { shouldShowWechatFeatures } = useWechatPlugin()
+  const available = await shouldShowWechatFeatures()
+  wechatModuleInstalled.value = available
+  wechatServiceEnabled.value = available
+}
+
+const copyText = async (text: string) => {
+  try {
+    await navigator.clipboard.writeText(text)
+    ElMessage.success('已复制到剪贴板')
+  } catch {
+    ElMessage.warning('复制失败，请手动选择复制')
+  }
+}
+
+const loadUserWechatFan = async (userId: number) => {
+  try {
+    const res = await request.get(`/user/${userId}/wechat-fan`)
+    if (res.data?.bound) {
+      currentUserWechatFan.value = res.data.wechat_user
+    } else {
+      currentUserWechatFan.value = null
+    }
+  } catch (error) {
+    currentUserWechatFan.value = null
+  }
+}
+
+const handleBindWechat = async (row: any) => {
+  currentUser.value = row
+  await loadUserWechatFan(row.id)
+  if (currentUserWechatFan.value) {
+    wechatFanDetailVisible.value = true
+  } else {
+    openBindFanDialog()
+  }
+}
+
+const openBindFanDialog = () => {
+  wechatFanDetailVisible.value = false
+  fanSearchKeyword.value = ''
+  fanSearchResults.value = []
+  bindFanDialogVisible.value = true
+}
+
+const handleSearchFans = async () => {
+  if (!fanSearchKeyword.value) {
+    fanSearchResults.value = []
+    return
+  }
+  try {
+    const res = await request.get('/user/search-fans', {
+      params: { keyword: fanSearchKeyword.value, limit: 20 }
+    })
+    fanSearchResults.value = res.data.list || []
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+const handleSelectFan = async (fan: any) => {
+  if (!currentUser.value) return
+  try {
+    await ElMessageBox.confirm(
+      `确定要将用户 "${currentUser.value.nickname || currentUser.value.username}" 关联到粉丝 "${fan.nickname || fan.openid}" 吗？`,
+      '确认关联',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+    bindingRow.value = currentUser.value.id
+    const res = await request.post(`/user/${currentUser.value.id}/bind-fan`, {
+      wechat_user_id: fan.id
+    })
+    ElMessage.success(res.message || '关联成功')
+    bindFanDialogVisible.value = false
+    loadData()
+    await loadUserWechatFan(currentUser.value.id)
+    wechatFanDetailVisible.value = true
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error(error)
+    }
+  } finally {
+    bindingRow.value = null
+  }
+}
+
+const handleUnbindFan = async () => {
+  if (!currentUser.value || !currentUserWechatFan.value) return
+  try {
+    await ElMessageBox.confirm(
+      `确定要解除用户 "${currentUser.value.nickname || currentUser.value.username}" 与微信粉丝 "${currentUserWechatFan.value.nickname}" 的关联吗？`,
+      '确认解绑',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+    const res = await request.post(`/user/${currentUser.value.id}/unbind-fan`)
+    ElMessage.success(res.message || '解绑成功')
+    wechatFanDetailVisible.value = false
+    currentUserWechatFan.value = null
+    loadData()
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error(error)
+    }
+  }
+}
+
 onMounted(() => {
   loadData()
+  checkWechatModule()
 })
 </script>
 
@@ -600,5 +827,86 @@ onMounted(() => {
 .is-readonly :deep(.el-select .el-input__wrapper) {
   background-color: #f5f7fa;
   cursor: default;
+}
+
+.wechat-fan-detail {
+  padding: 8px 0;
+}
+.wechat-fan-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.wechat-fan-avatar {
+  background: linear-gradient(135deg, #07C160 0%, #06AD56 100%);
+  color: #fff;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.wechat-fan-info h3 {
+  margin: 0 0 8px 0;
+  font-size: 18px;
+  color: #303133;
+}
+.wechat-fan-empty {
+  padding: 24px 0;
+}
+.detail-grid {
+  padding: 0 8px;
+}
+.detail-row {
+  display: flex;
+  margin-bottom: 12px;
+  align-items: baseline;
+}
+.detail-label {
+  color: #909399;
+  font-size: 14px;
+  width: 80px;
+  flex-shrink: 0;
+}
+.detail-value {
+  color: #303133;
+  font-size: 14px;
+  flex: 1;
+  word-break: break-all;
+}
+.detail-value-copy {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #409EFF;
+}
+.detail-value-copy:hover {
+  text-decoration: underline;
+}
+.bind-fan-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bind-fan-tip {
+  margin: 0 0 8px 0;
+  color: #606266;
+  font-size: 14px;
+}
+.fan-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fan-avatar {
+  background: linear-gradient(135deg, #07C160 0%, #06AD56 100%);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.empty-tip {
+  text-align: center;
+  color: #909399;
+  padding: 16px 0;
+  font-size: 14px;
 }
 </style>
