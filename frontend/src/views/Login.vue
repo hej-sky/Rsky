@@ -45,6 +45,7 @@ const formRef = ref<FormInstance>()
 const loading = ref(false)
 const wechatEnabled = ref(false)
 const wechatLoginEnabled = ref(false)
+const wechatAuthScope = ref('snsapi_userinfo')
 
 const form = reactive({
   username: '',
@@ -65,6 +66,9 @@ const checkWechatConfig = async () => {
     const res = await request.get('/wechat/config')
     wechatEnabled.value = res.data.wechat_service_enabled
     wechatLoginEnabled.value = res.data.wechat_login_enabled
+    if (res.data.wechat_auth_scope) {
+      wechatAuthScope.value = res.data.wechat_auth_scope
+    }
   } catch (error) {
     wechatEnabled.value = false
     wechatLoginEnabled.value = false
@@ -77,7 +81,7 @@ const handleWechatLogin = async () => {
     const res = await request.get('/wechat/authorize', {
       params: {
         redirect_uri: currentUrl,
-        scope: 'snsapi_userinfo'
+        scope: wechatAuthScope.value
       }
     })
     if (res.data.url) {

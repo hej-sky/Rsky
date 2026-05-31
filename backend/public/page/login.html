@@ -58,6 +58,7 @@
         var loading = ref(false);
         var wechatEnabled = ref(false);
         var wechatLoginEnabled = ref(false);
+        var wechatAuthScope = ref('snsapi_userinfo');
         var form = reactive({ username: '', password: '' });
         var rules = {
           username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
@@ -77,7 +78,7 @@
 
         function handleWechatLogin() {
           var currentUrl = window.location.href.split('?')[0];
-          RskyCMS.api.get('/wechat/authorize', { redirect_uri: currentUrl, scope: 'snsapi_userinfo' })
+          RskyCMS.api.get('/wechat/authorize', { redirect_uri: currentUrl, scope: wechatAuthScope.value })
             .then(function (res) { if (res.data && res.data.url) window.location.href = res.data.url; })
             .catch(function () { ElementPlus.ElMessage.error('获取微信授权链接失败'); });
         }
@@ -104,13 +105,16 @@
           RskyCMS.api.get('/wechat/config').then(function (res) {
             wechatEnabled.value = res.data.wechat_service_enabled;
             wechatLoginEnabled.value = res.data.wechat_login_enabled;
+            if (res.data.wechat_auth_scope) {
+              wechatAuthScope.value = res.data.wechat_auth_scope;
+            }
             tryWechatAutoLogin();
           }).catch(function () {});
         });
 
         return { formRef: formRef, form: form, rules: rules, loading: loading,
           wechatEnabled: wechatEnabled, wechatLoginEnabled: wechatLoginEnabled,
-          handleSubmit: handleSubmit, handleWechatLogin: handleWechatLogin };
+          handleSubmit: handleSubmit, handleWechatLogin: handleWechatLogin, wechatAuthScope: wechatAuthScope };
       }
     }).use(ElementPlus).mount('#app');
   </script>

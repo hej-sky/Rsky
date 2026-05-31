@@ -456,6 +456,7 @@ class WechatController extends \app\controller\BaseController
             'appid' => !empty($this->appid),
             'wechat_service_enabled' => $this->wechatServiceEnabled,
             'wechat_login_enabled' => $this->wechatLoginEnabled,
+            'wechat_auth_scope' => $this->wechatAuthScope,
         ]);
     }
 

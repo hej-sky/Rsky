@@ -106,6 +106,7 @@ const navList = ref<any[]>([])
 const mobileOpen = ref(false)
 const wechatEnabled = ref(false)
 const wechatLoginEnabled = ref(false)
+const wechatAuthScope = ref('snsapi_userinfo')
 const siteName = ref('RskyCMS')
 const siteDescription = ref('一个功能完善的内容管理系统')
 const siteCopyright = ref('All rights reserved.')
@@ -148,7 +149,7 @@ const handleWechatLogin = async () => {
     const res = await request.get('/wechat/authorize', {
       params: {
         redirect_uri: currentUrl,
-        scope: 'snsapi_userinfo'
+        scope: wechatAuthScope.value
       }
     })
     if (res.data.url) {
@@ -218,6 +219,9 @@ const checkWechatConfig = async () => {
     const res = await request.get('/wechat/config')
     wechatEnabled.value = res.data.wechat_service_enabled
     wechatLoginEnabled.value = res.data.wechat_login_enabled
+    if (res.data.wechat_auth_scope) {
+      wechatAuthScope.value = res.data.wechat_auth_scope
+    }
   } catch (error) {
     wechatEnabled.value = false
     wechatLoginEnabled.value = false
@@ -240,7 +244,7 @@ onMounted(async () => {
 
   await checkWechatConfig()
 
-  if (wechatEnabled.value && !userStore.isLoggedIn) {
+  if (wechatEnabled.value && wechatLoginEnabled.value && !userStore.isLoggedIn) {
     tryWechatAutoLogin()
   }
 })

@@ -26,6 +26,7 @@ var Wechat = (function() {
         state: 'wechat_h5',            // 状态参数，用于区分不同场景
         storageKey: 'wechat_openid',   // localStorage键名
         debug: false,                   // 是否开启调试模式
+        authScope: 'snsapi_userinfo',  // 授权scope，默认snsapi_userinfo
         
         // 登录按钮配置
         showLoginButton: false,         // 是否显示登录按钮
@@ -537,14 +538,14 @@ var Wechat = (function() {
                 type: 'GET',
                 data: { 
                     redirect_uri: encodeURIComponent(window.location.href),
-                    scope: 'snsapi_base'
+                    scope: config.authScope
                 },
                 dataType: 'json',
                 success: handleSuccess,
                 error: handleError
             });
         } else {
-            var params = '?redirect_uri=' + encodeURIComponent(window.location.href) + '&scope=snsapi_base';
+            var params = '?redirect_uri=' + encodeURIComponent(window.location.href) + '&scope=' + config.authScope;
             fetch(config.apiBase + config.authorizeUrl + params)
                 .then(function(response) { return response.json(); })
                 .then(handleSuccess)
@@ -852,6 +853,40 @@ var Wechat = (function() {
         });
     }
     
+    /**
+     * 从后端加载微信配置（包括scope）
+     * @param {function} callback 回调函数
+     */
+    function loadAuthConfig(callback) {
+        var handleSuccess = function(res) {
+            if (res.code === 0 || res.code === 200) {
+                if (res.data.wechat_auth_scope) {
+                    config.authScope = res.data.wechat_auth_scope;
+                }
+                if (callback) callback(true, res.data);
+            } else {
+                if (callback) callback(false, res.message);
+            }
+        };
+        var handleError = function() {
+            if (callback) callback(false, '加载配置失败');
+        };
+        if (window.$) {
+            $.ajax({
+                url: config.apiBase + '/wechat/config',
+                type: 'GET',
+                dataType: 'json',
+                success: handleSuccess,
+                error: handleError
+            });
+        } else {
+            fetch(config.apiBase + '/wechat/config')
+                .then(function(response) { return response.json(); })
+                .then(handleSuccess)
+                .catch(handleError);
+        }
+    }
+    
     // 导出公开API
     return {
         init: init,
@@ -866,6 +901,7 @@ var Wechat = (function() {
         hideLoginButton: hideLoginButton,
         removeLoginButton: removeLoginButton,
         updateButtonConfig: updateButtonConfig,
+        loadAuthConfig: loadAuthConfig,
         chooseImage: chooseImage,
         uploadImage: uploadImage,
         getLocation: getLocation,
