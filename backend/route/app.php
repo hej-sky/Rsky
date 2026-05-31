@@ -222,7 +222,9 @@ Route::group($frontendPrefix, function () {
     Route::get('content/list', function () {
         return checkModule('content', '\\app\\modules\\content\\controller\\IndexController', 'list');
     });
-    Route::get('content/list-with-access', '\\app\\modules\\content\\controller\\AdminController/listWithAccess');
+    Route::get('content/list-with-access', function () {
+        return checkModule('content', '\\app\\modules\\content\\controller\\AdminController', 'listWithAccess');
+    });
     Route::get('content/detail/:id', function ($id) {
         return checkModule('content', '\\app\\modules\\content\\controller\\IndexController', 'detail', $id);
     });
@@ -256,6 +258,9 @@ Route::group($frontendPrefix, function () {
     Route::get('page/getConfig', '\\app\\modules\\page\\controller\\AdminController/getConfig');
     Route::post('page/saveConfig', '\\app\\modules\\page\\controller\\AdminController/saveConfig');
     Route::get('page/:slug/check-access', '\\app\\modules\\page\\controller\\AdminController/checkAccess');
+    Route::get('page/list-with-access', function () {
+        return checkModule('page', '\\app\\modules\\page\\controller\\AdminController', 'listWithAccess');
+    });
 
     // ==========================================================================
     // 【tag】- 标签模块(前台)
