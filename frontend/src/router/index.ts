@@ -20,6 +20,9 @@ import type { RouteRecordRaw } from 'vue-router'
 import { generateAutoRoutes, getAvailableRoutes } from './auto-routes'
 import { initRouteDebugger } from './debug'
 import { accessGuard } from '@/utils/accessGuard'
+import { useWechatShare } from '@/composables/useWechatShare'
+
+const { onRouteChange } = useWechatShare()
 
 const enableRouteLog = import.meta.env.VITE_ENABLE_ROUTE_LOG === 'true'
 
@@ -198,13 +201,14 @@ router.afterEach((to, from) => {
   if (enableRouteLog) {
     console.log(`[RouteGuard][afterEach] ✅ 路由跳转完成: ${from.path} → ${to.path}`)
     
-    // 更新页面标题
     const title = to.meta?.title
     if (title) {
       document.title = `${title} - RSKY CMS`
       console.log(`[RouteGuard][afterEach] 🏷️  页面标题: ${title} - RSKY CMS`)
     }
   }
+
+  onRouteChange()
   
   // 路由匹配诊断信息
   if (import.meta.env.DEV) {

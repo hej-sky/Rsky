@@ -4,11 +4,14 @@
 </template>
 
 <script setup lang="ts">
-/**
- * 前台应用根组件
- * 
- * 作为应用的根容器，负责渲染路由视图
- */
+import { onMounted } from 'vue'
+import { useWechatShare } from '@/composables/useWechatShare'
+
+const { init } = useWechatShare()
+
+onMounted(() => {
+  init()
+})
 </script>
 
 <style>

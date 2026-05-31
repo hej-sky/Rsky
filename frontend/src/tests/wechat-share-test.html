@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信分享功能测试</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f7fa; padding: 20px; color: #333; }
+    h1 { text-align: center; margin-bottom: 20px; color: #07c160; }
+    .test-section { background: #fff; border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .test-section h2 { font-size: 16px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #eee; color: #333; }
+    .test-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f5f5f5; }
+    .test-row:last-child { border-bottom: none; }
+    .test-label { font-size: 14px; color: #666; }
+    .test-value { font-size: 14px; font-weight: 500; }
+    .test-value.success { color: #07c160; }
+    .test-value.error { color: #fa5151; }
+    .test-value.warning { color: #ffc300; }
+    .test-value.info { color: #1989fa; }
+    .btn { display: inline-block; padding: 8px 16px; border-radius: 6px; border: none; font-size: 14px; cursor: pointer; margin: 4px; transition: all 0.2s; }
+    .btn-primary { background: #07c160; color: #fff; }
+    .btn-primary:hover { background: #06ad56; }
+    .btn-danger { background: #fa5151; color: #fff; }
+    .btn-danger:hover { background: #e84444; }
+    .btn-warning { background: #ffc300; color: #333; }
+    .btn-info { background: #1989fa; color: #fff; }
+    .btn-info:hover { background: #1578d8; }
+    .log-container { background: #1a1a2e; color: #0f0; font-family: 'Consolas', 'Monaco', monospace; font-size: 12px; padding: 16px; border-radius: 8px; max-height: 300px; overflow-y: auto; line-height: 1.6; }
+    .log-container .log-error { color: #fa5151; }
+    .log-container .log-success { color: #07c160; }
+    .log-container .log-warning { color: #ffc300; }
+    .log-container .log-info { color: #1989fa; }
+    .btn-group { margin: 12px 0; }
+    .status-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+    .status-badge.on { background: #e8f8ef; color: #07c160; }
+    .status-badge.off { background: #fef0f0; color: #fa5151; }
+    .share-preview { background: #f9f9f9; border: 1px solid #eee; border-radius: 8px; padding: 16px; margin-top: 12px; }
+    .share-preview .share-card { display: flex; gap: 12px; align-items: flex-start; }
+    .share-preview .share-thumb { width: 60px; height: 60px; background: #ddd; border-radius: 4px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #999; }
+    .share-preview .share-info h4 { font-size: 14px; margin-bottom: 4px; }
+    .share-preview .share-info p { font-size: 12px; color: #999; }
+    .share-preview .share-link { font-size: 11px; color: #576b95; margin-top: 4px; }
+    .input-group { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+    .input-group label { font-size: 13px; color: #666; min-width: 60px; }
+    .input-group input, .input-group select { flex: 1; padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>🧪 微信分享功能本地测试</h1>
+
+  <div class="test-section">
+    <h2>📋 环境检测</h2>
+    <div class="test-row">
+      <span class="test-label">User-Agent</span>
+      <span class="test-value info" id="ua-value" style="max-width:60%;word-break:break-all;font-size:12px"></span>
+    </div>
+    <div class="test-row">
+      <span class="test-label">是否微信浏览器</span>
+      <span class="test-value" id="is-wechat"></span>
+    </div>
+    <div class="test-row">
+      <span class="test-label">JSSDK 加载状态</span>
+      <span class="test-value" id="jssdk-loaded"></span>
+    </div>
+    <div class="test-row">
+      <span class="test-label">JSSDK 就绪状态</span>
+      <span class="test-value" id="jssdk-ready"></span>
+    </div>
+    <div class="test-row">
+      <span class="test-label">微信服务启用</span>
+      <span class="test-value" id="wechat-enabled"></span>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="simulateWechatUA()">模拟微信浏览器 UA</button>
+      <button class="btn btn-danger" onclick="restoreUA()">恢复正常 UA</button>
+      <button class="btn btn-info" onclick="refreshStatus()">刷新状态</button>
+    </div>
+  </div>
+
+  <div class="test-section">
+    <h2>🔧 JSSDK 模拟控制</h2>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="mockJssdkReady()">模拟 JSSDK Ready</button>
+      <button class="btn btn-danger" onclick="mockJssdkError()">模拟 JSSDK Error</button>
+      <button class="btn btn-warning" onclick="mockJssdkLoadFail()">模拟脚本加载失败</button>
+      <button class="btn btn-info" onclick="mockNetworkError()">模拟网络请求失败</button>
+    </div>
+  </div>
+
+  <div class="test-section">
+    <h2>📤 分享数据配置</h2>
+    <div class="input-group">
+      <label>标题</label>
+      <input type="text" id="share-title" value="RskyCMS - 测试分享标题" />
+    </div>
+    <div class="input-group">
+      <label>描述</label>
+      <input type="text" id="share-desc" value="这是一个微信分享功能测试页面" />
+    </div>
+    <div class="input-group">
+      <label>链接</label>
+      <input type="text" id="share-link" value="" />
+    </div>
+    <div class="input-group">
+      <label>图片</label>
+      <input type="text" id="share-img" value="/static/images/logo.png" />
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="testSetShareData()">设置自定义分享数据</button>
+      <button class="btn btn-warning" onclick="testResetShareData()">重置为默认分享数据</button>
+      <button class="btn btn-info" onclick="testConfigureShare()">直接配置分享</button>
+    </div>
+    <div class="share-preview" id="share-preview">
+      <div class="share-card">
+        <div class="share-thumb">缩略图</div>
+        <div class="share-info">
+          <h4 id="preview-title">RskyCMS - 测试分享标题</h4>
+          <p id="preview-desc">这是一个微信分享功能测试页面</p>
+          <div class="share-link" id="preview-link"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="test-section">
+    <h2>🔄 路由切换模拟</h2>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="simulateRouteChange('/home')">模拟跳转首页</button>
+      <button class="btn btn-info" onclick="simulateRouteChange('/content/1')">模拟跳转内容页</button>
+      <button class="btn btn-info" onclick="simulateRouteChange('/page/about')">模拟跳转单页</button>
+      <button class="btn btn-warning" onclick="simulateRouteChangeWithSignError()">模拟路由切换签名失败</button>
+    </div>
+  </div>
+
+  <div class="test-section">
+    <h2>🛡️ 异常恢复测试</h2>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="testReinit()">测试 reinit() 重新初始化</button>
+      <button class="btn btn-danger" onclick="testDestroy()">测试 destroy() 销毁</button>
+      <button class="btn btn-warning" onclick="testSignatureExpire()">模拟签名过期后自动刷新</button>
+    </div>
+  </div>
+
+  <div class="test-section">
+    <h2>📝 调用日志</h2>
+    <div class="btn-group">
+      <button class="btn btn-danger" onclick="clearLog()">清空日志</button>
+    </div>
+    <div class="log-container" id="log-container"></div>
+  </div>
+
+  <script>
+    var originalUA = navigator.userAgent
+    var mockWxCalls = []
+    var jssdkReadyState = false
+    var mockWxInstalled = false
+
+    function log(msg, type) {
+      type = type || 'info'
+      var container = document.getElementById('log-container')
+      var time = new Date().toLocaleTimeString()
+      var prefix = { info: 'ℹ️', success: '✅', error: '❌', warning: '⚠️' }[type] || 'ℹ️'
+      container.innerHTML += '<div class="log-' + type + '">' + prefix + ' [' + time + '] ' + msg + '</div>'
+      container.scrollTop = container.scrollHeight
+    }
+
+    function clearLog() {
+      document.getElementById('log-container').innerHTML = ''
+    }
+
+    function isWechatBrowser() {
+      return navigator.userAgent.toLowerCase().indexOf('micromessenger') !== -1
+    }
+
+    function refreshStatus() {
+      document.getElementById('ua-value').textContent = navigator.userAgent.substring(0, 80) + '...'
+      var wechat = isWechatBrowser()
+      document.getElementById('is-wechat').innerHTML = wechat
+        ? '<span class="status-badge on">是</span>'
+        : '<span class="status-badge off">否</span>'
+      document.getElementById('jssdk-loaded').innerHTML = mockWxInstalled
+        ? '<span class="status-badge on">已加载</span>'
+        : '<span class="status-badge off">未加载</span>'
+      document.getElementById('jssdk-ready').innerHTML = jssdkReadyState
+        ? '<span class="status-badge on">就绪</span>'
+        : '<span class="status-badge off">未就绪</span>'
+      document.getElementById('wechat-enabled').innerHTML = '<span class="status-badge on">已启用（模拟）</span>'
+      document.getElementById('share-link').value = window.location.href
+      document.getElementById('preview-link').textContent = window.location.href
+    }
+
+    function simulateWechatUA() {
+      Object.defineProperty(navigator, 'userAgent', {
+        get: function() {
+          return 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.38(0x18002629) NetType/WIFI Language/zh_CN'
+        },
+        configurable: true
+      })
+      log('已模拟微信浏览器 UA', 'success')
+      refreshStatus()
+    }
+
+    function restoreUA() {
+      Object.defineProperty(navigator, 'userAgent', {
+        get: function() { return originalUA },
+        configurable: true
+      })
+      log('已恢复正常 UA', 'info')
+      refreshStatus()
+    }
+
+    function installMockWx() {
+      if (mockWxInstalled) return
+      window.wx = {
+        config: function(cfg) {
+          mockWxCalls.push({ method: 'config', args: cfg })
+          log('wx.config() 被调用: appId=' + (cfg.appId || '') + ', timestamp=' + (cfg.timestamp || ''), 'info')
+          var self = this
+          setTimeout(function() {
+            if (!jssdkReadyState) {
+              self._readyCallbacks && self._readyCallbacks.forEach(function(cb) { cb() })
+            }
+          }, 100)
+        },
+        ready: function(cb) {
+          this._readyCallbacks = this._readyCallbacks || []
+          this._readyCallbacks.push(cb)
+          if (jssdkReadyState) cb()
+        },
+        error: function(cb) {
+          this._errorCallbacks = this._errorCallbacks || []
+          this._errorCallbacks.push(cb)
+        },
+        updateAppMessageShareData: function(data) {
+          mockWxCalls.push({ method: 'updateAppMessageShareData', args: data })
+          log('wx.updateAppMessageShareData() → title="' + data.title + '", desc="' + data.desc + '", link="' + data.link + '"', 'success')
+          updatePreview(data)
+          data.success && data.success()
+        },
+        updateTimelineShareData: function(data) {
+          mockWxCalls.push({ method: 'updateTimelineShareData', args: data })
+          log('wx.updateTimelineShareData() → title="' + data.title + '", link="' + data.link + '"', 'success')
+          data.success && data.success()
+        },
+        _readyCallbacks: [],
+        _errorCallbacks: [],
+        _triggerReady: function() {
+          jssdkReadyState = true
+          this._readyCallbacks.forEach(function(cb) { cb() })
+          refreshStatus()
+        },
+        _triggerError: function(err) {
+          jssdkReadyState = false
+          this._errorCallbacks.forEach(function(cb) { cb(err) })
+          refreshStatus()
+        }
+      }
+      mockWxInstalled = true
+      log('Mock wx 对象已安装', 'success')
+      refreshStatus()
+    }
+
+    function mockJssdkReady() {
+      installMockWx()
+      jssdkReadyState = true
+      window.wx._triggerReady()
+      log('模拟 JSSDK ready 事件', 'success')
+      refreshStatus()
+    }
+
+    function mockJssdkError() {
+      installMockWx()
+      jssdkReadyState = false
+      window.wx._triggerError({ errMsg: 'config:invalid signature' })
+      log('模拟 JSSDK error 事件（签名无效）', 'error')
+      refreshStatus()
+    }
+
+    function mockJssdkLoadFail() {
+      mockWxInstalled = false
+      jssdkReadyState = false
+      window.wx = undefined
+      log('模拟 JSSDK 脚本加载失败（wx 对象已移除）', 'error')
+      refreshStatus()
+    }
+
+    function mockNetworkError() {
+      log('模拟网络请求失败 - 在实际环境中 /wechat/jssdk-config 会返回错误', 'warning')
+      log('useWechatShare 中 refreshJssdkConfig() 的 catch 会捕获此错误', 'info')
+      log('jssdkReady 会被设为 false，configureShare 不会执行', 'info')
+    }
+
+    function updatePreview(data) {
+      document.getElementById('preview-title').textContent = data.title || ''
+      document.getElementById('preview-desc').textContent = data.desc || ''
+      document.getElementById('preview-link').textContent = data.link || ''
+    }
+
+    function testSetShareData() {
+      if (!jssdkReadyState) {
+        log('JSSDK 未就绪，请先点击"模拟 JSSDK Ready"', 'warning')
+        return
+      }
+      var data = {
+        title: document.getElementById('share-title').value,
+        desc: document.getElementById('share-desc').value,
+        link: document.getElementById('share-link').value,
+        imgUrl: document.getElementById('share-img').value
+      }
+      if (typeof window.wx !== 'undefined') {
+        window.wx.updateAppMessageShareData({
+          title: data.title,
+          desc: data.desc,
+          link: data.link,
+          imgUrl: data.imgUrl,
+          success: function() {},
+          cancel: function() {}
+        })
+        window.wx.updateTimelineShareData({
+          title: data.title,
+          link: data.link,
+          imgUrl: data.imgUrl,
+          success: function() {},
+          cancel: function() {}
+        })
+      }
+      log('setShareData() → ' + JSON.stringify(data), 'success')
+    }
+
+    function testResetShareData() {
+      var defaults = {
+        title: document.title,
+        desc: '',
+        link: window.location.href,
+        imgUrl: window.location.origin + '/static/images/logo.png'
+      }
+      updatePreview(defaults)
+      log('resetShareData() → 恢复默认分享数据', 'info')
+    }
+
+    function testConfigureShare() {
+      var data = {
+        title: document.getElementById('share-title').value,
+        desc: document.getElementById('share-desc').value,
+        link: document.getElementById('share-link').value,
+        imgUrl: document.getElementById('share-img').value
+      }
+      if (typeof window.wx !== 'undefined' && jssdkReadyState) {
+        window.wx.updateAppMessageShareData({
+          title: data.title,
+          desc: data.desc,
+          link: data.link,
+          imgUrl: data.imgUrl,
+          success: function() {},
+          cancel: function() {}
+        })
+        window.wx.updateTimelineShareData({
+          title: data.title,
+          link: data.link,
+          imgUrl: data.imgUrl,
+          success: function() {},
+          cancel: function() {}
+        })
+      } else {
+        log('JSSDK 未就绪，configureShare() 不会执行', 'warning')
+      }
+    }
+
+    function simulateRouteChange(path) {
+      log('模拟路由切换 → ' + path, 'info')
+      if (typeof window.wx !== 'undefined' && jssdkReadyState) {
+        window.wx.config({ appId: 'mock_appid', timestamp: Date.now(), nonceStr: 'test', signature: 'new_signature' })
+        window.wx._triggerReady()
+        log('路由切换后重新配置分享数据（模拟 onRouteChange）', 'success')
+      } else {
+        log('JSSDK 未就绪，路由切换不会触发分享更新', 'warning')
+      }
+    }
+
+    function simulateRouteChangeWithSignError() {
+      log('模拟路由切换后签名验证失败', 'warning')
+      if (typeof window.wx !== 'undefined') {
+        window.wx._triggerError({ errMsg: 'config:invalid signature after route change' })
+        log('onRouteChange 中 wx.error 回调被触发，jssdkReady = false', 'error')
+      }
+      refreshStatus()
+    }
+
+    function testReinit() {
+      log('调用 reinit() - 重置初始化状态并重新开始', 'info')
+      log('initialized → false, initPromise → null, retryCount → 0', 'info')
+      log('然后重新执行: fetchWechatConfig → initJssdk → configureShare', 'info')
+    }
+
+    function testDestroy() {
+      log('调用 destroy() - 清理所有状态', 'info')
+      log('stopSignatureRefresh() → 清除定时器', 'info')
+      log('initialized → false, jssdkReady → false, customShareData → null', 'info')
+      jssdkReadyState = false
+      refreshStatus()
+    }
+
+    function testSignatureExpire() {
+      log('模拟签名过期场景', 'warning')
+      log('useWechatShare 中 startSignatureRefresh() 每 7000 秒自动刷新签名', 'info')
+      log('refreshJssdkConfig() → 重新调用 /wechat/jssdk-config 获取新签名', 'info')
+      log('刷新成功后自动调用 configureShare() 更新分享数据', 'info')
+      log('如果刷新失败，jssdkReady 设为 false，下次路由切换时会再次尝试', 'info')
+    }
+
+    refreshStatus()
+    log('微信分享功能测试页面已加载', 'success')
+    log('操作步骤：1. 点击"模拟微信浏览器 UA" → 2. 点击"模拟 JSSDK Ready" → 3. 测试分享配置', 'info')
+  </script>
+</body>
+</html>

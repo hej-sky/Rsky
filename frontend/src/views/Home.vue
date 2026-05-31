@@ -97,6 +97,7 @@ import { ArrowDown, Document, Expand, Close } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import request from '@/utils/request'
 import NavSubMenu from './components/NavSubMenu.vue'
+import { useWechatShare } from '@/composables/useWechatShare'
 
 const router = useRouter()
 const route = useRoute()
@@ -275,6 +276,14 @@ onMounted(async () => {
 
   if (isWechat.value && wechatEnabled.value && wechatWebAuthEnabled.value) {
     tryWechatAutoLogin()
+  }
+
+  if (isWechat.value && wechatEnabled.value) {
+    const { setShareData } = useWechatShare()
+    setShareData({
+      title: siteName.value,
+      desc: siteDescription.value
+    })
   }
 })
 </script>
