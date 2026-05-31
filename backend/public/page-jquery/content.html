@@ -132,7 +132,7 @@
           }
           var html = '';
           list.forEach(function(item) {
-            html += '<div class="content-item" onclick="location.href=\'content-detail.html?id=' + item.id + '\'">';
+            html += '<div class="content-item" onclick="location.href=\'content-detail.html?slug=' + item.slug + '\'">';
             if (item.thumb) {
               html += '<img src="' + item.thumb + '" class="item-thumb" alt="">';
             }

@@ -43,7 +43,7 @@
             <h3>相关内容</h3>
             <el-row :gutter="20">
               <el-col v-for="item in relatedList" :key="item.id" :xs="24" :sm="8">
-                <el-card class="rsky-related-card" shadow="hover" @click="window.location='content-detail.html?id='+item.id">
+                <el-card class="rsky-related-card" shadow="hover" @click="window.location='content-detail.html?slug='+item.slug">
                   <h4>{{ item.title }}</h4>
                   <p>{{ item.description || '暂无描述' }}</p>
                 </el-card>
@@ -94,14 +94,14 @@
 
         function loadDetail() {
           var urlParams = new URLSearchParams(window.location.search);
-          var id = urlParams.get('id');
-          if (!id) return;
+          var slug = urlParams.get('slug');
+          if (!slug) return;
           loading.value = true;
-          RskyCMS.api.get('/content/detail/' + id)
+          RskyCMS.api.get('/content/detail/' + slug)
             .then(function (res) {
               detail.value = res.data || {};
               document.title = detail.value.title + ' - RskyCMS';
-              if (detail.value.catid) loadRelated(detail.value.catid, id);
+              if (detail.value.catid) loadRelated(detail.value.catid, slug);
             })
             .catch(function (err) { 
               if (err && err.status === 403) {
@@ -113,11 +113,11 @@
             .finally(function () { loading.value = false; });
         }
 
-        function loadRelated(catid, currentId) {
+        function loadRelated(catid, currentSlug) {
           RskyCMS.api.get('/content/list', { catid: catid, limit: 10, status: 1 })
             .then(function (res) {
               var list = res.data.list || [];
-              relatedList.value = list.filter(function (item) { return String(item.id) !== String(currentId); }).slice(0, 3);
+              relatedList.value = list.filter(function (item) { return String(item.slug) !== String(currentSlug); }).slice(0, 3);
             }).catch(function () {});
         }
 

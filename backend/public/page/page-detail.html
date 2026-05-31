@@ -68,10 +68,10 @@
 
         function loadDetail() {
           var urlParams = new URLSearchParams(window.location.search);
-          var id = urlParams.get('id');
-          if (!id) return;
+          var slug = urlParams.get('slug');
+          if (!slug) return;
           loading.value = true;
-          RskyCMS.api.get('/page/detail/' + id)
+          RskyCMS.api.get('/page/detail/' + slug)
             .then(function (res) {
               detail.value = res.data || {};
               document.title = detail.value.title + ' - RskyCMS';

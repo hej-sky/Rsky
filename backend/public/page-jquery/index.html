@@ -56,7 +56,7 @@
         var html = '';
         list.forEach(function(item) {
           html += '<div class="col-12 col-sm-6 col-md-4">';
-          html += '<div class="card content-card" onclick="location.href=\'content-detail.html?id=' + item.id + '\'">';
+          html += '<div class="card content-card" onclick="location.href=\'content-detail.html?slug=' + item.slug + '\'">';
           if (item.thumb) {
             html += '<img src="' + item.thumb + '" class="card-cover" alt="">';
           } else {

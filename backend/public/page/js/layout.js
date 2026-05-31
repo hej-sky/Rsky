@@ -1,7 +1,7 @@
 RskyCMS.layout = (function () {
   function getNavUrl(item) {
     if (item.type === 2) return item.pclink || '#';
-    if (item.type === 1) return 'page-detail.html?id=' + (item.pagedir || item.catid);
+    if (item.type === 1) return 'page-detail.html?slug=' + (item.slug || item.pagedir || item.catid);
     return 'content-list.html?catid=' + item.catid;
   }
 
