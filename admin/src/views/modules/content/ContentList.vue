@@ -897,7 +897,8 @@ const handleBatchSetAccess = async () => {
 }
 
 const getContentPreviewUrl = (row: any) => {
-  return `http://localhost:5174/app/module/content/content-detail/${row.slug}`
+  const origin = window.location.origin
+  return `${origin}/app/module/content/content-detail/${row.slug}`
 }
 
 const handlePreview = (row: any) => {

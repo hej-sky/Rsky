@@ -450,7 +450,8 @@ const handleSubmit = async () => {
 }
 
 const getPagePreviewUrl = (row: any) => {
-  return `http://localhost:5174/app/module/page/page-detail/${row.slug}`
+  const origin = window.location.origin
+  return `${origin}/app/module/page/page-detail/${row.slug}`
 }
 
 const handlePreview = (row: any) => {
