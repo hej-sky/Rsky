@@ -1,11 +1,9 @@
-<?php
+﻿<?php
 
 namespace app\modules\tag\controller;
 
 use app\modules\tag\model\Tag as TagModel;
 use app\modules\tag\service\TagService;
-use think\facade\Request;
-
 /**
  * 标签管理控制器
  * 
@@ -73,7 +71,7 @@ class TagController extends \app\controller\BaseController
      */
     public function add()
     {
-        $data = Request::post();
+        $data = request()->post();
 
         if (empty($data['name']) || empty($data['slug'])) {
             return $this->error('名称和别名不能为空');
@@ -99,7 +97,7 @@ class TagController extends \app\controller\BaseController
     {
         $model = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
 
-        $data = Request::post();
+        $data = request()->post();
 
         if (empty($data['name']) || empty($data['slug'])) {
             return $this->error('名称和别名不能为空');
@@ -137,7 +135,7 @@ class TagController extends \app\controller\BaseController
      */
     public function replaceAll()
     {
-        $content = Request::param('content', '');
+        $content = request()->param('content', '');
         
         if (empty($content)) {
             return $this->success(['content' => $content]);
@@ -192,7 +190,7 @@ class TagController extends \app\controller\BaseController
      */
     public function saveConfig()
     {
-        $data = Request::post();
+        $data = request()->post();
         
         $moduleJsonPath = root_path() . 'modules/tag/module.json';
         if (file_exists($moduleJsonPath)) {

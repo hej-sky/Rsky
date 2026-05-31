@@ -1,12 +1,10 @@
-<?php
+﻿<?php
 
 namespace app\modules\content\controller;
 
 use app\modules\content\model\Content as ContentModel;
 use app\model\Module;
 use app\controller\index\BaseController;
-use think\facade\Request;
-
 class IndexController extends BaseController
 {
     protected $notFoundMessage = '内容不存在';
@@ -26,12 +24,12 @@ class IndexController extends BaseController
     public function list()
     {
         $this->checkModuleInstalled();
-        $page = (int)Request::get('page', 1);
-        $limit = (int)Request::get('limit', 10);
-        $catid = Request::get('catid', '');
-        $keyword = Request::get('keyword', '');
-        $status = Request::get('status', 1);
-        $flag = Request::get('flag', '');
+        $page = (int)request()->get('page', 1);
+        $limit = (int)request()->get('limit', 10);
+        $catid = request()->get('catid', '');
+        $keyword = request()->get('keyword', '');
+        $status = request()->get('status', 1);
+        $flag = request()->get('flag', '');
 
         $query = ContentModel::where('status', $status)->order('listorder', 'asc')->order('id', 'desc');
 

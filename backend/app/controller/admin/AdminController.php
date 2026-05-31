@@ -1,11 +1,9 @@
-<?php
+﻿<?php
 
 namespace app\controller\admin;
 
 use app\model\Admin;
 use app\model\Role;
-use think\facade\Request;
-
 class AdminController extends BaseController
 {
     protected $modelName = Admin::class;
@@ -28,7 +26,7 @@ class AdminController extends BaseController
 
     public function add()
     {
-        $data = Request::only(['username', 'password', 'nickname', 'email', 'mobile', 'role_id']);
+        $data = request()->only(['username', 'password', 'nickname', 'email', 'mobile', 'role_id']);
 
         if (empty($data['username'])) {
             return $this->error('用户名不能为空');
@@ -61,7 +59,7 @@ class AdminController extends BaseController
     public function edit($id)
     {
         $admin = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        $data = Request::only(['username', 'nickname', 'email', 'mobile', 'role_id', 'password']);
+        $data = request()->only(['username', 'nickname', 'email', 'mobile', 'role_id', 'password']);
 
         if (isset($data['username']) && $data['username'] !== $admin->username) {
             $exists = Admin::where('username', $data['username'])->where('id', '<>', $id)->find();
@@ -123,8 +121,8 @@ class AdminController extends BaseController
         if (!$admin) {
             return $this->error('管理员不存在');
         }
-        $oldPassword = Request::post('old_password', '');
-        $newPassword = Request::post('new_password', '');
+        $oldPassword = request()->post('old_password', '');
+        $newPassword = request()->post('new_password', '');
         if (!$oldPassword || !$newPassword) {
             return $this->error('请填写完整的密码信息');
         }
@@ -153,7 +151,7 @@ class AdminController extends BaseController
         if ($admin->id == 1) {
             return $this->error('超级管理员请使用修改密码功能');
         }
-        $newPassword = Request::post('new_password', '');
+        $newPassword = request()->post('new_password', '');
         if (!$newPassword) {
             return $this->error('新密码不能为空');
         }
@@ -189,7 +187,7 @@ class AdminController extends BaseController
         if ($admin->id == 1) {
             return $this->error('超级管理员不能修改状态');
         }
-        $status = (int)Request::post('status', 0);
+        $status = (int)request()->post('status', 0);
         $admin->status = $status;
         $admin->save();
         return $this->success(null, '状态修改成功');

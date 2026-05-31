@@ -1,18 +1,16 @@
-<?php
+﻿<?php
 
 namespace app\controller\admin;
 
 use app\model\User;
-use think\facade\Request;
-
 class UserController extends BaseController
 {
     public function list()
     {
-        $page = Request::get('page', 1);
-        $limit = Request::get('limit', 10);
-        $keyword = Request::get('keyword', '');
-        $status = Request::get('status', '');
+        $page = request()->get('page', 1);
+        $limit = request()->get('limit', 10);
+        $keyword = request()->get('keyword', '');
+        $status = request()->get('status', '');
 
         $query = User::order('id', 'desc');
 
@@ -50,11 +48,11 @@ class UserController extends BaseController
 
     public function add()
     {
-        $username = Request::post('username');
-        $password = Request::post('password');
-        $email = Request::post('email');
-        $mobile = Request::post('mobile');
-        $status = Request::post('status', 1);
+        $username = request()->post('username');
+        $password = request()->post('password');
+        $email = request()->post('email');
+        $mobile = request()->post('mobile');
+        $status = request()->post('status', 1);
 
         if (!$username || !$password) {
             return $this->error('用户名和密码不能为空');
@@ -102,7 +100,7 @@ class UserController extends BaseController
             return $this->error('用户不存在');
         }
 
-        $data = Request::post();
+        $data = request()->post();
 
         if (isset($data['username'])) {
             $exists = User::where('username', $data['username'])->where('id', '<>', $id)->find();
@@ -159,7 +157,7 @@ class UserController extends BaseController
         if (!$user) {
             return $this->error('用户不存在');
         }
-        $newPassword = Request::post('new_password', '');
+        $newPassword = request()->post('new_password', '');
         if (!$newPassword) {
             return $this->error('新密码不能为空');
         }
@@ -189,8 +187,8 @@ class UserController extends BaseController
             return $this->error('用户不存在');
         }
 
-        $openid = Request::post('openid', '');
-        $unionid = Request::post('unionid', '');
+        $openid = request()->post('openid', '');
+        $unionid = request()->post('unionid', '');
 
         if (empty($openid)) {
             return $this->error('openid不能为空');
@@ -271,7 +269,7 @@ class UserController extends BaseController
             return $this->error('用户不存在');
         }
 
-        $wechatUserId = Request::post('wechat_user_id');
+        $wechatUserId = request()->post('wechat_user_id');
         if (empty($wechatUserId)) {
             return $this->error('粉丝ID不能为空');
         }
@@ -344,8 +342,8 @@ class UserController extends BaseController
      */
     public function searchFans()
     {
-        $keyword = Request::get('keyword', '');
-        $limit = Request::get('limit', 20);
+        $keyword = request()->get('keyword', '');
+        $limit = request()->get('limit', 20);
 
         $query = \app\modules\wechat\model\WechatUser::where('status', 1);
 
@@ -392,8 +390,8 @@ class UserController extends BaseController
         }
 
         // 获取参数
-        $groupId = Request::post('group_id');
-        $expireTime = Request::post('expire_time');
+        $groupId = request()->post('group_id');
+        $expireTime = request()->post('expire_time');
 
         if (empty($groupId)) {
             return $this->error('请选择会员组');
@@ -423,7 +421,7 @@ class UserController extends BaseController
         }
 
         // 获取参数
-        $groupId = Request::post('group_id');
+        $groupId = request()->post('group_id');
 
         if (empty($groupId)) {
             return $this->error('请选择要移除的会员组');

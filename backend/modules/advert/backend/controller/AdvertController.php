@@ -1,11 +1,9 @@
-<?php
+﻿<?php
 
 namespace app\modules\advert\controller;
 
 use app\modules\advert\model\Advert as AdvertModel;
 use app\modules\advert\model\AdvertPosition;
-use think\facade\Request;
-
 /**
  * 广告管理控制器
  */
@@ -39,7 +37,7 @@ class AdvertController extends \app\controller\BaseController
 
     public function add()
     {
-        $data = Request::post();
+        $data = request()->post();
 
         if (empty($data['title']) || empty($data['position_id'])) {
             return $this->error('标题和广告位不能为空');
@@ -76,7 +74,7 @@ class AdvertController extends \app\controller\BaseController
     public function edit($id)
     {
         $model = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        $data = Request::post();
+        $data = request()->post();
 
         if (empty($data['title']) || empty($data['position_id'])) {
             return $this->error('标题和广告位不能为空');
@@ -116,8 +114,8 @@ class AdvertController extends \app\controller\BaseController
 
     public function position()
     {
-        $slug = Request::param('slug', '');
-        $type = Request::param('type', '');
+        $slug = request()->param('slug', '');
+        $type = request()->param('type', '');
         if (empty($slug)) {
             return $this->error('广告位标识不能为空');
         }
@@ -130,8 +128,8 @@ class AdvertController extends \app\controller\BaseController
 
     public function getByPosition()
     {
-        $positionId = Request::param('position_id', 0);
-        $type = Request::param('type', '');
+        $positionId = request()->param('position_id', 0);
+        $type = request()->param('type', '');
         if (!$positionId) {
             return $this->error('广告位ID不能为空');
         }
@@ -170,7 +168,7 @@ class AdvertController extends \app\controller\BaseController
      */
     public function saveConfig()
     {
-        $data = Request::post();
+        $data = request()->post();
         $moduleJsonPath = root_path() . 'modules/advert/module.json';
         if (file_exists($moduleJsonPath)) {
             $moduleData = json_decode(file_get_contents($moduleJsonPath), true);

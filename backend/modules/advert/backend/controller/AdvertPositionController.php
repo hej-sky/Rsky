@@ -1,10 +1,8 @@
-<?php
+﻿<?php
 
 namespace app\modules\advert\controller;
 
 use app\modules\advert\model\AdvertPosition as AdvertPositionModel;
-use think\facade\Request;
-
 class AdvertPositionController extends \app\controller\BaseController
 {
     public function list()
@@ -31,7 +29,7 @@ class AdvertPositionController extends \app\controller\BaseController
 
     public function add()
     {
-        $data = Request::post();
+        $data = request()->post();
 
         if (empty($data['name']) || empty($data['slug'])) {
             return $this->error('名称和标识不能为空');
@@ -50,7 +48,7 @@ class AdvertPositionController extends \app\controller\BaseController
     {
         $model = $this->findModelOrFail(AdvertPositionModel::class, $id, '广告位不存在');
 
-        $data = Request::post();
+        $data = request()->post();
 
         if (empty($data['name']) || empty($data['slug'])) {
             return $this->error('名称和标识不能为空');

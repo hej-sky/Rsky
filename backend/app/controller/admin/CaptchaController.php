@@ -1,12 +1,10 @@
-<?php
+﻿<?php
 
 namespace app\controller\admin;
 
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use think\facade\Cache;
-use think\facade\Request;
-
 class CaptchaController extends BaseController
 {
     protected $width = 140;
@@ -17,7 +15,7 @@ class CaptchaController extends BaseController
 
     public function generate()
     {
-        $captchaKey = 'captcha:' . md5(Request::ip() . '_' . session_id());
+        $captchaKey = 'captcha:' . md5(request()->ip() . '_' . session_id());
         $code = $this->createCode();
         $image = $this->createImage($code);
 
@@ -122,7 +120,7 @@ class CaptchaController extends BaseController
 
     public static function verify(string $captcha): bool
     {
-        $captchaKey = 'captcha:' . md5(Request::ip() . '_' . session_id());
+        $captchaKey = 'captcha:' . md5(request()->ip() . '_' . session_id());
         $storedCode = Cache::get($captchaKey);
 
         if (!$storedCode) {

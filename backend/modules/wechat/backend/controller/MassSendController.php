@@ -1,11 +1,9 @@
-<?php
+﻿<?php
 
 namespace app\modules\wechat\controller;
 
 use app\model\Config as ConfigModel;
 use think\facade\Db;
-use think\facade\Request;
-
 class MassSendController extends \app\controller\BaseController
 {
     protected $appid;
@@ -22,8 +20,8 @@ class MassSendController extends \app\controller\BaseController
     public function list()
     {
         try {
-            $page = Request::get('page', 1);
-            $limit = Request::get('limit', 10);
+            $page = request()->get('page', 1);
+            $limit = request()->get('limit', 10);
 
             $total = Db::name('wechat_mass_send')->count();
             $list = Db::name('wechat_mass_send')->order('id', 'desc')->page($page, $limit)->select();
@@ -46,7 +44,7 @@ class MassSendController extends \app\controller\BaseController
     public function add()
     {
         try {
-            $data = Request::post();
+            $data = request()->post();
             
             $allowedFields = ['title', 'msg_type', 'content', 'media_id', 'send_time', 'status'];
             $insertData = [];
@@ -73,7 +71,7 @@ class MassSendController extends \app\controller\BaseController
     public function edit($id)
     {
         try {
-            $data = Request::post();
+            $data = request()->post();
             Db::name('wechat_mass_send')->where('id', $id)->update($data);
             return $this->success(null, '编辑成功');
         } catch (\Exception $e) {
@@ -93,8 +91,8 @@ class MassSendController extends \app\controller\BaseController
 
     public function send()
     {
-        $msgType = Request::post('msg_type', 'text');
-        $content = Request::post('content', '');
+        $msgType = request()->post('msg_type', 'text');
+        $content = request()->post('content', '');
 
         if (empty($content)) {
             return $this->error('发送内容不能为空');
@@ -103,7 +101,7 @@ class MassSendController extends \app\controller\BaseController
         if ($msgType === 'text') {
             return $this->sendTextMessage($content);
         } elseif ($msgType === 'image') {
-            $mediaId = Request::post('media_id', '');
+            $mediaId = request()->post('media_id', '');
             return $this->sendImageMessage($mediaId);
         }
 

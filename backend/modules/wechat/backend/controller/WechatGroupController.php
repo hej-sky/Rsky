@@ -1,9 +1,8 @@
-<?php
+﻿<?php
 
 namespace app\modules\wechat\controller;
 
 use app\modules\wechat\model\WechatGroup;
-use think\facade\Request;
 use think\facade\Db;
 
 class WechatGroupController extends \app\controller\BaseController
@@ -11,8 +10,8 @@ class WechatGroupController extends \app\controller\BaseController
     public function list()
     {
         try {
-            $page = Request::param('page', 1);
-            $limit = Request::param('limit', 10);
+            $page = request()->param('page', 1);
+            $limit = request()->param('limit', 10);
 
             $result = WechatGroup::getList($page, $limit);
             return $this->success($result);
@@ -29,7 +28,7 @@ class WechatGroupController extends \app\controller\BaseController
 
     public function add()
     {
-        $data = Request::post();
+        $data = request()->post();
 
         if (empty($data['name'])) {
             return $this->error('分组名称不能为空');
@@ -45,7 +44,7 @@ class WechatGroupController extends \app\controller\BaseController
 
     public function edit($id)
     {
-        $data = Request::post();
+        $data = request()->post();
 
         if (empty($data['name'])) {
             return $this->error('分组名称不能为空');

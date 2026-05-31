@@ -3,7 +3,6 @@
 namespace app\controller;
 
 use app\BaseController as Base;
-use think\facade\Request;
 
 class BaseController extends Base
 {
@@ -26,7 +25,7 @@ class BaseController extends Base
 
     protected function getAdminId()
     {
-        return Request::instance()->admin_id ?? 0;
+        return request()->admin_id ?? 0;
     }
 
     protected function buildTree($data, $parentId = 0, $childrenKey = 'children')
@@ -49,8 +48,8 @@ class BaseController extends Base
 
     protected function listQuery($modelClass, $conditions = [], $orderBy = [['id', 'desc']], $with = [])
     {
-        $page = (int)Request::get('page', 1);
-        $limit = (int)Request::get('limit', 10);
+        $page = (int)request()->get('page', 1);
+        $limit = (int)request()->get('limit', 10);
 
         $query = new $modelClass();
 
@@ -69,7 +68,7 @@ class BaseController extends Base
         foreach ($conditions as $condition) {
             $field = $condition['field'];
             $type = $condition['type'] ?? 'exact';
-            $param = Request::get($field);
+            $param = request()->get($field);
 
             if ($param === null || $param === '' || (is_string($param) && trim($param) === '')) {
                 continue;

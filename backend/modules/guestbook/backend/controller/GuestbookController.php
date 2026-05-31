@@ -1,10 +1,8 @@
-<?php
+﻿<?php
 
 namespace app\modules\guestbook\controller;
 
 use app\modules\guestbook\model\Guestbook;
-use think\facade\Request;
-
 /**
  * 留言管理控制器
  */
@@ -24,8 +22,8 @@ class GuestbookController extends \app\controller\BaseController
 
     public function frontList()
     {
-        $page = Request::get('page', 1);
-        $limit = Request::get('limit', 10);
+        $page = request()->get('page', 1);
+        $limit = request()->get('limit', 10);
 
         $list = Guestbook::where('ischeck', 1)
             ->order('id', 'desc')
@@ -42,12 +40,12 @@ class GuestbookController extends \app\controller\BaseController
 
     public function add()
     {
-        $data = Request::post();
+        $data = request()->post();
         if (empty($data['bookmsg'])) {
             return $this->error('留言内容不能为空');
         }
         $data['booktime'] = time();
-        $data['ip'] = Request::ip();
+        $data['ip'] = request()->ip();
         $data['ischeck'] = 0;
         $data['isread'] = 0;
         $guestbook = Guestbook::create($data);
@@ -57,7 +55,7 @@ class GuestbookController extends \app\controller\BaseController
     public function edit($id)
     {
         $guestbook = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        $data = Request::post();
+        $data = request()->post();
         $guestbook->save($data);
         return $this->success($guestbook, '编辑成功');
     }
@@ -72,7 +70,7 @@ class GuestbookController extends \app\controller\BaseController
     public function check($id)
     {
         $guestbook = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        $ischeck = Request::post('ischeck', 1);
+        $ischeck = request()->post('ischeck', 1);
         $guestbook->ischeck = $ischeck;
         $guestbook->save();
         return $this->success(null, $ischeck ? '审核通过' : '取消审核');
@@ -80,7 +78,7 @@ class GuestbookController extends \app\controller\BaseController
 
     public function batchCheck()
     {
-        $ids = Request::post('ids', []);
+        $ids = request()->post('ids', []);
         if (empty($ids)) {
             return $this->error('请选择要操作的留言');
         }
@@ -90,8 +88,8 @@ class GuestbookController extends \app\controller\BaseController
 
     public function batchSetStatus()
     {
-        $ids = Request::post('ids', []);
-        $ischeck = Request::post('ischeck', 0);
+        $ids = request()->post('ids', []);
+        $ischeck = request()->post('ischeck', 0);
         if (empty($ids)) {
             return $this->error('请选择要操作的留言');
         }
@@ -101,7 +99,7 @@ class GuestbookController extends \app\controller\BaseController
 
     public function batchDelete()
     {
-        $ids = Request::post('ids', []);
+        $ids = request()->post('ids', []);
         if (empty($ids)) {
             return $this->error('请选择要删除的留言');
         }
@@ -139,7 +137,7 @@ class GuestbookController extends \app\controller\BaseController
      */
     public function saveConfig()
     {
-        $data = Request::post();
+        $data = request()->post();
         $moduleJsonPath = root_path() . 'modules/guestbook/module.json';
         if (file_exists($moduleJsonPath)) {
             $moduleData = json_decode(file_get_contents($moduleJsonPath), true);

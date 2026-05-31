@@ -1,10 +1,8 @@
-<?php
+﻿<?php
 
 namespace app\modules\friendlink\controller;
 
 use app\modules\friendlink\model\Friendlink as FriendlinkModel;
-use think\facade\Request;
-
 /**
  * 友情链接管理控制器
  */
@@ -35,7 +33,7 @@ class FriendlinkController extends \app\controller\BaseController
 
     public function add()
     {
-        $data = Request::post();
+        $data = request()->post();
         if (empty($data['name']) || empty($data['url'])) {
             return $this->error('名称和链接地址不能为空');
         }
@@ -46,7 +44,7 @@ class FriendlinkController extends \app\controller\BaseController
     public function edit($id)
     {
         $model = $this->findModelOrFail(FriendlinkModel::class, $id, '链接不存在');
-        $data = Request::post();
+        $data = request()->post();
         if (empty($data['name']) || empty($data['url'])) {
             return $this->error('名称和链接地址不能为空');
         }
@@ -88,7 +86,7 @@ class FriendlinkController extends \app\controller\BaseController
      */
     public function saveConfig()
     {
-        $data = Request::post();
+        $data = request()->post();
         $moduleJsonPath = root_path() . 'modules/friendlink/module.json';
         if (file_exists($moduleJsonPath)) {
             $moduleData = json_decode(file_get_contents($moduleJsonPath), true);

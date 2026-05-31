@@ -1,9 +1,8 @@
-<?php
+﻿<?php
 
 namespace app\modules\wechat\controller;
 
 use think\facade\Db;
-use think\facade\Request;
 use think\facade\Log;
 use app\model\Config as ConfigModel;
 
@@ -45,7 +44,7 @@ class WechatMenuController extends \app\controller\BaseController
     public function add()
     {
         try {
-            $data = Request::post();
+            $data = request()->post();
             
             $allowedFields = ['parent_id', 'name', 'type', 'key', 'url', 'sort', 'status'];
             $insertData = [];
@@ -68,7 +67,7 @@ class WechatMenuController extends \app\controller\BaseController
     public function edit($id)
     {
         try {
-            $data = Request::post();
+            $data = request()->post();
             
             $allowedFields = ['parent_id', 'name', 'type', 'key', 'url', 'sort', 'status'];
             $updateData = [];

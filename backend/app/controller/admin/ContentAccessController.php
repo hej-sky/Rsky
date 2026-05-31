@@ -1,12 +1,10 @@
-<?php
+﻿<?php
 
 namespace app\controller\admin;
 
 use app\model\ContentAccessControl;
 use app\model\UserGroup;
 use app\model\User;
-use think\facade\Request;
-
 /**
  * 内容访问权限配置控制器
  * 
@@ -106,7 +104,7 @@ class ContentAccessController extends BaseController
     public function save()
     {
         // 获取POST数据
-        $data = Request::post();
+        $data = request()->post();
 
         // 验证必填字段
         if (empty($data['content_type'])) {
@@ -163,7 +161,7 @@ class ContentAccessController extends BaseController
     public function batchSet()
     {
         // 获取POST数据
-        $data = Request::post();
+        $data = request()->post();
 
         // 验证必填字段
         if (empty($data['content_type'])) {
@@ -221,7 +219,7 @@ class ContentAccessController extends BaseController
     public function batchDelete()
     {
         // 获取要删除的配置ID列表
-        $ids = Request::post('ids', []);
+        $ids = request()->post('ids', []);
         if (empty($ids)) {
             return $this->error('请选择要删除的权限配置');
         }
@@ -242,10 +240,10 @@ class ContentAccessController extends BaseController
     public function checkAccess()
     {
         // 获取参数
-        $contentType = Request::post('content_type', 'content');
-        $targetId = Request::post('target_id', 0);
-        $targetType = Request::post('target_type', 'content');
-        $userId = Request::post('user_id', 0);
+        $contentType = request()->post('content_type', 'content');
+        $targetId = request()->post('target_id', 0);
+        $targetType = request()->post('target_type', 'content');
+        $userId = request()->post('user_id', 0);
 
         // 验证参数
         if ($targetId <= 0) {
@@ -303,7 +301,7 @@ class ContentAccessController extends BaseController
     public function getUsers()
     {
         // 获取关键词搜索
-        $keyword = Request::get('keyword', '');
+        $keyword = request()->get('keyword', '');
         
         // 构建查询
         $query = User::where('status', 1);

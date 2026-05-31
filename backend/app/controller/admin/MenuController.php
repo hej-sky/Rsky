@@ -1,11 +1,9 @@
-<?php
+﻿<?php
 
 namespace app\controller\admin;
 
 use app\model\Admin;
 use app\model\Menu;
-use think\facade\Request;
-
 class MenuController extends BaseController
 {
     protected $modelName = Menu::class;
@@ -82,7 +80,7 @@ class MenuController extends BaseController
 
     public function add()
     {
-        $data = Request::only(['name', 'parent_id', 'path', 'icon', 'type', 'sort', 'status']);
+        $data = request()->only(['name', 'parent_id', 'path', 'icon', 'type', 'sort', 'status']);
 
         if (empty($data['name'])) {
             return $this->error('菜单名称不能为空');
@@ -107,7 +105,7 @@ class MenuController extends BaseController
     public function edit($id)
     {
         $menu = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        $data = Request::only(['name', 'parent_id', 'path', 'icon', 'type', 'sort', 'status']);
+        $data = request()->only(['name', 'parent_id', 'path', 'icon', 'type', 'sort', 'status']);
 
         if (isset($data['parent_id']) && $data['parent_id'] == $id) {
             return $this->error('不能将自己设置为父级菜单');
@@ -130,7 +128,7 @@ class MenuController extends BaseController
 
     public function updateSort()
     {
-        $data = Request::post();
+        $data = request()->post();
         $items = $data['items'] ?? [];
 
         if (empty($items)) {

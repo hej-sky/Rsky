@@ -3,7 +3,6 @@
 namespace app\controller\admin;
 
 use app\model\Nav;
-use think\facade\Request;
 
 class NavController extends BaseController
 {
@@ -12,10 +11,10 @@ class NavController extends BaseController
 
     public function list()
     {
-        $page = Request::get('page', 1);
-        $limit = Request::get('limit', 10);
-        $keyword = Request::get('keyword', '');
-        $status = Request::get('status', '');
+        $page = request()->get('page', 1);
+        $limit = request()->get('limit', 10);
+        $keyword = request()->get('keyword', '');
+        $status = request()->get('status', '');
 
         $query = Nav::order('listorder', 'asc')->order('catid', 'asc');
 
@@ -59,7 +58,7 @@ class NavController extends BaseController
 
     public function add()
     {
-        $data = Request::only(['catname', 'catdir', 'subtitle', 'parentid', 'listorder', 'display', 'type', 'target', 'catimg', 'pclink', 'link', 'icon', 'image', 'description', 'seo_title', 'seo_keywords', 'seo_description']);
+        $data = request()->only(['catname', 'catdir', 'subtitle', 'parentid', 'listorder', 'display', 'type', 'target', 'catimg', 'pclink', 'link', 'icon', 'image', 'description', 'seo_title', 'seo_keywords', 'seo_description']);
 
         if (empty($data['catname'])) {
             return $this->error('栏目名称不能为空');
@@ -91,7 +90,7 @@ class NavController extends BaseController
     public function edit($id)
     {
         $nav = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        $data = Request::only(['catname', 'catdir', 'subtitle', 'parentid', 'listorder', 'display', 'type', 'target', 'catimg', 'pclink', 'link', 'icon', 'image', 'description', 'seo_title', 'seo_keywords', 'seo_description']);
+        $data = request()->only(['catname', 'catdir', 'subtitle', 'parentid', 'listorder', 'display', 'type', 'target', 'catimg', 'pclink', 'link', 'icon', 'image', 'description', 'seo_title', 'seo_keywords', 'seo_description']);
 
         if (isset($data['parentid']) && $data['parentid'] == $id) {
             return $this->error('不能将自己设置为父级栏目');

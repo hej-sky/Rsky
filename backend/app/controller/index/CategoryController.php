@@ -1,10 +1,8 @@
-<?php
+﻿<?php
 
 namespace app\controller\index;
 
 use app\model\Category;
-use think\facade\Request;
-
 class CategoryController extends BaseController
 {
     public function all()

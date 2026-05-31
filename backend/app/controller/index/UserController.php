@@ -4,16 +4,15 @@ namespace app\controller\index;
 
 use app\model\User;
 use Firebase\JWT\JWT;
-use think\facade\Request;
 
 class UserController extends BaseController
 {
     public function register()
     {
-        $username = Request::post('username');
-        $password = Request::post('password');
-        $email = Request::post('email');
-        $nickname = Request::post('nickname');
+        $username = request()->post('username');
+        $password = request()->post('password');
+        $email = request()->post('email');
+        $nickname = request()->post('nickname');
 
         if (!$username || !$password) {
             return $this->error('用户名和密码不能为空');
@@ -66,8 +65,8 @@ class UserController extends BaseController
 
     public function login()
     {
-        $account = Request::post('username');
-        $password = Request::post('password');
+        $account = request()->post('username');
+        $password = request()->post('password');
 
         if (!$account || !$password) {
             return $this->error('账号和密码不能为空');
@@ -94,7 +93,7 @@ class UserController extends BaseController
         }
 
         $user->last_login_time = date('Y-m-d H:i:s');
-        $user->last_login_ip = Request::ip();
+        $user->last_login_ip = request()->ip();
         $user->save();
 
         $token = $this->generateToken($user);
@@ -107,7 +106,7 @@ class UserController extends BaseController
 
     public function info()
     {
-        $token = Request::header('Authorization');
+        $token = request()->header('Authorization');
         if (!$token) {
             return $this->error('未登录', 401);
         }
@@ -131,7 +130,7 @@ class UserController extends BaseController
 
     public function update()
     {
-        $token = Request::header('Authorization');
+        $token = request()->header('Authorization');
         if (!$token) {
             return $this->error('未登录', 401);
         }
@@ -147,7 +146,7 @@ class UserController extends BaseController
                 return $this->error('用户不存在', 404);
             }
 
-            $data = Request::post();
+            $data = request()->post();
             $allowedFields = ['nickname', 'realname', 'email', 'mobile', 'phone', 'tel', 'gender', 'birthyear', 'birthmonth', 'birthday', 'idcard', 'studentid', 'grade', 'address', 'zipcode', 'nationality', 'resideprovince', 'residecity', 'residedist', 'avatar', 'sex'];
 
             foreach ($data as $key => $value) {
@@ -173,7 +172,7 @@ class UserController extends BaseController
 
     public function changePassword()
     {
-        $token = Request::header('Authorization');
+        $token = request()->header('Authorization');
         if (!$token) {
             return $this->error('未登录', 401);
         }
@@ -189,7 +188,7 @@ class UserController extends BaseController
                 return $this->error('用户不存在', 404);
             }
 
-            $newPassword = Request::post('new_password');
+            $newPassword = request()->post('new_password');
             if (!$newPassword) {
                 return $this->error('请输入新密码');
             }

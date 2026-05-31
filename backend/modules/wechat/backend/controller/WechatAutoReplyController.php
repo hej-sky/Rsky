@@ -1,17 +1,15 @@
-<?php
+﻿<?php
 
 namespace app\modules\wechat\controller;
 
 use app\modules\wechat\model\WechatAutoReply as WechatAutoReplyModel;
 use app\service\ModuleService;
-use think\facade\Request;
-
 class WechatAutoReplyController extends \app\controller\BaseController
 {
     public function list()
     {
-        $page = (int)Request::get('page', 1);
-        $limit = (int)Request::get('limit', 10);
+        $page = (int)request()->get('page', 1);
+        $limit = (int)request()->get('limit', 10);
 
         $query = WechatAutoReplyModel::order('id', 'desc');
         $total = $query->count();
@@ -59,7 +57,7 @@ class WechatAutoReplyController extends \app\controller\BaseController
 
     public function add()
     {
-        $data = Request::post();
+        $data = request()->post();
 
         if (empty($data['keyword']) || empty($data['reply_type'])) {
             return $this->error('关键词和回复类型不能为空');
@@ -92,7 +90,7 @@ class WechatAutoReplyController extends \app\controller\BaseController
     {
         $model = $this->findModelOrFail(WechatAutoReplyModel::class, $id, '记录不存在');
 
-        $data = Request::post();
+        $data = request()->post();
 
         if (empty($data['keyword']) || empty($data['reply_type'])) {
             return $this->error('关键词和回复类型不能为空');
@@ -131,7 +129,7 @@ class WechatAutoReplyController extends \app\controller\BaseController
 
     public function match()
     {
-        $keyword = Request::post('keyword', '');
+        $keyword = request()->post('keyword', '');
 
         if (!$keyword) {
             return null;
@@ -182,9 +180,9 @@ class WechatAutoReplyController extends \app\controller\BaseController
         }
 
         try {
-            $page = (int)Request::get('page', 1);
-            $limit = (int)Request::get('limit', 20);
-            $keyword = Request::get('keyword', '');
+            $page = (int)request()->get('page', 1);
+            $limit = (int)request()->get('limit', 20);
+            $keyword = request()->get('keyword', '');
 
             $contentModel = '\\app\\modules\\content\\model\\Content';
             $query = $contentModel::order('id', 'desc');
@@ -224,9 +222,9 @@ class WechatAutoReplyController extends \app\controller\BaseController
         }
 
         try {
-            $page = (int)Request::get('page', 1);
-            $limit = (int)Request::get('limit', 20);
-            $keyword = Request::get('keyword', '');
+            $page = (int)request()->get('page', 1);
+            $limit = (int)request()->get('limit', 20);
+            $keyword = request()->get('keyword', '');
 
             $pageModel = '\\app\\modules\\page\\model\\Page';
             $query = $pageModel::order('id', 'desc');

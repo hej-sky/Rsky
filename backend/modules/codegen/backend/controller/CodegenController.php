@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace app\modules\codegen\controller;
 
@@ -8,15 +8,13 @@ use app\modules\codegen\model\CodegenInjection;
 use app\modules\codegen\service\CodegenService;
 use app\modules\codegen\service\BackupService;
 use think\facade\Db;
-use think\facade\Request;
-
 class CodegenController extends \app\controller\BaseController
 {
     public function list()
     {
-        $page = (int) Request::param('page', 1);
-        $limit = (int) Request::param('limit', 10);
-        $keyword = Request::param('keyword', '');
+        $page = (int) request()->param('page', 1);
+        $limit = (int) request()->param('limit', 10);
+        $keyword = request()->param('keyword', '');
 
         $query = Codegen::order('id', 'desc');
 
@@ -51,7 +49,7 @@ class CodegenController extends \app\controller\BaseController
 
     public function add()
     {
-        $data = Request::post();
+        $data = request()->post();
 
         if (empty($data['name_en'])) {
             return $this->error('模块标识不能为空');
@@ -100,7 +98,7 @@ class CodegenController extends \app\controller\BaseController
             return $this->error('代码生成配置不存在');
         }
 
-        $data = Request::post();
+        $data = request()->post();
         $fields = $data['fields'] ?? [];
         unset($data['fields']);
 
@@ -151,7 +149,7 @@ class CodegenController extends \app\controller\BaseController
 
     public function uninstall($id)
     {
-        $keepData = (bool) Request::param('keepData', false);
+        $keepData = (bool) request()->param('keepData', false);
 
         $service = new CodegenService();
         $result = $service->uninstall((int) $id, $keepData);

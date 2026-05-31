@@ -4,7 +4,6 @@ namespace app\modules\page\controller;
 
 use app\modules\page\model\Page as PageModel;
 use app\controller\admin\BaseController;
-use think\facade\Request;
 
 class AdminController extends BaseController
 {
@@ -46,7 +45,7 @@ class AdminController extends BaseController
     public function checkAccess($id)
     {
         // 获取当前用户ID（由认证中间件注入或从session获取）
-        $userId = Request::header('X-User-Id', 0);
+        $userId = request()->header('X-User-Id', 0);
         if (!$userId) {
             $userId = session('user_id', 0);
         }
@@ -96,12 +95,12 @@ class AdminController extends BaseController
     public function listWithAccess()
     {
         // 获取请求参数
-        $keyword = Request::get('keyword', '');
-        $page = Request::get('page', 1);
-        $limit = Request::get('limit', 10);
+        $keyword = request()->get('keyword', '');
+        $page = request()->get('page', 1);
+        $limit = request()->get('limit', 10);
         
         // 获取当前用户ID
-        $userId = Request::header('X-User-Id', 0);
+        $userId = request()->header('X-User-Id', 0);
         if (!$userId) {
             $userId = session('user_id', 0);
         }
@@ -172,7 +171,7 @@ class AdminController extends BaseController
 
     public function add()
     {
-        $data = Request::only(['title', 'pagedir', 'catid', 'content', 'keywords', 'description', 'status', 'template']);
+        $data = request()->only(['title', 'pagedir', 'catid', 'content', 'keywords', 'description', 'status', 'template']);
 
         if (empty($data['title'])) {
             return $this->error('页面标题不能为空');
@@ -191,7 +190,7 @@ class AdminController extends BaseController
     public function edit($id)
     {
         $page = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        $data = Request::only(['title', 'pagedir', 'catid', 'content', 'keywords', 'description', 'status', 'template']);
+        $data = request()->only(['title', 'pagedir', 'catid', 'content', 'keywords', 'description', 'status', 'template']);
 
         $data['updatetime'] = time();
 
@@ -240,7 +239,7 @@ class AdminController extends BaseController
      */
     public function saveConfig()
     {
-        $data = Request::post();
+        $data = request()->post();
         
         $moduleJsonPath = root_path() . 'modules/page/module.json';
         if (file_exists($moduleJsonPath)) {

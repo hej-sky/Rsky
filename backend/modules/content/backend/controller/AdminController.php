@@ -1,11 +1,9 @@
-<?php
+﻿<?php
 
 namespace app\modules\content\controller;
 
 use app\modules\content\model\Content as ContentModel;
 use app\controller\admin\BaseController;
-use think\facade\Request;
-
 class AdminController extends BaseController
 {
     protected $modelName = ContentModel::class;
@@ -33,13 +31,13 @@ class AdminController extends BaseController
     public function listWithAccess()
     {
         // 获取请求参数
-        $categoryId = Request::get('catid', 0);
-        $keyword = Request::get('keyword', '');
-        $page = Request::get('page', 1);
-        $limit = Request::get('limit', 10);
+        $categoryId = request()->get('catid', 0);
+        $keyword = request()->get('keyword', '');
+        $page = request()->get('page', 1);
+        $limit = request()->get('limit', 10);
         
         // 获取当前登录用户ID（由认证中间件注入或从session获取）
-        $userId = Request::header('X-User-Id', 0);
+        $userId = request()->header('X-User-Id', 0);
         if (!$userId) {
             $userId = session('user_id', 0);
         }
@@ -127,7 +125,7 @@ class AdminController extends BaseController
     public function checkAccess($id)
     {
         // 获取当前用户ID
-        $userId = Request::header('X-User-Id', 0);
+        $userId = request()->header('X-User-Id', 0);
         if (!$userId) {
             $userId = session('user_id', 0);
         }
@@ -166,7 +164,7 @@ class AdminController extends BaseController
 
     public function add()
     {
-        $data = Request::only(['title', 'subtitle', 'catid', 'thumb', 'description', 'content', 'seo_title', 'seo_keywords', 'seo_description', 'flag', 'status', 'listorder', 'author', 'source']);
+        $data = request()->only(['title', 'subtitle', 'catid', 'thumb', 'description', 'content', 'seo_title', 'seo_keywords', 'seo_description', 'flag', 'status', 'listorder', 'author', 'source']);
 
         if (empty($data['title'])) {
             return $this->error('标题不能为空');
@@ -196,7 +194,7 @@ class AdminController extends BaseController
     public function edit($id)
     {
         $content = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        $data = Request::only(['title', 'subtitle', 'catid', 'thumb', 'description', 'content', 'seo_title', 'seo_keywords', 'seo_description', 'flag', 'status', 'listorder', 'author', 'source']);
+        $data = request()->only(['title', 'subtitle', 'catid', 'thumb', 'description', 'content', 'seo_title', 'seo_keywords', 'seo_description', 'flag', 'status', 'listorder', 'author', 'source']);
 
         if (isset($data['flag']) && is_array($data['flag'])) {
             $data['flag'] = implode(',', $data['flag']);
@@ -217,7 +215,7 @@ class AdminController extends BaseController
 
     public function batchDelete()
     {
-        $ids = Request::post('ids', []);
+        $ids = request()->post('ids', []);
         if (empty($ids)) {
             return $this->error('请选择要删除的内容');
         }
@@ -227,8 +225,8 @@ class AdminController extends BaseController
 
     public function batchMoveCategory()
     {
-        $ids = Request::post('ids', []);
-        $catid = Request::post('catid', 0);
+        $ids = request()->post('ids', []);
+        $catid = request()->post('catid', 0);
         if (empty($ids)) {
             return $this->error('请选择要移动的内容');
         }
@@ -238,8 +236,8 @@ class AdminController extends BaseController
 
     public function batchAddFlag()
     {
-        $ids = Request::post('ids', []);
-        $flag = Request::post('flag', '');
+        $ids = request()->post('ids', []);
+        $flag = request()->post('flag', '');
         if (empty($ids) || empty($flag)) {
             return $this->error('参数错误');
         }
@@ -259,8 +257,8 @@ class AdminController extends BaseController
 
     public function batchRemoveFlag()
     {
-        $ids = Request::post('ids', []);
-        $flag = Request::post('flag', '');
+        $ids = request()->post('ids', []);
+        $flag = request()->post('flag', '');
         if (empty($ids) || empty($flag)) {
             return $this->error('参数错误');
         }
@@ -311,7 +309,7 @@ class AdminController extends BaseController
      */
     public function saveConfig()
     {
-        $data = Request::post();
+        $data = request()->post();
         
         $moduleJsonPath = root_path() . 'modules/content/module.json';
         if (file_exists($moduleJsonPath)) {

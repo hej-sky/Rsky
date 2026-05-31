@@ -1,18 +1,16 @@
-<?php
+﻿<?php
 
 namespace app\modules\wechat\controller;
 
 use think\facade\Db;
-use think\facade\Request;
-
 class WechatMaterialController extends \app\controller\BaseController
 {
     public function list()
     {
         try {
-            $page = Request::get('page', 1);
-            $limit = Request::get('limit', 10);
-            $type = Request::get('type', '');
+            $page = request()->get('page', 1);
+            $limit = request()->get('limit', 10);
+            $type = request()->get('type', '');
 
             $total = Db::name('wechat_material')
                 ->when($type, function ($q) use ($type) {

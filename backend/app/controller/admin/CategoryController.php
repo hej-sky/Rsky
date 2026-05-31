@@ -1,10 +1,8 @@
-<?php
+﻿<?php
 
 namespace app\controller\admin;
 
 use app\model\Category;
-use think\facade\Request;
-
 class CategoryController extends BaseController
 {
     protected $modelName = Category::class;
@@ -47,7 +45,7 @@ class CategoryController extends BaseController
 
     public function add()
     {
-        $data = Request::only(['name', 'parent_id', 'description', 'thumb', 'sort', 'status', 'seo_title', 'seo_keywords', 'seo_description']);
+        $data = request()->only(['name', 'parent_id', 'description', 'thumb', 'sort', 'status', 'seo_title', 'seo_keywords', 'seo_description']);
 
         if (empty($data['name'])) {
             return $this->error('分类名称不能为空');
@@ -72,7 +70,7 @@ class CategoryController extends BaseController
     public function edit($id)
     {
         $category = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        $data = Request::only(['name', 'parent_id', 'description', 'thumb', 'sort', 'status', 'seo_title', 'seo_keywords', 'seo_description']);
+        $data = request()->only(['name', 'parent_id', 'description', 'thumb', 'sort', 'status', 'seo_title', 'seo_keywords', 'seo_description']);
 
         if (isset($data['parent_id']) && $data['parent_id'] == $id) {
             return $this->error('不能将自己设置为父级分类');

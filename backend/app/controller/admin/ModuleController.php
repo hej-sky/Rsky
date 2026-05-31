@@ -1,11 +1,9 @@
-<?php
+﻿<?php
 
 namespace app\controller\admin;
 
 use app\model\Module as ModuleModel;
 use app\service\ModuleService;
-use think\facade\Request;
-
 class ModuleController extends BaseController
 {
     public function list()
@@ -96,7 +94,7 @@ class ModuleController extends BaseController
 
     public function saveConfig($code)
     {
-        $data = Request::post();
+        $data = request()->post();
         
         $moduleJsonPath = root_path() . 'modules/' . $code . '/module.json';
         if (file_exists($moduleJsonPath)) {
