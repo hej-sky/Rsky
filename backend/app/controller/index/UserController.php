@@ -43,13 +43,18 @@ class UserController extends BaseController
             }
         }
 
-        $user = User::create([
+        $userData = [
             'username' => $username,
             'password' => password_hash($password, PASSWORD_DEFAULT),
-            'email' => $email,
             'nickname' => $nickname ?: $username,
             'status' => 1
-        ]);
+        ];
+
+        if ($email) {
+            $userData['email'] = $email;
+        }
+
+        $user = User::create($userData);
 
         $token = $this->generateToken($user);
 
