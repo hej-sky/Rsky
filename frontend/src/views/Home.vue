@@ -50,7 +50,7 @@
       <div class="banner">
         <h2>{{ siteName }}</h2>
         <p>{{ siteDescription }}</p>
-        <div class="banner-actions" v-if="wechatEnabled && wechatLoginEnabled && !userStore.isLoggedIn">
+        <div class="banner-actions" v-if="isWechat && wechatEnabled && wechatLoginEnabled && !userStore.isLoggedIn">
           <el-button type="success" size="large" @click="handleWechatLogin">
             微信授权登录
           </el-button>
@@ -185,8 +185,10 @@ const isWechatBrowser = () => {
   return ua.indexOf('micromessenger') !== -1
 }
 
+const isWechat = ref(false)
+
 const tryWechatAutoLogin = async () => {
-  if (!isWechatBrowser() || !wechatEnabled.value) return
+  if (!isWechat.value || !wechatEnabled.value) return
 
   const urlParams = new URLSearchParams(window.location.search)
   const code = urlParams.get('code')
@@ -259,6 +261,7 @@ const checkWechatConfig = async () => {
 onMounted(async () => {
   loadNavList()
   loadSiteConfig()
+  isWechat.value = isWechatBrowser()
 
   try {
     const res = await request.get('/content/list', { params: { limit: 6, status: 1 } })
@@ -272,7 +275,7 @@ onMounted(async () => {
 
   await checkWechatConfig()
 
-  if (wechatEnabled.value && (wechatLoginEnabled.value || wechatWebAuthEnabled.value)) {
+  if (isWechat.value && wechatEnabled.value && (wechatLoginEnabled.value || wechatWebAuthEnabled.value)) {
     tryWechatAutoLogin()
   }
 })

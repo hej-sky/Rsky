@@ -55,11 +55,12 @@
     }
 
     var wechatAuthScope = 'snsapi_userinfo';
+    var isWechat = navigator.userAgent.toLowerCase().indexOf('micromessenger') !== -1;
 
     ajax.get('/wechat/config')
       .done(function(res) {
         var data = res.data || {};
-        if (data.wechat_service_enabled && data.wechat_login_enabled) {
+        if (isWechat && data.wechat_service_enabled && data.wechat_login_enabled) {
           $('#wechatSection').show();
         }
         if (data.wechat_auth_scope) {

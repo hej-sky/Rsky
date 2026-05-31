@@ -30,7 +30,7 @@
               <el-button type="primary" :loading="loading" @click="handleSubmit" style="width: 100%">登录</el-button>
             </el-form-item>
           </el-form>
-          <div v-if="wechatEnabled && wechatLoginEnabled">
+          <div v-if="isWechat && wechatEnabled && wechatLoginEnabled">
             <el-divider content-position="center">其他登录方式</el-divider>
             <el-button type="success" style="width: 100%" @click="handleWechatLogin">
               <el-icon><chat-dot-round /></el-icon> 微信快捷登录
@@ -59,6 +59,7 @@
         var wechatEnabled = ref(false);
         var wechatLoginEnabled = ref(false);
         var wechatAuthScope = ref('snsapi_userinfo');
+        var isWechat = ref(navigator.userAgent.toLowerCase().indexOf('micromessenger') !== -1);
         var form = reactive({ username: '', password: '' });
         var rules = {
           username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
@@ -84,8 +85,7 @@
         }
 
         function tryWechatAutoLogin() {
-          var ua = navigator.userAgent.toLowerCase();
-          if (ua.indexOf('micromessenger') === -1 || !wechatEnabled.value || !wechatLoginEnabled.value) return;
+          if (!isWechat.value || !wechatEnabled.value || !wechatLoginEnabled.value) return;
           var urlParams = new URLSearchParams(window.location.search);
           var code = urlParams.get('code'), state = urlParams.get('state');
           if (code && state) {
@@ -108,12 +108,14 @@
             if (res.data.wechat_auth_scope) {
               wechatAuthScope.value = res.data.wechat_auth_scope;
             }
-            tryWechatAutoLogin();
+            if (isWechat.value && wechatEnabled.value && wechatLoginEnabled.value) {
+              tryWechatAutoLogin();
+            }
           }).catch(function () {});
         });
 
         return { formRef: formRef, form: form, rules: rules, loading: loading,
-          wechatEnabled: wechatEnabled, wechatLoginEnabled: wechatLoginEnabled,
+          wechatEnabled: wechatEnabled, wechatLoginEnabled: wechatLoginEnabled, isWechat: isWechat,
           handleSubmit: handleSubmit, handleWechatLogin: handleWechatLogin, wechatAuthScope: wechatAuthScope };
       }
     }).use(ElementPlus).mount('#app');

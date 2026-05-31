@@ -77,18 +77,39 @@
       });
 
     var wechatAuthScope = 'snsapi_userinfo';
+    var isWechat = navigator.userAgent.toLowerCase().indexOf('micromessenger') !== -1;
 
     ajax.get('/wechat/config')
       .done(function(res) {
         var data = res.data || {};
-        if (data.wechat_service_enabled && data.wechat_login_enabled && !ajax.isLoggedIn()) {
+        if (isWechat && data.wechat_service_enabled && data.wechat_login_enabled && !ajax.isLoggedIn()) {
           $('#wechatLoginBtn').show();
         }
         if (data.wechat_auth_scope) {
           wechatAuthScope = data.wechat_auth_scope;
         }
+        if (isWechat && data.wechat_service_enabled && (data.wechat_login_enabled || data.wechat_web_auth_enabled)) {
+          if (!code && !state) {
+            if (data.wechat_login_enabled && !ajax.isLoggedIn()) {
+              wechatAutoRedirect('login');
+            } else if (data.wechat_web_auth_enabled) {
+              wechatAutoRedirect('auth');
+            }
+          }
+        }
       })
       .fail(function() {});
+
+    function wechatAutoRedirect(purpose) {
+      var currentUrl = window.location.href.split('?')[0];
+      ajax.get('/wechat/authorize', { redirect_uri: currentUrl, scope: wechatAuthScope, purpose: purpose })
+        .done(function(res) {
+          if (res.data && res.data.url) {
+            window.location.href = res.data.url;
+          }
+        })
+        .fail(function() {});
+    }
 
     $('#wechatLoginAction').on('click', function() {
       var currentUrl = window.location.href.split('?')[0];

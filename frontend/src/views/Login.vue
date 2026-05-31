@@ -19,7 +19,7 @@
             <el-button type="primary" :loading="loading" @click="handleSubmit" style="width: 100%">登录</el-button>
           </el-form-item>
         </el-form>
-        <div class="wechat-login" v-if="wechatEnabled && wechatLoginEnabled">
+        <div class="wechat-login" v-if="isWechat && wechatEnabled && wechatLoginEnabled">
           <el-divider content-position="center">其他登录方式</el-divider>
           <el-button type="success" style="width: 100%" @click="handleWechatLogin">
             <el-icon><ChatDotRound /></el-icon>
@@ -46,6 +46,12 @@ const loading = ref(false)
 const wechatEnabled = ref(false)
 const wechatLoginEnabled = ref(false)
 const wechatAuthScope = ref('snsapi_userinfo')
+const isWechat = ref(false)
+
+const isWechatBrowser = () => {
+  const ua = navigator.userAgent.toLowerCase()
+  return ua.indexOf('micromessenger') !== -1
+}
 
 const form = reactive({
   username: '',
@@ -150,8 +156,9 @@ const goRegister = () => {
 }
 
 onMounted(async () => {
+  isWechat.value = isWechatBrowser()
   await checkWechatConfig()
-  if (wechatEnabled.value && wechatLoginEnabled.value) {
+  if (isWechat.value && wechatEnabled.value && wechatLoginEnabled.value) {
     tryWechatAutoLogin()
   }
 })
