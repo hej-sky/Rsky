@@ -230,6 +230,7 @@ Route::group($frontendPrefix, function () {
     });
     Route::get('content/getConfig', '\\app\\modules\\content\\controller\\AdminController/getConfig');
     Route::post('content/saveConfig', '\\app\\modules\\content\\controller\\AdminController/saveConfig');
+    Route::get('content/:slug/check-access', '\\app\\modules\\content\\controller\\AdminController/checkAccess');
 
     // 【content】- API输出接口(前台公开接口，根据规则配置输出数据)
     Route::get('content/output/:rule_key', function ($ruleKey) {
@@ -253,6 +254,7 @@ Route::group($frontendPrefix, function () {
     });
     Route::get('page/getConfig', '\\app\\modules\\page\\controller\\AdminController/getConfig');
     Route::post('page/saveConfig', '\\app\\modules\\page\\controller\\AdminController/saveConfig');
+    Route::get('page/:slug/check-access', '\\app\\modules\\page\\controller\\AdminController/checkAccess');
 
     // ==========================================================================
     // 【tag】- 标签模块(前台)
@@ -660,7 +662,7 @@ Route::group($adminPrefix, function () {
         Route::post('page/batch-access', '\\app\\controller\\admin\\ContentAccessController/batchSet');
         // 前台权限验证接口
         Route::get('page/list-with-access', '\\app\\modules\\page\\controller\\AdminController/listWithAccess');
-        Route::get('page/:id/check-access', '\\app\\modules\\page\\controller\\AdminController/checkAccess');
+        Route::get('page/:slug/check-access', '\\app\\modules\\page\\controller\\AdminController/checkAccess');
 
         // ==========================================================================
         // 【content】- 内容模块(后台)
@@ -700,7 +702,7 @@ Route::group($adminPrefix, function () {
         Route::post('content/batch-access', '\\app\\controller\\admin\\ContentAccessController/batchSet');
         // 前台权限验证接口
         Route::get('content/list-with-access', '\\app\\modules\\content\\controller\\AdminController/listWithAccess');
-        Route::get('content/:id/check-access', '\\app\\modules\\content\\controller\\AdminController/checkAccess');
+        Route::get('content/:slug/check-access', '\\app\\modules\\content\\controller\\AdminController/checkAccess');
 
         // ==========================================================================
         // 【tag】- 标签模块(后台)

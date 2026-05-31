@@ -116,14 +116,19 @@ const contentModuleUninstalled = ref(false)
 
 const getNavRoute = (item: any) => {
   if (item?.type === 1) {
-    return `/page/${item?.pagedir || item?.catid || ''}`
+    const slug = item?.slug || item?.pagedir
+    if (!slug || /^\d+$/.test(slug)) {
+      console.warn(`[Home] 单页导航缺失有效slug:`, item)
+    }
+    return `/page/${slug}`
   }
   return `/content?catid=${item?.catid || ''}`
 }
 
 const isActive = (item: any) => {
   if (item?.type === 1) {
-    return route.path === `/page/${item?.pagedir || item?.catid || ''}`
+    const slug = item?.slug || item?.pagedir
+    return route.path === `/page/${slug}`
   }
   return route.query.catid == item?.catid
 }
@@ -137,7 +142,11 @@ const formatTime = (timestamp: number | string) => {
 }
 
 const goToDetail = (item: any) => {
-  router.push(`/content/${item.slug || item.id}`)
+  if (!item.slug || /^\d+$/.test(item.slug)) {
+    console.warn(`[Home] 内容详情缺失有效slug:`, item)
+    return
+  }
+  router.push(`/content/${item.slug}`)
 }
 
 const handleLogout = () => {

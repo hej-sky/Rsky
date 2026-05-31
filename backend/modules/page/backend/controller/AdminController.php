@@ -42,40 +42,43 @@ class AdminController extends BaseController
      * @param int $id 单页ID
      * @return \think\Response
      */
-    public function checkAccess($id)
+    public function checkAccess($slug)
     {
-        // 获取当前用户ID（由认证中间件注入或从session获取）
         $userId = request()->header('X-User-Id', 0);
         if (!$userId) {
             $userId = session('user_id', 0);
         }
 
-        // 查找单页
-        $page = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
+        // 兼容数字id和字符串slug
+        if (is_numeric($slug)) {
+            $page = PageModel::find((int)$slug);
+        } else {
+            $page = PageModel::where('slug', $slug)->find();
+        }
+        if (!$page) {
+            throw new \think\exception\HttpException(404, $this->notFoundMessage);
+        }
 
-        // 检查访问权限
+        $pageId = (int)$page->id;
+
         $accessResult = \app\model\ContentAccessControl::checkAccess(
             'page',
-            (int)$id,
+            $pageId,
             'page',
             $userId > 0 ? (int)$userId : null
         );
 
-        // 如果有权限，返回完整单页内容
         if ($accessResult['allowed']) {
             $accessResult['page'] = $page;
             $accessResult['has_full_access'] = true;
         } else {
-            // 无权限但有预览，返回预览内容
             if ($accessResult['preview']['allowed']) {
                 $accessResult['preview_content'] = \app\model\ContentAccessControl::getPreviewText(
                     $page->content,
                     $accessResult['preview']['length']
                 );
-                // 清除完整内容，防止前端直接访问
                 $page->content = '【需要权限才能查看完整内容】';
             } else {
-                // 完全无权限，清除内容
                 $page->content = '【无访问权限】';
             }
             $accessResult['page'] = $page;

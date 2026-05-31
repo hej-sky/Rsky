@@ -100,9 +100,13 @@
             {{ formatTimestamp(row.inputtime) }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="160" align="center" fixed="right">
+        <el-table-column label="操作" width="260" align="center" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-divider direction="vertical" />
+            <el-button type="success" size="small" link @click="handlePreview(row)">预览</el-button>
+            <el-divider direction="vertical" />
+            <el-button type="warning" size="small" link @click="handleCopyLink(row)">复制链接</el-button>
             <el-divider direction="vertical" />
             <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
           </template>
@@ -374,7 +378,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted, watch } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, View, CopyDocument } from '@element-plus/icons-vue'
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import request from '@/utils/request'
@@ -889,6 +893,33 @@ const handleBatchSetAccess = async () => {
     console.error(error)
   } finally {
     batchLoading.value = false
+  }
+}
+
+const getContentPreviewUrl = (row: any) => {
+  return `http://localhost:5174/app/module/content/content-detail/${row.slug}`
+}
+
+const handlePreview = (row: any) => {
+  const url = getContentPreviewUrl(row)
+  window.open(url, '_blank')
+}
+
+const handleCopyLink = async (row: any) => {
+  const url = getContentPreviewUrl(row)
+  try {
+    await navigator.clipboard.writeText(url)
+    ElMessage.success('链接已复制到剪贴板')
+  } catch (error) {
+    const textarea = document.createElement('textarea')
+    textarea.value = url
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    document.execCommand('copy')
+    document.body.removeChild(textarea)
+    ElMessage.success('链接已复制到剪贴板')
   }
 }
 

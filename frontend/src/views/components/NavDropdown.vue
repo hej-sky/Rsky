@@ -92,9 +92,13 @@ const filteredNavItems = computed(() => {
 const getNavRoute = (item: any): string => {
   // 单页类型
   if (item.pagedir) {
-    return `/page/show/${item.id || item.catid}`
+    const slug = item.slug || item.pagedir
+    if (!slug || /^\d+$/.test(slug)) {
+      console.warn(`[NavDropdown] 单页缺失有效slug:`, item)
+    }
+    return `/page/${slug}`
   }
-  // 内容分类
+  // 内容分类（catid为查询参数，非详情页，允许数字）
   return `/module/content/content-list?catid=${item.id || item.catid}`
 }
 

@@ -122,37 +122,43 @@ class AdminController extends BaseController
      * @param int $id 内容ID
      * @return \think\Response
      */
-    public function checkAccess($id)
+    public function checkAccess($slug)
     {
-        // 获取当前用户ID
         $userId = request()->header('X-User-Id', 0);
         if (!$userId) {
             $userId = session('user_id', 0);
         }
-        
-        // 检查权限
+
+        // 兼容数字id和字符串slug
+        if (is_numeric($slug)) {
+            $content = ContentModel::find((int)$slug);
+        } else {
+            $content = ContentModel::where('slug', $slug)->find();
+        }
+        if (!$content) {
+            throw new \think\exception\HttpException(404, $this->notFoundMessage);
+        }
+
+        $contentId = (int)$content->id;
+
         $result = \app\model\ContentAccessControl::checkAccess(
             'content',
-            (int)$id,
+            $contentId,
             'content',
             $userId > 0 ? (int)$userId : null
         );
-        
-        // 如果有权限，返回内容
+
         if ($result['allowed']) {
-            $content = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
             $result['content'] = $content;
         } else {
-            // 无权限但有预览，返回预览内容
             if ($result['preview']['allowed']) {
-                $content = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
                 $result['preview_content'] = \app\model\ContentAccessControl::getPreviewText(
                     $content->content,
                     $result['preview']['length']
                 );
             }
         }
-        
+
         return $this->success($result);
     }
 
