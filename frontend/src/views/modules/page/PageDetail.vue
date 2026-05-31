@@ -46,7 +46,7 @@
               <el-alert :title="`🔓 预览模式（${accessInfo?.preview?.length || 0}字符）`" type="warning" :closable="false" show-icon />
             </div>
             <div class="page-content" v-html="displayContent"></div>
-            <div v-if="canPreview && !hasFullAccess" class="preview-overlay">
+            <div v-if="canPreview && !hasFullAccess && !isGuestPreview" class="preview-overlay">
               <el-card shadow="hover">
                 <template #header>
                   <h4>🔒 需要权限查看完整内容</h4>
@@ -95,6 +95,10 @@ const hasFullAccess = computed(() => {
 
 const canPreview = computed(() => {
   return accessInfo.value?.preview?.allowed ?? false
+})
+
+const isGuestPreview = computed(() => {
+  return accessInfo.value?.preview?.is_guest ?? false
 })
 
 const displayContent = computed(() => {

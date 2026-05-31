@@ -49,7 +49,7 @@
           style="margin-bottom: 20px"
         />
         <p>{{ previewContent }}</p>
-        <div class="preview-overlay">
+        <div v-if="!accessInfo?.preview?.is_guest" class="preview-overlay">
           <el-card>
             <h4>🔒 需要权限查看完整内容</h4>
             <p v-if="!userStore.isLoggedIn">
