@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 namespace app\modules\advert\controller;
 
