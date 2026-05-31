@@ -413,9 +413,21 @@ async function handleSync() {
 #### 自动回复
 
 - 路径：`/module/wechat/autoreply`
-- 关键词自动回复
-- 关注自动回复
-- 默认回复设置
+- Tab分类管理：
+  - **关注回复**：用户关注公众号时自动回复（卡片式展示，仅一条规则）
+  - **默认回复**：无法匹配关键词时自动回复（卡片式展示，仅一条规则）
+  - **关键词回复**：根据关键词匹配回复（表格展示，支持多条规则）
+- 支持文本回复和图文回复
+- 图文回复通过关联内容（link_type/link_id）自动生成微信图文消息XML
+
+#### 微信配置
+
+- 路径：`/module/wechat/config`
+- 三个独立开关：
+  - **启用微信公众号服务**：总开关，关闭后所有微信功能不可用
+  - **启用微信快捷登录**：关闭或非微信浏览器时，快捷登录按钮不显示
+  - **启用网页授权**：关闭或非微信浏览器时，网页授权不跳转
+- 网页授权Scope配置：`snsapi_userinfo`（弹出授权页）/ `snsapi_base`（静默授权）
 
 #### 素材管理
 
@@ -448,6 +460,7 @@ admin/
 │   ├── composables/        # 组合式函数
 │   │   ├── useFeedbackDict.ts   # 反馈字典组合函数
 │   │   └── useWechatConfig.ts   # 微信配置组合函数
+│   │   ├── useWechatPlugin.ts    # 微信插件状态检查组合函数
 │   ├── config/             # 配置文件
 │   │   └── index.ts        # 全局配置（API地址等）
 │   ├── constants/          # 常量定义
@@ -486,7 +499,7 @@ admin/
 │   │   ├── NavList.vue         # 栏目管理
 │   │   ├── PageList.vue        # 单页列表
 │   │   ├── RoleList.vue        # 角色列表
-│   │   └── UserList.vue        # 用户列表
+│   │   └── UserList.vue        # 用户列表（含微信粉丝关联）
 │   ├── App.vue             # 根组件
 │   ├── main.ts             # 应用入口
 │   └── vite-env.d.ts       # Vite 环境变量类型声明

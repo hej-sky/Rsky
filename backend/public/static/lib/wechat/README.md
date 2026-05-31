@@ -79,6 +79,7 @@ Wechat.init({
     apiBase: '/api/v1',           // API基础路径（必填）
     state: 'wechat_h5',            // 状态参数，用于区分不同场景
     debug: false,                  // 是否开启调试模式
+    authScope: '',                // 授权作用域（从后端配置自动获取）
     storageKey: 'wechat_openid',   // localStorage键名
     
     // 登录按钮配置
@@ -110,6 +111,22 @@ Wechat.init({
 **注意：**
 - 只有在微信浏览器中才会显示登录按钮
 - 如果需要显示登录按钮，必须设置 `showLoginButton: true`
+
+---
+
+### loadAuthConfig()
+
+从后端加载授权配置（authScope），login() 方法会自动调用。
+
+**示例：**
+```javascript
+Wechat.loadAuthConfig();
+```
+
+**说明：**
+- 初始化时会自动调用此方法
+- 获取后端配置的 `wechat_auth_scope` 值（snsapi_base 或 snsapi_userinfo）
+- login() 方法使用此配置决定授权方式
 
 ---
 
@@ -535,6 +552,8 @@ Wechat.updateButtonConfig({
 - `wechat_service_enabled` = `1`
 - `wechat_appid` = 你的AppID
 - `wechat_appsecret` = 你的AppSecret
+- `wechat_login_enabled` = `1`（启用微信快捷登录）
+- `wechat_web_auth_enabled` = `1`（启用网页授权）
 
 ### 3. 后端接口
 
@@ -554,11 +573,21 @@ Wechat.updateButtonConfig({
 2. **按钮位置**：可以选择 top 或 bottom 位置，根据需求配置
 3. **按钮样式**：可以自定义颜色、大小、文字等样式
 4. **依赖库**：支持jQuery，没有jQuery会使用原生fetch
-5. **调试模式**：开启debug模式可以看到更多日志信息
+5. **快捷登录与网页授权**：快捷登录只显示按钮不自动跳转，网页授权才会自动跳转授权页
+6. **scope配置**：authScope 从后端配置自动获取，无需前端手动设置
+7. **调试模式**：开启debug模式可以看到更多日志信息
 
 ---
 
 ## 📝 更新日志
+
+### v1.2.0 (2026-05-31)
+- 新增 `authScope` 配置项，从后端自动获取授权作用域
+- 新增 `loadAuthConfig()` 方法，加载后端授权配置
+- `login()` 方法使用后端配置的 authScope，不再硬编码
+- 新增 `wechat_web_auth_enabled` 配置支持
+- 快捷登录只显示按钮不自动跳转，网页授权才自动跳转
+- 非微信浏览器不显示登录按钮
 
 ### v1.1.0 (2026-05-23)
 - 新增自动创建微信登录按钮功能

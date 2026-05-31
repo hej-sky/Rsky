@@ -4,7 +4,7 @@
 
 - 功能名称：微信JSSDK配置与前端共通库
 - 创建日期：2026-05-23
-- 更新日期：2026-05-28
+- 更新日期：2026-05-31
 - 状态：已完成
 
 ---
@@ -35,6 +35,9 @@
 | `wechat_appsecret` | 微信公众号AppSecret | 登录微信公众平台 → 开发 → 基本配置 → AppSecret |
 | `wechat_token` | 微信公众号Token | 自定义设置，需与公众平台配置一致 |
 | `wechat_encoding_aes_key` | 消息加密密钥 | 自定义设置或随机生成 |
+| `wechat_login_enabled` | 是否启用微信快捷登录 | 填写 `1` 启用，`0` 禁用 |
+| `wechat_web_auth_enabled` | 是否启用网页授权 | 填写 `1` 启用，`0` 禁用 |
+| `wechat_auth_scope` | 网页授权作用域 | `snsapi_userinfo`（默认）/ `snsapi_base` |
 
 ### 2.2 微信公众平台配置
 
@@ -95,6 +98,33 @@
 | `/api/v1/wechat/jssdk-config` | GET | 获取JSSDK配置 |
 | `/api/v1/wechat/authorize` | GET | 获取授权URL |
 | `/api/v1/wechat/callback` | GET | 处理授权回调 |
+
+### 3.3 微信配置接口
+
+**接口地址**：`GET /api/v1/wechat/config`
+
+**返回示例**：
+```json
+{
+  "code": 0,
+  "msg": "success",
+  "data": {
+    "wechat_enabled": true,
+    "wechat_login_enabled": true,
+    "wechat_web_auth_enabled": true,
+    "wechat_auth_scope": "snsapi_userinfo"
+  }
+}
+```
+
+**配置项说明**：
+
+| 配置项 | 类型 | 说明 |
+|--------|------|------|
+| wechat_enabled | boolean | 微信公众号服务是否启用（总开关） |
+| wechat_login_enabled | boolean | 微信快捷登录是否启用 |
+| wechat_web_auth_enabled | boolean | 网页授权是否启用 |
+| wechat_auth_scope | string | 网页授权作用域（snsapi_base/snsapi_userinfo） |
 
 ---
 
@@ -469,6 +499,13 @@ Cache::delete('wechat_jsapi_ticket_' . $appid);
 - 自动检测微信浏览器，非微信环境不显示按钮
 - 支持jQuery和原生fetch两种方式
 
+### 9.5 快捷登录与网页授权
+
+- **快捷登录**：仅在微信浏览器中显示登录按钮，用户主动点击触发，不自动跳转
+- **网页授权**：仅在微信浏览器中自动跳转授权页，根据 scope 配置决定授权方式
+- **scope配置**：从后端 `/api/v1/wechat/config` 接口获取，前端不硬编码
+- **非微信浏览器**：不显示微信登录按钮，不执行授权跳转
+
 ---
 
 ## 十、文件清单
@@ -498,6 +535,14 @@ backend/public/h5/
 ---
 
 ## 十二、更新日志
+
+### v1.2.0 (2026-05-31)
+- 新增微信快捷登录与网页授权独立开关配置
+- 新增 `wechat_web_auth_enabled` 和 `wechat_auth_scope` 配置项
+- 前端 scope 参数从后端配置获取，不再硬编码
+- 快捷登录只显示按钮不自动跳转，网页授权才自动跳转
+- 非微信浏览器不显示微信登录按钮
+- 新增 `/api/v1/wechat/config` 接口返回完整配置
 
 ### v1.1.0 (2026-05-23)
 - 新增微信JSSDK配置功能

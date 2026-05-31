@@ -218,6 +218,14 @@ async function handleRegister() {
 - 登录方式：用户名 + 密码登录
 - 支持微信授权登录
 
+**微信登录逻辑说明：**
+
+- 微信快捷登录按钮仅在微信浏览器中显示
+- 快捷登录只显示按钮，不自动跳转授权页
+- 网页授权开启后，微信浏览器中会自动跳转授权页
+- 授权Scope从后端配置获取，不硬编码
+- 非微信浏览器不显示任何微信相关按钮
+
 ```vue
 <!-- 登录页面示例 -->
 <template>
@@ -1682,16 +1690,20 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
 
 **解决方法**：
 
-1. 检查后端 `.env` 中的微信配置是否正确：
-
-```env
-WECHAT_APPID = your_appid
-WECHAT_APPSECRET = your_appsecret
-WECHAT_AUTH_SCOPE = snsapi_userinfo
-```
+1. 检查后端微信配置是否正确：
+   - 启用微信公众号服务（总开关）
+   - 启用微信快捷登录或启用网页授权
+   - 配置正确的 AppID 和 AppSecret
 
 2. 检查微信公众号后台配置的授权回调域名是否正确
-3. 检查网络环境是否支持微信授权（需外网环境）
+
+3. 检查网络环境是否支持微信授权（需外网环境或微信开发者工具）
+
+4. 确认当前浏览器是否为微信内置浏览器（非微信浏览器不显示微信登录按钮）
+
+5. 检查网页授权Scope配置：
+   - `snsapi_base`：静默授权，只能获取openid
+   - `snsapi_userinfo`：弹出授权页，可获取用户昵称头像
 
 ---
 

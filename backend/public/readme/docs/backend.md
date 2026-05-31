@@ -232,6 +232,8 @@ WECHAT_APPSECRET = your_appsecret               # 微信公众号 AppSecret
 WECHAT_TOKEN = your_token                       # 微信服务器配置 Token
 WECHAT_ENCODING_AES_KEY = your_aes_key          # 微信消息加密 AES Key
 WECHAT_AUTH_SCOPE = snsapi_userinfo             # 微信授权作用域
+WECHAT_LOGIN_ENABLED = 1                        # 启用微信快捷登录（1启用/0禁用）
+WECHAT_WEB_AUTH_ENABLED = 0                     # 启用网页授权（1启用/0禁用）
 ```
 
 ### 路由前缀配置
@@ -1175,10 +1177,11 @@ php think module:sync
 | 图标 | Tickets |
 
 **功能**：
-- 微信基础配置
+- 微信基础配置（快捷登录/网页授权独立开关）
 - 粉丝管理（同步、绑定、解绑）
 - 分组管理
-- 自动回复配置
+- 自动回复配置（关注回复/关键词回复/默认回复Tab分类管理）
+- 图文回复News XML生成（link_type/link_id关联内容生效）
 - 微信菜单管理
 - 消息管理与回复
 - 场景二维码管理
