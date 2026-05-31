@@ -99,13 +99,8 @@ const handleWechatLogin = async () => {
   }
 }
 
-const isWechatBrowser = () => {
-  const ua = navigator.userAgent.toLowerCase()
-  return ua.indexOf('micromessenger') !== -1
-}
-
 const tryWechatAutoLogin = async () => {
-  if (!isWechatBrowser() || !wechatEnabled.value || !wechatLoginEnabled.value) return
+  if (!isWechat.value || !wechatEnabled.value || !wechatLoginEnabled.value) return
   
   const urlParams = new URLSearchParams(window.location.search)
   const code = urlParams.get('code')
