@@ -538,14 +538,15 @@ var Wechat = (function() {
                 type: 'GET',
                 data: { 
                     redirect_uri: encodeURIComponent(window.location.href),
-                    scope: config.authScope
+                    scope: config.authScope,
+                    purpose: 'login'
                 },
                 dataType: 'json',
                 success: handleSuccess,
                 error: handleError
             });
         } else {
-            var params = '?redirect_uri=' + encodeURIComponent(window.location.href) + '&scope=' + config.authScope;
+            var params = '?redirect_uri=' + encodeURIComponent(window.location.href) + '&scope=' + config.authScope + '&purpose=login';
             fetch(config.apiBase + config.authorizeUrl + params)
                 .then(function(response) { return response.json(); })
                 .then(handleSuccess)

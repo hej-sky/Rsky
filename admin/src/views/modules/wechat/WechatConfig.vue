@@ -19,7 +19,11 @@
         </el-form-item>
         <el-form-item label="启用微信快捷登录">
           <el-switch v-model="form.wechat_login_enabled" :active-value="'1'" :inactive-value="'0'" />
-          <span style="margin-left:10px;color:#909399;">开启后，前端登录页显示微信快捷登录</span>
+          <span style="margin-left:10px;color:#909399;">开启后，前端登录页显示微信快捷登录按钮</span>
+        </el-form-item>
+        <el-form-item label="启用网页授权">
+          <el-switch v-model="form.wechat_web_auth_enabled" :active-value="'1'" :inactive-value="'0'" />
+          <span style="margin-left:10px;color:#909399;">开启后，微信浏览器中自动进行网页授权获取用户信息</span>
         </el-form-item>
         <el-form-item label="AppID">
           <el-input v-model="form.wechat_appid" placeholder="请输入微信公众号AppID" />
@@ -85,6 +89,7 @@ import request from '@/utils/request'
 const form = reactive({
   wechat_service_enabled: '0',
   wechat_login_enabled: '0',
+  wechat_web_auth_enabled: '0',
   wechat_appid: '',
   wechat_appsecret: '',
   wechat_token: '',

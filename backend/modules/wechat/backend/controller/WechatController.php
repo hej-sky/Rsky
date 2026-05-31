@@ -24,6 +24,7 @@ class WechatController extends \app\controller\BaseController
     protected $encodingAesKey;
     protected $wechatServiceEnabled;
     protected $wechatLoginEnabled;
+    protected $wechatWebAuthEnabled;
     protected $wechatAuthScope;
 
     public function __construct()
@@ -34,6 +35,7 @@ class WechatController extends \app\controller\BaseController
         $this->encodingAesKey = ConfigModel::getValue('wechat_encoding_aes_key', '');
         $this->wechatServiceEnabled = ConfigModel::getValue('wechat_service_enabled', '0') === '1';
         $this->wechatLoginEnabled = ConfigModel::getValue('wechat_login_enabled', '0') === '1';
+        $this->wechatWebAuthEnabled = ConfigModel::getValue('wechat_web_auth_enabled', '0') === '1';
         $this->wechatAuthScope = ConfigModel::getValue('wechat_auth_scope', 'snsapi_userinfo');
     }
 
@@ -42,8 +44,16 @@ class WechatController extends \app\controller\BaseController
         if (!$this->wechatServiceEnabled) {
             return $this->error('微信公众号服务未启用。请在后台开启微信公众号服务。');
         }
-        if (!$this->wechatLoginEnabled) {
+
+        $purpose = Request::get('purpose', 'login');
+        if ($purpose === 'login' && !$this->wechatLoginEnabled) {
             return $this->error('微信快捷登录未启用。请在后台开启微信快捷登录。');
+        }
+        if ($purpose === 'auth' && !$this->wechatWebAuthEnabled) {
+            return $this->error('微信网页授权未启用。请在后台开启网页授权。');
+        }
+        if (!$this->wechatLoginEnabled && !$this->wechatWebAuthEnabled) {
+            return $this->error('微信快捷登录和网页授权均未启用。');
         }
 
         if (empty($this->appid)) {
@@ -456,6 +466,7 @@ class WechatController extends \app\controller\BaseController
             'appid' => !empty($this->appid),
             'wechat_service_enabled' => $this->wechatServiceEnabled,
             'wechat_login_enabled' => $this->wechatLoginEnabled,
+            'wechat_web_auth_enabled' => $this->wechatWebAuthEnabled,
             'wechat_auth_scope' => $this->wechatAuthScope,
         ]);
     }

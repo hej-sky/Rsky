@@ -93,7 +93,7 @@
 
     $('#wechatLoginBtn').on('click', function() {
       var currentUrl = window.location.href.split('?')[0];
-      ajax.get('/wechat/authorize', { redirect_uri: currentUrl, scope: wechatAuthScope })
+      ajax.get('/wechat/authorize', { redirect_uri: currentUrl, scope: wechatAuthScope, purpose: 'login' })
         .done(function(res) {
           if (res.data && res.data.url) window.location.href = res.data.url;
         })

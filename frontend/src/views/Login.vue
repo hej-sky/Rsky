@@ -81,7 +81,8 @@ const handleWechatLogin = async () => {
     const res = await request.get('/wechat/authorize', {
       params: {
         redirect_uri: currentUrl,
-        scope: wechatAuthScope.value
+        scope: wechatAuthScope.value,
+        purpose: 'login'
       }
     })
     if (res.data.url) {

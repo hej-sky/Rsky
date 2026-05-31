@@ -106,6 +106,7 @@ const navList = ref<any[]>([])
 const mobileOpen = ref(false)
 const wechatEnabled = ref(false)
 const wechatLoginEnabled = ref(false)
+const wechatWebAuthEnabled = ref(false)
 const wechatAuthScope = ref('snsapi_userinfo')
 const siteName = ref('RskyCMS')
 const siteDescription = ref('一个功能完善的内容管理系统')
@@ -149,7 +150,8 @@ const handleWechatLogin = async () => {
     const res = await request.get('/wechat/authorize', {
       params: {
         redirect_uri: currentUrl,
-        scope: wechatAuthScope.value
+        scope: wechatAuthScope.value,
+        purpose: 'login'
       }
     })
     if (res.data.url) {
@@ -160,18 +162,36 @@ const handleWechatLogin = async () => {
   }
 }
 
+const handleWechatAuth = async () => {
+  try {
+    const currentUrl = window.location.href.split('?')[0]
+    const res = await request.get('/wechat/authorize', {
+      params: {
+        redirect_uri: currentUrl,
+        scope: wechatAuthScope.value,
+        purpose: 'auth'
+      }
+    })
+    if (res.data.url) {
+      window.location.href = res.data.url
+    }
+  } catch (error) {
+    console.error('微信网页授权失败:', error)
+  }
+}
+
 const isWechatBrowser = () => {
   const ua = navigator.userAgent.toLowerCase()
   return ua.indexOf('micromessenger') !== -1
 }
 
 const tryWechatAutoLogin = async () => {
-  if (!isWechatBrowser() || !wechatEnabled.value || !wechatLoginEnabled.value) return
-  
+  if (!isWechatBrowser() || !wechatEnabled.value) return
+
   const urlParams = new URLSearchParams(window.location.search)
   const code = urlParams.get('code')
   const state = urlParams.get('state')
-  
+
   if (code && state) {
     try {
       const res = await request.get('/wechat/callback', {
@@ -182,12 +202,18 @@ const tryWechatAutoLogin = async () => {
         userStore.setToken(res.data.token)
         ElMessage.success('微信登录成功')
         window.history.replaceState({}, '', window.location.pathname)
+      } else if (res.code === 200 && res.data.wechat_user) {
+        window.history.replaceState({}, '', window.location.pathname)
       }
     } catch (error) {
       console.error('微信自动登录失败:', error)
     }
   } else {
-    handleWechatLogin()
+    if (wechatLoginEnabled.value && !userStore.isLoggedIn) {
+      handleWechatLogin()
+    } else if (wechatWebAuthEnabled.value) {
+      handleWechatAuth()
+    }
   }
 }
 
@@ -219,12 +245,14 @@ const checkWechatConfig = async () => {
     const res = await request.get('/wechat/config')
     wechatEnabled.value = res.data.wechat_service_enabled
     wechatLoginEnabled.value = res.data.wechat_login_enabled
+    wechatWebAuthEnabled.value = res.data.wechat_web_auth_enabled
     if (res.data.wechat_auth_scope) {
       wechatAuthScope.value = res.data.wechat_auth_scope
     }
   } catch (error) {
     wechatEnabled.value = false
     wechatLoginEnabled.value = false
+    wechatWebAuthEnabled.value = false
   }
 }
 
@@ -244,7 +272,7 @@ onMounted(async () => {
 
   await checkWechatConfig()
 
-  if (wechatEnabled.value && wechatLoginEnabled.value && !userStore.isLoggedIn) {
+  if (wechatEnabled.value && (wechatLoginEnabled.value || wechatWebAuthEnabled.value)) {
     tryWechatAutoLogin()
   }
 })

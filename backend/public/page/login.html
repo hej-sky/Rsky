@@ -78,7 +78,7 @@
 
         function handleWechatLogin() {
           var currentUrl = window.location.href.split('?')[0];
-          RskyCMS.api.get('/wechat/authorize', { redirect_uri: currentUrl, scope: wechatAuthScope.value })
+          RskyCMS.api.get('/wechat/authorize', { redirect_uri: currentUrl, scope: wechatAuthScope.value, purpose: 'login' })
             .then(function (res) { if (res.data && res.data.url) window.location.href = res.data.url; })
             .catch(function () { ElementPlus.ElMessage.error('获取微信授权链接失败'); });
         }
