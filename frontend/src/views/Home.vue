@@ -1,52 +1,6 @@
 <template>
-  <div class="home">
-    <header class="header">
-      <div class="header-content">
-        <div class="header-left">
-          <h1 class="logo" @click="$router.push('/')">{{ siteName }}</h1>
-          <span class="mobile-toggle" @click="mobileOpen = !mobileOpen">
-            <el-icon v-if="!mobileOpen"><Expand /></el-icon>
-            <el-icon v-else><Close /></el-icon>
-          </span>
-        </div>
-        <nav class="nav" :class="{ 'nav-mobile-open': mobileOpen }">
-          <router-link to="/" :class="{ active: $route.path === '/' }">首页</router-link>
-          <template v-for="item in navList" :key="item?.catid || Math.random()">
-            <el-dropdown v-if="item?.children && item.children.length && item.type !== 2" trigger="hover" class="nav-dropdown-wrap">
-              <span class="nav-dropdown-link">
-                {{ item?.catname || '' }} <el-icon><ArrowDown /></el-icon>
-              </span>
-              <template #dropdown>
-                <el-dropdown-menu class="nav-dropdown-menu">
-                  <NavSubMenu :items="item.children" :level="1" :get-nav-route="getNavRoute" :is-active="isActive" />
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
-            <template v-else>
-              <router-link
-                v-if="item?.type !== 2"
-                :to="getNavRoute(item)"
-                :class="{ active: isActive(item) }"
-              >
-                {{ item?.catname || '' }}
-              </router-link>
-              <a v-else :href="item?.pclink || '#'" :target="item?.target === 1 ? '_blank' : '_self'" rel="noopener">{{ item?.catname || '' }}</a>
-            </template>
-          </template>
-          <div class="nav-right">
-            <template v-if="userStore.isLoggedIn">
-              <router-link to="/user" :class="{ active: $route.path === '/user' }">用户中心</router-link>
-              <span class="user-info" @click="handleLogout">退出</span>
-            </template>
-            <template v-else>
-              <router-link to="/login" :class="{ active: $route.path === '/login' }">登录</router-link>
-              <router-link to="/register" :class="{ active: $route.path === '/register' }">注册</router-link>
-            </template>
-          </div>
-        </nav>
-      </div>
-    </header>
-    <main class="main">
+  <AppLayout>
+    <div class="home">
       <div class="banner">
         <h2>{{ siteName }}</h2>
         <p>{{ siteDescription }}</p>
@@ -82,29 +36,24 @@
           <el-empty v-if="contentList.length === 0" description="暂无内容" />
         </template>
       </div>
-    </main>
-    <footer class="footer">
-      <p>&copy; {{ new Date().getFullYear() }} {{ siteName }}. {{ siteCopyright }}</p>
-    </footer>
-  </div>
+    </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ArrowDown, Document, Expand, Close } from '@element-plus/icons-vue'
+import { Document } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import request from '@/utils/request'
-import NavSubMenu from './components/NavSubMenu.vue'
+import AppLayout from '@/components/AppLayout.vue'
 import { useWechatShare } from '@/composables/useWechatShare'
 
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
 const contentList = ref<any[]>([])
-const navList = ref<any[]>([])
-const mobileOpen = ref(false)
 const wechatEnabled = ref(false)
 const wechatLoginEnabled = ref(false)
 const wechatWebAuthEnabled = ref(false)
@@ -113,25 +62,6 @@ const siteName = ref('RskyCMS')
 const siteDescription = ref('一个功能完善的内容管理系统')
 const siteCopyright = ref('All rights reserved.')
 const contentModuleUninstalled = ref(false)
-
-const getNavRoute = (item: any) => {
-  if (item?.type === 1) {
-    const slug = item?.slug || item?.pagedir
-    if (!slug || /^\d+$/.test(slug)) {
-      console.warn(`[Home] 单页导航缺失有效slug:`, item)
-    }
-    return `/page/${slug}`
-  }
-  return `/content?catid=${item?.catid || ''}`
-}
-
-const isActive = (item: any) => {
-  if (item?.type === 1) {
-    const slug = item?.slug || item?.pagedir
-    return route.path === `/page/${slug}`
-  }
-  return route.query.catid == item?.catid
-}
 
 const formatTime = (timestamp: number | string) => {
   if (!timestamp) return ''

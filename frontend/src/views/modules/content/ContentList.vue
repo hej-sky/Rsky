@@ -1,120 +1,109 @@
 <template>
-  <div class="content-list-page">
-    <div class="page-header">
-      <h1>📄 内容列表</h1>
-      <div class="user-status">
-        <span v-if="userStore.isLoggedIn" class="logged-in">
-          👤 {{ userStore.userInfo?.nickname || userStore.userInfo?.username }}
-          <el-tag v-if="userStore.membershipInfo?.is_vip" size="small" type="warning">
-            {{ userStore.membershipInfo.vip_status_text }}
-          </el-tag>
-        </span>
-        <span v-else class="guest">👤 游客模式</span>
+  <AppLayout>
+    <div class="content-list-page">
+      <h2>📄 内容列表</h2>
+
+      <div class="filter-bar">
+        <el-input
+          v-model="searchKeyword"
+          placeholder="搜索内容..."
+          clearable
+          prefix-icon="Search"
+          style="width: 300px"
+          @clear="loadContentList"
+          @keyup.enter="loadContentList"
+        />
+        <el-button type="primary" @click="loadContentList">搜索</el-button>
       </div>
-    </div>
 
-    <div class="filter-bar">
-      <el-input
-        v-model="searchKeyword"
-        placeholder="搜索内容..."
-        clearable
-        prefix-icon="Search"
-        style="width: 300px"
-        @clear="loadContentList"
-        @keyup.enter="loadContentList"
-      />
-      <el-button type="primary" @click="loadContentList">搜索</el-button>
-    </div>
+      <div class="content-grid">
+        <div v-for="item in contentList" :key="item.id" class="content-card" :class="{ 'no-access': !item.access_info?.allowed }">
+          <div class="content-header">
+            <h3>
+              <router-link :to="`/module/content/content-detail/${item.slug || item.id}`" class="title-link">
+                {{ item.title }}
+              </router-link>
+            </h3>
+            <div class="access-badge">
+              <el-tag v-if="item.access_info?.allowed" type="success" size="small" effect="dark">
+                ✓ 可访问
+              </el-tag>
+              <el-tag v-else-if="item.access_info?.preview?.allowed" type="warning" size="small" effect="plain">
+                ⚠ 可预览
+              </el-tag>
+              <el-tag v-else type="danger" size="small" effect="dark">
+                🔒 需要权限
+              </el-tag>
+            </div>
+          </div>
 
-    <div class="content-grid">
-      <div v-for="item in contentList" :key="item.id" class="content-card" :class="{ 'no-access': !item.access_info?.allowed }">
-        <div class="content-header">
-          <h3>
-            <router-link :to="`/module/content/content-detail/${item.id}`" class="title-link">
-              {{ item.title }}
+          <p class="content-desc">
+            {{ getDisplayContent(item) }}
+          </p>
+
+          <div class="content-meta">
+            <span>📅 {{ formatTime(item.created_at || item.inputtime) }}</span>
+            <span v-if="item.category">🏷️ {{ item.category.name }}</span>
+            <span v-if="item.author">👤 {{ item.author }}</span>
+          </div>
+
+          <div class="content-footer">
+            <router-link :to="`/module/content/content-detail/${item.slug || item.id}`" class="detail-link">
+              {{ item.access_info?.allowed ? '查看详情 →' : '查看预览 →' }}
             </router-link>
-          </h3>
-          <div class="access-badge">
-            <el-tag v-if="item.access_info?.allowed" type="success" size="small" effect="dark">
-              ✓ 可访问
-            </el-tag>
-            <el-tag v-else-if="item.access_info?.preview?.allowed" type="warning" size="small" effect="plain">
-              ⚠ 可预览
-            </el-tag>
-            <el-tag v-else type="danger" size="small" effect="dark">
-              🔒 需要权限
-            </el-tag>
+          </div>
+
+          <div v-if="!item.access_info?.allowed && item.access_info?.preview?.allowed" class="preview-notice">
+            <el-alert
+              :title="`🔓 预览模式（${item.access_info.preview.length}字符）- 登录后可查看完整内容`"
+              type="warning"
+              :closable="false"
+              show-icon
+            />
+          </div>
+          <div v-else-if="!item.access_info?.allowed" class="no-access-notice">
+            <el-alert
+              :title="`🔒 需要${item.access_info?.reason || '会员'}权限才能查看完整内容`"
+              type="error"
+              :closable="false"
+              show-icon
+            />
           </div>
         </div>
+      </div>
 
-        <p class="content-desc">
-          {{ getDisplayContent(item) }}
-        </p>
+      <div v-if="loading" class="loading">
+        <el-icon class="is-loading"><Loading /></el-icon>
+        <p>加载中...</p>
+      </div>
 
-        <div class="content-meta">
-          <span>📅 {{ formatTime(item.created_at || item.inputtime) }}</span>
-          <span v-if="item.category">🏷️ {{ item.category.name }}</span>
-          <span v-if="item.author">👤 {{ item.author }}</span>
-        </div>
+      <div v-if="!loading && contentList.length === 0" class="empty">
+        <el-empty description="暂无内容" />
+      </div>
 
-        <div class="content-footer">
-          <router-link :to="`/module/content/content-detail/${item.id}`" class="detail-link">
-            {{ item.access_info?.allowed ? '查看详情 →' : '查看预览 →' }}
-          </router-link>
-        </div>
-
-        <div v-if="!item.access_info?.allowed && item.access_info?.preview?.allowed" class="preview-notice">
-          <el-alert
-            :title="`🔓 预览模式（${item.access_info.preview.length}字符）- 登录后可查看完整内容`"
-            type="warning"
-            :closable="false"
-            show-icon
-          />
-        </div>
-        <div v-else-if="!item.access_info?.allowed" class="no-access-notice">
-          <el-alert
-            :title="`🔒 需要${item.access_info?.reason || '会员'}权限才能查看完整内容`"
-            type="error"
-            :closable="false"
-            show-icon
-          />
-        </div>
+      <div v-if="total > limit" class="pagination">
+        <el-pagination
+          v-model:current-page="page"
+          v-model:page-size="limit"
+          :total="total"
+          :page-sizes="[10, 20, 50]"
+          layout="total, sizes, prev, pager, next, jumper"
+          @current-change="loadContentList"
+          @size-change="loadContentList"
+          background
+        />
       </div>
     </div>
-
-    <div v-if="loading" class="loading">
-      <el-icon class="is-loading"><Loading /></el-icon>
-      <p>加载中...</p>
-    </div>
-
-    <div v-if="!loading && contentList.length === 0" class="empty">
-      <el-empty description="暂无内容" />
-    </div>
-
-    <div v-if="total > limit" class="pagination">
-      <el-pagination
-        v-model:current-page="page"
-        v-model:page-size="limit"
-        :total="total"
-        :page-sizes="[10, 20, 50]"
-        layout="total, sizes, prev, pager, next, jumper"
-        @current-change="loadContentList"
-        @size-change="loadContentList"
-        background
-      />
-    </div>
-  </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { Loading } from '@element-plus/icons-vue'
 import request from '@/utils/request'
-import { useUserStore } from '@/stores/user'
 import type { ContentItem } from '@/types/access'
 import { getContentDisplayText } from '@/utils/access'
-
-const userStore = useUserStore()
+import AppLayout from '@/components/AppLayout.vue'
 
 const contentList = ref<ContentItem[]>([])
 const loading = ref(false)
@@ -123,9 +112,6 @@ const page = ref(1)
 const limit = ref(10)
 const total = ref(0)
 
-/**
- * 加载内容列表（带权限过滤）
- */
 const loadContentList = async () => {
   loading.value = true
   try {
@@ -145,18 +131,11 @@ const loadContentList = async () => {
   }
 }
 
-/**
- * 获取内容显示文本
- */
 const getDisplayContent = (item: ContentItem): string => {
   const text = getContentDisplayText(item, 150)
-  // 去除HTML标签
   return text.replace(/<[^>]*>/g, '')
 }
 
-/**
- * 格式化时间
- */
 const formatTime = (time: string | number): string => {
   if (!time) return '-'
   const date = new Date(typeof time === 'string' ? time : time * 1000)

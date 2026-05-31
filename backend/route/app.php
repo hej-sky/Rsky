@@ -222,6 +222,7 @@ Route::group($frontendPrefix, function () {
     Route::get('content/list', function () {
         return checkModule('content', '\\app\\modules\\content\\controller\\IndexController', 'list');
     });
+    Route::get('content/list-with-access', '\\app\\modules\\content\\controller\\AdminController/listWithAccess');
     Route::get('content/detail/:id', function ($id) {
         return checkModule('content', '\\app\\modules\\content\\controller\\IndexController', 'detail', $id);
     });

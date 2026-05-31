@@ -1,15 +1,6 @@
 <template>
-  <div class="page-detail-page">
-    <header class="header">
-      <div class="header-content">
-        <h1 class="logo" @click="$router.push('/')">{{ siteName }}</h1>
-        <nav class="nav">
-          <router-link to="/">首页</router-link>
-          <router-link to="/feedback-list">反馈列表</router-link>
-        </nav>
-      </div>
-    </header>
-    <main class="main">
+  <AppLayout>
+    <div class="page-detail-page">
       <div v-loading="loading">
         <el-result v-if="moduleUninstalled" icon="warning" title="模块已卸载" sub-title="单页管理模块已被管理员卸载，此功能暂时不可用。">
           <template #extra>
@@ -24,12 +15,6 @@
           </template>
         </el-result>
         <template v-else>
-          <div class="breadcrumb-bar">
-            <el-breadcrumb separator="/">
-              <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
-              <el-breadcrumb-item>{{ detail?.title || '页面详情' }}</el-breadcrumb-item>
-            </el-breadcrumb>
-          </div>
           <el-card class="page-card">
             <div class="page-header">
               <h1 class="page-title">{{ detail?.title || '页面详情' }}</h1>
@@ -64,11 +49,8 @@
           </el-card>
         </template>
       </div>
-    </main>
-    <footer class="footer">
-      <p>&copy; {{ new Date().getFullYear() }} {{ siteName }}</p>
-    </footer>
-  </div>
+    </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
@@ -76,6 +58,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import request from '@/utils/request'
 import { useUserStore } from '@/stores/user'
+import AppLayout from '@/components/AppLayout.vue'
 
 const route = useRoute()
 const userStore = useUserStore()
