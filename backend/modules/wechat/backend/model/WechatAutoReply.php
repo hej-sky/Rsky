@@ -80,6 +80,7 @@ class WechatAutoReply extends Model
                 'id' => $content->id,
                 'title' => $content->title ?? '',
                 'catid' => $content->catid ?? 0,
+                'thumb' => $content->thumb ?? $content->image ?? '',
                 'url' => '/content/detail/' . $content->id
             ];
         } catch (\Exception $e) {
@@ -104,6 +105,7 @@ class WechatAutoReply extends Model
                 'type' => 'page',
                 'id' => $page->id,
                 'title' => $page->title ?? '',
+                'thumb' => $page->thumb ?? $page->image ?? '',
                 'url' => '/page/detail/' . $page->id
             ];
         } catch (\Exception $e) {
@@ -124,6 +126,7 @@ class WechatAutoReply extends Model
                 'type' => 'nav',
                 'id' => $nav->catid,
                 'title' => $nav->catname ?? '',
+                'thumb' => '',
                 'url' => $nav->url ?? ''
             ];
         } catch (\Exception $e) {

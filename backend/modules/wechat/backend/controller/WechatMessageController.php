@@ -188,7 +188,7 @@ class WechatMessageController extends \app\controller\BaseController
 
         $reply = WechatAutoReply::where('keyword', 'subscribe')->where('status', 1)->find();
         if ($reply) {
-            return $this->createReply($postObj, $reply->reply_type, $reply->reply_content);
+            return $this->createReplyFromModel($postObj, $reply);
         }
 
         return $this->createReply($postObj, 'text', '感谢您的关注！');
@@ -223,7 +223,7 @@ class WechatMessageController extends \app\controller\BaseController
             ->find();
 
         if ($exactMatch) {
-            return $this->createReply($postObj, $exactMatch->reply_type, $exactMatch->reply_content);
+            return $this->createReplyFromModel($postObj, $exactMatch);
         }
 
         $fuzzyReplies = WechatAutoReply::where('match_type', 1)
@@ -232,7 +232,7 @@ class WechatMessageController extends \app\controller\BaseController
 
         foreach ($fuzzyReplies as $reply) {
             if (strpos($keyword, $reply->keyword) !== false) {
-                return $this->createReply($postObj, $reply->reply_type, $reply->reply_content);
+                return $this->createReplyFromModel($postObj, $reply);
             }
         }
 
@@ -241,7 +241,7 @@ class WechatMessageController extends \app\controller\BaseController
             ->find();
 
         if ($defaultReply) {
-            return $this->createReply($postObj, $defaultReply->reply_type, $defaultReply->reply_content);
+            return $this->createReplyFromModel($postObj, $defaultReply);
         }
 
         return '';
@@ -254,10 +254,59 @@ class WechatMessageController extends \app\controller\BaseController
             ->find();
 
         if ($defaultReply && $postObj) {
-            return $this->createReply($postObj, $defaultReply->reply_type, $defaultReply->reply_content);
+            return $this->createReplyFromModel($postObj, $defaultReply);
         }
 
         return '';
+    }
+
+    protected function createReplyFromModel($postObj, WechatAutoReply $reply): string
+    {
+        $replyType = $reply->reply_type;
+        $replyContent = $reply->reply_content;
+
+        if ($replyType === 'news' || (!empty($reply->link_type) && !empty($reply->link_id))) {
+            $newsItems = $this->buildNewsItems($reply);
+            if (!empty($newsItems)) {
+                return $this->createNewsReply(
+                    $postObj->FromUserName,
+                    $postObj->ToUserName,
+                    time(),
+                    $newsItems
+                );
+            }
+        }
+
+        return $this->createReply($postObj, $replyType, $replyContent);
+    }
+
+    protected function buildNewsItems(WechatAutoReply $reply): array
+    {
+        $items = [];
+
+        if (!empty($reply->link_type) && !empty($reply->link_id)) {
+            $linkedContent = $reply->getLinkedContent();
+            if ($linkedContent) {
+                $items[] = [
+                    'title' => $linkedContent['title'] ?? $reply->reply_content,
+                    'description' => $reply->reply_content ?: ($linkedContent['title'] ?? ''),
+                    'picurl' => $linkedContent['thumb'] ?? '',
+                    'url' => $linkedContent['url'] ?? ''
+                ];
+                return $items;
+            }
+        }
+
+        if ($reply->reply_type === 'news' && $reply->reply_content) {
+            $items[] = [
+                'title' => $reply->reply_content,
+                'description' => '',
+                'picurl' => '',
+                'url' => ''
+            ];
+        }
+
+        return $items;
     }
 
     protected function createReply($postObj, string $type, string $content): string
@@ -307,6 +356,37 @@ XML;
 XML;
 
         return sprintf($textTpl, $fromUsername, $toUsername, $time, $mediaId);
+    }
+
+    protected function createNewsReply(string $fromUsername, string $toUsername, int $time, array $items): string
+    {
+        $itemXml = '';
+        foreach ($items as $item) {
+            $itemXml .= <<<ITEM
+<item>
+<Title><![CDATA[{$item['title']}]]></Title>
+<Description><![CDATA[{$item['description']}]]></Description>
+<PicUrl><![CDATA[{$item['picurl']}]]></PicUrl>
+<Url><![CDATA[{$item['url']}]]></Url>
+</item>
+
+ITEM;
+        }
+
+        $count = count($items);
+        $xml = <<<XML
+<xml>
+<ToUserName><![CDATA[{$fromUsername}]]></ToUserName>
+<FromUserName><![CDATA[{$toUsername}]]></FromUserName>
+<CreateTime>{$time}</CreateTime>
+<MsgType><![CDATA[news]]></MsgType>
+<ArticleCount>{$count}</ArticleCount>
+<Articles>
+{$itemXml}</Articles>
+</xml>
+XML;
+
+        return $xml;
     }
 
     protected function getWechatUserInfo(string $openid): ?array
