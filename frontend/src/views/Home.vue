@@ -211,9 +211,7 @@ const tryWechatAutoLogin = async () => {
       console.error('微信自动登录失败:', error)
     }
   } else {
-    if (wechatLoginEnabled.value && !userStore.isLoggedIn) {
-      handleWechatLogin()
-    } else if (wechatWebAuthEnabled.value) {
+    if (wechatWebAuthEnabled.value) {
       handleWechatAuth()
     }
   }
@@ -275,7 +273,7 @@ onMounted(async () => {
 
   await checkWechatConfig()
 
-  if (isWechat.value && wechatEnabled.value && (wechatLoginEnabled.value || wechatWebAuthEnabled.value)) {
+  if (isWechat.value && wechatEnabled.value && wechatWebAuthEnabled.value) {
     tryWechatAutoLogin()
   }
 })

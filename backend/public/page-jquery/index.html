@@ -88,13 +88,9 @@
         if (data.wechat_auth_scope) {
           wechatAuthScope = data.wechat_auth_scope;
         }
-        if (isWechat && data.wechat_service_enabled && (data.wechat_login_enabled || data.wechat_web_auth_enabled)) {
+        if (isWechat && data.wechat_service_enabled && data.wechat_web_auth_enabled) {
           if (!code && !state) {
-            if (data.wechat_login_enabled && !ajax.isLoggedIn()) {
-              wechatAutoRedirect('login');
-            } else if (data.wechat_web_auth_enabled) {
-              wechatAutoRedirect('auth');
-            }
+            wechatAutoRedirect('auth');
           }
         }
       })

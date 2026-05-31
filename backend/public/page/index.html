@@ -107,9 +107,7 @@
               }
             }).catch(function (e) { console.error('微信自动登录失败:', e); });
           } else {
-            if (wechatLoginEnabled.value && !isLoggedIn.value) {
-              handleWechatLogin();
-            } else if (wechatWebAuthEnabled.value) {
+            if (wechatWebAuthEnabled.value) {
               handleWechatAuth();
             }
           }
@@ -144,7 +142,7 @@
             if (res.data.wechat_auth_scope) {
               wechatAuthScope.value = res.data.wechat_auth_scope;
             }
-            if (isWechat.value && wechatEnabled.value && (wechatLoginEnabled.value || wechatWebAuthEnabled.value)) {
+            if (isWechat.value && wechatEnabled.value && wechatWebAuthEnabled.value) {
               tryWechatAutoLogin();
             }
           }).catch(function () {});
