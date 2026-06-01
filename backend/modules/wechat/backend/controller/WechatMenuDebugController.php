@@ -1,9 +1,9 @@
 <?php
 
-namespace app\modules\wechat\controller;
+namespace app\modules\wechat\backend\controller;
 
 use think\facade\Db;
-class WechatMenuDebugController extends \app\controller\BaseController
+class WechatMenuDebugController extends \app\BaseController
 {
     public function test()
     {

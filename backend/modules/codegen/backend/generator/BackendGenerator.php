@@ -42,7 +42,7 @@ namespace {$namespace};
 
 use think\facade\Db;
 
-class {$className} extends \app\controller\BaseController
+class {$className} extends \app\BaseController
 {
     /**
      * 获取{$nameZh}列表

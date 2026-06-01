@@ -6,8 +6,8 @@ use app\model\Admin;
 use app\model\Menu;
 class MenuController extends BaseController
 {
-    protected $modelName = Menu::class;
-    protected $notFoundMessage = '菜单不存在';
+    protected string $modelName = Menu::class;
+    protected string $notFoundMessage = '菜单不存在';
 
     public function list()
     {

@@ -1,9 +1,9 @@
 <?php
 
-namespace app\modules\friendlink\controller;
+namespace app\modules\friendlink\backend\controller;
 
 use app\modules\friendlink\model\FriendlinkCategory as FriendlinkCategoryModel;
-class FriendlinkCategoryController extends \app\controller\BaseController
+class FriendlinkCategoryController extends \app\BaseController
 {
     public function list()
     {

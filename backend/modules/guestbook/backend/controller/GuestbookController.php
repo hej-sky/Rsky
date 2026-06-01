@@ -1,15 +1,15 @@
 <?php
 
-namespace app\modules\guestbook\controller;
+namespace app\modules\guestbook\backend\controller;
 
 use app\modules\guestbook\model\Guestbook;
 /**
  * 留言管理控制器
  */
-class GuestbookController extends \app\controller\BaseController
+class GuestbookController extends \app\BaseController
 {
-    protected $modelName = Guestbook::class;
-    protected $notFoundMessage = '留言不存在';
+    protected string $modelName = Guestbook::class;
+    protected string $notFoundMessage = '留言不存在';
 
     public function list()
     {

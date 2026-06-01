@@ -6,8 +6,8 @@ use app\model\Nav;
 
 class NavController extends BaseController
 {
-    protected $modelName = Nav::class;
-    protected $notFoundMessage = '栏目不存在';
+    protected string $modelName = Nav::class;
+    protected string $notFoundMessage = '栏目不存在';
 
     public function list()
     {

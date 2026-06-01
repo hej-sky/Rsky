@@ -1,12 +1,12 @@
 <?php
 
-namespace app\modules\friendlink\controller;
+namespace app\modules\friendlink\backend\controller;
 
 use app\modules\friendlink\model\Friendlink as FriendlinkModel;
 /**
  * 友情链接管理控制器
  */
-class FriendlinkController extends \app\controller\BaseController
+class FriendlinkController extends \app\BaseController
 {
     public function list()
     {

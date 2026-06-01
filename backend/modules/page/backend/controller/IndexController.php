@@ -1,6 +1,6 @@
 <?php
 
-namespace app\modules\page\controller;
+namespace app\modules\page\backend\controller;
 
 use app\modules\page\model\Page as PageModel;
 use app\model\Module;
@@ -8,7 +8,7 @@ use app\controller\index\BaseController;
 
 class IndexController extends BaseController
 {
-    protected $notFoundMessage = '页面不存在';
+    protected string $notFoundMessage = '页面不存在';
 
     /**
      * 检查模块是否安装

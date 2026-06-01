@@ -389,3 +389,74 @@ Content::where('uuid', 'a3f7b1c2d3e4f5a6b7c8d9e0f1a2b3c4')->find();
 
 **报告生成时间**: 2026-05-28  
 **分析版本**: RskyCMS v3.5.0
+
+---
+
+## 六、架构重构记录（v3.6.0）
+
+### 重构时间
+2026-06-01
+
+### 重构内容
+
+#### 后端
+1. **引入 Service 层**：业务逻辑从 Controller 和 Model 剥离到 Service 层
+   - `ContentAccessService` - 内容访问权限服务
+   - `AuthService` - 认证服务
+   - `PermissionService` - 权限检查服务
+
+2. **引入 Repository 模式**：数据访问层统一抽象
+   - `BaseRepository` - 基础数据仓储
+   - `ContentRepository` - 内容数据仓储
+   - `ModuleRepository` - 模块数据仓储
+
+3. **引入 DTO（数据传输对象）**：统一参数传递
+   - `ListQueryDTO` - 列表查询 DTO
+   - `ContentAccessDTO` - 权限配置 DTO
+   - `BatchAccessDTO` - 批量权限 DTO
+   - `CheckAccessDTO` - 权限检查 DTO
+
+4. **Trait 复用**：替代多层继承
+   - `ResponseTrait` - 统一响应
+   - `TreeBuilderTrait` - 树形结构构建
+   - `PaginatorTrait` - 分页处理
+
+5. **配置化路由映射**：从硬编码改为 JSON 配置文件
+   - `config/route-permissions.json` - 路由权限配置
+
+6. **修复 SQL 安全隐患**：`ModuleLoader` 中的 SQL 执行改为 PDO 事务
+
+#### 前端
+1. **引入 API 层**：请求逻辑与组件解耦
+   - `api/content.ts` - 内容管理 API
+   - `api/access.ts` - 权限管理 API
+   - `api/module.ts` - 模块管理 API
+
+2. **类型增强**：完善 TypeScript 类型定义
+   - `types/api.ts` - API 响应类型
+   - `types/access.ts` - 权限类型
+   - `types/content.ts` - 内容类型
+
+3. **错误码常量**：消除硬编码
+   - `utils/errorCode.ts` - 错误码常量
+
+4. **配置化路由映射**：
+   - `config/routeMappings.json` - 路由映射配置
+
+### 架构对比
+
+| 维度 | 重构前 | 重构后 |
+|------|--------|--------|
+| 架构模式 | MVC | Controller-Service-Repository-Model |
+| 控制器职责 | 混合业务逻辑 | 仅处理请求/响应转换 |
+| 模型职责 | 混合服务逻辑 | 纯数据定义和关联 |
+| 代码复用 | 多层继承 | Trait 组合 |
+| 参数传递 | 数组参数 | DTO 对象 |
+| 前端请求 | 直接在组件中调用 | API 层封装 |
+| 类型安全 | 大量 any | 完整 TypeScript 类型 |
+| 路由映射 | 硬编码在类中 | JSON 配置文件 |
+
+### 兼容性说明
+- 所有 API 接口保持不变，前端无需修改调用方式
+- 新增的 API 层是可选的，原有请求方式仍然可用
+- 建议新开发的代码使用新的 API 层和类型定义

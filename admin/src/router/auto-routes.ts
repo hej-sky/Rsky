@@ -13,6 +13,7 @@
  * - AdvertPositionList.vue -> /module/advert/position/list
  * - WechatGroupList.vue -> /module/wechat/groups
  */
+import routeMappings from '@/config/routeMappings.json'
 import type { RouteRecordRaw } from 'vue-router'
 
 /**
@@ -46,22 +47,7 @@ export interface AdminAutoRouteOptions {
  * 
  * 用于处理不符合标准命名规范的组件，或菜单中使用的特殊路径
  */
-const SPECIAL_ROUTE_MAPPINGS: Record<string, string> = {
-  // 微信模块
-  'WechatConfig': 'config',
-  'WechatGroupList': 'groups',
-  'WechatSceneList': 'scenes',
-  'WechatMessageList': 'messages',
-  'WechatUserList': 'users',
-  'WechatMenuList': 'menu',
-  'WechatMaterialList': 'material',
-  'AutoReplyList': 'auto-reply',
-  'WechatDiagnostics': 'diagnostics',
-  'MassSendList': 'mass-send',
-  'MassSend': 'mass-send',
-  // 内容模块
-  'ApiRuleList': 'api-rules'
-}
+const SPECIAL_ROUTE_MAPPINGS: Record<string, string> = routeMappings.special_routes
 
 /**
  * 共享组件配置
@@ -71,9 +57,7 @@ const SPECIAL_ROUTE_MAPPINGS: Record<string, string> = {
  * 
  * 用于处理放在 views/modules/ 根目录下，需要为所有模块生成路由的共享组件
  */
-const SHARED_COMPONENTS: Record<string, string> = {
-  'ModuleConfig': 'config-base'  // ModuleConfig.vue -> /module/{模块代码}/config-base
-}
+const SHARED_COMPONENTS: Record<string, string> = routeMappings.shared_components
 
 /**
  * 默认配置

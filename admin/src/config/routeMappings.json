@@ -1,0 +1,19 @@
+{
+  "special_routes": {
+    "WechatConfig": "config",
+    "WechatGroupList": "groups",
+    "WechatSceneList": "scenes",
+    "WechatMessageList": "messages",
+    "WechatUserList": "users",
+    "WechatMenuList": "menu",
+    "WechatMaterialList": "material",
+    "AutoReplyList": "auto-reply",
+    "WechatDiagnostics": "diagnostics",
+    "MassSendList": "mass-send",
+    "MassSend": "mass-send",
+    "ApiRuleList": "api-rules"
+  },
+  "shared_components": {
+    "ModuleConfig": "config-base"
+  }
+}

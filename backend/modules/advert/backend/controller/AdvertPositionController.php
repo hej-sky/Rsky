@@ -1,9 +1,9 @@
 <?php
 
-namespace app\modules\advert\controller;
+namespace app\modules\advert\backend\controller;
 
 use app\modules\advert\model\AdvertPosition as AdvertPositionModel;
-class AdvertPositionController extends \app\controller\BaseController
+class AdvertPositionController extends \app\BaseController
 {
     public function list()
     {

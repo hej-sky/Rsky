@@ -1,13 +1,13 @@
 <?php
 
-namespace app\modules\content\controller;
+namespace app\modules\content\backend\controller;
 
 use app\modules\content\model\Content as ContentModel;
 use app\model\Module;
 use app\controller\index\BaseController;
 class IndexController extends BaseController
 {
-    protected $notFoundMessage = '内容不存在';
+    protected string $notFoundMessage = '内容不存在';
 
     /**
      * 检查模块是否安装

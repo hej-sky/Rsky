@@ -1,0 +1,17 @@
+{
+  "public_routes": [
+    "auth/logout", "auth/info", "auth/password", "dashboard/stats",
+    "upload/image", "upload/images", "admin/profile", "admin/password",
+    "menu/authorizedTree", "system/info", "system/clearCache", "config/adminUiType"
+  ],
+  "menu_api_map": {
+    "/dashboard": ["dashboard"], "/admin/list": ["admin"], "/role/list": ["role"],
+    "/menu/list": ["menu"], "/config/list": ["config"], "/nav/list": ["nav"],
+    "/system/user": ["user", "user-group"], "/module/list": ["module"],
+    "/module/content/list": ["content", "content-access"],
+    "/module/content/category/list": ["content", "category", "content-access"],
+    "/module/page/list": ["page", "content-access"],
+    "/module/wechat/config": ["wechat"], "/module/wechat/groups": ["wechat/group", "wechatuser"],
+    "/module/guestbook/list": ["guestbook"], "/module/codegen/list": ["codegen"]
+  }
+}

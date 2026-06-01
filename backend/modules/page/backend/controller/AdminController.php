@@ -1,14 +1,14 @@
 <?php
 
-namespace app\modules\page\controller;
+namespace app\modules\page\backend\controller;
 
 use app\modules\page\model\Page as PageModel;
 use app\controller\admin\BaseController;
 
 class AdminController extends BaseController
 {
-    protected $modelName = PageModel::class;
-    protected $notFoundMessage = '页面不存在';
+    protected string $modelName = PageModel::class;
+    protected string $notFoundMessage = '页面不存在';
 
     public function list()
     {
@@ -44,7 +44,7 @@ class AdminController extends BaseController
      */
     public function checkAccess($slug)
     {
-        $userId = request()->header('X-User-Id', 0);
+        $userId = request()->header('X-User-Id') ?? 0;
         if (!$userId) {
             $userId = session('user_id', 0);
         }
@@ -99,11 +99,11 @@ class AdminController extends BaseController
     {
         // 获取请求参数
         $keyword = request()->get('keyword', '');
-        $page = request()->get('page', 1);
-        $limit = request()->get('limit', 10);
+        $page = (int)request()->get('page', 1);
+        $limit = (int)request()->get('limit', 10);
         
         // 获取当前用户ID
-        $userId = request()->header('X-User-Id', 0);
+        $userId = request()->header('X-User-Id') ?? 0;
         if (!$userId) {
             $userId = session('user_id', 0);
         }

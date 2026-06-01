@@ -1,6 +1,6 @@
 <?php
 
-namespace app\modules\content\controller;
+namespace app\modules\content\backend\controller;
 
 use app\modules\content\model\ApiOutputRule as ApiOutputRuleModel;
 use app\controller\admin\BaseController;
@@ -14,7 +14,7 @@ class ApiOutputRuleController extends BaseController
      * 规则不存在时的提示信息
      * @var string
      */
-    protected $notFoundMessage = '规则不存在';
+    protected string $notFoundMessage = '规则不存在';
 
     /**
      * 规则列表

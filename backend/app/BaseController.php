@@ -6,12 +6,24 @@ namespace app;
 use think\App;
 use think\exception\ValidateException;
 use think\Validate;
+use app\library\ResponseTrait;
+use app\library\TreeBuilderTrait;
+use app\library\PaginatorTrait;
 
 /**
  * 控制器基础类
+ * 
+ * 提供控制器通用功能：
+ * - 统一响应格式（ResponseTrait）
+ * - 树形结构构建（TreeBuilderTrait）
+ * - 分页处理（PaginatorTrait）
  */
 abstract class BaseController
 {
+    use ResponseTrait;
+    use TreeBuilderTrait;
+    use PaginatorTrait;
+
     /**
      * Request实例
      * @var \think\Request
@@ -91,4 +103,59 @@ abstract class BaseController
         return $v->failException(true)->check($data);
     }
 
+    /**
+     * 查找模型或抛出 404 异常
+     */
+    protected function findModelOrFail(string $modelClass, $id, string $notFoundMessage = '记录不存在', array $with = [])
+    {
+        $modelInstance = new $modelClass();
+        $pkField = $modelInstance->getPk() ?? 'id';
+        $query = $modelClass::where($pkField, $id);
+        if ($with) $query->with($with);
+        $model = $query->find();
+        if (!$model) throw new \think\exception\HttpException(404, $notFoundMessage);
+        return $model;
+    }
+
+    /**
+     * 标准列表查询方法
+     */
+    protected function listQuery(string $modelClass, array $conditions = [], array $orderBy = [['id', 'desc']], array $with = [])
+    {
+        $page = (int)request()->get('page', 1);
+        $limit = (int)request()->get('limit', 10);
+        $query = new $modelClass();
+        if ($with) foreach ($with as $relation) $query = $query->with($relation);
+        if ($orderBy) foreach ($orderBy as $order) $query = $query->order($order[0], $order[1] ?? 'desc');
+        foreach ($conditions as $condition) {
+            $field = $condition['field'];
+            $type = $condition['type'] ?? 'exact';
+            $param = request()->get($field);
+            if ($param === null || $param === '' || (is_string($param) && trim($param) === '')) continue;
+            if ($type === 'keyword') {
+                $searchFields = $condition['search_fields'] ?? $field;
+                $fields = explode('|', (string)$searchFields);
+                $searchValue = (string)$param;
+                if ($searchValue === '') continue;
+                $escapedValue = str_replace(['%', '_'], ['\%', '\_'], $searchValue);
+                $query = $query->where(function ($q) use ($fields, $escapedValue) {
+                    foreach ($fields as $i => $f) {
+                        if ($i === 0) $q->where(trim($f), 'like', '%' . $escapedValue . '%');
+                        else $q->whereOr(trim($f), 'like', '%' . $escapedValue . '%');
+                    }
+                });
+            } elseif ($type === 'like') {
+                $escapedParam = str_replace(['%', '_'], ['\%', '\_'], (string)$param);
+                $query = $query->where($field, 'like', '%' . $escapedParam . '%');
+            } else {
+                $query = $query->where($field, $param);
+            }
+        }
+        return $this->paginateQuery($query, $page, $limit);
+    }
+
+    /**
+     * 获取当前登录管理员 ID
+     */
+    protected function getAdminId(): int { return (int)(request()->admin_id ?? 0); }
 }

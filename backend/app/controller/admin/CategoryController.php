@@ -5,8 +5,8 @@ namespace app\controller\admin;
 use app\model\Category;
 class CategoryController extends BaseController
 {
-    protected $modelName = Category::class;
-    protected $notFoundMessage = '分类不存在';
+    protected string $modelName = Category::class;
+    protected string $notFoundMessage = '分类不存在';
 
     public function list()
     {

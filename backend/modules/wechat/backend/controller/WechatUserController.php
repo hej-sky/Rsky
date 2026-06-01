@@ -1,11 +1,11 @@
 <?php
 
-namespace app\modules\wechat\controller;
+namespace app\modules\wechat\backend\controller;
 
 use app\modules\wechat\model\WechatUser as WechatUserModel;
 use app\model\User as UserModel;
 use think\facade\Db;
-class WechatUserController extends \app\controller\BaseController
+class WechatUserController extends \app\BaseController
 {
     public function sync()
     {
@@ -313,8 +313,8 @@ class WechatUserController extends \app\controller\BaseController
     public function list()
     {
         try {
-            $page = request()->get('page', 1);
-            $limit = request()->get('limit', 20);
+            $page = (int)request()->get('page', 1);
+            $limit = (int)request()->get('limit', 20);
             $keyword = request()->get('keyword', '');
             $status = request()->get('status', '');
 

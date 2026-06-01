@@ -1,16 +1,16 @@
 <?php
 
-namespace app\modules\advert\controller;
+namespace app\modules\advert\backend\controller;
 
 use app\modules\advert\model\Advert as AdvertModel;
 use app\modules\advert\model\AdvertPosition;
 /**
  * 广告管理控制器
  */
-class AdvertController extends \app\controller\BaseController
+class AdvertController extends \app\BaseController
 {
-    protected $modelName = AdvertModel::class;
-    protected $notFoundMessage = '广告不存在';
+    protected string $modelName = AdvertModel::class;
+    protected string $notFoundMessage = '广告不存在';
 
     public function list()
     {

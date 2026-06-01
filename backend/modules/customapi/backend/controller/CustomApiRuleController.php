@@ -1,6 +1,6 @@
 <?php
 
-namespace app\modules\customapi\controller;
+namespace app\modules\customapi\backend\controller;
 
 use app\modules\customapi\model\CustomApiRule as CustomApiRuleModel;
 use app\controller\admin\BaseController;
@@ -8,7 +8,7 @@ use think\facade\Request;
 
 class CustomApiRuleController extends BaseController
 {
-    protected $notFoundMessage = '接口规则不存在';
+    protected string $notFoundMessage = '接口规则不存在';
 
     public function list()
     {

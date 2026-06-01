@@ -1,6 +1,6 @@
 <?php
 
-namespace app\modules\customapi\controller;
+namespace app\modules\customapi\backend\controller;
 
 use app\modules\customapi\model\CustomApiRule;
 use app\controller\index\BaseController;

@@ -1,6 +1,6 @@
 <?php
 
-namespace app\modules\codegen\controller;
+namespace app\modules\codegen\backend\controller;
 
 use app\modules\codegen\model\Codegen;
 use app\modules\codegen\model\CodegenField;
@@ -8,7 +8,7 @@ use app\modules\codegen\model\CodegenInjection;
 use app\modules\codegen\service\CodegenService;
 use app\modules\codegen\service\BackupService;
 use think\facade\Db;
-class CodegenController extends \app\controller\BaseController
+class CodegenController extends \app\BaseController
 {
     public function list()
     {

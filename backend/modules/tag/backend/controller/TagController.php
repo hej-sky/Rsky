@@ -1,6 +1,6 @@
 <?php
 
-namespace app\modules\tag\controller;
+namespace app\modules\tag\backend\controller;
 
 use app\modules\tag\model\Tag as TagModel;
 use app\modules\tag\service\TagService;
@@ -9,21 +9,21 @@ use app\modules\tag\service\TagService;
  * 
  * 提供标签的增删改查、标签替换等功能
  * 
- * @package app\modules\tag\controller
+ * @package app\modules\tag\backend\controller
  */
-class TagController extends \app\controller\BaseController
+class TagController extends \app\BaseController
 {
     /**
      * 模型类名
      * @var string
      */
-    protected $modelName = TagModel::class;
+    protected string $modelName = TagModel::class;
     
     /**
      * 资源不存在时的提示消息
      * @var string
      */
-    protected $notFoundMessage = '标签不存在';
+    protected string $notFoundMessage = '标签不存在';
 
     /**
      * 获取标签列表

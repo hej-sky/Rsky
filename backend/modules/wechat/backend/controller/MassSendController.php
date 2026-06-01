@@ -1,10 +1,10 @@
 <?php
 
-namespace app\modules\wechat\controller;
+namespace app\modules\wechat\backend\controller;
 
 use app\model\Config as ConfigModel;
 use think\facade\Db;
-class MassSendController extends \app\controller\BaseController
+class MassSendController extends \app\BaseController
 {
     protected $appid;
     protected $appsecret;
@@ -20,8 +20,8 @@ class MassSendController extends \app\controller\BaseController
     public function list()
     {
         try {
-            $page = request()->get('page', 1);
-            $limit = request()->get('limit', 10);
+            $page = (int)request()->get('page', 1);
+            $limit = (int)request()->get('limit', 10);
 
             $total = Db::name('wechat_mass_send')->count();
             $list = Db::name('wechat_mass_send')->order('id', 'desc')->page($page, $limit)->select();

@@ -18,14 +18,14 @@ class UserGroupController extends BaseController
      * 
      * @var string
      */
-    protected $modelName = UserGroup::class;
+    protected string $modelName = UserGroup::class;
     
     /**
      * 设置未找到时的错误提示
      * 
      * @var string
      */
-    protected $notFoundMessage = '会员组不存在';
+    protected string $notFoundMessage = '会员组不存在';
 
     /**
      * 获取会员组列表

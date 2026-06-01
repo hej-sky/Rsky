@@ -6,8 +6,8 @@ use app\model\Admin;
 use app\model\Role;
 class AdminController extends BaseController
 {
-    protected $modelName = Admin::class;
-    protected $notFoundMessage = '管理员不存在';
+    protected string $modelName = Admin::class;
+    protected string $notFoundMessage = '管理员不存在';
 
     public function list()
     {

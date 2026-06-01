@@ -1,6 +1,6 @@
 <?php
 
-namespace app\modules\content\controller;
+namespace app\modules\content\backend\controller;
 
 use app\modules\content\model\ApiOutputRule;
 use app\modules\content\model\Content as ContentModel;

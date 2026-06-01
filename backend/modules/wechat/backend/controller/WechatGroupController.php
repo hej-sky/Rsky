@@ -1,11 +1,11 @@
 <?php
 
-namespace app\modules\wechat\controller;
+namespace app\modules\wechat\backend\controller;
 
 use app\modules\wechat\model\WechatGroup;
 use think\facade\Db;
 
-class WechatGroupController extends \app\controller\BaseController
+class WechatGroupController extends \app\BaseController
 {
     public function list()
     {

@@ -7,8 +7,8 @@ use app\model\Menu;
 use app\model\Role;
 class RoleController extends BaseController
 {
-    protected $modelName = Role::class;
-    protected $notFoundMessage = '角色不存在';
+    protected string $modelName = Role::class;
+    protected string $notFoundMessage = '角色不存在';
 
     public function list()
     {

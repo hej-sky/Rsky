@@ -1,6 +1,6 @@
 <?php
 
-namespace app\modules\wechat\controller;
+namespace app\modules\wechat\backend\controller;
 
 use app\model\Config as ConfigModel;
 use app\modules\wechat\model\WechatAutoReply;
@@ -8,7 +8,7 @@ use think\facade\Db;
 use think\facade\Log;
 use think\facade\Cache;
 
-class WechatMessageController extends \app\controller\BaseController
+class WechatMessageController extends \app\BaseController
 {
     protected $token;
     protected $appid;
@@ -484,8 +484,8 @@ XML;
     public function list()
     {
         try {
-            $page = request()->get('page', 1);
-            $limit = request()->get('limit', 10);
+            $page = (int)request()->get('page', 1);
+            $limit = (int)request()->get('limit', 10);
             $keyword = request()->get('keyword', '');
             $type = request()->get('type', '');
 

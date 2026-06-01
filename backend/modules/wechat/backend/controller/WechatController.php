@@ -1,6 +1,6 @@
 <?php
 
-namespace app\modules\wechat\controller;
+namespace app\modules\wechat\backend\controller;
 
 use app\model\Config as ConfigModel;
 use app\model\User;
@@ -13,9 +13,9 @@ use think\facade\Cache;
  * 
  * 提供微信授权登录、配置管理、数据库检查、JSSDK配置等功能
  * 
- * @package app\modules\wechat\controller
+ * @package app\modules\wechat\backend\controller
  */
-class WechatController extends \app\controller\BaseController
+class WechatController extends \app\BaseController
 {
     protected $appid;
     protected $appsecret;

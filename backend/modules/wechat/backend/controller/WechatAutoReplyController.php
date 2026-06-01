@@ -1,10 +1,10 @@
 <?php
 
-namespace app\modules\wechat\controller;
+namespace app\modules\wechat\backend\controller;
 
 use app\modules\wechat\model\WechatAutoReply as WechatAutoReplyModel;
 use app\service\ModuleService;
-class WechatAutoReplyController extends \app\controller\BaseController
+class WechatAutoReplyController extends \app\BaseController
 {
     public function list()
     {

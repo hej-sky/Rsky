@@ -1,15 +1,15 @@
 <?php
 
-namespace app\modules\wechat\controller;
+namespace app\modules\wechat\backend\controller;
 
 use think\facade\Db;
-class WechatSceneController extends \app\controller\BaseController
+class WechatSceneController extends \app\BaseController
 {
     public function list()
     {
         try {
-            $page = request()->get('page', 1);
-            $limit = request()->get('limit', 10);
+            $page = (int)request()->get('page', 1);
+            $limit = (int)request()->get('limit', 10);
 
             $total = Db::name('wechat_scene')->count();
             $list = Db::name('wechat_scene')->order('id', 'desc')->page($page, $limit)->select();

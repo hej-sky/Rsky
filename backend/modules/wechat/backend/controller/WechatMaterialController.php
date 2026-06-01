@@ -1,15 +1,15 @@
 <?php
 
-namespace app\modules\wechat\controller;
+namespace app\modules\wechat\backend\controller;
 
 use think\facade\Db;
-class WechatMaterialController extends \app\controller\BaseController
+class WechatMaterialController extends \app\BaseController
 {
     public function list()
     {
         try {
-            $page = request()->get('page', 1);
-            $limit = request()->get('limit', 10);
+            $page = (int)request()->get('page', 1);
+            $limit = (int)request()->get('limit', 10);
             $type = request()->get('type', '');
 
             $total = Db::name('wechat_material')

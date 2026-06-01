@@ -1,12 +1,12 @@
 <?php
 
-namespace app\modules\wechat\controller;
+namespace app\modules\wechat\backend\controller;
 
 use think\facade\Db;
 use think\facade\Log;
 use app\model\Config as ConfigModel;
 
-class WechatMenuController extends \app\controller\BaseController
+class WechatMenuController extends \app\BaseController
 {
     public function list()
     {
