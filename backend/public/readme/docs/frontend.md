@@ -826,30 +826,28 @@ onMounted(fetchList)
 </style>
 ```
 
-#### 信息反馈
+#### 万能API接口
 
-- 路径：`/feedback-list`
-- 功能：用户提交反馈，支持问卷类型
+- 路径：`/module/customapi/custom-api-demo`
+- 功能：通过后台配置的自定义SQL接口获取数据，无需额外开发后端API
 
 ```typescript
-// 反馈 API 调用示例
-import request from '@/utils/request'
+// 万能API调用示例
+import { getCustomApiData } from '@/api/customapi'
 
-/** 提交反馈 */
-export function submitFeedback(data: {
-  title: string
-  content: string
-  type?: number
-  contact?: string
-}) {
-  return request.post('/feedback/add', data)
-}
+// 获取最新内容列表
+const res = await getCustomApiData('latest-content', { status: 1 })
+console.log(res.data.list)   // 数据列表
+console.log(res.data.total)  // 总条数
 
-/** 获取反馈列表 */
-export function getFeedbackList(params: { page: number; size: number }) {
-  return request.get('/feedback/frontList', { params })
-}
+// 按分类查询（JOIN）
+const res = await getCustomApiData('category-content', { catid: 1 })
+
+// 关键词搜索
+const res = await getCustomApiData('search-content', { keyword: '%CMS%' })
 ```
+
+详细使用说明见：[frontend/src/views/modules/customapi/README.md](../../../../frontend/src/views/modules/customapi/README.md)
 
 #### 评论系统
 
@@ -1150,12 +1148,8 @@ frontend/
 ├── public/                  # 静态资源（不会被 Vite 处理）
 ├── src/
 │   ├── assets/             # 项目资源（会被 Vite 处理）
-│   ├── composables/        # 组合式函数
-│   │   └── useFeedbackDict.ts   # 反馈字典组合函数
 │   ├── config/             # 配置文件
 │   │   └── index.ts        # 全局配置（API地址等）
-│   ├── constants/          # 常量定义
-│   │   └── feedback-dict.ts    # 反馈字典常量
 │   ├── router/             # 路由配置
 │   │   ├── auto-routes.ts      # 自动路由生成器
 │   │   ├── debug.ts            # 路由调试工具
@@ -1172,11 +1166,10 @@ frontend/
 │   │   ├── modules/            # 模块页面（自动路由）
 │   │   │   ├── advert/         # 广告模块
 │   │   │   ├── content/        # 内容模块
-│   │   │   ├── feedback/       # 反馈模块
+│   │   │   ├── customapi/      # 万能API模块
 │   │   │   ├── friendlink/     # 友情链接模块
 │   │   │   ├── guestbook/      # 留言模块
 │   │   │   ├── page/           # 单页模块
-│   │   │   ├── survey/         # 问卷模块
 │   │   │   └── tag/            # 标签模块
 │   │   ├── Home.vue            # 首页
 │   │   ├── Login.vue           # 登录页
@@ -1294,43 +1287,6 @@ function handleClick() {
   border-top: 1px solid #eee;
 }
 </style>
-```
-
-#### 使用组合式函数
-
-```typescript
-// src/composables/useFeedbackDict.ts
-import { feedbackTypes } from '@/constants/feedback-dict'
-
-/** 获取反馈类型字典 */
-export function useFeedbackDict() {
-  function getTypeLabel(type: number): string {
-    return feedbackTypes[type]?.label || '未知'
-  }
-
-  function getTypeColor(type: number): string {
-    return feedbackTypes[type]?.color || ''
-  }
-
-  return {
-    feedbackTypes,
-    getTypeLabel,
-    getTypeColor
-  }
-}
-```
-
-使用示例：
-
-```vue
-<script setup lang="ts">
-import { useFeedbackDict } from '@/composables/useFeedbackDict'
-
-const { feedbackTypes, getTypeLabel, getTypeColor } = useFeedbackDict()
-
-console.log(getTypeLabel(1)) // 输出：功能建议
-console.log(getTypeColor(1)) // 输出：success
-</script>
 ```
 
 ### 路由系统（自动路由）

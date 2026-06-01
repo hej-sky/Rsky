@@ -578,7 +578,7 @@ Authorization: Bearer <token>
 
 ### 设计目的
 
-内容管理、单页、问卷调查、信息反馈等模块使用自增 ID 作为主键，恶意用户可通过顺序遍历 ID（如 `/content/detail/1`, `/content/detail/2`）爬取所有数据。为防止此类攻击，引入 UUID + Slug 双字段机制。
+内容管理、单页等模块使用自增 ID 作为主键，恶意用户可通过顺序遍历 ID（如 `/content/detail/1`, `/content/detail/2`）爬取所有数据。为防止此类攻击，引入 UUID + Slug 双字段机制。
 
 ### 适用模块
 
@@ -586,8 +586,6 @@ Authorization: Bearer <token>
 |------|--------|-----------|-----------|
 | 内容管理 | `content` | ✅ | ✅ |
 | 单页模块 | `page` | ✅ | ✅ |
-| 问卷调查 | `survey` | ✅ | ✅ |
-| 信息反馈 | `feedback202605` | ✅ | ✅ |
 
 ### 字段说明
 

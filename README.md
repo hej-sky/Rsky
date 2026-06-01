@@ -38,11 +38,10 @@ RskyCMS/
 │   │   ├── advert/      # 广告管理插件
 │   │   ├── codegen/     # 代码生成器插件
 │   │   ├── content/     # 内容管理插件（单页+内容）
-│   │   ├── feedback/    # 信息反馈插件
+│   │   ├── customapi/   # 万能API接口插件
 │   │   ├── friendlink/   # 友情链接插件
 │   │   ├── guestbook/    # 留言管理插件
 │   │   ├── page/        # 单页插件
-│   │   ├── survey/      # 问卷调查插件
 │   │   ├── tag/          # 标签管理插件
 │   │   └── wechat/      # 微信管理插件
 │   ├── config/        # 配置文件
@@ -68,11 +67,10 @@ RskyCMS/
 │               ├── advert/     # 广告插件
 │               ├── codegen/    # 代码生成器插件
 │               ├── content/    # 内容插件
-│               ├── feedback/   # 反馈插件
+│               ├── customapi/  # 万能API插件
 │               ├── friendlink/ # 友情连接插件
 │               ├── guestbook/ # 留言板插件
 │               ├── page/      # 单页插件
-│               ├── survey/    # 问卷插件
 │               ├── tag/       # 标签插件
 │               └── wechat/    # 微信插件
 ├── .trae/            # IDE 配置和文档
@@ -187,7 +185,7 @@ RskyCMS/
 7. **标签云** - 标签展示、内容关联、分类筛选
 8. **广告展示** - 广告位展示、图片广告、文字广告、自定义广告
 9. **合作伙伴** - 友情连接展示、分类管理
-10. **问卷调查** - 问卷展示、在线答题、结果统计
+10. **万能API接口** - 自定义SQL查询、动态参数、安全拦截、数据返回
 
 ### UI主题支持
 
@@ -698,11 +696,10 @@ Enter target directory [default: W:\RskyCMS]:
 - 插件列表：
   - `advert` - 广告插件（AdvertList.vue）
   - `content` - 内容插件（ContentList.vue, ContentDetail.vue）
-  - `feedback` - 反馈插件（FeedbackList.vue, FeedbackView.vue）
+  - `customapi` - 万能API插件（CustomApiDemo.vue）
   - `friendlink` - 友情连接插件（FriendlinkList.vue）
   - `guestbook` - 留言板插件（Guestbook.vue）
   - `page` - 单页插件（PageList.vue, PageDetail.vue）
-  - `survey` - 问卷插件（SurveyList.vue, SurveyView.vue）
   - `tag` - 标签插件（TagList.vue）
 - 所有插件前端组件都支持模块卸载检测
 - 更新路由配置，指向模块化组件目录
@@ -735,12 +732,11 @@ Enter target directory [default: W:\RskyCMS]:
 
 - 消除 BaseController 三重代码重复：admin/index BaseController 继承公共 `app\controller\BaseController`
 - 统一 API 响应格式：`common.php` 中 `msg` 字段统一为 `message`
-- ModuleService 补充 survey 模块菜单配置
+- ModuleService 统一各模块菜单配置
 
 **文档更新：**
 
-- README.md 补充 survey/feedback 插件模块说明
-- README.md 补充问卷调查和信息反馈数据库表
+- README.md 更新插件开发规范文档
 - README.md 新增安全特性章节
 - DEPLOY.md 修正生产环境配置说明
 
