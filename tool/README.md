@@ -13,6 +13,7 @@
 | 前端打包部署工具 | `build-deploy/` | 一键构建 admin 和 frontend 项目并部署到 backend/public |
 | Mock微信授权测试 | `mock-wechat/` | 本地开发环境模拟微信授权登录流程，无需真实公众号配置 |
 | PHPUnit单元测试 | `phpunit-tests/` | 后端插件控制器和路由配置的自动化测试 |
+| 测试数据 | `test-data/` | 各模块测试用的JSON数据文件，方便测试环境复用 |
 | SQL格式转换工具 | `sql-converter/` | MySQL 5.7 导出的 SQL 转换为 MySQL 5.5.62 兼容格式 |
 | Postman接口测试 | `api-tests/` | Postman API 接口测试集合文件 |
 | 批量复制工具 | `batch_copy.bat` | 批量复制目录，自动排除指定文件夹并创建时间戳目录 |
@@ -269,6 +270,145 @@ newman run tool/api-tests/RSky_CMS_API_Tests.postman_collection.json
 
 ---
 
+### 8. 测试数据 (`test-data/`)
+
+#### 📋 功能说明
+
+存放各模块测试用的 JSON 数据文件，方便在测试环境中快速复用。
+
+#### 📂 文件列表
+
+| 文件 | 说明 |
+|------|------|
+| [custom-api-test-data.json](./test-data/custom-api-test-data.json) | 万能API接口插件测试数据 |
+
+#### custom-api-test-data.json 说明
+
+该文件包含万能API接口插件（`customapi` 模块）的完整测试数据：
+
+| 数据项 | 说明 |
+|--------|------|
+| `rules` | 5条接口规则定义（含SQL模板、缓存配置、状态等） |
+| `rules[].test_cases` | 每条规则附带的测试用例（URL、参数、预期结果） |
+| `security_test_cases` | 4个安全测试场景（SQL注入、频率限制、路径遍历等） |
+| `seed_data` | 种子数据（3个分类 + 5条内容），用于初始化测试环境 |
+
+**接口规则列表：**
+
+| rule_key | 说明 | 参数 |
+|----------|------|------|
+| `latest-content` | 最新内容列表 | `status`（可选，默认1） |
+| `category-content` | 分类内容查询（JOIN） | `catid`（必填）、`status`（可选，默认1） |
+| `search-content` | 内容搜索 | `keyword`（必填） |
+| `category-list` | 分类列表 | `status`（可选，默认1） |
+| `content-detail` | 内容详情 | `id`（必填） |
+
+**调用示例：**
+
+```bash
+# 获取最新内容（使用默认status=1）
+curl http://localhost:8000/api/v1/custom-api/latest-content
+
+# 按分类查询内容
+curl http://localhost:8000/api/v1/custom-api/category-content?catid=1
+
+# 搜索内容
+curl "http://localhost:8000/api/v1/custom-api/search-content?keyword=%25CMS%25"
+
+# 获取内容详情
+curl http://localhost:8000/api/v1/custom-api/content-detail?id=1
+```
+
+#### 🔄 在测试环境中复用
+
+1. 导入规则数据到数据库：
+
+```bash
+cd backend
+php -r "
+require 'vendor/autoload.php';
+(new think\App())->initialize();
+\$data = json_decode(file_get_contents('../tool/test-data/custom-api-test-data.json'), true);
+foreach (\$data['rules'] as \$rule) {
+    \$rule['create_time'] = date('Y-m-d H:i:s');
+    \$rule['update_time'] = date('Y-m-d H:i:s');
+    think\facade\Db::name('api_custom_rules')->insert(\$rule);
+}
+echo 'Imported ' . count(\$data['rules']) . ' rules.';
+"
+```
+
+2. 导入种子数据（分类和内容）：
+
+```bash
+cd backend
+php -r "
+require 'vendor/autoload.php';
+(new think\App())->initialize();
+\$data = json_decode(file_get_contents('../tool/test-data/custom-api-test-data.json'), true);
+\$seed = \$data['seed_data'];
+foreach (\$seed['categories'] as \$cat) {
+    \$cat['create_time'] = date('Y-m-d H:i:s');
+    \$cat['update_time'] = date('Y-m-d H:i:s');
+    think\facade\Db::name('category')->insert(\$cat);
+}
+echo 'Imported ' . count(\$seed['categories']) . ' categories.';
+"
+```
+
+---
+
+### 9. PHPUnit单元测试 - CustomApiRuleTest (`phpunit-tests/CustomApiRuleTest.php`)
+
+#### 📋 功能说明
+
+万能API接口插件（`customapi` 模块）的单元测试，覆盖SQL注入拦截、参数验证、敏感表过滤等核心安全逻辑。
+
+#### 🚀 运行方法
+
+```bash
+cd backend
+vendor/bin/phpunit ../tool/phpunit-tests/CustomApiRuleTest.php
+```
+
+#### 📊 测试覆盖
+
+共 63 个测试用例，详细分类如下：
+
+| 测试分类 | 用例数 | 说明 |
+|---------|--------|------|
+| 合法SQL校验 | 5 | 简单SELECT、JOIN、子查询、ORDER BY、GROUP BY |
+| 非SELECT语句拦截 | 10 | INSERT/UPDATE/DELETE/DROP/ALTER/CREATE/TRUNCATE/GRANT/SHUTDOWN/REPLACE INTO |
+| SELECT中危险关键字 | 8 | SLEEP/BENCHMARK/INTO OUTFILE/INTO DUMPFILE/LOAD_FILE/INFORMATION_SCHEMA等 |
+| 多语句攻击 | 3 | 堆叠查询、注释绕过多语句 |
+| 敏感表过滤 | 7 | admin/config/role/permission表禁止查询 |
+| 参数解析与绑定 | 12 | 必填/可选参数、默认值、未声明参数过滤、PDO绑定 |
+| 综合攻击模拟 | 7 | UNION注入/时间盲注/报错注入/数据库枚举/文件读写 |
+| 边界条件 | 6 | 空白SQL/纯注释/大小写/特殊字符 |
+| SQL注释移除 | 2 | 行注释/块注释 |
+
+#### 🔒 安全拦截验证
+
+测试验证了以下攻击场景均被成功拦截：
+
+```
+✅ INSERT/UPDATE/DELETE/DROP/ALTER/CREATE/TRUNCATE  → 只允许SELECT
+✅ REPLACE INTO/GRANT/SHUTDOWN/RENAME               → 关键字黑名单
+✅ SLEEP/BENCHMARK                                   → 时间注入拦截
+✅ INTO OUTFILE/INTO DUMPFILE/LOAD_FILE              → 文件操作拦截
+✅ INFORMATION_SCHEMA/PERFORMANCE_SCHEMA             → 系统表访问拦截
+✅ 多语句攻击（;分隔）                                 → 多语句拦截
+✅ admin/config/role/permission表                     → 敏感表过滤
+✅ UNION注入查询admin表                               → 敏感表JOIN过滤
+```
+
+#### ⚠️ 注意事项
+
+- 该测试为纯逻辑测试，不依赖数据库连接，可在任何环境运行
+- 详细说明见 [phpunit-tests/README.md](./phpunit-tests/README.md)
+
+---
+
 ### 批量复制工具 (`batch_copy.bat`)
 
 #### 📋 功能说明
@@ -336,6 +476,7 @@ tool/
 │   └── mock-wechat-test.html              # 可视化测试页面
 ├── phpunit-tests/                         # PHPUnit单元测试
 │   ├── README.md                          # 使用说明
+│   ├── CustomApiRuleTest.php              # 万能API接口插件测试（SQL注入拦截+参数验证）
 │   ├── PluginControllerTest.php           # 插件控制器测试
 │   └── RouteTest.php                      # 路由配置测试
 ├── sql-converter/                         # SQL格式转换工具
@@ -344,6 +485,8 @@ tool/
 └── api-tests/                             # Postman接口测试
     ├── README.md                          # 使用说明
     └── RSky_CMS_API_Tests.postman_collection.json  # Postman集合文件
+└── test-data/                             # 测试数据
+    └── custom-api-test-data.json          # 万能API接口插件测试数据
 ```
 
 ## 🆕 添加工具
@@ -357,4 +500,4 @@ tool/
 
 ---
 
-**最后更新**：2026-05-26
+**最后更新**：2026-06-01

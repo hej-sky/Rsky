@@ -244,6 +244,13 @@ Route::group($frontendPrefix, function () {
     });
 
     // ==========================================================================
+    // 【customapi】- 万能API接口(前台公开接口，根据自定义SQL输出数据)
+    // ==========================================================================
+    Route::get('custom-api/:rule_key', function ($ruleKey) {
+        return checkModule('customapi', '\\app\\modules\\customapi\\controller\\CustomApiController', 'output', $ruleKey);
+    });
+
+    // ==========================================================================
     // 【page】- 单页模块(前台)
     // ==========================================================================
     Route::get('page/all', function () {

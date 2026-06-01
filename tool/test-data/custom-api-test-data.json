@@ -1,0 +1,209 @@
+{
+  "description": "万能API接口插件测试数据 - 用于测试环境复用",
+  "module": "customapi",
+  "table": "api_custom_rules",
+  "rules": [
+    {
+      "name": "最新内容列表",
+      "rule_key": "latest-content",
+      "sql_template": "SELECT id, catid, title, thumb, inputtime FROM content WHERE status = {{status|1}} ORDER BY id DESC",
+      "cache_enabled": 0,
+      "cache_ttl": 300,
+      "max_rows": 100,
+      "status": 1,
+      "sort": 1,
+      "description": "获取最新内容列表，支持status参数过滤",
+      "test_cases": [
+        {
+          "description": "无参数调用，使用默认status=1",
+          "url": "/api/v1/custom-api/latest-content",
+          "params": {},
+          "expected": {
+            "success": true,
+            "min_rows": 0,
+            "note": "返回status=1的内容列表"
+          }
+        },
+        {
+          "description": "传入status=0查询草稿",
+          "url": "/api/v1/custom-api/latest-content?status=0",
+          "params": { "status": "0" },
+          "expected": {
+            "success": true,
+            "min_rows": 0,
+            "note": "返回status=0的草稿内容"
+          }
+        }
+      ]
+    },
+    {
+      "name": "分类内容查询",
+      "rule_key": "category-content",
+      "sql_template": "SELECT c.id, c.title, c.thumb, c.inputtime, cat.name as category_name FROM content c LEFT JOIN category cat ON c.catid = cat.id WHERE c.catid = {{catid}} AND c.status = {{status|1}} ORDER BY c.id DESC",
+      "cache_enabled": 1,
+      "cache_ttl": 600,
+      "max_rows": 50,
+      "status": 1,
+      "sort": 2,
+      "description": "按分类ID查询内容，catid为必填参数",
+      "test_cases": [
+        {
+          "description": "按分类ID=1查询",
+          "url": "/api/v1/custom-api/category-content?catid=1",
+          "params": { "catid": "1" },
+          "expected": {
+            "success": true,
+            "min_rows": 0,
+            "note": "返回catid=1的内容，包含category_name字段"
+          }
+        },
+        {
+          "description": "缺少必填参数catid",
+          "url": "/api/v1/custom-api/category-content",
+          "params": {},
+          "expected": {
+            "success": false,
+            "error_contains": "catid",
+            "note": "应返回缺少必填参数的错误"
+          }
+        },
+        {
+          "description": "传入catid和status",
+          "url": "/api/v1/custom-api/category-content?catid=1&status=0",
+          "params": { "catid": "1", "status": "0" },
+          "expected": {
+            "success": true,
+            "min_rows": 0,
+            "note": "返回catid=1且status=0的内容"
+          }
+        }
+      ]
+    },
+    {
+      "name": "内容搜索",
+      "rule_key": "search-content",
+      "sql_template": "SELECT id, title, thumb, inputtime FROM content WHERE title LIKE {{keyword}} AND status = 1 ORDER BY id DESC",
+      "cache_enabled": 0,
+      "cache_ttl": 300,
+      "max_rows": 20,
+      "status": 1,
+      "sort": 3,
+      "description": "按标题关键词搜索内容，keyword为必填参数",
+      "test_cases": [
+        {
+          "description": "搜索关键词",
+          "url": "/api/v1/custom-api/search-content?keyword=%25CMS%25",
+          "params": { "keyword": "%CMS%" },
+          "expected": {
+            "success": true,
+            "min_rows": 0,
+            "note": "返回标题包含CMS的内容，需传入LIKE通配符%"
+          }
+        },
+        {
+          "description": "缺少必填参数keyword",
+          "url": "/api/v1/custom-api/search-content",
+          "params": {},
+          "expected": {
+            "success": false,
+            "error_contains": "keyword",
+            "note": "应返回缺少必填参数的错误"
+          }
+        }
+      ]
+    },
+    {
+      "name": "分类列表",
+      "rule_key": "category-list",
+      "sql_template": "SELECT id, name, slug, description FROM category WHERE status = {{status|1}} ORDER BY sort ASC",
+      "cache_enabled": 1,
+      "cache_ttl": 3600,
+      "max_rows": 100,
+      "status": 1,
+      "sort": 4,
+      "description": "获取分类列表",
+      "test_cases": [
+        {
+          "description": "获取启用的分类列表",
+          "url": "/api/v1/custom-api/category-list",
+          "params": {},
+          "expected": {
+            "success": true,
+            "min_rows": 0,
+            "note": "返回status=1的分类列表"
+          }
+        }
+      ]
+    },
+    {
+      "name": "内容详情",
+      "rule_key": "content-detail",
+      "sql_template": "SELECT id, catid, title, thumb, content, inputtime, click FROM content WHERE id = {{id}} AND status = 1",
+      "cache_enabled": 1,
+      "cache_ttl": 600,
+      "max_rows": 1,
+      "status": 1,
+      "sort": 5,
+      "description": "按ID获取单条内容详情，id为必填参数",
+      "test_cases": [
+        {
+          "description": "按ID查询内容详情",
+          "url": "/api/v1/custom-api/content-detail?id=1",
+          "params": { "id": "1" },
+          "expected": {
+            "success": true,
+            "min_rows": 0,
+            "max_rows": 1,
+            "note": "返回指定ID的内容详情"
+          }
+        },
+        {
+          "description": "缺少必填参数id",
+          "url": "/api/v1/custom-api/content-detail",
+          "params": {},
+          "expected": {
+            "success": false,
+            "error_contains": "id",
+            "note": "应返回缺少必填参数的错误"
+          }
+        }
+      ]
+    }
+  ],
+  "security_test_cases": [
+    {
+      "description": "SQL注入 - 多语句攻击",
+      "url": "/api/v1/custom-api/latest-content?status=1; DROP TABLE content;",
+      "note": "参数白名单过滤+参数绑定，多余参数被忽略，绑定值安全处理"
+    },
+    {
+      "description": "SQL注入 - UNION查询admin表",
+      "url": "/api/v1/custom-api/latest-content",
+      "note": "SQL模板在后台配置时已通过validateSql校验，UNION查询admin表会被敏感表过滤拦截"
+    },
+    {
+      "description": "频率限制 - 同一IP短时间大量请求",
+      "url": "/api/v1/custom-api/latest-content",
+      "note": "60秒内超过60次请求会被限流，返回429"
+    },
+    {
+      "description": "非法rule_key",
+      "url": "/api/v1/custom-api/../../admin",
+      "note": "rule_key格式校验只允许字母数字中划线，路径遍历被拦截"
+    }
+  ],
+  "seed_data": {
+    "categories": [
+      { "name": "新闻动态", "slug": "news", "description": "新闻动态分类", "parent_id": 0, "sort": 1, "status": 1 },
+      { "name": "产品中心", "slug": "product", "description": "产品中心分类", "parent_id": 0, "sort": 2, "status": 1 },
+      { "name": "技术文章", "slug": "tech", "description": "技术文章分类", "parent_id": 0, "sort": 3, "status": 1 }
+    ],
+    "contents": [
+      { "catid": 1, "title": "RskyCMS正式发布", "thumb": "/uploads/demo1.jpg", "status": 1, "click": 128 },
+      { "catid": 1, "title": "ThinkPHP8最佳实践指南", "thumb": "/uploads/demo2.jpg", "status": 1, "click": 256 },
+      { "catid": 2, "title": "企业官网建站方案", "thumb": "/uploads/demo3.jpg", "status": 1, "click": 89 },
+      { "catid": 3, "title": "Vue3组合式API入门教程", "thumb": "/uploads/demo4.jpg", "status": 1, "click": 512 },
+      { "catid": 1, "title": "插件化架构设计思路", "thumb": "", "status": 0, "click": 67 }
+    ]
+  }
+}

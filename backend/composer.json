@@ -45,7 +45,8 @@
       "app\\modules\\wechat\\": "modules/wechat/backend/",
       "app\\modules\\page\\": "modules/page/backend/",
       "app\\modules\\content\\": "modules/content/backend/",
-      "app\\modules\\codegen\\": "modules/codegen/backend/"
+      "app\\modules\\codegen\\": "modules/codegen/backend/",
+      "app\\modules\\customapi\\": "modules/customapi/backend/"
     },
     "psr-0": {
       "": "extend/"

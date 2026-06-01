@@ -64,7 +64,7 @@ Authorization: Bearer {token}
 | 单页管理 | `/api/v1/page/all`, `/api/v1/page/detail` |
 | 用户管理 | `/api/v1/user/info`, `/api/v1/user/login` |
 | 微信授权 | `/api/v1/wechat/auth`, `/api/v1/wechat/callback` |
-| 留言反馈 | `/api/v1/guestbook`, `/api/v1/feedback` |
+| 留言反馈 | `/api/v1/guestbook` |
 | 文件上传 | `/api/v1/upload/image` |
 | Mock测试 | `/api/v1/wechat/mock-login`, `/api/v1/wechat/mock-callback` |
 

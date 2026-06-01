@@ -458,13 +458,10 @@ admin/
 │   ├── components/         # 全局组件
 │   │   └── Tabs.vue        # 标签页组件
 │   ├── composables/        # 组合式函数
-│   │   ├── useFeedbackDict.ts   # 反馈字典组合函数
 │   │   └── useWechatConfig.ts   # 微信配置组合函数
 │   │   ├── useWechatPlugin.ts    # 微信插件状态检查组合函数
 │   ├── config/             # 配置文件
 │   │   └── index.ts        # 全局配置（API地址等）
-│   ├── constants/          # 常量定义
-│   │   └── feedback-dict.ts    # 反馈字典常量
 │   ├── router/             # 路由配置
 │   │   ├── auto-routes.ts      # 自动路由生成器
 │   │   └── index.ts            # 路由入口
@@ -479,11 +476,10 @@ admin/
 │   │   ├── modules/            # 模块页面（自动路由）
 │   │   │   ├── advert/         # 广告模块
 │   │   │   ├── content/        # 内容模块
-│   │   │   ├── feedback/       # 反馈模块
+│   │   │   ├── customapi/      # 万能API模块
 │   │   │   ├── friendlink/     # 友情链接模块
 │   │   │   ├── guestbook/      # 留言模块
 │   │   │   ├── page/           # 单页模块
-│   │   │   ├── survey/         # 问卷模块
 │   │   │   ├── tag/            # 标签模块
 │   │   │   └── wechat/         # 微信模块
 │   │   ├── AdminList.vue       # 管理员列表

@@ -1,0 +1,18 @@
+{
+    "code": "customapi",
+    "name": "万能API接口",
+    "description": "自定义SQL查询API接口插件，支持通过配置SQL模板动态返回数据库数据",
+    "version": "1.0.0",
+    "author": "RskyCMS",
+    "icon": "Connection",
+    "is_system": false,
+    "sort": 20,
+    "menus": [
+        {
+            "name": "接口管理",
+            "path": "/module/customapi/list",
+            "component": "CustomApiRuleList",
+            "sort": 1
+        }
+    ]
+}
