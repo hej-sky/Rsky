@@ -151,7 +151,7 @@ api.getCaptcha();
     // 方式1：Fetch API（现代浏览器原生）
     // =========================================================================
     RskyApi.prototype._fetch = function (method, url, params, data) {
-        var fullUrl = this._buildUrl(method === 'GET' ? url : url, method === 'GET' ? params : null);
+        var fullUrl = this._buildUrl(url, method === 'GET' ? params : null);
         var options = {
             method: method,
             headers: this._getHeaders(),
@@ -245,7 +245,7 @@ api.getCaptcha();
     // 方式4：XMLHttpRequest（最底层原生）
     // =========================================================================
     RskyApi.prototype._xhr = function (method, url, params, data) {
-        var fullUrl = this._buildUrl(method === 'GET' ? url : url, method === 'GET' ? params : null);
+        var fullUrl = this._buildUrl(url, method === 'GET' ? params : null);
         var headers = this._getHeaders();
         var self = this;
 
