@@ -299,6 +299,11 @@ modules/{code}/
 - 前台: cd frontend && npm run dev
 - 清除缓存: cd backend && php think clear
 - 查看路由: cd backend && php think route:list
+- **依赖安装**: cd backend && composer install
+- **更新依赖**: cd backend && composer update --no-interaction
+- **PHPUnit 版本检查**: cd backend && ./vendor/bin/phpunit --version （期望 11.5.x）
+- **PHP 8.2 兼容性测试**: cd backend && ./vendor/bin/phpunit tests/PhpVersionTest.php
+- **运行完整测试套件**: cd backend && ./vendor/bin/phpunit --testdox （期望 113 tests / 0 failures）
 
 ## 注意事项
 1. 安全第一：不要在代码中泄露敏感信息（密码、密钥等）

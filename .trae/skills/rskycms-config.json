@@ -24,6 +24,8 @@
       "phpVersion": "8.2+",
       "phpVersionNotes": "强制要求 PHP 8.2 及以上；PHP 8.0/8.1 已停止支持（EOL）；禁止使用动态属性（PHP 8.2 已废弃）",
       "composerConstraint": ">=8.2.0",
+      "phpunitConstraint": "^11.0",
+      "phpunitConstraintNotes": "PHPUnit 12 要求 PHP 8.4+，与项目最低 8.2 冲突；锁定 ^11.0 兼容 8.2+",
       "versionCheckedBy": "tests/PhpVersionTest.php"
     },
     "admin": {
@@ -89,7 +91,7 @@
       "minVersion": "8.2",
       "constraints": [
         "所有控制器类的属性必须显式声明，禁止使用动态属性（PHP 8.2 已废弃）",
-        "使用 #[\AllowDynamicProperties] 仅作为临时兼容手段，长期方案是显式声明",
+        "使用 #[\\AllowDynamicProperties] 仅作为临时兼容手段，长期方案是显式声明",
         "优先使用联合类型（如 int|string）和 readonly 修饰符",
         "避免三元表达式两分支返回相同值的恒真模式（静态分析会告警）",
         "字符串插值中避免使用非字符串变量",
@@ -182,7 +184,10 @@
   "commands": {
     "backend": {
       "dev": "cd backend && php think run",
-      "install": "cd backend && composer install"
+      "install": "cd backend && composer install",
+      "test": "cd backend && ./vendor/bin/phpunit --testdox",
+      "testVersion": "cd backend && ./vendor/bin/phpunit --version",
+      "phpVersionCheck": "cd backend && ./vendor/bin/phpunit tests/PhpVersionTest.php"
     },
     "admin": {
       "dev": "cd admin && npm run dev",

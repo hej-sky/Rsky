@@ -10,6 +10,10 @@ use app\library\ResponseTrait;
 use app\library\TreeBuilderTrait;
 use app\library\PaginatorTrait;
 
+// 引入 PHP 8.2+ 内置的全局属性类（用于兼容历史未显式声明属性的子类）
+// 注意：属性名解析时不会自动回退到全局命名空间，必须显式 use 全局类（带前导反斜杠）
+use \AllowDynamicProperties;
+
 /**
  * 控制器基础类
  *

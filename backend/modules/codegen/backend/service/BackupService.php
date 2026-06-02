@@ -484,13 +484,22 @@ class BackupService
      * 判断目录是否为空
      *
      * 仅含 . 和 .. 时视为空目录，可安全 rmdir。
+     * 目录不存在时返回 false（不要错误地将其当作可删除的空目录处理）。
      *
      * @param string $dir 目录绝对路径
-     * @return bool 空目录返回 true，否则返回 false
+     * @return bool 空目录返回 true，目录不存在或扫描失败返回 false
      */
     private function isDirEmpty(string $dir): bool
     {
+        // 防御：scandir() 在目录不存在时返回 false（并产生 warning）
+        if (!is_dir($dir)) {
+            return false;
+        }
         $entries = scandir($dir);
+        if ($entries === false) {
+            // 权限不足或被并发删除等异常场景
+            return false;
+        }
         foreach ($entries as $entry) {
             if ($entry !== '.' && $entry !== '..') {
                 return false;

@@ -49,6 +49,46 @@ Remove-Item -Recurse -Force runtime  # Windows
 ./vendor/bin/phpunit tests/PhpVersionTest.php
 ```
 
+### PHP 8.2 + PHPUnit ^11.0 配套锁定
+
+`backend/composer.json` 中版本约束（**严禁修改**）：
+
+| 依赖 | 约束 | 原因 |
+|------|------|------|
+| `php` | `>=8.2.0` | 项目最低 PHP 版本 |
+| `phpunit/phpunit` | `^11.0` | PHPUnit 12 要求 PHP 8.4+，与项目最低 8.2 冲突；^11.0 兼容 8.2+ |
+
+**升级 PHPUnit 后的验证流程**：
+```bash
+# 1. 重新解析依赖（保留现有 vendor 缓存）
+cd backend
+composer update --no-interaction
+
+# 2. 确认 PHPUnit 已降级/升级到 ^11.0 系列
+./vendor/bin/phpunit --version
+# 期望输出: PHPUnit 11.5.x ...
+
+# 3. 运行完整测试套件
+./vendor/bin/phpunit --testdox
+# 期望: Tests: 113+, Assertions: 180+, 0 failures, 0 errors
+```
+
+**PHPUnit 与 PHP 版本兼容矩阵**（关键）：
+
+| PHPUnit 版本 | 最低 PHP | 适用本项目？ |
+|--------------|---------|------------|
+| 10.x | 8.1 | 否（项目 8.2+ 仍可，但官方已不再为 ^10 推主线） |
+| 11.x | 8.2 | **是**（当前锁定） |
+| 12.x | 8.4 | 否（与项目最低 8.2 冲突） |
+
+**常见错误与处理**：
+
+| 报错 | 原因 | 修复 |
+|------|------|------|
+| `This version of PHPUnit requires PHP >= 8.4.1` | composer 解析到了 PHPUnit 12 | 修改 composer.json 中 `phpunit/phpunit` 为 `^11.0` 后重跑 `composer update` |
+| `Class "AllowDynamicProperties" not found` | 命名空间下未用 `use \AllowDynamicProperties;` | 在 BaseController 顶部添加 `use \AllowDynamicProperties;` + `#[AllowDynamicProperties]` |
+| `Creation of dynamic property ... is deprecated` | PHP 8.2 动态属性废弃 | 显式声明所有属性类型；或保留 `#[AllowDynamicProperties]` 临时兜底 |
+
 **项目结构**：
 ```
 RskyCMS/

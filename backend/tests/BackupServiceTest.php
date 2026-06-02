@@ -5,6 +5,7 @@ namespace tests;
 
 use app\modules\codegen\service\BackupService;
 use app\modules\codegen\service\CodegenService;
+use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 
