@@ -11,7 +11,7 @@
         </div>
         <nav class="nav" :class="{ 'nav-mobile-open': mobileOpen }">
           <router-link to="/" :class="{ active: $route.path === '/' }">首页</router-link>
-          <a href="/readme/" :class="{ active: $route.path === '/readme/' }">项目介绍</a>
+          <a href="/readme/" target="_blank" :class="{ active: $route.path === '/readme/' }">项目介绍</a>
           <template v-for="item in navList" :key="item?.catid || Math.random()">
             <el-dropdown v-if="item?.children && item.children.length && item.type !== 2" trigger="hover" class="nav-dropdown-wrap">
               <span class="nav-dropdown-link">
