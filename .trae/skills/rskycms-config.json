@@ -21,7 +21,8 @@
       "language": "php",
       "framework": "thinkphp",
       "version": "8.x",
-      "phpVersion": "8.0+"
+      "phpVersion": "8.2+",
+      "phpVersionNotes": "强制要求 PHP 8.2 及以上；PHP 8.0/8.1 已停止支持；禁止使用动态属性（PHP 8.2 已废弃）"
     },
     "admin": {
       "framework": "vue",
@@ -82,6 +83,17 @@
     "envAdmin": "ROUTE_PREFIX_ADMIN"
   },
   "rules": {
+    "php": {
+      "minVersion": "8.2",
+      "constraints": [
+        "所有控制器类的属性必须显式声明，禁止使用动态属性（PHP 8.2 已废弃）",
+        "使用 #[\AllowDynamicProperties] 仅作为临时兼容手段，长期方案是显式声明",
+        "优先使用联合类型（如 int|string）和 readonly 修饰符",
+        "避免三元表达式两分支返回相同值的恒真模式（静态分析会告警）",
+        "字符串插值中避免使用非字符串变量",
+        "对 json_encode/decode、str_contains、str_starts_with 等新函数善加利用"
+      ]
+    },
     "backend": {
       "controllerExtends": "app\\controller\\BaseController",
       "responseMethods": ["success", "error"],

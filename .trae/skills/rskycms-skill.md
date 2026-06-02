@@ -10,9 +10,14 @@ description: "RskyCMS 项目开发规则和技能指南。Invoke when working on
 RskyCMS 是一个功能完善的内容管理系统，采用前后端分离架构，支持插件化扩展。
 
 **技术栈**：
-- 后端：PHP 8.0+ + ThinkPHP 8.x + MySQL 5.7+
+- 后端：**PHP 8.2+（强制要求，PHP 8.0/8.1 不再受支持）** + ThinkPHP 8.x + MySQL 5.7+
 - 后台管理：Vite + Vue 3 + TypeScript + Element Plus + Pinia + Vue Router
 - 前台展示：Vite + Vue 3 + Element Plus + 自动路由系统
+
+> **PHP 8.2 兼容性约束**（已审计）：
+> - 所有控制器类必须显式声明属性，禁止使用动态属性（PHP 8.2 已废弃 `Creation of dynamic property`）
+> - 推荐使用联合类型（如 `int|string`）和 readonly 修饰符
+> - 三元表达式避免出现两分支返回相同值的"恒真"模式（无意义且易被静态分析告警）
 
 **项目结构**：
 ```

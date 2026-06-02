@@ -192,21 +192,36 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * 广告管理列表页
+ *
+ * 功能：
+ * - 广告列表展示（带分页、加载状态）
+ * - 多条件筛选：广告位、类型、状态、关键词
+ * - 新增/编辑广告弹窗（支持图片/文字/代码三种类型，投放时间范围）
+ * - 单条删除
+ * - 跳转到广告位管理页
+ */
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus, Setting } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
+// 路由实例，用于跳转到广告位管理页
 const router = useRouter()
 
 // 表格数据
 const tableData = ref<any[]>([])
+// 表格 loading 状态
 const loading = ref(false)
+// 广告位下拉数据
 const positionList = ref<any[]>([])
+// 弹窗与表单状态
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增广告')
 const formRef = ref<FormInstance>()
+// 时间范围选择器（v-model 双向绑定）
 const timeRange = ref<string[]>([])
 
 // 搜索表单 - 使用 ref 而非 reactive，避免类型问题
@@ -215,12 +230,12 @@ const searchKeyword = ref('')
 const searchType = ref('')
 const searchStatus = ref('')
 
-// 分页
+// 分页参数
 const page = ref(1)
 const limit = ref(10)
 const total = ref(0)
 
-// 表单数据
+// 表单数据：默认值集中在此，新增/编辑时通过 Object.assign 整体替换
 const form = reactive({
   id: null as number | null,
   position_id: null as number | null,
@@ -236,12 +251,19 @@ const form = reactive({
   end_time: 0
 })
 
+// 表单校验规则
 const rules: FormRules = {
   position_id: [{ required: true, message: '请选择广告位', trigger: 'change' }],
   title: [{ required: true, message: '请输入广告标题', trigger: 'blur' }],
   type: [{ required: true, message: '请选择广告类型', trigger: 'change' }]
 }
 
+/**
+ * 加载广告位下拉
+ *
+ * 端点对应后端 AdvertPositionController::all()，
+ * 仅在页面挂载时调用一次，结果缓存在前端
+ */
 const loadPositionList = async () => {
   try {
     const res = await request.get('/advertposition/all')
@@ -251,6 +273,12 @@ const loadPositionList = async () => {
   }
 }
 
+/**
+ * 加载广告列表
+ *
+ * 根据搜索条件构建 query，支持广告位、关键词、类型、状态组合筛选
+ * 通过 query 参数传递分页与筛选条件。
+ */
 const loadData = async () => {
   loading.value = true
   try {
@@ -281,11 +309,21 @@ const loadData = async () => {
   }
 }
 
+/**
+ * 触发搜索
+ *
+ * 重置分页到第 1 页，避免停留在已经过期的页码
+ */
 const handleSearch = () => {
   page.value = 1
   loadData()
 }
 
+/**
+ * 重置搜索条件
+ *
+ * 清空所有搜索字段并重新加载第一页
+ */
 const handleReset = () => {
   searchPositionId.value = ''
   searchKeyword.value = ''
@@ -295,18 +333,37 @@ const handleReset = () => {
   loadData()
 }
 
+/**
+ * 跳转到广告位管理页
+ */
 const handlePositionManage = () => {
   router.push('/module/advert/position/list')
 }
 
+/**
+ * 切换广告类型时清空内容字段
+ *
+ * 避免图片 URL 误显示在文字广告中，或 HTML 代码误显示在图片广告中
+ */
 const handleTypeChange = () => {
   form.content = ''
 }
 
+/**
+ * 图片上传按钮（占位）
+ *
+ * 当前版本仅提示信息，图片 URL 仍需手动输入，
+ * 后续可接入真实的上传服务
+ */
 const handleImageUpload = () => {
   ElMessage.info('图片上传功能开发中，请手动输入图片URL')
 }
 
+/**
+ * 打开新增弹窗
+ *
+ * 重置表单到初始默认值，确保每次打开都是空白表单
+ */
 const handleAdd = () => {
   dialogTitle.value = '新增广告'
   timeRange.value = []
@@ -327,6 +384,12 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
+/**
+ * 打开编辑弹窗
+ *
+ * 将表格行数据回填到表单对象中，
+ * 同时处理时间范围（数据库 0 或 '0000-00-00 00:00:00' 视为不限制）
+ */
 const handleEdit = (row: any) => {
   dialogTitle.value = '编辑广告'
   timeRange.value = []
@@ -351,6 +414,11 @@ const handleEdit = (row: any) => {
   dialogVisible.value = true
 }
 
+/**
+ * 删除单条广告
+ *
+ * 删除前弹出确认框，避免误操作
+ */
 const handleDelete = async (row: any) => {
   try {
     await ElMessageBox.confirm('确定要删除该广告吗？', '提示', {
@@ -362,12 +430,19 @@ const handleDelete = async (row: any) => {
     ElMessage.success('删除成功')
     loadData()
   } catch (error) {
+    // 用户取消时 ElMessageBox 会抛出 'cancel' 字符串，属于正常分支不打印日志
     if (error !== 'cancel') {
       console.error(error)
     }
   }
 }
 
+/**
+ * 提交表单（新增或更新）
+ *
+ * 根据 form.id 是否存在决定走新增接口还是编辑接口；
+ * 时间范围选择器中的值会被转换为 Unix 时间戳（秒）传给后端。
+ */
 const handleSubmit = async () => {
   await formRef.value?.validate(async (valid) => {
     if (valid) {
@@ -399,6 +474,7 @@ const handleSubmit = async () => {
   })
 }
 
+// 页面挂载后先加载广告位，加载完成后再加载列表（避免下拉数据晚于列表渲染）
 onMounted(() => {
   loadPositionList().then(() => {
     loadData()

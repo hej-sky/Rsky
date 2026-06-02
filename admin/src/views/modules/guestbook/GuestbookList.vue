@@ -33,7 +33,7 @@
             />
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" @click="loadData">搜索</el-button>
+            <el-button type="primary" @click="loadDataWithDate">搜索</el-button>
             <el-button @click="resetQuery">重置</el-button>
           </el-form-item>
         </el-form>
@@ -76,8 +76,6 @@
           :total="total"
           layout="total, sizes, prev, pager, next, jumper"
           :page-sizes="[10, 20, 50]"
-          @current-change="loadData"
-          @size-change="loadData"
           background
         />
       </div>
@@ -160,66 +158,83 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * 留言管理列表页
+ *
+ * 已使用 useListPage 抽取：
+ * - 列表加载、loading 状态、分页参数
+ * - 关键词、审核状态筛选
+ *
+ * 暂未抽取（页面特有）：
+ * - 日期范围：dateRange -> queryForm.start_date / end_date
+ * - 批量删除 / 审核：调用的是专有的 batchDelete / batchSetStatus 接口
+ * - 详情、回复弹窗：表单字段较简单，但交互流程独立
+ */
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/utils/request'
+import { useListPage } from '@/composables/useListPage'
 
-const tableData = ref<any[]>([])
-const total = ref(0)
-const queryForm = reactive({
-  page: 1,
-  limit: 10,
-  keyword: '',
-  ischeck: '',
-  start_date: '',
-  end_date: ''
-})
+// 日期范围选择器
 const dateRange = ref<[string, string] | null>(null)
+// 弹窗状态
 const dialogVisible = ref(false)
 const detailDialogVisible = ref(false)
+// 详情与回复的当前行
 const currentRow = ref<any>({})
 const detailRow = ref<any>({})
-const form = reactive({
-  reply: ''
-})
-
+// 回复表单
+const form = reactive({ reply: '' })
+// 表格多选行
 const selectedRows = ref<any[]>([])
 
-const loadData = async () => {
-  if (dateRange.value && dateRange.value.length === 2) {
-    queryForm.start_date = dateRange.value[0]
-    queryForm.end_date = dateRange.value[1]
-  } else {
-    queryForm.start_date = ''
-    queryForm.end_date = ''
-  }
-  try {
-    const res = await request.get('/guestbook/list', { params: queryForm })
-    tableData.value = res.data.list
-    total.value = res.data.total
-  } catch (error) {
-    console.error(error)
-  }
-}
+/**
+ * 列表页通用逻辑
+ *
+ * 注意：queryForm 中会再追加 ischeck、start_date、end_date 三个字段，
+ * useListPage 在 loadData 时会自动将非空字段拼装到请求参数里。
+ */
+const {
+  tableData,
+  total,
+  loading,
+  queryForm,
+  loadData,
+  resetFilter
+} = useListPage({ apiUrl: '/guestbook/list' })
 
+// 追加留言列表特有的查询字段
+queryForm.ischeck = ''
+queryForm.start_date = ''
+queryForm.end_date = ''
+
+/**
+ * 重置查询条件
+ *
+ * 覆盖 useListPage 默认的 resetFilter，额外清理 dateRange
+ */
 const resetQuery = () => {
-  queryForm.keyword = ''
-  queryForm.ischeck = ''
-  queryForm.start_date = ''
-  queryForm.end_date = ''
+  resetFilter()
   dateRange.value = null
-  queryForm.page = 1
-  loadData()
 }
 
+/**
+ * 表格多选回调
+ */
 const handleSelectionChange = (rows: any[]) => {
   selectedRows.value = rows
 }
 
+/**
+ * 清除当前多选
+ */
 const clearSelection = () => {
   selectedRows.value = []
 }
 
+/**
+ * 批量删除
+ */
 const handleBatchDelete = async () => {
   if (selectedRows.value.length === 0) {
     ElMessage.warning('请先选择要删除的留言')
@@ -231,25 +246,31 @@ const handleBatchDelete = async () => {
       cancelButtonText: '取消',
       type: 'warning'
     })
-    const ids = selectedRows.value.map(row => row.id)
+    const ids = selectedRows.value.map((row) => row.id)
     await request.post('/guestbook/batchDelete', { ids })
     ElMessage.success('批量删除成功')
     clearSelection()
     loadData()
   } catch (error) {
+    // 用户取消时不打印日志
     if (error !== 'cancel') {
       console.error(error)
     }
   }
 }
 
+/**
+ * 批量审核 / 取消审核
+ *
+ * @param ischeck 1=通过，0=取消
+ */
 const handleBatchCheck = async (ischeck: number) => {
   if (selectedRows.value.length === 0) {
     ElMessage.warning('请先选择要设置的留言')
     return
   }
   try {
-    const ids = selectedRows.value.map(row => row.id)
+    const ids = selectedRows.value.map((row) => row.id)
     await request.post('/guestbook/batchSetStatus', { ids, ischeck })
     ElMessage.success(ischeck === 1 ? '批量审核成功' : '批量取消审核成功')
     clearSelection()
@@ -259,17 +280,26 @@ const handleBatchCheck = async (ischeck: number) => {
   }
 }
 
+/**
+ * 查看留言详情
+ */
 const handleDetail = (row: any) => {
   detailRow.value = row
   detailDialogVisible.value = true
 }
 
+/**
+ * 打开回复弹窗
+ */
 const handleReply = (row: any) => {
   currentRow.value = row
   form.reply = row.reply || ''
   dialogVisible.value = true
 }
 
+/**
+ * 提交回复
+ */
 const handleSubmit = async () => {
   if (!form.reply) {
     ElMessage.warning('请输入回复内容')
@@ -285,6 +315,9 @@ const handleSubmit = async () => {
   }
 }
 
+/**
+ * 删除单条留言
+ */
 const handleDelete = async (row: any) => {
   try {
     await ElMessageBox.confirm('确定要删除吗？', '提示', {
@@ -296,14 +329,28 @@ const handleDelete = async (row: any) => {
     ElMessage.success('删除成功')
     loadData()
   } catch (error) {
+    // 用户取消时不打印日志
     if (error !== 'cancel') {
       console.error(error)
     }
   }
 }
 
+// 包装 useListPage.loadData：调用前将 dateRange 同步到 queryForm
+const loadDataWithDate = async () => {
+  if (dateRange.value && dateRange.value.length === 2) {
+    queryForm.start_date = dateRange.value[0]
+    queryForm.end_date = dateRange.value[1]
+  } else {
+    queryForm.start_date = ''
+    queryForm.end_date = ''
+  }
+  await loadData()
+}
+
+// 页面挂载后加载第一页
 onMounted(() => {
-  loadData()
+  loadDataWithDate()
 })
 </script>
 

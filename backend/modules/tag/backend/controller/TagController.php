@@ -4,26 +4,59 @@ namespace app\modules\tag\backend\controller;
 
 use app\modules\tag\model\Tag as TagModel;
 use app\modules\tag\service\TagService;
+use app\library\ModuleConfigTrait;
+
 /**
  * 标签管理控制器
- * 
- * 提供标签的增删改查、标签替换等功能
- * 
+ *
+ * 提供标签的增删改查、标签替换等功能，
+ * 通过 ModuleConfigTrait 复用模块配置的读取和保存
+ *
  * @package app\modules\tag\backend\controller
  */
 class TagController extends \app\BaseController
 {
+    use ModuleConfigTrait;
+
     /**
-     * 模型类名
+     * 关联模型类名
      * @var string
      */
     protected string $modelName = TagModel::class;
-    
+
     /**
      * 资源不存在时的提示消息
      * @var string
      */
     protected string $notFoundMessage = '标签不存在';
+
+    /**
+     * 构造方法
+     *
+     * 初始化模块代码和默认配置，
+     * 让 ModuleConfigTrait 能够正确读取/写入 modules/tag/module.json
+     *
+     * @param \think\App $app 应用实例
+     */
+    public function __construct(\think\App $app)
+    {
+        parent::__construct($app);
+        // 模块唯一标识，对应 modules/tag/ 目录
+        $this->moduleCode = 'tag';
+        // module.json 不存在时的兜底配置
+        $this->defaultConfig = [
+            'name'        => '标签管理',
+            'description' => '标签管理模块',
+            'version'     => '1.0.0',
+            'author'      => 'RskyCMS',
+            'icon'        => 'PriceTag',
+            'sort'        => 30,
+            'config'      => [
+                'frontend_domain' => 'http://localhost',
+                'list_path'       => '/tag/list/'
+            ]
+        ];
+    }
 
     /**
      * 获取标签列表
@@ -147,85 +180,14 @@ class TagController extends \app\BaseController
 
     /**
      * 获取标签映射
-     * 
+     *
+     * 返回 key=>value 形式的标签字典，方便前端在内容中查找并替换为对应值
+     *
      * @return \think\Response
      */
     public function getTagMap()
     {
         $map = TagService::getTagMap();
         return $this->success($map);
-    }
-
-    /**
-     * 获取模块配置
-     * 
-     * @return \think\Response
-     */
-    public function getConfig()
-    {
-        $moduleJsonPath = root_path() . 'modules/tag/module.json';
-        if (file_exists($moduleJsonPath)) {
-            $moduleData = json_decode(file_get_contents($moduleJsonPath), true);
-            return $this->success($moduleData);
-        }
-        return $this->success([
-            'code' => 'tag',
-            'name' => '标签管理',
-            'description' => '标签管理模块',
-            'version' => '1.0.0',
-            'author' => 'RskyCMS',
-            'icon' => 'PriceTag',
-            'sort' => 30,
-            'config' => [
-                'frontend_domain' => 'http://localhost',
-                'list_path' => '/tag/list/'
-            ]
-        ]);
-    }
-
-    /**
-     * 保存模块配置
-     * 
-     * @return \think\Response
-     */
-    public function saveConfig()
-    {
-        $data = request()->post();
-        
-        $moduleJsonPath = root_path() . 'modules/tag/module.json';
-        if (file_exists($moduleJsonPath)) {
-            $moduleData = json_decode(file_get_contents($moduleJsonPath), true);
-            
-            if (isset($data['name'])) {
-                $moduleData['name'] = $data['name'];
-            }
-            if (isset($data['description'])) {
-                $moduleData['description'] = $data['description'];
-            }
-            if (isset($data['author'])) {
-                $moduleData['author'] = $data['author'];
-            }
-            if (isset($data['icon'])) {
-                $moduleData['icon'] = $data['icon'];
-            }
-            if (isset($data['sort'])) {
-                $moduleData['sort'] = (int)$data['sort'];
-            }
-            if (!isset($moduleData['config'])) {
-                $moduleData['config'] = [];
-            }
-            if (isset($data['frontend_domain'])) {
-                $moduleData['config']['frontend_domain'] = $data['frontend_domain'];
-            }
-            if (isset($data['list_path'])) {
-                $moduleData['config']['list_path'] = $data['list_path'];
-            }
-            
-            if (file_put_contents($moduleJsonPath, json_encode($moduleData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE))) {
-                return $this->success(null, '配置保存成功');
-            }
-            return $this->error('配置保存失败');
-        }
-        return $this->error('模块配置文件不存在');
     }
 }

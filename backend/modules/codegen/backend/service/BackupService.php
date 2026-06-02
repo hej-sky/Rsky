@@ -7,8 +7,39 @@ use think\facade\Log;
 use app\modules\codegen\model\Codegen;
 use app\modules\codegen\model\CodegenInjection;
 
+/**
+ * 代码生成备份服务
+ *
+ * 提供"生成-卸载"流程中的备份、还原、验证、清理能力。
+ * 备份目录结构（位于 runtime/codegen_backup/）：
+ * ```
+ * {moduleCode}_{timestamp}/
+ * ├── manifest.json          # 备份清单（JSON）
+ * ├── files/original/        # 原始被修改文件的副本
+ * └── database/              # 预留：未来支持数据库快照
+ * ```
+ *
+ * 关键设计：
+ * - 备份目录带时间戳，多次生成会保留多个历史版本
+ * - manifest.json 是还原流程的唯一依据，必须原子写入
+ * - 还原时按"先还原原文件、再删除生成文件、再清空目录"的顺序执行
+ * - 目录删除按深度倒序（叶子节点先删），避免父目录非空导致失败
+ *
+ * @package app\modules\codegen\service
+ */
 class BackupService
 {
+    /**
+     * 创建备份
+     *
+     * 根据 codegen_injection 记录，将"modified"类型的原文件复制到备份目录，
+     * 并将"created"类型的文件路径记录到 manifest.json（不复制内容）。
+     * 同时记录 module/menu 表的相关 ID，便于卸载时清理。
+     *
+     * @param int $generatorId Codegen 配置主键
+     * @return array 成功时 ['success' => true, 'backup_path' => string]，
+     *               失败时 ['success' => false, 'message' => string]
+     */
     public function createBackup(int $generatorId): array
     {
         $generator = Codegen::find($generatorId);
@@ -90,6 +121,21 @@ class BackupService
         return ['success' => true, 'backup_path' => $backupDir];
     }
 
+    /**
+     * 从备份还原
+     *
+     * 读取 manifest.json，依次执行：
+     * 1. 将 files/original 下的备份文件复制回原路径
+     * 2. 删除 codegen_injection 记录中标记为"created"的文件
+     *    （先清除注入标记 [CODEGEN-START/END]，再 unlink）
+     * 3. 删除空的子目录（按深度倒序）
+     * 4. 删除数据库中对应的 menu、module 记录
+     * 5. 清理模块缓存
+     *
+     * @param int $generatorId Codegen 配置主键
+     * @return array 成功时 ['success' => true]，
+     *               失败时 ['success' => false, 'message' => string]
+     */
     public function restoreFromBackup(int $generatorId): array
     {
         $generator = Codegen::find($generatorId);
@@ -158,6 +204,21 @@ class BackupService
         return ['success' => true];
     }
 
+    /**
+     * 清除文件中的代码生成注入标记
+     *
+     * 形如：
+     * ```
+     * [CODEGEN-START:myModule]
+     * ... 自动注入的代码 ...
+     * [CODEGEN-END:myModule]
+     * ```
+     * 卸载时需要将整段标记连同内部内容一起删除，恢复文件原状。
+     *
+     * @param string $filePath  目标文件绝对路径
+     * @param string $moduleCode 模块标识（用于定位对应的标记）
+     * @return bool 写入成功返回 true，文件不存在或写入失败返回 false
+     */
     public function removeInjectionMarkers(string $filePath, string $moduleCode): bool
     {
         if (!file_exists($filePath)) {
@@ -172,6 +233,15 @@ class BackupService
         return $result !== false;
     }
 
+    /**
+     * 获取备份列表
+     *
+     * 扫描 runtime/codegen_backup/ 下以模块名开头的目录，
+     * 读取 manifest.json 汇总后按 backup_time 倒序返回。
+     *
+     * @param int $generatorId Codegen 配置主键
+     * @return array 备份摘要列表，每项包含 path、backup_time、module_code、module_name、status
+     */
     public function getBackupList(int $generatorId): array
     {
         $generator = Codegen::find($generatorId);
@@ -208,6 +278,16 @@ class BackupService
         return $list;
     }
 
+    /**
+     * 验证备份完整性
+     *
+     * 检查 manifest 中列出的 modified_files 在备份目录中是否全部存在。
+     * 不检查 created_files（创建型文件不在备份中）。
+     *
+     * @param int $generatorId Codegen 配置主键
+     * @return array 完整时 ['valid' => true, 'message' => '备份完整']，
+     *               缺失时 ['valid' => false, 'message' => ..., 'missing_files' => array]
+     */
     public function verifyBackup(int $generatorId): array
     {
         $generator = Codegen::find($generatorId);
@@ -243,6 +323,16 @@ class BackupService
         return ['valid' => true, 'message' => '备份完整'];
     }
 
+    /**
+     * 删除代码生成器创建的文件
+     *
+     * 与 restoreFromBackup 不同：本方法不读 manifest，
+     * 直接根据 codegen_injection 表中 file_type='created' 的记录物理删除文件。
+     * 通常在备份不可用或还原失败时作为兜底手段调用。
+     *
+     * @param int $generatorId Codegen 配置主键
+     * @return array 包含 success、deleted_files、failed_files 三个键
+     */
     public function deleteCreatedFiles(int $generatorId): array
     {
         $generator = Codegen::find($generatorId);
@@ -290,6 +380,15 @@ class BackupService
         ];
     }
 
+    /**
+     * 判断是否存在有效备份
+     *
+     * 依据 codegen.backup_path 字段是否非空且目录存在。
+     * 用于在卸载前快速判断是否走"还原"分支还是"硬删"分支。
+     *
+     * @param int $generatorId Codegen 配置主键
+     * @return bool 存在有效备份返回 true
+     */
     public function hasBackup(int $generatorId): bool
     {
         $generator = Codegen::find($generatorId);
@@ -299,6 +398,18 @@ class BackupService
         return is_dir($generator->backup_path);
     }
 
+    /**
+     * 彻底清理模块相关的所有目录与记录
+     *
+     * 物理删除三处目录：
+     * - backend/modules/{moduleCode}/
+     * - admin/src/views/modules/{moduleCode}/
+     * - frontend/src/views/modules/{moduleCode}/
+     * 同时删除 module 表中对应记录。
+     *
+     * @param string $moduleCode 模块标识
+     * @return array 包含 success、deleted、failed 三个键
+     */
     public function cleanupModule(string $moduleCode): array
     {
         $moduleDir = root_path() . 'modules' . DIRECTORY_SEPARATOR . $moduleCode;
@@ -341,6 +452,15 @@ class BackupService
         ];
     }
 
+    /**
+     * 递归删除目录
+     *
+     * 工具方法，先删除目录内所有文件与子目录，
+     * 最后调用 rmdir 删除目录本身。
+     *
+     * @param string $dir 目标目录绝对路径
+     * @return bool 成功删除返回 true，目录不存在返回 false
+     */
     private function deleteDirectory(string $dir): bool
     {
         if (!is_dir($dir)) {
@@ -360,6 +480,14 @@ class BackupService
         return rmdir($dir);
     }
 
+    /**
+     * 判断目录是否为空
+     *
+     * 仅含 . 和 .. 时视为空目录，可安全 rmdir。
+     *
+     * @param string $dir 目录绝对路径
+     * @return bool 空目录返回 true，否则返回 false
+     */
     private function isDirEmpty(string $dir): bool
     {
         $entries = scandir($dir);

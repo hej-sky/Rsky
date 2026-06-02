@@ -13,8 +13,47 @@ use app\middleware\ModuleCheck;
 use think\facade\Db;
 use think\facade\Log;
 
+/**
+ * 代码生成服务
+ *
+ * 协调 SQL、Backend、Frontend 三类生成器，并负责：
+ * - 生成前的清理与备份
+ * - 写入文件（Controller、Model、SQL、Vue）
+ * - 执行安装 SQL（建表、菜单注册等）
+ * - 写入 codegen_injection 记录，便于后续卸载
+ * - 生成后清理模块缓存
+ *
+ * 状态机（与 Codegen.status 字段对应）：
+ * - 0=未生成：初始状态
+ * - 1=已生成：generate() 执行后置位
+ * - 2=已卸载：uninstall() 执行后置位
+ *
+ * 关键设计：
+ * - 安装/卸载 SQL 使用 Db::execute()（而非 PDO 原生事务），
+ *   避免 DDL 语句在事务中触发 "no active transaction" 错误
+ * - 所有文件路径均通过 root_path() / '..' 拼接，
+ *   不依赖 chdir，保证 CLI 与 HTTP 入口下行为一致
+ *
+ * @package app\modules\codegen\service
+ */
 class CodegenService
 {
+    /**
+     * 执行代码生成
+     *
+     * 完整流程：
+     * 1. 校验模块标识唯一性
+     * 2. 清理同名历史模块目录（如有）
+     * 3. 创建备份（写入 runtime/codegen_backup/）
+     * 4. 调用三类生成器得到代码字符串
+     * 5. 写入文件到 modules/{name}/ 与 admin/frontend 对应目录
+     * 6. 执行 install.sql（建表 + 菜单注册）
+     * 7. 写入 module 表与 codegen_injection 追踪记录
+     * 8. 标记 status=1、清理模块缓存
+     *
+     * @param int $id Codegen 配置主键
+     * @return array 统一返回格式：['success' => bool, 'message' => string]
+     */
     public function generate(int $id): array
     {
         $codegen = Codegen::find($id);
@@ -146,6 +185,21 @@ class CodegenService
         return ['success' => true, 'message' => '代码生成成功'];
     }
 
+    /**
+     * 卸载已生成的模块
+     *
+     * 流程：
+     * 1. 尝试从备份还原原文件（若有备份且还原成功，跳过物理删除）
+     * 2. 若无备份或还原失败，调用 deleteCreatedFiles 物理删除
+     * 3. keepData=false 时执行 uninstall.sql 删表
+     * 4. 清理模块目录（modules/{name}/、admin/、frontend/）
+     * 5. 删除 module/menu/injection 记录
+     * 6. 标记 status=2、清理模块缓存
+     *
+     * @param int  $id       Codegen 配置主键
+     * @param bool $keepData 是否保留数据库表（true 时跳过 uninstall.sql）
+     * @return array 统一返回格式：['success' => bool, 'message' => string]
+     */
     public function uninstall(int $id, bool $keepData = false): array
     {
         $codegen = Codegen::find($id);
@@ -203,6 +257,16 @@ class CodegenService
         return ['success' => true, 'message' => '卸载成功'];
     }
 
+    /**
+     * 预览代码生成结果
+     *
+     * 不写入任何文件，仅返回三类生成器的输出，
+     * 供前端在"生成"按钮前展示给用户确认。
+     *
+     * @param int $id Codegen 配置主键
+     * @return array 包含 success 与 data.data 键，
+     *               data.data 是 ['sql' => ..., 'backend' => ..., 'frontend' => ...]
+     */
     public function preview(int $id): array
     {
         $codegen = Codegen::find($id);
@@ -240,6 +304,19 @@ class CodegenService
         ];
     }
 
+    /**
+     * 写入生成的文件到磁盘
+     *
+     * 自动创建所需的子目录（controller、model、sql、admin/frontend 模块目录），
+     * 文件权限统一 0755。所有写入失败会向上抛异常由调用方处理。
+     *
+     * @param string $nameEn         模块英文标识（决定目录名）
+     * @param array  $backendResult  BackendGenerator 的输出
+     * @param array  $frontendResult FrontendGenerator 的输出
+     * @param array  $sqlResult      SqlGenerator 的输出
+     * @return void
+     * @throws \Exception 文件写入失败时抛出
+     */
     private function writeGeneratedFiles(string $nameEn, array $backendResult, array $frontendResult, array $sqlResult): void
     {
         $moduleBaseDir = root_path() . 'modules' . DIRECTORY_SEPARATOR . $nameEn . DIRECTORY_SEPARATOR;
@@ -282,6 +359,15 @@ class CodegenService
         file_put_contents($frontendSiteDir . $pascalName . 'Detail.vue', $frontendResult['site_detail_vue']);
     }
 
+    /**
+     * 字符串转 PascalCase
+     *
+     * 将下划线或短横线分隔的字符串转为 PascalCase，
+     * 例如 "user_profile" -> "UserProfile"，"tag-list" -> "TagList"。
+     *
+     * @param string $name 源字符串
+     * @return string PascalCase 形式
+     */
     private function toPascalCase(string $name): string
     {
         return str_replace(' ', '', ucwords(str_replace(['_', '-'], ' ', $name)));

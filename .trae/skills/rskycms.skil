@@ -4,10 +4,15 @@
 这是一个基于 PHP ThinkPHP 8 + Vue 3 + Element Plus 的内容管理系统，采用前后端分离架构，支持插件化扩展和自动路由系统。
 
 ## 技术栈
-- 后端: PHP 8.0+, ThinkPHP 8.x, MySQL 5.7+
+- 后端: **PHP 8.2+**（强制要求，不再支持 PHP 8.0/8.1）, ThinkPHP 8.x, MySQL 5.7+
 - 后台前端: Vue 3, TypeScript, Element Plus, Pinia, Vite（自动路由系统）
 - 前台前端: Vue 3, TypeScript, Element Plus, Vite（自动路由系统）
 - 前台静态页面: Vue CDN 版、jQuery 版、H5 移动端
+
+> **PHP 8.2 兼容约束**：
+> - 控制器属性必须显式声明（避免动态属性警告）
+> - 优先使用联合类型（`int|string`）和 readonly 修饰符
+> - 避免三元表达式两分支返回相同值
 
 ## 目录结构
 ```
