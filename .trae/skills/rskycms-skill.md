@@ -18,6 +18,36 @@ RskyCMS 是一个功能完善的内容管理系统，采用前后端分离架构
 > - 所有控制器类必须显式声明属性，禁止使用动态属性（PHP 8.2 已废弃 `Creation of dynamic property`）
 > - 推荐使用联合类型（如 `int|string`）和 readonly 修饰符
 > - 三元表达式避免出现两分支返回相同值的"恒真"模式（无意义且易被静态分析告警）
+> - `app\BaseController` 已使用 `#[AllowDynamicProperties]` 特性作为临时兜底，子类应逐步显式声明属性
+
+### PHP 8.2 升级路径
+
+对于需要从 PHP 8.0/8.1 升级到 8.2+ 的部署环境：
+
+| 操作系统 | 升级命令 |
+|----------|---------|
+| **CentOS / RHEL** | `yum install epel-release yum-utils && yum install http://rpms.remirepo.net/enterprise/remi-release-7.rpm && yum-config-manager --enable remi-php82 && yum update php*` |
+| **Ubuntu / Debian** | `add-apt-repository ppa:ondrej/php && apt update && apt install php8.2 php8.2-{cli,fpm,mysql,xml,mbstring,curl,gd,bcmath,zip}` |
+| **宝塔面板** | 软件商店 → PHP 8.2 → 一键安装，切换默认版本 |
+| **1Panel** | 应用商店 → PHP 8.2 → 安装并设为默认 |
+| **Docker** | 基础镜像改为 `php:8.2-fpm-alpine` 或 `php:8.2-cli` |
+
+**升级后必须执行**：
+```bash
+# 1. 验证 PHP 版本
+php -v   # 应显示 PHP 8.2.x 或更高
+
+# 2. 重新生成 Composer 自动加载
+cd backend
+composer dump-autoload
+
+# 3. 清理 ThinkPHP 运行时缓存
+Remove-Item -Recurse -Force runtime  # Windows
+# 或：rm -rf runtime                    # Linux/macOS
+
+# 4. 运行 PHP 8.2 兼容性测试
+./vendor/bin/phpunit tests/PhpVersionTest.php
+```
 
 **项目结构**：
 ```

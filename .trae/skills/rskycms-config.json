@@ -22,7 +22,9 @@
       "framework": "thinkphp",
       "version": "8.x",
       "phpVersion": "8.2+",
-      "phpVersionNotes": "强制要求 PHP 8.2 及以上；PHP 8.0/8.1 已停止支持；禁止使用动态属性（PHP 8.2 已废弃）"
+      "phpVersionNotes": "强制要求 PHP 8.2 及以上；PHP 8.0/8.1 已停止支持（EOL）；禁止使用动态属性（PHP 8.2 已废弃）",
+      "composerConstraint": ">=8.2.0",
+      "versionCheckedBy": "tests/PhpVersionTest.php"
     },
     "admin": {
       "framework": "vue",

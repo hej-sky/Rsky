@@ -13,6 +13,8 @@
 > - 控制器属性必须显式声明（避免动态属性警告）
 > - 优先使用联合类型（`int|string`）和 readonly 修饰符
 > - 避免三元表达式两分支返回相同值
+> - composer.json 已锁定 `>=8.2.0`，PHP 8.0/8.1 上 `composer install` 会被拒绝
+> - 运行 `phpunit tests/PhpVersionTest.php` 可验证当前环境是否满足要求
 
 ## 目录结构
 ```
