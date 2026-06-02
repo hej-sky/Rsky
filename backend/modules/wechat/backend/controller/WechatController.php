@@ -1,12 +1,11 @@
 <?php
 
-namespace app\modules\wechat\controller;
+namespace app\modules\wechat\backend\controller;
 
 use app\model\Config as ConfigModel;
 use app\model\User;
 use app\modules\wechat\model\WechatUser;
 use Firebase\JWT\JWT;
-use think\facade\Request;
 use think\facade\Cache;
 
 /**
@@ -14,9 +13,9 @@ use think\facade\Cache;
  * 
  * 提供微信授权登录、配置管理、数据库检查、JSSDK配置等功能
  * 
- * @package app\modules\wechat\controller
+ * @package app\modules\wechat\backend\controller
  */
-class WechatController extends \app\controller\BaseController
+class WechatController extends \app\BaseController
 {
     protected $appid;
     protected $appsecret;
@@ -45,7 +44,7 @@ class WechatController extends \app\controller\BaseController
             return $this->error('微信公众号服务未启用。请在后台开启微信公众号服务。');
         }
 
-        $purpose = Request::get('purpose', 'login');
+        $purpose = request()->get('purpose', 'login');
         if ($purpose === 'login' && !$this->wechatLoginEnabled) {
             return $this->error('微信快捷登录未启用。请在后台开启微信快捷登录。');
         }
@@ -64,7 +63,7 @@ class WechatController extends \app\controller\BaseController
             return $this->error('微信AppSecret未配置。请在后台配置微信AppSecret。');
         }
 
-        $redirectUri = Request::get('redirect_uri', '');
+        $redirectUri = request()->get('redirect_uri', '');
         if (empty($redirectUri)) {
             return $this->error('redirect_uri不能为空');
         }
@@ -73,7 +72,7 @@ class WechatController extends \app\controller\BaseController
 
         session('wechat_oauth_state', $state);
 
-        $scope = Request::get('scope', $this->wechatAuthScope ?: 'snsapi_userinfo');
+        $scope = request()->get('scope', $this->wechatAuthScope ?: 'snsapi_userinfo');
         if (!in_array($scope, ['snsapi_base', 'snsapi_userinfo'])) {
             $scope = $this->wechatAuthScope ?: 'snsapi_userinfo';
         }
@@ -100,8 +99,8 @@ class WechatController extends \app\controller\BaseController
             return $this->error('微信公众号服务未启用');
         }
 
-        $code = Request::get('code');
-        $state = Request::get('state');
+        $code = request()->get('code');
+        $state = request()->get('state');
 
         if (!$code) {
             return $this->error('授权码不能为空');
@@ -488,7 +487,7 @@ class WechatController extends \app\controller\BaseController
 
     public function saveSettings()
     {
-        $data = Request::post();
+        $data = request()->post();
 
         if (isset($data['wechat_service_enabled'])) {
             ConfigModel::setValue('wechat', 'wechat_service_enabled', $data['wechat_service_enabled']);
@@ -575,7 +574,7 @@ class WechatController extends \app\controller\BaseController
             return $this->error('微信AppID或AppSecret未配置');
         }
 
-        $url = Request::get('url', '');
+        $url = request()->get('url', '');
         if (empty($url)) {
             return $this->error('URL参数不能为空');
         }

@@ -1,12 +1,12 @@
 {
   "code": "content",
   "name": "内容管理",
-  "description": "内容管理模块，用于管理文章、新闻等内容发布",
+  "description": "内容管理模块，提供文章/新闻等内容的增删改查、栏目管理、API输出规则、会员组访问权限控制及UUID/Slug防爬取机制",
   "version": "1.0.0",
   "author": "RskyCMS",
   "icon": "Document",
   "is_system": false,
-  "sort": 15,
+  "sort": 18,
   "route_aliases": {
     "category": "content"
   },

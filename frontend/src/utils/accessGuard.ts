@@ -160,8 +160,8 @@ export async function accessGuard(
         return
       }
       
-      // 无权限但有预览，提示用户
-      if (!result.allowed && result.preview?.allowed) {
+      // 无权限但有预览且非游客预览，提示用户
+      if (!result.allowed && result.preview?.allowed && !result.preview?.is_guest) {
         ElMessage.info({
           message: `您可以预览此内容，登录后即可查看完整内容（${result.preview.length}字符）`,
           duration: 3000
@@ -176,7 +176,7 @@ export async function accessGuard(
   // ==========================================
   // 2. 检查单页详情页权限
   // ==========================================
-  if (to.path.startsWith('/page/show/')) {
+  if (to.path.startsWith('/module/page/page-detail/') || to.path.startsWith('/page/show/')) {
     const pageId = to.params.id as string
     
     if (pageId) {
@@ -195,8 +195,8 @@ export async function accessGuard(
         return
       }
       
-      // 无权限但有预览，提示用户
-      if (!result.allowed && result.preview?.allowed) {
+      // 无权限但有预览且非游客预览，提示用户
+      if (!result.allowed && result.preview?.allowed && !result.preview?.is_guest) {
         ElMessage.info({
           message: `您可以预览此页面，登录后即可查看完整内容（${result.preview.length}字符）`,
           duration: 3000

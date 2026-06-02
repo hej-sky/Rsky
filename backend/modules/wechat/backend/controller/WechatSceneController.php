@@ -1,17 +1,15 @@
 <?php
 
-namespace app\modules\wechat\controller;
+namespace app\modules\wechat\backend\controller;
 
 use think\facade\Db;
-use think\facade\Request;
-
-class WechatSceneController extends \app\controller\BaseController
+class WechatSceneController extends \app\BaseController
 {
     public function list()
     {
         try {
-            $page = Request::get('page', 1);
-            $limit = Request::get('limit', 10);
+            $page = (int)request()->get('page', 1);
+            $limit = (int)request()->get('limit', 10);
 
             $total = Db::name('wechat_scene')->count();
             $list = Db::name('wechat_scene')->order('id', 'desc')->page($page, $limit)->select();
@@ -38,7 +36,7 @@ class WechatSceneController extends \app\controller\BaseController
     public function add()
     {
         try {
-            $data = Request::post();
+            $data = request()->post();
             $data['create_time'] = date('Y-m-d H:i:s');
             $id = Db::name('wechat_scene')->insertGetId($data);
             return $this->success(['id' => $id], '添加成功');
@@ -50,7 +48,7 @@ class WechatSceneController extends \app\controller\BaseController
     public function edit($id)
     {
         try {
-            $data = Request::post();
+            $data = request()->post();
             Db::name('wechat_scene')->where('id', $id)->update($data);
             return $this->success(null, '编辑成功');
         } catch (\Exception $e) {

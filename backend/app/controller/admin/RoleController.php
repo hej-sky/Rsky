@@ -5,12 +5,10 @@ namespace app\controller\admin;
 use app\model\Admin;
 use app\model\Menu;
 use app\model\Role;
-use think\facade\Request;
-
 class RoleController extends BaseController
 {
-    protected $modelName = Role::class;
-    protected $notFoundMessage = '角色不存在';
+    protected string $modelName = Role::class;
+    protected string $notFoundMessage = '角色不存在';
 
     public function list()
     {
@@ -32,7 +30,7 @@ class RoleController extends BaseController
 
     public function add()
     {
-        $data = Request::only(['name', 'description', 'status', 'permission_ids']);
+        $data = request()->only(['name', 'description', 'status', 'permission_ids']);
 
         if (empty($data['name'])) {
             return $this->error('角色名称不能为空');
@@ -62,7 +60,7 @@ class RoleController extends BaseController
             return $this->error('超级管理员角色不能修改');
         }
 
-        $data = Request::only(['name', 'description', 'status', 'permission_ids']);
+        $data = request()->only(['name', 'description', 'status', 'permission_ids']);
 
         if (isset($data['name']) && empty($data['name'])) {
             return $this->error('角色名称不能为空');
@@ -108,7 +106,7 @@ class RoleController extends BaseController
         if ($role->id == 1) {
             return $this->error('超级管理员角色权限不需要设置');
         }
-        $permission_ids = Request::post('permission_ids', '');
+        $permission_ids = request()->post('permission_ids', '');
 
         if (!empty($permission_ids) && $permission_ids !== '*') {
             $invalidIds = $this->validatePermissionIds($permission_ids);

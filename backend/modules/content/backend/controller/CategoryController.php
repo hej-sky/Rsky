@@ -1,6 +1,6 @@
 <?php
 
-namespace app\modules\content\controller;
+namespace app\modules\content\backend\controller;
 
 use app\modules\content\model\Category as CategoryModel;
 use app\model\Module;

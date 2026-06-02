@@ -1,30 +1,33 @@
 <template>
-  <div class="mock-page-list">
-    <h1>📄 单页列表 (Mock Data)</h1>
-    <p class="subtitle">自动生成路由: /module/page/page-list</p>
-    
-    <div class="page-grid">
-      <div v-for="item in mockPages" :key="item.id" class="page-card">
-        <div class="page-header">
-          <h3>{{ item.title }}</h3>
-          <span :class="['status', item.status]">{{ item.statusText }}</span>
+  <AppLayout>
+    <div class="mock-page-list">
+      <h2>📄 单页列表 (Mock Data)</h2>
+      <p class="subtitle">自动生成路由: /module/page/page-list</p>
+      
+      <div class="page-grid">
+        <div v-for="item in mockPages" :key="item.id" class="page-card">
+          <div class="page-header">
+            <h3>{{ item.title }}</h3>
+            <span :class="['status', item.status]">{{ item.statusText }}</span>
+          </div>
+          <p class="page-slug">{{ item.slug }}</p>
+          <p class="page-desc">{{ item.description }}</p>
+          <div class="page-meta">
+            <span>📅 {{ item.updatedAt }}</span>
+            <span>👁️ {{ item.views }} 次浏览</span>
+          </div>
+          <router-link :to="`/module/page/page-detail/${item.slug || item.id}`" class="detail-link">
+            查看详情 →
+          </router-link>
         </div>
-        <p class="page-slug">{{ item.slug }}</p>
-        <p class="page-desc">{{ item.description }}</p>
-        <div class="page-meta">
-          <span>📅 {{ item.updatedAt }}</span>
-          <span>👁️ {{ item.views }} 次浏览</span>
-        </div>
-        <router-link :to="`/module/page/page-detail/${item.id}`" class="detail-link">
-          查看详情 →
-        </router-link>
       </div>
     </div>
-  </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import AppLayout from '@/components/AppLayout.vue'
 
 const mockPages = ref([
   {

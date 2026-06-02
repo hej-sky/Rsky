@@ -3,13 +3,11 @@
 namespace app\controller\index;
 
 use app\model\Config;
-use think\facade\Request;
-
 class ConfigController extends BaseController
 {
     public function list()
     {
-        $group = Request::get('group', '');
+        $group = request()->get('group', '');
         $query = Config::order('sort', 'asc')->order('id', 'asc');
 
         if ($group) {
@@ -35,8 +33,8 @@ class ConfigController extends BaseController
 
     public function getValue()
     {
-        $key = Request::get('key', '');
-        $group = Request::get('group', '');
+        $key = request()->get('key', '');
+        $group = request()->get('group', '');
 
         if (empty($key)) {
             return $this->error('参数错误');

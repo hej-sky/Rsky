@@ -1,12 +1,12 @@
 {
     "code": "friendlink",
     "name": "友情链接",
-    "description": "友情链接管理模块，支持分类管理、链接管理",
+    "description": "友情链接管理模块，提供链接分类管理、友链增删改查、LOGO上传、排序及按分类自动分组展示功能",
     "version": "1.0.0",
     "author": "RskyCMS",
     "icon": "Link",
     "is_system": false,
-    "sort": 13,
+    "sort": 15,
     "dependencies": [],
     "menus": [
         {

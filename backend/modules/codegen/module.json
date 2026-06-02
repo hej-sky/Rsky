@@ -6,7 +6,7 @@
   "author": "RskyCMS",
   "icon": "MagicStick",
   "is_system": false,
-  "sort": 18,
+  "sort": 12,
   "menus": [
     {
       "name": "代码生成器",

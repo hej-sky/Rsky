@@ -337,7 +337,8 @@ class ContentAccessControl extends Model
                     'reason' => '需要登录',
                     'preview' => [
                         'allowed' => true,
-                        'length' => $control->preview_length
+                        'length' => $control->preview_length,
+                        'is_guest' => true
                     ]
                 ];
             }

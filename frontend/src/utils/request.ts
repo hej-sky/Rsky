@@ -59,7 +59,10 @@ request.interceptors.response.use(
       localStorage.removeItem('wechat_user_info')
       localStorage.removeItem('membership_info')
       ElMessage.warning('登录已过期，请重新登录')
-      window.location.href = '/app/login'
+      // 使用 /login 而非 /app/login：
+      // 前台登录页路由为 /login（由前端路由定义），/app/login 是旧路径已废弃，
+      // 之前错误地使用了 /app/login 导致 401 后跳转到空白页
+      window.location.href = '/login'
       return Promise.reject(error)
     }
     

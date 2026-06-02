@@ -329,7 +329,7 @@ class RouteHelper
 
     /**
      * 生成路由文档（用于调试和 API 文档）
-     * 
+     *
      * @param string $className 控制器类名
      * @return array 路由文档
      */
@@ -342,6 +342,7 @@ class RouteHelper
         $reflection = new ReflectionClass($className);
         $moduleCode = self::getModuleCode($className);
         $controllerName = self::extractControllerName($className);
+        // 模块代码为空表示属于 app 核心（非 modules 子目录），统一走前台 api/v1 前缀
         $prefix = $moduleCode ? 'api/v1' : 'api/v1';
 
         $routes = [];

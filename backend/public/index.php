@@ -29,6 +29,7 @@ $app->initialize();
 
 $http = $app->http;
 
+// 加载路由文件
 $routePath = $http->getRoutePath();
 if (is_dir($routePath)) {
     $files = glob($routePath . '*.php');
@@ -36,8 +37,6 @@ if (is_dir($routePath)) {
         include $file;
     }
 }
-
-$http->setRoutePath('');
 
 $response = $http->run();
 

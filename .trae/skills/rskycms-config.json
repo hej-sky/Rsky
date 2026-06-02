@@ -21,7 +21,12 @@
       "language": "php",
       "framework": "thinkphp",
       "version": "8.x",
-      "phpVersion": "8.0+"
+      "phpVersion": "8.2+",
+      "phpVersionNotes": "强制要求 PHP 8.2 及以上；PHP 8.0/8.1 已停止支持（EOL）；禁止使用动态属性（PHP 8.2 已废弃）",
+      "composerConstraint": ">=8.2.0",
+      "phpunitConstraint": "^11.0",
+      "phpunitConstraintNotes": "PHPUnit 12 要求 PHP 8.4+，与项目最低 8.2 冲突；锁定 ^11.0 兼容 8.2+",
+      "versionCheckedBy": "tests/PhpVersionTest.php"
     },
     "admin": {
       "framework": "vue",
@@ -82,6 +87,17 @@
     "envAdmin": "ROUTE_PREFIX_ADMIN"
   },
   "rules": {
+    "php": {
+      "minVersion": "8.2",
+      "constraints": [
+        "所有控制器类的属性必须显式声明，禁止使用动态属性（PHP 8.2 已废弃）",
+        "使用 #[\\AllowDynamicProperties] 仅作为临时兼容手段，长期方案是显式声明",
+        "优先使用联合类型（如 int|string）和 readonly 修饰符",
+        "避免三元表达式两分支返回相同值的恒真模式（静态分析会告警）",
+        "字符串插值中避免使用非字符串变量",
+        "对 json_encode/decode、str_contains、str_starts_with 等新函数善加利用"
+      ]
+    },
     "backend": {
       "controllerExtends": "app\\controller\\BaseController",
       "responseMethods": ["success", "error"],
@@ -168,7 +184,10 @@
   "commands": {
     "backend": {
       "dev": "cd backend && php think run",
-      "install": "cd backend && composer install"
+      "install": "cd backend && composer install",
+      "test": "cd backend && ./vendor/bin/phpunit --testdox",
+      "testVersion": "cd backend && ./vendor/bin/phpunit --version",
+      "phpVersionCheck": "cd backend && ./vendor/bin/phpunit tests/PhpVersionTest.php"
     },
     "admin": {
       "dev": "cd admin && npm run dev",
@@ -189,6 +208,23 @@
     "routeConfig": "backend/config/route-prefix.php",
     "corsConfig": "backend/config/cors.php",
     "codegenDoc": ".trae/documents/代码生成插件详细文档.md"
+  },
+  "commentRules": {
+    "language": "zh-CN",
+    "required": true,
+    "neverRemove": true,
+    "classComment": "每个类必须有中文功能说明",
+    "methodComment": "每个方法必须有中文注释（功能、参数、返回值）",
+    "inlineComment": "复杂逻辑和关键安全代码必须有行内中文注释",
+    "testComment": "测试代码必须有中文注释说明测试意图",
+    "checklist": [
+      "新增的类是否有中文功能说明",
+      "新增的方法是否有中文注释（功能、参数、返回值）",
+      "修改的代码是否同步更新了相关注释",
+      "关键安全逻辑是否有注释说明原因",
+      "是否移除了任何已有注释（严禁）",
+      "测试代码是否有中文注释说明测试意图"
+    ]
   },
   "codegen": {
     "moduleCode": "codegen",

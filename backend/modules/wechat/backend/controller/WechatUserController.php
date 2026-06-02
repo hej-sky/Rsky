@@ -1,13 +1,11 @@
 <?php
 
-namespace app\modules\wechat\controller;
+namespace app\modules\wechat\backend\controller;
 
 use app\modules\wechat\model\WechatUser as WechatUserModel;
 use app\model\User as UserModel;
 use think\facade\Db;
-use think\facade\Request;
-
-class WechatUserController extends \app\controller\BaseController
+class WechatUserController extends \app\BaseController
 {
     public function sync()
     {
@@ -194,8 +192,8 @@ class WechatUserController extends \app\controller\BaseController
      */
     public function bindUser()
     {
-        $wechatUserId = Request::post('wechat_user_id');
-        $userId = Request::post('user_id');
+        $wechatUserId = request()->post('wechat_user_id');
+        $userId = request()->post('user_id');
 
         if (empty($wechatUserId) || empty($userId)) {
             return $this->error('参数不能为空');
@@ -256,7 +254,7 @@ class WechatUserController extends \app\controller\BaseController
      */
     public function unbindUser()
     {
-        $wechatUserId = Request::post('wechat_user_id');
+        $wechatUserId = request()->post('wechat_user_id');
 
         if (empty($wechatUserId)) {
             return $this->error('参数不能为空');
@@ -286,8 +284,8 @@ class WechatUserController extends \app\controller\BaseController
      */
     public function searchUsers()
     {
-        $keyword = Request::get('keyword', '');
-        $limit = Request::get('limit', 20);
+        $keyword = request()->get('keyword', '');
+        $limit = request()->get('limit', 20);
 
         $query = UserModel::where('status', 1);
 
@@ -315,10 +313,10 @@ class WechatUserController extends \app\controller\BaseController
     public function list()
     {
         try {
-            $page = Request::get('page', 1);
-            $limit = Request::get('limit', 20);
-            $keyword = Request::get('keyword', '');
-            $status = Request::get('status', '');
+            $page = (int)request()->get('page', 1);
+            $limit = (int)request()->get('limit', 20);
+            $keyword = request()->get('keyword', '');
+            $status = request()->get('status', '');
 
             $query = Db::name('wechat_user');
 
@@ -405,8 +403,8 @@ class WechatUserController extends \app\controller\BaseController
      */
     public function searchFans()
     {
-        $keyword = Request::get('keyword', '');
-        $limit = Request::get('limit', 20);
+        $keyword = request()->get('keyword', '');
+        $limit = request()->get('limit', 20);
 
         $query = WechatUserModel::where('status', 1);
 

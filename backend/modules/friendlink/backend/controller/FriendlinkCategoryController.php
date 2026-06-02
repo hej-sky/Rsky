@@ -1,11 +1,9 @@
 <?php
 
-namespace app\modules\friendlink\controller;
+namespace app\modules\friendlink\backend\controller;
 
 use app\modules\friendlink\model\FriendlinkCategory as FriendlinkCategoryModel;
-use think\facade\Request;
-
-class FriendlinkCategoryController extends \app\controller\BaseController
+class FriendlinkCategoryController extends \app\BaseController
 {
     public function list()
     {
@@ -30,7 +28,7 @@ class FriendlinkCategoryController extends \app\controller\BaseController
 
     public function add()
     {
-        $data = Request::post();
+        $data = request()->post();
 
         if (empty($data['name'])) {
             return $this->error('名称不能为空');
@@ -44,7 +42,7 @@ class FriendlinkCategoryController extends \app\controller\BaseController
     {
         $model = $this->findModelOrFail(FriendlinkCategoryModel::class, $id, '分类不存在');
 
-        $data = Request::post();
+        $data = request()->post();
 
         if (empty($data['name'])) {
             return $this->error('名称不能为空');

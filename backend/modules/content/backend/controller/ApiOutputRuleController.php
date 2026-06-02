@@ -1,11 +1,9 @@
 <?php
 
-namespace app\modules\content\controller;
+namespace app\modules\content\backend\controller;
 
 use app\modules\content\model\ApiOutputRule as ApiOutputRuleModel;
 use app\controller\admin\BaseController;
-use think\facade\Request;
-
 /**
  * API输出规则后台管理控制器
  * 提供规则的增删改查、状态切换、复制等管理功能
@@ -16,7 +14,7 @@ class ApiOutputRuleController extends BaseController
      * 规则不存在时的提示信息
      * @var string
      */
-    protected $notFoundMessage = '规则不存在';
+    protected string $notFoundMessage = '规则不存在';
 
     /**
      * 规则列表
@@ -28,12 +26,12 @@ class ApiOutputRuleController extends BaseController
     public function list()
     {
         // 获取分页参数，默认第1页，每页10条
-        $page = (int)Request::get('page', 1);
-        $limit = (int)Request::get('limit', 10);
+        $page = (int)request()->get('page', 1);
+        $limit = (int)request()->get('limit', 10);
 
         // 获取搜索关键词和状态筛选参数
-        $keyword = Request::get('keyword', '');
-        $status = Request::get('status', '');
+        $keyword = request()->get('keyword', '');
+        $status = request()->get('status', '');
 
         // 构建查询：按sort升序、id降序排列
         $query = ApiOutputRuleModel::order('sort', 'asc')
@@ -93,7 +91,7 @@ class ApiOutputRuleController extends BaseController
     public function add()
     {
         // 接收所有允许的字段参数
-        $data = Request::only([
+        $data = request()->only([
             'name',
             'rule_key',
             'table_name',
@@ -170,7 +168,7 @@ class ApiOutputRuleController extends BaseController
         $rule = $this->findModelOrFail(ApiOutputRuleModel::class, $id, $this->notFoundMessage);
 
         // 接收所有允许更新的字段参数（均为可选）
-        $data = Request::only([
+        $data = request()->only([
             'name',
             'rule_key',
             'table_name',
@@ -306,7 +304,7 @@ class ApiOutputRuleController extends BaseController
     public function getTableFields()
     {
         // 获取表名参数，默认为content
-        $tableName = Request::get('table_name', 'content');
+        $tableName = request()->get('table_name', 'content');
 
         // 调用模型方法获取字段列表
         $fields = ApiOutputRuleModel::getTableFields($tableName);

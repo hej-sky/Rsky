@@ -104,73 +104,75 @@ Route::get('manage', function () {
 // ============================================================================
 
 // ========== 微信相关接口(放在路由组外面,微信公众平台可以直接访问)==========
-Route::get('wechat/authorize', '\\app\\modules\\wechat\\controller\\WechatController/authorize');
-Route::get('wechat/callback', '\\app\\modules\\wechat\\controller\\WechatController/callback');
-Route::get('wechat/handle', '\\app\\modules\\wechat\\controller\\WechatMessageController/index');
-Route::post('wechat/handle', '\\app\\modules\\wechat\\controller\\WechatMessageController/index');
-Route::get('wechat/config', '\\app\\modules\\wechat\\controller\\WechatController/getConfig');
+Route::get('wechat/authorize', '\\app\\modules\\wechat\\backend\\controller\\WechatController/authorize');
+Route::get('wechat/callback', '\\app\\modules\\wechat\\backend\\controller\\WechatController/callback');
+Route::get('wechat/handle', '\\app\\modules\\wechat\\backend\\controller\\WechatMessageController/index');
+Route::post('wechat/handle', '\\app\\modules\\wechat\\backend\\controller\\WechatMessageController/index');
+Route::get('wechat/config', '\\app\\modules\\wechat\\backend\\controller\\WechatController/getConfig');
 
 // ============================================================================
 // 模块检查辅助函数(用于需要模块验证的手动路由)
 // ============================================================================
 
-function checkModule($moduleCode, $controller, $action, ...$args) {
-    $routeLogEnabled = env('ROUTE_LOG_ENABLED', true);
-    $traceId = uniqid('module_');
-    
-    if ($routeLogEnabled) {
-        // 记录路由日志
-        trace("[{$traceId}] [ModuleCheck] 开始检查模块: {$moduleCode}", 'info');
-        trace("[{$traceId}] [ModuleCheck] 目标控制器: {$controller}", 'info');
-        trace("[{$traceId}] [ModuleCheck] 目标方法: {$action}", 'info');
-        trace("[{$traceId}] [ModuleCheck] 传递参数: " . json_encode($args), 'info');
-    }
-    
-    $module = \app\model\Module::where('code', $moduleCode)->find();
-    
-    if (!$module) {
-        trace("[{$traceId}] [ModuleCheck] 模块不存在: {$moduleCode}", 'warning');
-        return json([
-            'code' => 403,
-            'message' => '模块未安装或未启用',
-            'data' => [
-                'module' => $moduleCode,
-                'installed' => false,
-                'trace_id' => $traceId,
-                'tip' => '请联系管理员安装该模块'
-            ]
-        ], 403);
-    }
-    
-    if (!$module->is_installed) {
-        trace("[{$traceId}] [ModuleCheck] 模块未安装: {$moduleCode}, 状态: {$module->is_installed}", 'warning');
-        return json([
-            'code' => 403,
-            'message' => '模块未安装或未启用',
-            'data' => [
-                'module' => $moduleCode,
-                'installed' => false,
-                'trace_id' => $traceId,
-                'tip' => '请联系管理员安装该模块'
-            ]
-        ], 403);
-    }
-    
-    trace("[{$traceId}] [ModuleCheck] 模块检查通过: {$moduleCode}, 版本: {$module->version}", 'info');
-    
-    // 执行控制器方法
-    try {
-        trace("[{$traceId}] [ModuleCheck] 开始执行控制器: {$controller}", 'info');
-        trace("[{$traceId}] [ModuleCheck] 调用方法: {$action}", 'info');
+if (!function_exists('checkModule')) {
+    function checkModule($moduleCode, $controller, $action, ...$args) {
+        $routeLogEnabled = env('ROUTE_LOG_ENABLED', true);
+        $traceId = uniqid('module_');
         
-        $result = app($controller)->$action(...$args);
+        if ($routeLogEnabled) {
+            // 记录路由日志
+            trace("[{$traceId}] [ModuleCheck] 开始检查模块: {$moduleCode}", 'info');
+            trace("[{$traceId}] [ModuleCheck] 目标控制器: {$controller}", 'info');
+            trace("[{$traceId}] [ModuleCheck] 目标方法: {$action}", 'info');
+            trace("[{$traceId}] [ModuleCheck] 传递参数: " . json_encode($args), 'info');
+        }
         
-        trace("[{$traceId}] [ModuleCheck] 执行成功", 'info');
-        return $result;
-    } catch (\Exception $e) {
-        trace("[{$traceId}] [ModuleCheck] 执行失败: " . $e->getMessage(), 'error');
-        trace("[{$traceId}] [ModuleCheck] 错误文件: " . $e->getFile() . ":" . $e->getLine(), 'error');
-        throw $e;
+        $module = \app\model\Module::where('code', $moduleCode)->find();
+        
+        if (!$module) {
+            trace("[{$traceId}] [ModuleCheck] 模块不存在: {$moduleCode}", 'warning');
+            return json([
+                'code' => 403,
+                'message' => '模块未安装或未启用',
+                'data' => [
+                    'module' => $moduleCode,
+                    'installed' => false,
+                    'trace_id' => $traceId,
+                    'tip' => '请联系管理员安装该模块'
+                ]
+            ], 403);
+        }
+        
+        if (!$module->is_installed) {
+            trace("[{$traceId}] [ModuleCheck] 模块未安装: {$moduleCode}, 状态: {$module->is_installed}", 'warning');
+            return json([
+                'code' => 403,
+                'message' => '模块未安装或未启用',
+                'data' => [
+                    'module' => $moduleCode,
+                    'installed' => false,
+                    'trace_id' => $traceId,
+                    'tip' => '请联系管理员安装该模块'
+                ]
+            ], 403);
+        }
+        
+        trace("[{$traceId}] [ModuleCheck] 模块检查通过: {$moduleCode}, 版本: {$module->version}", 'info');
+        
+        // 执行控制器方法
+        try {
+            trace("[{$traceId}] [ModuleCheck] 开始执行控制器: {$controller}", 'info');
+            trace("[{$traceId}] [ModuleCheck] 调用方法: {$action}", 'info');
+            
+            $result = app($controller)->$action(...$args);
+            
+            trace("[{$traceId}] [ModuleCheck] 执行成功", 'info');
+            return $result;
+        } catch (\Exception $e) {
+            trace("[{$traceId}] [ModuleCheck] 执行失败: " . $e->getMessage(), 'error');
+            trace("[{$traceId}] [ModuleCheck] 错误文件: " . $e->getFile() . ":" . $e->getLine(), 'error');
+            throw $e;
+        }
     }
 }
 
@@ -206,124 +208,139 @@ Route::group($frontendPrefix, function () {
     // ==========================================================================
     // 【wechat】- 微信模块(前台)
     // ==========================================================================
-    Route::get('wechat/config', '\\app\\modules\\wechat\\controller\\WechatController/getConfig');
-    Route::get('wechat/authorize', '\\app\\modules\\wechat\\controller\\WechatController/authorize');
-    Route::get('wechat/callback', '\\app\\modules\\wechat\\controller\\WechatController/callback');
-    Route::get('wechat/jssdk-config', '\\app\\modules\\wechat\\controller\\WechatController/getJssdkConfig');
+    Route::get('wechat/config', '\\app\\modules\\wechat\\backend\\controller\\WechatController/getConfig');
+    Route::get('wechat/authorize', '\\app\\modules\\wechat\\backend\\controller\\WechatController/authorize');
+    Route::get('wechat/callback', '\\app\\modules\\wechat\\backend\\controller\\WechatController/callback');
+    Route::get('wechat/jssdk-config', '\\app\\modules\\wechat\\backend\\controller\\WechatController/getJssdkConfig');
     
-    // Mock 微信授权测试接口(仅开发环境使用)
-    Route::get('wechat/mock-login', '\\app\\controller\\index\\WechatMockController/mockLogin');
-    Route::post('wechat/mock-login', '\\app\\controller\\index\\WechatMockController/mockLogin');
-    Route::get('wechat/mock-callback', '\\app\\controller\\index\\WechatMockController/mockCallback');
+    // Mock 微信授权测试接口
+    // 双重环境检查原因：
+    // 1. APP_DEBUG 必须为 true —— 确保仅限开发/调试环境使用，防止 Mock 接口暴露到生产环境
+    // 2. MOCK_ENABLED 必须为 true —— 即使在开发环境中，Mock 功能也需要显式开启，
+    //    避免开发环境默认启用 Mock 而意外绕过真实微信授权流程，导致开发者遗漏集成测试
+    // 两个条件缺一不可，形成"开发环境 + 显式开启"的双重安全门
+    if (env('APP_DEBUG', false) && env('MOCK_ENABLED', false)) {
+        Route::get('wechat/mock-login', '\\app\\controller\\index\\WechatMockController/mockLogin');
+        Route::post('wechat/mock-login', '\\app\\controller\\index\\WechatMockController/mockLogin');
+        Route::get('wechat/mock-callback', '\\app\\controller\\index\\WechatMockController/mockCallback');
+    }
 
     // ==========================================================================
     // 【content】- 内容模块(前台)
     // ==========================================================================
     Route::get('content/list', function () {
-        return checkModule('content', '\\app\\modules\\content\\controller\\IndexController', 'list');
+        return checkModule('content', '\\app\\modules\\content\\backend\\controller\\IndexController', 'list');
+    });
+    Route::get('content/list-with-access', function () {
+        return checkModule('content', '\\app\\modules\\content\\backend\\controller\\AdminController', 'listWithAccess');
     });
     Route::get('content/detail/:id', function ($id) {
-        return checkModule('content', '\\app\\modules\\content\\controller\\IndexController', 'detail', $id);
+        return checkModule('content', '\\app\\modules\\content\\backend\\controller\\IndexController', 'detail', $id);
     });
     Route::get('content/all', function () {
-        return checkModule('content', '\\app\\modules\\content\\controller\\IndexController', 'all');
+        return checkModule('content', '\\app\\modules\\content\\backend\\controller\\IndexController', 'all');
     });
-    Route::get('content/getConfig', '\\app\\modules\\content\\controller\\AdminController/getConfig');
-    Route::post('content/saveConfig', '\\app\\modules\\content\\controller\\AdminController/saveConfig');
+    Route::get('content/getConfig', '\\app\\modules\\content\\backend\\controller\\AdminController/getConfig');
+    Route::post('content/saveConfig', '\\app\\modules\\content\\backend\\controller\\AdminController/saveConfig');
+    Route::get('content/:slug/check-access', '\\app\\modules\\content\\backend\\controller\\AdminController/checkAccess');
 
     // 【content】- API输出接口(前台公开接口，根据规则配置输出数据)
     Route::get('content/output/:rule_key', function ($ruleKey) {
-        return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputController', 'output', $ruleKey);
+        return checkModule('content', '\\app\\modules\\content\\backend\\controller\\ApiOutputController', 'output', $ruleKey);
     });
     Route::get('content/output/:rule_key/:id', function ($ruleKey, $id) {
-        return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputController', 'output', $ruleKey);
+        return checkModule('content', '\\app\\modules\\content\\backend\\controller\\ApiOutputController', 'output', $ruleKey);
     });
 
     // ==========================================================================
     // 【customapi】- 万能API接口(前台公开接口，根据自定义SQL输出数据)
     // ==========================================================================
     Route::get('custom-api/:rule_key', function ($ruleKey) {
-        return checkModule('customapi', '\\app\\modules\\customapi\\controller\\CustomApiController', 'output', $ruleKey);
+        return checkModule('customapi', '\\app\\modules\\customapi\\backend\\controller\\CustomApiController', 'output', $ruleKey);
     });
 
     // ==========================================================================
     // 【page】- 单页模块(前台)
     // ==========================================================================
     Route::get('page/all', function () {
-        return checkModule('page', '\\app\\modules\\page\\controller\\IndexController', 'all');
+        return checkModule('page', '\\app\\modules\\page\\backend\\controller\\IndexController', 'all');
     });
     Route::get('page/detail/:id', function ($id) {
-        return checkModule('page', '\\app\\modules\\page\\controller\\IndexController', 'detail', $id);
+        return checkModule('page', '\\app\\modules\\page\\backend\\controller\\IndexController', 'detail', $id);
     });
     Route::get('page/list', function () {
-        return checkModule('page', '\\app\\modules\\page\\controller\\IndexController', 'list');
+        return checkModule('page', '\\app\\modules\\page\\backend\\controller\\IndexController', 'list');
     });
-    Route::get('page/getConfig', '\\app\\modules\\page\\controller\\AdminController/getConfig');
-    Route::post('page/saveConfig', '\\app\\modules\\page\\controller\\AdminController/saveConfig');
+    Route::get('page/getConfig', '\\app\\modules\\page\\backend\\controller\\AdminController/getConfig');
+    Route::post('page/saveConfig', '\\app\\modules\\page\\backend\\controller\\AdminController/saveConfig');
+    Route::get('page/:slug/check-access', '\\app\\modules\\page\\backend\\controller\\AdminController/checkAccess');
+    Route::get('page/list-with-access', function () {
+        return checkModule('page', '\\app\\modules\\page\\backend\\controller\\AdminController', 'listWithAccess');
+    });
 
     // ==========================================================================
     // 【tag】- 标签模块(前台)
     // ==========================================================================
-    Route::get('tag/getConfig', '\\app\\modules\\tag\\controller\\TagController/getConfig');
-    Route::post('tag/saveConfig', '\\app\\modules\\tag\\controller\\TagController/saveConfig');
+    Route::get('tag/getConfig', '\\app\\modules\\tag\\backend\\controller\\TagController/getConfig');
+    Route::post('tag/saveConfig', '\\app\\modules\\tag\\backend\\controller\\TagController/saveConfig');
     Route::get('tag/all', function () {
-        return checkModule('tag', '\\app\\modules\\tag\\controller\\TagController', 'all');
+        return checkModule('tag', '\\app\\modules\\tag\\backend\\controller\\TagController', 'all');
     });
     Route::get('tag/detail/:id', function ($id) {
-        return checkModule('tag', '\\app\\modules\\tag\\controller\\TagController', 'detail', $id);
+        return checkModule('tag', '\\app\\modules\\tag\\backend\\controller\\TagController', 'detail', $id);
     });
     Route::get('tag/map', function () {
-        return checkModule('tag', '\\app\\modules\\tag\\controller\\TagController', 'getTagMap');
+        return checkModule('tag', '\\app\\modules\\tag\\backend\\controller\\TagController', 'getTagMap');
     });
 
     // ==========================================================================
     // 【advert】- 广告模块(前台)
     // ==========================================================================
-    Route::get('advert/getConfig', '\\app\\modules\\advert\\controller\\AdvertController/getConfig');
-    Route::post('advert/saveConfig', '\\app\\modules\\advert\\controller\\AdvertController/saveConfig');
+    Route::get('advert/getConfig', '\\app\\modules\\advert\\backend\\controller\\AdvertController/getConfig');
+    Route::post('advert/saveConfig', '\\app\\modules\\advert\\backend\\controller\\AdvertController/saveConfig');
     Route::get('advert/detail/:id', function ($id) {
-        return checkModule('advert', '\\app\\modules\\advert\\controller\\AdvertController', 'detail', $id);
+        return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertController', 'detail', $id);
     });
     Route::get('advert/position', function () {
-        return checkModule('advert', '\\app\\modules\\advert\\controller\\AdvertController', 'position');
+        return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertController', 'position');
     });
     Route::get('advert/position/:slug', function ($slug) {
-        return checkModule('advert', '\\app\\modules\\advert\\controller\\AdvertController', 'position', $slug);
+        return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertController', 'position', $slug);
     });
     Route::get('advert/byPosition', function () {
-        return checkModule('advert', '\\app\\modules\\advert\\controller\\AdvertController', 'getByPosition');
+        return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertController', 'getByPosition');
     });
     Route::post('advert/click/:id', function ($id) {
-        return checkModule('advert', '\\app\\modules\\advert\\controller\\AdvertController', 'click', $id);
+        return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertController', 'click', $id);
     });
 
     // ==========================================================================
     // 【friendlink】- 友情链接模块(前台)
     // ==========================================================================
-    Route::get('friendlink/getConfig', '\\app\\modules\\friendlink\\controller\\FriendlinkController/getConfig');
-    Route::post('friendlink/saveConfig', '\\app\\modules\\friendlink\\controller\\FriendlinkController/saveConfig');
+    Route::get('friendlink/getConfig', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkController/getConfig');
+    Route::post('friendlink/saveConfig', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkController/saveConfig');
     Route::get('friendlinkcategory/all', function () {
-        return checkModule('friendlink', '\\app\\modules\\friendlink\\controller\\FriendlinkCategoryController', 'all');
+        return checkModule('friendlink', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkCategoryController', 'all');
     });
     Route::get('friendlinkcategory/detail/:id', function ($id) {
-        return checkModule('friendlink', '\\app\\modules\\friendlink\\controller\\FriendlinkCategoryController', 'detail', $id);
+        return checkModule('friendlink', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkCategoryController', 'detail', $id);
     });
     Route::get('friendlink/list', function () {
-        return checkModule('friendlink', '\\app\\modules\\friendlink\\controller\\FriendlinkController', 'list');
+        return checkModule('friendlink', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkController', 'list');
     });
     Route::get('friendlink/all', function () {
-        return checkModule('friendlink', '\\app\\modules\\friendlink\\controller\\FriendlinkController', 'all');
+        return checkModule('friendlink', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkController', 'all');
     });
     Route::get('friendlink/detail/:id', function ($id) {
-        return checkModule('friendlink', '\\app\\modules\\friendlink\\controller\\FriendlinkController', 'detail', $id);
+        return checkModule('friendlink', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkController', 'detail', $id);
     });
 
     // ==========================================================================
     // 【guestbook】- 留言模块(前台)
     // ==========================================================================
-    Route::get('guestbook/getConfig', '\\app\\modules\\guestbook\\controller\\GuestbookController/getConfig');
-    Route::post('guestbook/saveConfig', '\\app\\modules\\guestbook\\controller\\GuestbookController/saveConfig');
-    Route::post('guestbook/add', '\\app\\modules\\guestbook\\controller\\GuestbookController/add')->middleware('module_check');
+    Route::get('guestbook/getConfig', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController/getConfig');
+    Route::post('guestbook/saveConfig', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController/saveConfig');
+    Route::post('guestbook/add', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController/add')->middleware('module_check');
     Route::get('guestbook/frontList', function () {
         $module = \app\model\Module::where('code', 'guestbook')->find();
         
@@ -339,7 +356,7 @@ Route::group($frontendPrefix, function () {
             ], 403);
         }
         
-        return app('\\app\\modules\\guestbook\\controller\\GuestbookController')->frontList();
+        return app('\\app\\modules\\guestbook\\backend\\controller\\GuestbookController')->frontList();
     });
 
     // ==========================================================================
@@ -486,351 +503,365 @@ Route::group($adminPrefix, function () {
         // 【wechat】- 微信模块(后台)
         // ==========================================================================
         // 微信管理(需鉴权)
-        Route::get('wechat/config', '\\app\\modules\\wechat\\controller\\WechatController/getConfig');
-        Route::get('wechat/settings', '\\app\\modules\\wechat\\controller\\WechatController/getSettings');
-        Route::get('wechat/check-database', '\\app\\modules\\wechat\\controller\\WechatController/checkDatabase');
-        Route::post('wechat/saveSettings', '\\app\\modules\\wechat\\controller\\WechatController/saveSettings');
+        Route::get('wechat/config', '\\app\\modules\\wechat\\backend\\controller\\WechatController/getConfig');
+        Route::get('wechat/settings', '\\app\\modules\\wechat\\backend\\controller\\WechatController/getSettings');
+        Route::get('wechat/check-database', '\\app\\modules\\wechat\\backend\\controller\\WechatController/checkDatabase');
+        Route::post('wechat/saveSettings', '\\app\\modules\\wechat\\backend\\controller\\WechatController/saveSettings');
         
         // 自动回复
         Route::get('wechatautoreply/list', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatAutoReplyController', 'list');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatAutoReplyController', 'list');
         });
         Route::get('wechatautoreply/all', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatAutoReplyController', 'all');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatAutoReplyController', 'all');
         });
         Route::get('wechatautoreply/detail/:id', function ($id) {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatAutoReplyController', 'detail', $id);
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatAutoReplyController', 'detail', $id);
         });
         Route::post('wechatautoreply/add', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatAutoReplyController', 'add');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatAutoReplyController', 'add');
         });
         Route::post('wechatautoreply/edit/:id', function ($id) {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatAutoReplyController', 'edit', $id);
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatAutoReplyController', 'edit', $id);
         });
         Route::post('wechatautoreply/delete/:id', function ($id) {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatAutoReplyController', 'delete', $id);
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatAutoReplyController', 'delete', $id);
         });
         
         // 自动回复关联内容接口
         Route::get('wechatautoreply/getAvailableModules', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatAutoReplyController', 'getAvailableModules');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatAutoReplyController', 'getAvailableModules');
         });
         Route::get('wechatautoreply/getContentList', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatAutoReplyController', 'getContentList');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatAutoReplyController', 'getContentList');
         });
         Route::get('wechatautoreply/getPageList', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatAutoReplyController', 'getPageList');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatAutoReplyController', 'getPageList');
         });
         Route::get('wechatautoreply/getNavList', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatAutoReplyController', 'getNavList');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatAutoReplyController', 'getNavList');
         });
         
         // 微信用户
         Route::get('wechatuser/list', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatUserController', 'list');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatUserController', 'list');
         });
         Route::get('wechatuser/detail/:id', function ($id) {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatUserController', 'detail', $id);
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatUserController', 'detail', $id);
         });
         Route::post('wechatuser/sync', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatUserController', 'sync');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatUserController', 'sync');
         });
         // 用户与粉丝关联管理
         Route::post('wechatuser/bind', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatUserController', 'bindUser');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatUserController', 'bindUser');
         });
         Route::post('wechatuser/unbind', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatUserController', 'unbindUser');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatUserController', 'unbindUser');
         });
         Route::get('wechatuser/search-users', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatUserController', 'searchUsers');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatUserController', 'searchUsers');
         });
         Route::get('wechatuser/search-fans', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatUserController', 'searchFans');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatUserController', 'searchFans');
         });
         
         // 微信分组
         Route::get('wechat/group/list', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatGroupController', 'list');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatGroupController', 'list');
         });
         Route::get('wechat/group/detail/:id', function ($id) {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatGroupController', 'detail', $id);
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatGroupController', 'detail', $id);
         });
         Route::post('wechat/group/add', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatGroupController', 'add');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatGroupController', 'add');
         });
         Route::post('wechat/group/edit/:id', function ($id) {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatGroupController', 'edit', $id);
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatGroupController', 'edit', $id);
         });
         Route::post('wechat/group/delete/:id', function ($id) {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatGroupController', 'delete', $id);
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatGroupController', 'delete', $id);
         });
         
         // 微信菜单
         Route::get('wechat/menu/debug', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatMenuDebugController', 'test');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuDebugController', 'test');
         });
         Route::get('wechat/menu/list', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatMenuController', 'list');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuController', 'list');
         });
         Route::get('wechat/menu/detail/:id', function ($id) {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatMenuController', 'detail', $id);
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuController', 'detail', $id);
         });
         Route::post('wechat/menu/add', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatMenuController', 'add');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuController', 'add');
         });
         Route::post('wechat/menu/edit/:id', function ($id) {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatMenuController', 'edit', $id);
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuController', 'edit', $id);
         });
         Route::post('wechat/menu/delete/:id', function ($id) {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatMenuController', 'delete', $id);
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuController', 'delete', $id);
         });
-        Route::post('wechat/menu/sync', '\\app\\modules\\wechat\\controller\\WechatMenuController/sync')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
+        Route::post('wechat/menu/sync', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuController/sync')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
         
         // 微信消息
         Route::get('wechat/message/list', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatMessageController', 'list');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMessageController', 'list');
         });
         Route::post('wechat/message/reply', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatMessageController', 'reply');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMessageController', 'reply');
         });
         
         // 场景码
         Route::get('wechat/scene/list', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatSceneController', 'list');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatSceneController', 'list');
         });
         Route::get('wechat/scene/detail/:id', function ($id) {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatSceneController', 'detail', $id);
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatSceneController', 'detail', $id);
         });
         Route::post('wechat/scene/add', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatSceneController', 'add');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatSceneController', 'add');
         });
         Route::post('wechat/scene/edit/:id', function ($id) {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatSceneController', 'edit', $id);
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatSceneController', 'edit', $id);
         });
         Route::post('wechat/scene/delete/:id', function ($id) {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatSceneController', 'delete', $id);
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatSceneController', 'delete', $id);
         });
-        Route::post('wechat/scene/generate/:id', '\\app\\modules\\wechat\\controller\\WechatSceneController/generate')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
+        Route::post('wechat/scene/generate/:id', '\\app\\modules\\wechat\\backend\\controller\\WechatSceneController/generate')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
         
         // 素材管理
         Route::get('wechat/material/list', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatMaterialController', 'list');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialController', 'list');
         });
-        Route::post('wechat/material/upload', '\\app\\modules\\wechat\\controller\\WechatMaterialController/upload')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
+        Route::post('wechat/material/upload', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialController/upload')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
         Route::post('wechat/material/delete/:id', function ($id) {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\WechatMaterialController', 'delete', $id);
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialController', 'delete', $id);
         });
-        Route::post('wechat/material/sync', '\\app\\modules\\wechat\\controller\\WechatMaterialController/sync')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
+        Route::post('wechat/material/sync', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialController/sync')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
         
         // 群发消息
         Route::get('masssend/list', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\MassSendController', 'list');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\MassSendController', 'list');
         });
         Route::post('masssend/add', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\MassSendController', 'add');
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\MassSendController', 'add');
         });
         Route::post('masssend/edit/:id', function ($id) {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\MassSendController', 'edit', $id);
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\MassSendController', 'edit', $id);
         });
         Route::post('masssend/delete/:id', function ($id) {
-            return checkModule('wechat', '\\app\\modules\\wechat\\controller\\MassSendController', 'delete', $id);
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\MassSendController', 'delete', $id);
         });
-        Route::post('masssend/send', '\\app\\modules\\wechat\\controller\\MassSendController/send')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
+        Route::post('masssend/send', '\\app\\modules\\wechat\\backend\\controller\\MassSendController/send')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
 
         // ==========================================================================
         // 【page】- 单页模块(后台)
         // ==========================================================================
-        Route::get('page/getConfig', '\\app\\modules\\page\\controller\\AdminController/getConfig');
-        Route::post('page/saveConfig', '\\app\\modules\\page\\controller\\AdminController/saveConfig');
+        Route::get('page/getConfig', '\\app\\modules\\page\\backend\\controller\\AdminController/getConfig');
+        Route::post('page/saveConfig', '\\app\\modules\\page\\backend\\controller\\AdminController/saveConfig');
         Route::get('page/list', function () {
-            return checkModule('page', '\\app\\modules\\page\\controller\\AdminController', 'list');
+            return checkModule('page', '\\app\\modules\\page\\backend\\controller\\AdminController', 'list');
         });
         Route::get('page/all', function () {
-            return checkModule('page', '\\app\\modules\\page\\controller\\AdminController', 'all');
+            return checkModule('page', '\\app\\modules\\page\\backend\\controller\\AdminController', 'all');
         });
         Route::get('page/detail/:id', function ($id) {
-            return checkModule('page', '\\app\\modules\\page\\controller\\AdminController', 'detail', $id);
+            return checkModule('page', '\\app\\modules\\page\\backend\\controller\\AdminController', 'detail', $id);
         });
         Route::post('page/add', function () {
-            return checkModule('page', '\\app\\modules\\page\\controller\\AdminController', 'add');
+            return checkModule('page', '\\app\\modules\\page\\backend\\controller\\AdminController', 'add');
         });
         Route::post('page/edit/:id', function ($id) {
-            return checkModule('page', '\\app\\modules\\page\\controller\\AdminController', 'edit', $id);
+            return checkModule('page', '\\app\\modules\\page\\backend\\controller\\AdminController', 'edit', $id);
         });
         Route::post('page/delete/:id', function ($id) {
-            return checkModule('page', '\\app\\modules\\page\\controller\\AdminController', 'delete', $id);
+            return checkModule('page', '\\app\\modules\\page\\backend\\controller\\AdminController', 'delete', $id);
         });
         // 单页权限配置接口
         Route::get('page/:id/access', '\\app\\controller\\admin\\ContentAccessController/get');
         Route::post('page/:id/access', '\\app\\controller\\admin\\ContentAccessController/save');
         Route::post('page/batch-access', '\\app\\controller\\admin\\ContentAccessController/batchSet');
         // 前台权限验证接口
-        Route::get('page/list-with-access', '\\app\\modules\\page\\controller\\AdminController/listWithAccess');
-        Route::get('page/:id/check-access', '\\app\\modules\\page\\controller\\AdminController/checkAccess');
+        Route::get('page/list-with-access', '\\app\\modules\\page\\backend\\controller\\AdminController/listWithAccess');
+        Route::get('page/:slug/check-access', '\\app\\modules\\page\\backend\\controller\\AdminController/checkAccess');
 
         // ==========================================================================
         // 【content】- 内容模块(后台)
         // ==========================================================================
-        Route::get('content/getConfig', '\\app\\modules\\content\\controller\\AdminController/getConfig');
-        Route::post('content/saveConfig', '\\app\\modules\\content\\controller\\AdminController/saveConfig');
+        Route::get('content/getConfig', '\\app\\modules\\content\\backend\\controller\\AdminController/getConfig');
+        Route::post('content/saveConfig', '\\app\\modules\\content\\backend\\controller\\AdminController/saveConfig');
         Route::get('content/list', function () {
-            return checkModule('content', '\\app\\modules\\content\\controller\\AdminController', 'list');
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\AdminController', 'list');
         });
         Route::get('content/detail/:id', function ($id) {
-            return checkModule('content', '\\app\\modules\\content\\controller\\AdminController', 'detail', $id);
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\AdminController', 'detail', $id);
         });
         Route::post('content/add', function () {
-            return checkModule('content', '\\app\\modules\\content\\controller\\AdminController', 'add');
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\AdminController', 'add');
         });
         Route::post('content/edit/:id', function ($id) {
-            return checkModule('content', '\\app\\modules\\content\\controller\\AdminController', 'edit', $id);
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\AdminController', 'edit', $id);
         });
         Route::post('content/delete/:id', function ($id) {
-            return checkModule('content', '\\app\\modules\\content\\controller\\AdminController', 'delete', $id);
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\AdminController', 'delete', $id);
         });
         Route::post('content/batchDelete', function () {
-            return checkModule('content', '\\app\\modules\\content\\controller\\AdminController', 'batchDelete');
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\AdminController', 'batchDelete');
         });
         Route::post('content/batchMoveCategory', function () {
-            return checkModule('content', '\\app\\modules\\content\\controller\\AdminController', 'batchMoveCategory');
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\AdminController', 'batchMoveCategory');
         });
         Route::post('content/batchAddFlag', function () {
-            return checkModule('content', '\\app\\modules\\content\\controller\\AdminController', 'batchAddFlag');
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\AdminController', 'batchAddFlag');
         });
         Route::post('content/batchRemoveFlag', function () {
-            return checkModule('content', '\\app\\modules\\content\\controller\\AdminController', 'batchRemoveFlag');
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\AdminController', 'batchRemoveFlag');
         });
         // 内容权限配置接口
         Route::get('content/:id/access', '\\app\\controller\\admin\\ContentAccessController/get');
         Route::post('content/:id/access', '\\app\\controller\\admin\\ContentAccessController/save');
         Route::post('content/batch-access', '\\app\\controller\\admin\\ContentAccessController/batchSet');
         // 前台权限验证接口
-        Route::get('content/list-with-access', '\\app\\modules\\content\\controller\\AdminController/listWithAccess');
-        Route::get('content/:id/check-access', '\\app\\modules\\content\\controller\\AdminController/checkAccess');
+        Route::get('content/list-with-access', '\\app\\modules\\content\\backend\\controller\\AdminController/listWithAccess');
+        Route::get('content/:slug/check-access', '\\app\\modules\\content\\backend\\controller\\AdminController/checkAccess');
 
         // ==========================================================================
         // 【tag】- 标签模块(后台)
         // ==========================================================================
-        Route::get('tag/getConfig', '\\app\\modules\\tag\\controller\\TagController/getConfig');
-        Route::post('tag/saveConfig', '\\app\\modules\\tag\\controller\\TagController/saveConfig');
+        Route::get('tag/getConfig', '\\app\\modules\\tag\\backend\\controller\\TagController/getConfig');
+        Route::post('tag/saveConfig', '\\app\\modules\\tag\\backend\\controller\\TagController/saveConfig');
         Route::get('tag/list', function () {
-            return checkModule('tag', '\\app\\modules\\tag\\controller\\TagController', 'list');
+            return checkModule('tag', '\\app\\modules\\tag\\backend\\controller\\TagController', 'list');
         });
-        Route::post('tag/replaceAll', '\\app\\modules\\tag\\controller\\TagController/replaceAll');
-        Route::post('tag/add', '\\app\\modules\\tag\\controller\\TagController/add');
-        Route::post('tag/edit/:id', '\\app\\modules\\tag\\controller\\TagController/edit');
-        Route::post('tag/delete/:id', '\\app\\modules\\tag\\controller\\TagController/delete');
+        Route::post('tag/replaceAll', '\\app\\modules\\tag\\backend\\controller\\TagController/replaceAll');
+        Route::post('tag/add', '\\app\\modules\\tag\\backend\\controller\\TagController/add');
+        Route::post('tag/edit/:id', '\\app\\modules\\tag\\backend\\controller\\TagController/edit');
+        Route::post('tag/delete/:id', '\\app\\modules\\tag\\backend\\controller\\TagController/delete');
 
         // ==========================================================================
         // 【advert】- 广告模块(后台)
         // ==========================================================================
-        Route::get('advert/getConfig', '\\app\\modules\\advert\\controller\\AdvertController/getConfig');
-        Route::post('advert/saveConfig', '\\app\\modules\\advert\\controller\\AdvertController/saveConfig');
+        Route::get('advert/getConfig', '\\app\\modules\\advert\\backend\\controller\\AdvertController/getConfig');
+        Route::post('advert/saveConfig', '\\app\\modules\\advert\\backend\\controller\\AdvertController/saveConfig');
         Route::get('advert/all', function () {
-            return checkModule('advert', '\\app\\modules\\advert\\controller\\AdvertController', 'all');
+            return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertController', 'all');
         });
         Route::get('advert/list', function () {
-            return checkModule('advert', '\\app\\modules\\advert\\controller\\AdvertController', 'list');
+            return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertController', 'list');
         });
-        Route::post('advert/add', '\\app\\modules\\advert\\controller\\AdvertController/add');
-        Route::post('advert/edit/:id', '\\app\\modules\\advert\\controller\\AdvertController/edit');
-        Route::post('advert/delete/:id', '\\app\\modules\\advert\\controller\\AdvertController/delete');
+        Route::post('advert/add', '\\app\\modules\\advert\\backend\\controller\\AdvertController/add');
+        Route::post('advert/edit/:id', '\\app\\modules\\advert\\backend\\controller\\AdvertController/edit');
+        Route::post('advert/delete/:id', '\\app\\modules\\advert\\backend\\controller\\AdvertController/delete');
         Route::get('advert/position/list', function () {
-            return checkModule('advert', '\\app\\modules\\advert\\controller\\AdvertPositionController', 'list');
+            return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertPositionController', 'list');
         });
         Route::get('advert/position/all', function () {
-            return checkModule('advert', '\\app\\modules\\advert\\controller\\AdvertPositionController', 'all');
+            return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertPositionController', 'all');
         });
         Route::get('advert/position/detail/:id', function ($id) {
-            return checkModule('advert', '\\app\\modules\\advert\\controller\\AdvertPositionController', 'detail', $id);
+            return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertPositionController', 'detail', $id);
         });
         Route::post('advert/position/add', function () {
-            return checkModule('advert', '\\app\\modules\\advert\\controller\\AdvertPositionController', 'add');
+            return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertPositionController', 'add');
         });
         Route::post('advert/position/edit/:id', function ($id) {
-            return checkModule('advert', '\\app\\modules\\advert\\controller\\AdvertPositionController', 'edit', $id);
+            return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertPositionController', 'edit', $id);
         });
         Route::post('advert/position/delete/:id', function ($id) {
-            return checkModule('advert', '\\app\\modules\\advert\\controller\\AdvertPositionController', 'delete', $id);
+            return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertPositionController', 'delete', $id);
         });
         Route::get('advertposition/list', function () {
-            return checkModule('advert', '\\app\\modules\\advert\\controller\\AdvertPositionController', 'list');
+            return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertPositionController', 'list');
         });
         Route::get('advertposition/all', function () {
-            return checkModule('advert', '\\app\\modules\\advert\\controller\\AdvertPositionController', 'all');
+            return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertPositionController', 'all');
         });
         Route::get('advertposition/detail/:id', function ($id) {
-            return checkModule('advert', '\\app\\modules\\advert\\controller\\AdvertPositionController', 'detail', $id);
+            return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertPositionController', 'detail', $id);
         });
-        Route::post('advertposition/add', '\\app\\modules\\advert\\controller\\AdvertPositionController/add');
-        Route::post('advertposition/edit/:id', '\\app\\modules\\advert\\controller\\AdvertPositionController/edit');
-        Route::post('advertposition/delete/:id', '\\app\\modules\\advert\\controller\\AdvertPositionController/delete');
+        Route::post('advertposition/add', '\\app\\modules\\advert\\backend\\controller\\AdvertPositionController/add');
+        Route::post('advertposition/edit/:id', '\\app\\modules\\advert\\backend\\controller\\AdvertPositionController/edit');
+        Route::post('advertposition/delete/:id', '\\app\\modules\\advert\\backend\\controller\\AdvertPositionController/delete');
 
         // ==========================================================================
         // 【friendlink】- 友情链接模块(后台)
         // ==========================================================================
-        Route::get('friendlink/getConfig', '\\app\\modules\\friendlink\\controller\\FriendlinkController/getConfig');
-        Route::post('friendlink/saveConfig', '\\app\\modules\\friendlink\\controller\\FriendlinkController/saveConfig');
+        Route::get('friendlink/getConfig', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkController/getConfig');
+        Route::post('friendlink/saveConfig', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkController/saveConfig');
         Route::get('friendlinkcategory/list', function () {
-            return checkModule('friendlink', '\\app\\modules\\friendlink\\controller\\FriendlinkCategoryController', 'list');
+            return checkModule('friendlink', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkCategoryController', 'list');
         });
         Route::get('friendlinkcategory/all', function () {
-            return checkModule('friendlink', '\\app\\modules\\friendlink\\controller\\FriendlinkCategoryController', 'all');
+            return checkModule('friendlink', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkCategoryController', 'all');
         });
-        Route::post('friendlinkcategory/add', '\\app\\modules\\friendlink\\controller\\FriendlinkCategoryController/add');
-        Route::post('friendlinkcategory/edit/:id', '\\app\\modules\\friendlink\\controller\\FriendlinkCategoryController/edit');
-        Route::post('friendlinkcategory/delete/:id', '\\app\\modules\\friendlink\\controller\\FriendlinkCategoryController/delete');
+        Route::post('friendlinkcategory/add', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkCategoryController/add');
+        Route::post('friendlinkcategory/edit/:id', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkCategoryController/edit');
+        Route::post('friendlinkcategory/delete/:id', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkCategoryController/delete');
         Route::get('friendlink/list', function () {
-            return checkModule('friendlink', '\\app\\modules\\friendlink\\controller\\FriendlinkController', 'list');
+            return checkModule('friendlink', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkController', 'list');
         });
-        Route::post('friendlink/add', '\\app\\modules\\friendlink\\controller\\FriendlinkController/add');
-        Route::post('friendlink/edit/:id', '\\app\\modules\\friendlink\\controller\\FriendlinkController/edit');
-        Route::post('friendlink/delete/:id', '\\app\\modules\\friendlink\\controller\\FriendlinkController/delete');
+        Route::post('friendlink/add', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkController/add');
+        Route::post('friendlink/edit/:id', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkController/edit');
+        Route::post('friendlink/delete/:id', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkController/delete');
 
         // ==========================================================================
         // 【guestbook】- 留言模块(后台)
         // ==========================================================================
-        Route::get('guestbook/getConfig', '\\app\\modules\\guestbook\\controller\\GuestbookController/getConfig');
-        Route::post('guestbook/saveConfig', '\\app\\modules\\guestbook\\controller\\GuestbookController/saveConfig');
+        Route::get('guestbook/getConfig', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController/getConfig');
+        Route::post('guestbook/saveConfig', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController/saveConfig');
         Route::get('guestbook/list', function () {
-            return checkModule('guestbook', '\\app\\modules\\guestbook\\controller\\GuestbookController', 'list');
+            return checkModule('guestbook', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController', 'list');
         });
         Route::get('guestbook/detail/:id', function ($id) {
-            return checkModule('guestbook', '\\app\\modules\\guestbook\\controller\\GuestbookController', 'detail', $id);
+            return checkModule('guestbook', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController', 'detail', $id);
         });
         Route::post('guestbook/edit/:id', function ($id) {
-            return checkModule('guestbook', '\\app\\modules\\guestbook\\controller\\GuestbookController', 'edit', $id);
+            return checkModule('guestbook', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController', 'edit', $id);
         });
         Route::post('guestbook/delete/:id', function ($id) {
-            return checkModule('guestbook', '\\app\\modules\\guestbook\\controller\\GuestbookController', 'delete', $id);
+            return checkModule('guestbook', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController', 'delete', $id);
         });
         Route::post('guestbook/check/:id', function ($id) {
-            return checkModule('guestbook', '\\app\\modules\\guestbook\\controller\\GuestbookController', 'check', $id);
+            return checkModule('guestbook', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController', 'check', $id);
         });
         Route::post('guestbook/batchCheck', function () {
-            return checkModule('guestbook', '\\app\\modules\\guestbook\\controller\\GuestbookController', 'batchCheck');
+            return checkModule('guestbook', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController', 'batchCheck');
         });
         Route::post('guestbook/batchSetStatus', function () {
-            return checkModule('guestbook', '\\app\\modules\\guestbook\\controller\\GuestbookController', 'batchSetStatus');
+            return checkModule('guestbook', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController', 'batchSetStatus');
         });
         Route::post('guestbook/batchDelete', function () {
-            return checkModule('guestbook', '\\app\\modules\\guestbook\\controller\\GuestbookController', 'batchDelete');
+            return checkModule('guestbook', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController', 'batchDelete');
         });
 
         // ==========================================================================
         // 【codegen】- 代码生成模块(后台)
         // ==========================================================================
-        Route::get('codegen/list', '\\app\\modules\\codegen\\controller\\CodegenController/list');
-        Route::get('codegen/detail/:id', '\\app\\modules\\codegen\\controller\\CodegenController/detail');
-        Route::post('codegen/add', '\\app\\modules\\codegen\\controller\\CodegenController/add');
-        Route::post('codegen/edit/:id', '\\app\\modules\\codegen\\controller\\CodegenController/edit');
-        Route::post('codegen/delete/:id', '\\app\\modules\\codegen\\controller\\CodegenController/delete');
-        Route::post('codegen/generate/:id', '\\app\\modules\\codegen\\controller\\CodegenController/generate');
-        Route::post('codegen/uninstall/:id', '\\app\\modules\\codegen\\controller\\CodegenController/uninstall');
-        Route::get('codegen/preview/:id', '\\app\\modules\\codegen\\controller\\CodegenController/preview');
-        Route::post('codegen/cleanup/:id', '\\app\\modules\\codegen\\controller\\CodegenController/cleanup');
-        Route::get('codegen/backup-list/:id', '\\app\\modules\\codegen\\controller\\CodegenController/getBackupList');
+        Route::get('codegen/list', '\\app\\modules\\codegen\\backend\\controller\\CodegenController/list');
+        Route::get('codegen/detail/:id', '\\app\\modules\\codegen\\backend\\controller\\CodegenController/detail');
+        Route::post('codegen/add', '\\app\\modules\\codegen\\backend\\controller\\CodegenController/add');
+        Route::post('codegen/edit/:id', '\\app\\modules\\codegen\\backend\\controller\\CodegenController/edit');
+        Route::post('codegen/delete/:id', '\\app\\modules\\codegen\\backend\\controller\\CodegenController/delete');
+        Route::post('codegen/generate/:id', '\\app\\modules\\codegen\\backend\\controller\\CodegenController/generate');
+        Route::post('codegen/uninstall/:id', '\\app\\modules\\codegen\\backend\\controller\\CodegenController/uninstall');
+        Route::get('codegen/preview/:id', '\\app\\modules\\codegen\\backend\\controller\\CodegenController/preview');
+        Route::post('codegen/cleanup/:id', '\\app\\modules\\codegen\\backend\\controller\\CodegenController/cleanup');
+        Route::get('codegen/backup-list/:id', '\\app\\modules\\codegen\\backend\\controller\\CodegenController/getBackupList');
+
+        // ==========================================================================
+        // 【customapi】- 万能API模块(后台)
+        // ==========================================================================
+        Route::get('custom-api-rule/list', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/list');
+        Route::get('custom-api-rule/detail/:id', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/detail');
+        Route::post('custom-api-rule/add', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/add');
+        Route::post('custom-api-rule/edit/:id', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/edit');
+        Route::post('custom-api-rule/delete/:id', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/delete');
+        Route::post('custom-api-rule/toggleStatus/:id', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/toggleStatus');
+        Route::post('custom-api-rule/copy/:id', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/copy');
+        Route::post('custom-api-rule/testSql', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/testSql');
+        Route::get('custom-api-rule/getTableList', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/getTableList');
+        Route::get('custom-api-rule/getTableFields', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/getTableFields');
 
         // 模块管理
         Route::get('module/list', '\\app\\controller\\admin\\ModuleController/list');
@@ -859,28 +890,28 @@ Route::group($adminPrefix, function () {
         // 【content】- API输出规则管理(后台)
         // 注意：这些路由必须在自动路由之后注册，以确保优先匹配
         Route::get('content/api-rules', function () {
-            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'list');
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\ApiOutputRuleController', 'list');
         });
         Route::get('content/api-rules/detail/:id', function ($id) {
-            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'detail', $id);
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\ApiOutputRuleController', 'detail', $id);
         });
         Route::post('content/api-rules/add', function () {
-            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'add');
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\ApiOutputRuleController', 'add');
         });
         Route::post('content/api-rules/edit/:id', function ($id) {
-            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'edit', $id);
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\ApiOutputRuleController', 'edit', $id);
         });
         Route::post('content/api-rules/delete/:id', function ($id) {
-            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'delete', $id);
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\ApiOutputRuleController', 'delete', $id);
         });
         Route::post('content/api-rules/toggleStatus/:id', function ($id) {
-            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'toggleStatus', $id);
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\ApiOutputRuleController', 'toggleStatus', $id);
         });
         Route::post('content/api-rules/copy/:id', function ($id) {
-            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'copy', $id);
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\ApiOutputRuleController', 'copy', $id);
         });
         Route::get('content/api-rules/tableFields', function () {
-            return checkModule('content', '\\app\\modules\\content\\controller\\ApiOutputRuleController', 'getTableFields');
+            return checkModule('content', '\\app\\modules\\content\\backend\\controller\\ApiOutputRuleController', 'getTableFields');
         });
         
     })->middleware([\app\middleware\Auth::class, \app\middleware\PermissionCheck::class]);

@@ -33,13 +33,14 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { ChatDotRound } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import request from '@/utils/request'
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 const formRef = ref<FormInstance>()
 const loading = ref(false)
@@ -116,7 +117,14 @@ const tryWechatAutoLogin = async () => {
         userStore.setToken(res.data.token)
         ElMessage.success('微信登录成功')
         window.history.replaceState({}, '', window.location.pathname)
-        router.push('/')
+        
+        // 登录后跳转到原目标页面
+        const redirectPath = route.query.redirect as string
+        if (redirectPath) {
+          router.push(redirectPath)
+        } else {
+          router.push('/')
+        }
       }
     } catch (error) {
       console.error('微信自动登录失败:', error)
@@ -136,7 +144,14 @@ const handleSubmit = async () => {
         ElMessage.success('登录成功')
         userStore.setToken(res.data.token)
         userStore.setUser(res.data.user)
-        router.push('/')
+        
+        // 登录后跳转到原目标页面
+        const redirectPath = route.query.redirect as string
+        if (redirectPath) {
+          router.push(redirectPath)
+        } else {
+          router.push('/')
+        }
       } catch (error: any) {
         ElMessage.error(error.message || '登录失败')
       } finally {

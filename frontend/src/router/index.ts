@@ -61,6 +61,21 @@ const manualRoutes: RouteRecordRaw[] = [
     name: 'UserCenter',
     component: () => import('../views/UserCenter.vue'),
     meta: { title: '用户中心', requiresAuth: true }
+  },
+  // ==========================================================================
+  // 【alias】- 插件简写路由别名(指向module下的详情页)
+  // ==========================================================================
+  {
+    path: '/page/:slug',
+    name: 'PageAlias',
+    redirect: (to) => `/module/page/page-detail/${to.params.slug}`,
+    meta: { title: '单页详情' }
+  },
+  {
+    path: '/content/:slug',
+    name: 'ContentAlias',
+    redirect: (to) => `/module/content/content-detail/${to.params.slug}`,
+    meta: { title: '内容详情' }
   }
 ]
 

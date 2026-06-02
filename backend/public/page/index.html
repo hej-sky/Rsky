@@ -22,7 +22,7 @@
         <h3>最新内容</h3>
         <el-row :gutter="20">
           <el-col :xs="24" :sm="12" :md="8" v-for="item in contentList" :key="item.id">
-            <el-card class="rsky-content-card" shadow="hover" @click="window.location='content-detail.html?id='+item.id">
+            <el-card class="rsky-content-card" shadow="hover" @click="window.location='content-detail.html?slug='+item.slug">
               <img v-if="item.thumb" :src="item.thumb" class="rsky-card-cover" />
               <div class="rsky-card-cover-placeholder" v-else><el-icon :size="40"><document /></el-icon></div>
               <h4>{{ item.title }}</h4>

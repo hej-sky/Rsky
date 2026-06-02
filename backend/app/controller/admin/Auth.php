@@ -6,8 +6,6 @@ use app\model\Config as ConfigModel;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use think\facade\Cache;
-use think\facade\Request;
-
 class Auth extends BaseController
 {
     protected function getLoginCacheKey(string $username): string
@@ -64,9 +62,9 @@ class Auth extends BaseController
 
     public function login()
     {
-        $account = Request::post('username');
-        $password = Request::post('password');
-        $captcha = Request::post('captcha');
+        $account = request()->post('username');
+        $password = request()->post('password');
+        $captcha = request()->post('captcha');
 
         if (!$account || !$password) {
             return $this->error('账号和密码不能为空');
@@ -132,7 +130,7 @@ class Auth extends BaseController
 
     public function logout()
     {
-        $token = Request::header('Authorization');
+        $token = request()->header('Authorization');
         if ($token) {
             $token = str_replace('Bearer ', '', $token);
             try {

@@ -6,7 +6,7 @@
     "author": "RskyCMS",
     "icon": "Connection",
     "is_system": false,
-    "sort": 20,
+    "sort": 11,
     "menus": [
         {
             "name": "接口管理",

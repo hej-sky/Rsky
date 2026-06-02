@@ -31,7 +31,7 @@
       </div>
       <el-table :data="tableData" style="width: 100%" stripe @selection-change="handleSelectionChange">
         <el-table-column type="selection" width="50" align="center" />
-        <el-table-column prop="catid" label="ID" width="80" align="center" />
+        <el-table-column prop="id" label="ID" width="80" align="center" />
         <el-table-column prop="title" label="页面标题" min-width="200" show-overflow-tooltip />
         <el-table-column prop="pagedir" label="页面目录" width="120" />
         <el-table-column prop="keywords" label="关键词" min-width="150" show-overflow-tooltip />
@@ -41,9 +41,13 @@
             {{ formatTimestamp(row.updatetime) }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="160" align="center" fixed="right">
+        <el-table-column label="操作" width="260" align="center" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-divider direction="vertical" />
+            <el-button type="success" size="small" link @click="handlePreview(row)">预览</el-button>
+            <el-divider direction="vertical" />
+            <el-button type="warning" size="small" link @click="handleCopyLink(row)">复制链接</el-button>
             <el-divider direction="vertical" />
             <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
           </template>
@@ -172,7 +176,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, View, CopyDocument } from '@element-plus/icons-vue'
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import request from '@/utils/request'
@@ -192,6 +196,7 @@ const dialogTitle = ref('新增页面')
 const formRef = ref<FormInstance>()
 
 const form = reactive({
+  id: 0,
   catid: 0,
   title: '',
   pagedir: '',
@@ -216,7 +221,6 @@ const accessForm = reactive({
 const groupList = ref<any[]>([])
 
 const rules: FormRules = {
-  catid: [{ required: true, message: '请输入栏目ID', trigger: 'blur' }],
   title: [{ required: true, message: '请输入页面标题', trigger: 'blur' }]
 }
 
@@ -281,6 +285,7 @@ const resetQuery = () => {
 const handleAdd = () => {
   dialogTitle.value = '新增页面'
   Object.assign(form, {
+    id: 0,
     catid: 0,
     title: '',
     pagedir: '',
@@ -297,7 +302,7 @@ const handleEdit = async (row: any) => {
   Object.assign(form, row)
   
   try {
-    const res = await request.get(`/content-access/get/page/${row.catid}/page`)
+    const res = await request.get(`/content-access/get/page/${row.id}/page`)
     if (res.data && res.data.access_type) {
       form.access_type = res.data.access_type || 'free'
       const accessValue = res.data.access_value || []
@@ -351,7 +356,7 @@ const handleBatchDelete = async () => {
       cancelButtonText: '取消',
       type: 'warning'
     })
-    const ids = selectedRows.value.map(row => row.catid)
+    const ids = selectedRows.value.map(row => row.id)
     await request.post('/page/batchDelete', { ids })
     ElMessage.success('批量删除成功')
     clearSelection()
@@ -388,7 +393,7 @@ const handleBatchSetAccess = async () => {
   
   batchLoading.value = true
   try {
-    const ids = selectedRows.value.map(row => row.catid)
+    const ids = selectedRows.value.map(row => row.id)
     await request.post('/content-access/batch-set', {
       content_type: 'page',
       target_ids: ids,
@@ -417,13 +422,13 @@ const handleSubmit = async () => {
   await formRef.value?.validate(async (valid) => {
     if (valid) {
       try {
-        if (form.catid) {
-          await request.post(`/page/edit/${form.catid}`, form)
+        if (form.id) {
+          await request.post(`/page/edit/${form.id}`, form)
           
           if (form.access_type) {
             await request.post('/content-access/save', {
               content_type: 'page',
-              target_id: form.catid,
+              target_id: form.id,
               target_type: 'page',
               access_type: form.access_type,
               access_value: form.access_type === 'group' ? form.access_group_ids : (form.access_type === 'user' ? (form.access_user_ids || '').split(',').map((id: string) => parseInt(id.trim())).filter((id: number) => !isNaN(id)) : []),
@@ -442,6 +447,34 @@ const handleSubmit = async () => {
       }
     }
   })
+}
+
+const getPagePreviewUrl = (row: any) => {
+  const origin = window.location.origin
+  return `${origin}/app/module/page/page-detail/${row.slug}`
+}
+
+const handlePreview = (row: any) => {
+  const url = getPagePreviewUrl(row)
+  window.open(url, '_blank')
+}
+
+const handleCopyLink = async (row: any) => {
+  const url = getPagePreviewUrl(row)
+  try {
+    await navigator.clipboard.writeText(url)
+    ElMessage.success('链接已复制到剪贴板')
+  } catch (error) {
+    const textarea = document.createElement('textarea')
+    textarea.value = url
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    document.execCommand('copy')
+    document.body.removeChild(textarea)
+    ElMessage.success('链接已复制到剪贴板')
+  }
 }
 
 onMounted(() => {

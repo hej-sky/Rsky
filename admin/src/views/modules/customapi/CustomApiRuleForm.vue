@@ -55,7 +55,7 @@
           </div>
         </div>
         <div class="form-tip">
-          支持动态参数：{{ '{{param}}' }} 必填参数，{{ '{{param|default}}' }} 可选参数（带默认值）
+          支持动态参数：<code>{{ paramExample }}</code> 必填参数，<code>{{ paramWithDefaultExample }}</code> 可选参数（带默认值）
         </div>
       </el-form-item>
 
@@ -170,6 +170,10 @@ const testResult = ref<any>({ data: [], columns: [], error: '' })
 const tableList = ref<any[]>([])
 const tableFields = ref<any[]>([])
 const selectedTable = ref('')
+
+// 用于模板显示的参数示例
+const paramExample = '{{param}}'
+const paramWithDefaultExample = '{{param|default}}'
 
 const form = reactive({
   name: '',

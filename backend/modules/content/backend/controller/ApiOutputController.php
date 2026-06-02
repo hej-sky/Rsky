@@ -1,12 +1,11 @@
 <?php
 
-namespace app\modules\content\controller;
+namespace app\modules\content\backend\controller;
 
 use app\modules\content\model\ApiOutputRule;
 use app\modules\content\model\Content as ContentModel;
 use app\modules\content\model\Category as CategoryModel;
 use app\controller\index\BaseController;
-use think\facade\Request;
 use think\facade\Cache;
 
 /**
@@ -42,7 +41,7 @@ class ApiOutputController extends BaseController
         }
 
         // 判断是否为详情查询（请求中包含id参数）
-        $id = Request::param('id');
+        $id = request()->param('id');
         if (!empty($id)) {
             // 详情查询
             return $this->detailOutput($rule);
@@ -81,8 +80,8 @@ class ApiOutputController extends BaseController
         $filterConditions = ApiOutputRule::parseFilterConditions($rule['filter_conditions'] ?? null);
 
         // 获取分页参数
-        $page = max(1, (int) Request::param('page', 1));
-        $limit = (int) Request::param('limit', 10);
+        $page = max(1, (int) request()->param('page', 1));
+        $limit = (int) request()->param('limit', 10);
 
         // 限制每页最大条数，防止恶意请求大量数据
         $maxPageSize = (int) ($rule['max_page_size'] ?? 100);
@@ -176,7 +175,7 @@ class ApiOutputController extends BaseController
         }
 
         // 获取id参数
-        $id = Request::param('id');
+        $id = request()->param('id');
         if (empty($id)) {
             return $this->error('详情查询必须提供id参数');
         }
@@ -194,7 +193,7 @@ class ApiOutputController extends BaseController
         }
 
         // 判断fields参数，决定使用哪些字段配置
-        $fieldsParam = Request::param('fields', '');
+        $fieldsParam = request()->param('fields', '');
         $fieldsConfig = [];
 
         if (empty($fieldsParam)) {
@@ -418,7 +417,7 @@ class ApiOutputController extends BaseController
         $result = preg_replace_callback('/\{\{(\w+)\}\}/', function ($matches) {
             $paramName = $matches[1];
             // 从请求参数中获取对应的值
-            $paramValue = Request::param($paramName, '');
+            $paramValue = request()->param($paramName, '');
             return $paramValue;
         }, $value);
 
@@ -692,8 +691,8 @@ class ApiOutputController extends BaseController
     {
         // 收集所有影响查询结果的请求参数
         $params = [
-            'page'  => Request::param('page', 1),
-            'limit' => Request::param('limit', 10),
+            'page'  => request()->param('page', 1),
+            'limit' => request()->param('limit', 10),
         ];
 
         // 从过滤条件中提取动态参数名，收集对应的请求值
@@ -731,7 +730,7 @@ class ApiOutputController extends BaseController
         preg_match_all('/\{\{(\w+)\}\}/', $condition, $matches);
         if (!empty($matches[1])) {
             foreach ($matches[1] as $paramName) {
-                $paramValue = Request::param($paramName, '');
+                $paramValue = request()->param($paramName, '');
                 $params['dynamic_' . $paramName] = $paramValue;
             }
         }

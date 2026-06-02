@@ -262,8 +262,7 @@ function generateModuleRoute(
     component,
     meta: {
       title,
-      module: moduleCode,
-      requiresAuth: true
+      module: moduleCode
     }
   }
 }

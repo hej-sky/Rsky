@@ -1,15 +1,14 @@
 <?php
 
-namespace app\modules\wechat\controller;
+namespace app\modules\wechat\backend\controller;
 
 use app\model\Config as ConfigModel;
 use app\modules\wechat\model\WechatAutoReply;
 use think\facade\Db;
 use think\facade\Log;
 use think\facade\Cache;
-use think\facade\Request;
 
-class WechatMessageController extends \app\controller\BaseController
+class WechatMessageController extends \app\BaseController
 {
     protected $token;
     protected $appid;
@@ -485,10 +484,10 @@ XML;
     public function list()
     {
         try {
-            $page = Request::get('page', 1);
-            $limit = Request::get('limit', 10);
-            $keyword = Request::get('keyword', '');
-            $type = Request::get('type', '');
+            $page = (int)request()->get('page', 1);
+            $limit = (int)request()->get('limit', 10);
+            $keyword = request()->get('keyword', '');
+            $type = request()->get('type', '');
 
             $query = Db::name('wechat_message');
             if ($keyword) {
@@ -539,7 +538,7 @@ XML;
     public function reply()
     {
         try {
-            $data = Request::post();
+            $data = request()->post();
             return $this->success($data, '回复成功');
         } catch (\Exception $e) {
             return $this->error('回复失败: ' . $e->getMessage());

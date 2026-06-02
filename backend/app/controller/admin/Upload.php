@@ -3,16 +3,15 @@
 namespace app\controller\admin;
 
 use think\facade\Filesystem;
-use think\facade\Request;
 
 class Upload extends BaseController
 {
     public function image()
     {
-        $file = Request::file('file');
+        $file = request()->file('file');
 
         if (!$file) {
-            $file = Request::file('image');
+            $file = request()->file('image');
         }
 
         if (!$file) {
@@ -74,7 +73,7 @@ class Upload extends BaseController
 
     public function images()
     {
-        $files = Request::file('files');
+        $files = request()->file('files');
 
         if (empty($files) || !is_array($files)) {
             return $this->error('请选择要上传的图片');

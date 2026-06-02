@@ -3,8 +3,6 @@
 namespace app\controller\admin;
 
 use app\model\UserGroup;
-use think\facade\Request;
-
 /**
  * 会员组管理控制器
  * 
@@ -20,14 +18,14 @@ class UserGroupController extends BaseController
      * 
      * @var string
      */
-    protected $modelName = UserGroup::class;
+    protected string $modelName = UserGroup::class;
     
     /**
      * 设置未找到时的错误提示
      * 
      * @var string
      */
-    protected $notFoundMessage = '会员组不存在';
+    protected string $notFoundMessage = '会员组不存在';
 
     /**
      * 获取会员组列表
@@ -78,7 +76,7 @@ class UserGroupController extends BaseController
     public function add()
     {
         // 获取POST数据
-        $data = Request::only([
+        $data = request()->only([
             'name',              // 会员组名称
             'description',       // 会员组描述
             'level',             // 会员等级
@@ -133,7 +131,7 @@ class UserGroupController extends BaseController
         $group = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
         
         // 获取POST数据
-        $data = Request::only([
+        $data = request()->only([
             'name',
             'description',
             'level',
@@ -189,7 +187,7 @@ class UserGroupController extends BaseController
     public function batchDelete()
     {
         // 获取要删除的ID列表
-        $ids = Request::post('ids', []);
+        $ids = request()->post('ids', []);
         if (empty($ids)) {
             return $this->error('请选择要删除的会员组');
         }
@@ -234,7 +232,7 @@ class UserGroupController extends BaseController
         $group = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
         
         // 获取状态值
-        $status = Request::post('status', 1);
+        $status = request()->post('status', 1);
         
         // 如果禁用会员组，检查是否有用户
         if ($status == 0 && $group->hasUsers()) {
@@ -263,7 +261,7 @@ class UserGroupController extends BaseController
         $group = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
         
         // 获取排序值
-        $sort = Request::post('sort', 0);
+        $sort = request()->post('sort', 0);
         
         // 更新排序
         $group->sort = $sort;

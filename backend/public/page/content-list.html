@@ -32,7 +32,7 @@
                   <el-option v-for="cat in categories" :key="cat.id" :label="cat.name" :value="cat.id" />
                 </el-select>
               </div>
-              <div class="rsky-content-item" v-for="item in contentList" :key="item.id" @click="window.location='content-detail.html?id='+item.id">
+              <div class="rsky-content-item" v-for="item in contentList" :key="item.id" @click="window.location='content-detail.html?slug='+item.slug">
                 <img v-if="item.thumb" class="rsky-item-thumb" :src="item.thumb" :alt="item.title" />
                 <div class="rsky-item-body">
                   <h3>{{ item.title }}</h3>

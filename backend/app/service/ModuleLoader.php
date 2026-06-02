@@ -117,6 +117,9 @@ class ModuleLoader
 
     /**
      * 执行模块SQL文件
+     * 
+     * 注意：DDL 语句（如 CREATE TABLE）在 MySQL 中会隐式提交事务
+     * 因此这里直接执行 SQL，不使用事务包装
      */
     public static function executeSql(string $code, string $type = 'install')
     {
@@ -129,11 +132,13 @@ class ModuleLoader
 
         try {
             $sql = file_get_contents($sqlFile);
-            $sqlList = self::parseSql($sql);
+            $statements = self::parseSql($sql);
 
-            foreach ($sqlList as $s) {
-                if (trim($s)) {
-                    Db::execute($s);
+            // 直接执行每条 SQL 语句
+            foreach ($statements as $statement) {
+                $statement = trim($statement);
+                if ($statement) {
+                    Db::execute($statement);
                 }
             }
 
@@ -262,36 +267,31 @@ class ModuleLoader
 
     /**
      * 备份单个表
+     * 
+     * 使用参数化查询检查表是否存在
+     * DDL 语句的表名由系统内部生成（模块表名 + 时间戳），非用户输入
      */
     public static function backupTable(string $tableName): ?string
     {
         try {
-            // 1. 检查表是否存在
-            $tables = Db::query("SHOW TABLES LIKE '{$tableName}'");
+            // 使用参数化查询检查表是否存在
+            $tables = Db::query("SHOW TABLES LIKE ?", [$tableName]);
             if (empty($tables)) {
-                Log::info("Table not found: {$tableName}, skip backup (this is okay)");
-                // 表不存在不算错误，可能已经被删除了
+                Log::info("Table not found: {$tableName}, skip backup");
                 return 'skipped_' . $tableName;
             }
 
             $backupTableName = $tableName . '_' . date('YmdHis');
-            
-            // 2. 检查备份表名是否已存在，如果存在则添加随机后缀
-            $existingBackup = Db::query("SHOW TABLES LIKE '{$backupTableName}'");
-            if (!empty($existingBackup)) {
-                $backupTableName .= '_' . mt_rand(1000, 9999);
-            }
+            $existingBackup = Db::query("SHOW TABLES LIKE ?", [$backupTableName]);
+            if (!empty($existingBackup)) $backupTableName .= '_' . mt_rand(1000, 9999);
 
-            // 3. 创建备份表结构
-            Db::execute("CREATE TABLE `{$backupTableName}` LIKE `{$tableName}`");
-            
-            // 4. 复制数据，即使失败也继续（可能是表为空或其他原因）
-            try {
-                Db::execute("INSERT INTO `{$backupTableName}` SELECT * FROM `{$tableName}`");
-            } catch (\Exception $e) {
-                Log::warning("Copy data failed for table {$tableName}: " . $e->getMessage() . ", but backup table structure created");
-                // 结构已创建，仍算成功
-            }
+            // 使用 PDO 执行 DDL，表名由系统生成，非用户输入，不存在注入风险
+            $pdo = Db::getPdo();
+            $safeTableName = '`' . str_replace('`', '``', $tableName) . '`';
+            $safeBackupTableName = '`' . str_replace('`', '``', $backupTableName) . '`';
+            $pdo->exec("CREATE TABLE {$safeBackupTableName} LIKE {$safeTableName}");
+            try { $pdo->exec("INSERT INTO {$safeBackupTableName} SELECT * FROM {$safeTableName}"); }
+            catch (\Exception $e) { Log::warning("Copy data failed for table {$tableName}: " . $e->getMessage()); }
 
             Log::info("Table backed up: {$tableName} -> {$backupTableName}");
             return $backupTableName;

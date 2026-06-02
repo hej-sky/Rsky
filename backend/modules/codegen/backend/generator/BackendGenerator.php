@@ -40,19 +40,18 @@ class BackendGenerator
 {$marker}
 namespace {$namespace};
 
-use think\facade\Request;
 use think\facade\Db;
 
-class {$className} extends \app\controller\BaseController
+class {$className} extends \app\BaseController
 {
     /**
      * 获取{$nameZh}列表
      */
     public function list()
     {
-        \$page = (int) Request::param('page', 1);
-        \$limit = (int) Request::param('limit', 10);
-        \$keyword = Request::param('keyword', '');
+        \$page = (int) request()->param('page', 1);
+        \$limit = (int) request()->param('limit', 10);
+        \$keyword = request()->param('keyword', '');
 
         \$query = Db::name('{$tableName}');
 
@@ -93,7 +92,7 @@ class {$className} extends \app\controller\BaseController
      */
     public function add()
     {
-        \$data = Request::post();
+        \$data = request()->post();
         \$data['create_time'] = date('Y-m-d H:i:s');
         \$data['update_time'] = date('Y-m-d H:i:s');
         \$result = Db::name('{$tableName}')->insertGetId(\$data);
@@ -112,7 +111,7 @@ class {$className} extends \app\controller\BaseController
         if (!\$row) {
             return \$this->error('{$nameZh}不存在');
         }
-        \$data = Request::post();
+        \$data = request()->post();
         \$data['update_time'] = date('Y-m-d H:i:s');
         \$result = Db::name('{$tableName}')->where('id', \$id)->update(\$data);
         if (\$result !== false) {
@@ -163,7 +162,7 @@ class {$className} extends \app\controller\BaseController
      */
     public function saveConfig()
     {
-        \$data = Request::post();
+        \$data = request()->post();
         \$moduleJsonPath = root_path() . 'modules/{$nameEn}/module.json';
         if (file_exists(\$moduleJsonPath)) {
             \$moduleData = json_decode(file_get_contents(\$moduleJsonPath), true);
@@ -219,13 +218,13 @@ PHP;
             $formType = $field['form_type'] ?? 'text';
 
             if (in_array($formType, ['select', 'radio'])) {
-                $lines[] = "        \${$fieldName} = Request::param('{$fieldName}');";
+                $lines[] = "        \${$fieldName} = request()->param('{$fieldName}');";
                 $lines[] = "        if (\${$fieldName} !== '' && \${$fieldName} !== null) {";
                 $lines[] = "            \$query->where('{$fieldName}', \${$fieldName});";
                 $lines[] = "        }";
                 $lines[] = "";
             } elseif ($formType === 'date' || $formType === 'datetime') {
-                $lines[] = "        \${$fieldName} = Request::param('{$fieldName}');";
+                $lines[] = "        \${$fieldName} = request()->param('{$fieldName}');";
                 $lines[] = "        if (\${$fieldName} !== '' && \${$fieldName} !== null) {";
                 $lines[] = "            \$query->where('{$fieldName}', \${$fieldName});";
                 $lines[] = "        }";

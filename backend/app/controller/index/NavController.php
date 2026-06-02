@@ -3,8 +3,6 @@
 namespace app\controller\index;
 
 use app\model\Nav;
-use think\facade\Request;
-
 class NavController extends BaseController
 {
     public function all()

@@ -10,9 +10,84 @@ description: "RskyCMS 项目开发规则和技能指南。Invoke when working on
 RskyCMS 是一个功能完善的内容管理系统，采用前后端分离架构，支持插件化扩展。
 
 **技术栈**：
-- 后端：PHP 8.0+ + ThinkPHP 8.x + MySQL 5.7+
+- 后端：**PHP 8.2+（强制要求，PHP 8.0/8.1 不再受支持）** + ThinkPHP 8.x + MySQL 5.7+
 - 后台管理：Vite + Vue 3 + TypeScript + Element Plus + Pinia + Vue Router
 - 前台展示：Vite + Vue 3 + Element Plus + 自动路由系统
+
+> **PHP 8.2 兼容性约束**（已审计）：
+> - 所有控制器类必须显式声明属性，禁止使用动态属性（PHP 8.2 已废弃 `Creation of dynamic property`）
+> - 推荐使用联合类型（如 `int|string`）和 readonly 修饰符
+> - 三元表达式避免出现两分支返回相同值的"恒真"模式（无意义且易被静态分析告警）
+> - `app\BaseController` 已使用 `#[AllowDynamicProperties]` 特性作为临时兜底，子类应逐步显式声明属性
+
+### PHP 8.2 升级路径
+
+对于需要从 PHP 8.0/8.1 升级到 8.2+ 的部署环境：
+
+| 操作系统 | 升级命令 |
+|----------|---------|
+| **CentOS / RHEL** | `yum install epel-release yum-utils && yum install http://rpms.remirepo.net/enterprise/remi-release-7.rpm && yum-config-manager --enable remi-php82 && yum update php*` |
+| **Ubuntu / Debian** | `add-apt-repository ppa:ondrej/php && apt update && apt install php8.2 php8.2-{cli,fpm,mysql,xml,mbstring,curl,gd,bcmath,zip}` |
+| **宝塔面板** | 软件商店 → PHP 8.2 → 一键安装，切换默认版本 |
+| **1Panel** | 应用商店 → PHP 8.2 → 安装并设为默认 |
+| **Docker** | 基础镜像改为 `php:8.2-fpm-alpine` 或 `php:8.2-cli` |
+
+**升级后必须执行**：
+```bash
+# 1. 验证 PHP 版本
+php -v   # 应显示 PHP 8.2.x 或更高
+
+# 2. 重新生成 Composer 自动加载
+cd backend
+composer dump-autoload
+
+# 3. 清理 ThinkPHP 运行时缓存
+Remove-Item -Recurse -Force runtime  # Windows
+# 或：rm -rf runtime                    # Linux/macOS
+
+# 4. 运行 PHP 8.2 兼容性测试
+./vendor/bin/phpunit tests/PhpVersionTest.php
+```
+
+### PHP 8.2 + PHPUnit ^11.0 配套锁定
+
+`backend/composer.json` 中版本约束（**严禁修改**）：
+
+| 依赖 | 约束 | 原因 |
+|------|------|------|
+| `php` | `>=8.2.0` | 项目最低 PHP 版本 |
+| `phpunit/phpunit` | `^11.0` | PHPUnit 12 要求 PHP 8.4+，与项目最低 8.2 冲突；^11.0 兼容 8.2+ |
+
+**升级 PHPUnit 后的验证流程**：
+```bash
+# 1. 重新解析依赖（保留现有 vendor 缓存）
+cd backend
+composer update --no-interaction
+
+# 2. 确认 PHPUnit 已降级/升级到 ^11.0 系列
+./vendor/bin/phpunit --version
+# 期望输出: PHPUnit 11.5.x ...
+
+# 3. 运行完整测试套件
+./vendor/bin/phpunit --testdox
+# 期望: Tests: 113+, Assertions: 180+, 0 failures, 0 errors
+```
+
+**PHPUnit 与 PHP 版本兼容矩阵**（关键）：
+
+| PHPUnit 版本 | 最低 PHP | 适用本项目？ |
+|--------------|---------|------------|
+| 10.x | 8.1 | 否（项目 8.2+ 仍可，但官方已不再为 ^10 推主线） |
+| 11.x | 8.2 | **是**（当前锁定） |
+| 12.x | 8.4 | 否（与项目最低 8.2 冲突） |
+
+**常见错误与处理**：
+
+| 报错 | 原因 | 修复 |
+|------|------|------|
+| `This version of PHPUnit requires PHP >= 8.4.1` | composer 解析到了 PHPUnit 12 | 修改 composer.json 中 `phpunit/phpunit` 为 `^11.0` 后重跑 `composer update` |
+| `Class "AllowDynamicProperties" not found` | 命名空间下未用 `use \AllowDynamicProperties;` | 在 BaseController 顶部添加 `use \AllowDynamicProperties;` + `#[AllowDynamicProperties]` |
+| `Creation of dynamic property ... is deprecated` | PHP 8.2 动态属性废弃 | 显式声明所有属性类型；或保留 `#[AllowDynamicProperties]` 临时兜底 |
 
 **项目结构**：
 ```
@@ -464,15 +539,15 @@ Content::where('uuid', 'a3f7b1c2d3e4f5a6b7c8d9e0f1a2b3c4')->find();
 |------|------|------|------|
 | 修改自身密码 | `POST admin/password` | 所有管理员 | 需验证旧密码 |
 | 修改其他管理员密码 | `POST admin/changePassword/:id` | 仅超级管理员(id=1) | 设置新密码 |
-| 重置其他管理员密码 | `POST admin/resetPassword/:id` | 仅超级管理员(id=1) | 重置为 `rsky@123` |
+| 重置其他管理员密码 | `POST admin/resetPassword/:id` | 仅超级管理员(id=1) | 生成8位随机密码并返回 |
 
 **会员密码管理**：
 
 | 功能 | 接口 | 权限 | 说明 |
 |------|------|------|------|
 | 修改会员密码 | `POST user/changePassword/:id` | 管理员 | 设置新密码 |
-| 重置会员密码 | `POST user/resetPassword/:id` | 管理员 | 重置为 `rsky@123` |
-| 前台修改密码 | `POST /api/v1/user/update` | 登录用户 | 留空不修改 |
+| 重置会员密码 | `POST user/resetPassword/:id` | 管理员 | 生成8位随机密码并返回 |
+| 前台修改密码 | `POST /api/v1/user/changePassword` | 登录用户 | 必须验证旧密码 |
 
 **密码加密方案**：
 - 存储使用 `password_hash($password, PASSWORD_DEFAULT)` (bcrypt)
@@ -497,6 +572,92 @@ Content::where('uuid', 'a3f7b1c2d3e4f5a6b7c8d9e0f1a2b3c4')->find();
 - `content`：内容表
 - `category`：分类表
 - 各模块专用表（如 `advert`, `wechat_user` 等）
+
+## 代码注释规范（强制要求）
+
+### 核心原则
+
+**新增、修改、优化代码时必须添加中文注释，严禁移除已有注释。**
+
+### 注释语言
+
+- **所有注释必须使用中文**，禁止使用英文注释
+- 注释语言与用户沟通语言保持一致
+
+### 类级注释
+
+- 每个类上方必须有中文功能说明，描述类的职责和核心特性
+- 说明类的继承关系和主要依赖
+
+```php
+/**
+ * 前台用户控制器
+ * 
+ * 负责用户注册、登录、信息修改、密码管理等操作
+ * 内置暴力破解防护机制（登录失败次数限制）
+ */
+class UserController extends BaseController
+```
+
+### 方法级注释
+
+- 每个方法上方必须有中文注释
+- 说明方法功能、参数含义（类型）、返回值
+
+```php
+/**
+ * 检查登录尝试次数，防止暴力破解
+ * 
+ * 根据账号和IP组合生成缓存键，检查是否超过最大失败次数
+ * 如果已锁定，返回剩余锁定时间
+ * 
+ * @param string $account 登录账号（用户名/邮箱/手机号）
+ * @return array 包含 allowed(是否允许登录)、message(提示信息)、remaining(剩余时间)
+ */
+protected function checkLoginAttempts(string $account): array
+```
+
+### 行内注释
+
+- 对复杂逻辑行，在右侧或上方添加中文解释
+- 注释说明"为什么"而不是"做了什么"
+- 关键安全逻辑必须添加注释说明原因
+
+```php
+// 使用 md5 组合账号和IP，防止攻击者切换IP绕过限制
+$cacheKey = 'user_login_attempts:' . md5($account . '_' . request()->ip());
+
+// 账号不存在时统一返回"账号或密码错误"，防止通过响应差异枚举有效账号
+if (!$user) {
+    $this->recordFailedAttempt($account);
+    return $this->error('账号或密码错误');
+}
+```
+
+### 测试代码注释
+
+- 每个测试类上方说明测试目标模块
+- 每个测试方法上方说明测试意图
+- 每个测试分组添加区域说明注释
+- 关键断言行添加注释说明为什么这样断言
+
+### 禁止移除注释
+
+- **任何情况下不得移除已有注释**
+- 即使注释内容已不适用，也应修改而非删除
+- 重构代码时保留并更新相关注释
+- 代码审查时检查注释完整性
+
+### 注释检查清单
+
+在提交代码前，确认以下检查项：
+
+1. 新增的类是否有中文功能说明？
+2. 新增的方法是否有中文注释（功能、参数、返回值）？
+3. 修改的代码是否同步更新了相关注释？
+4. 关键安全逻辑是否有注释说明原因？
+5. 是否移除了任何已有注释？（严禁）
+6. 测试代码是否有中文注释说明测试意图？
 
 ## 开发流程
 

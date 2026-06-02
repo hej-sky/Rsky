@@ -45,6 +45,15 @@ export default defineConfig(({ command, mode }) => {
                 '/api/admin/v1': {
                     target: env.VITE_PROXY_TARGET || 'http://localhost:8000',
                     changeOrigin: true,
+                    configure: (proxy) => {
+                        proxy.on('proxyRes', (proxyRes, req, res) => {
+                            // 确保后端响应的CORS头正确传递给浏览器
+                            proxyRes.headers['Access-Control-Allow-Origin'] = proxyRes.headers['Access-Control-Allow-Origin'] || '*'
+                            proxyRes.headers['Access-Control-Allow-Methods'] = proxyRes.headers['Access-Control-Allow-Methods'] || 'GET,POST,PUT,DELETE,PATCH,OPTIONS'
+                            proxyRes.headers['Access-Control-Allow-Headers'] = proxyRes.headers['Access-Control-Allow-Headers'] || 'Content-Type,Authorization,X-Requested-With'
+                            proxyRes.headers['Access-Control-Allow-Credentials'] = 'true'
+                        })
+                    }
                 }
             }
         }

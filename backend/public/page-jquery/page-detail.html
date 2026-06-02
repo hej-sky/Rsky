@@ -35,7 +35,7 @@
     var ajax = RskyCMS.ajax;
     var common = RskyCMS.common;
     var siteConfig = { siteName: 'RskyCMS', siteDescription: '', siteCopyright: '' };
-    var id = common.getQueryParam('id');
+    var slug = common.getQueryParam('slug');
 
     common.loadSiteConfig(function(cfg) {
       siteConfig = cfg;
@@ -43,14 +43,14 @@
       common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
     });
 
-    if (!id) {
-      common.showError($('#pageCard'), '缺少页面ID');
+    if (!slug) {
+      common.showError($('#pageCard'), '缺少页面标识');
       return;
     }
 
     common.showLoading($('#pageCard'));
 
-    ajax.get('/page/detail/' + id)
+    ajax.get('/page/detail/' + slug)
       .done(function(res) {
         var detail = res.data || {};
         document.title = (detail.title || '页面') + ' - ' + siteConfig.siteName;

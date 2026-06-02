@@ -4,8 +4,6 @@ namespace app\controller\index;
 
 use app\model\User;
 use Firebase\JWT\JWT;
-use think\facade\Request;
-
 /**
  * Mock 微信授权控制器
  * 
@@ -55,11 +53,11 @@ class WechatMockController extends BaseController
         $this->checkMockEnabled();
         
         // 获取 mock 参数（支持 GET 和 POST）
-        $openid = Request::param('openid', 'mock_openid_' . date('YmdHis'));
-        $unionid = Request::param('unionid', '');
-        $nickname = Request::param('nickname', '微信用户' . substr($openid, -4));
-        $avatar = Request::param('avatar', '');
-        $sex = Request::param('sex', 0);
+        $openid = request()->param('openid', 'mock_openid_' . date('YmdHis'));
+        $unionid = request()->param('unionid', '');
+        $nickname = request()->param('nickname', '微信用户' . substr($openid, -4));
+        $avatar = request()->param('avatar', '');
+        $sex = request()->param('sex', 0);
         
         // 查找或创建用户
         $user = User::where('openid', $openid)->find();
@@ -136,21 +134,21 @@ class WechatMockController extends BaseController
             'access_token' => 'mock_access_token_' . time(),
             'expires_in' => 7200,
             'refresh_token' => 'mock_refresh_token_' . time(),
-            'openid' => Request::param('openid', 'mock_openid_' . date('Ymd')),
+            'openid' => request()->param('openid', 'mock_openid_' . date('Ymd')),
             'scope' => 'snsapi_userinfo',
-            'unionid' => Request::param('unionid', ''),
+            'unionid' => request()->param('unionid', ''),
         ];
         
         // 模拟用户信息
         $mockUserInfo = [
             'openid' => $mockAccessToken['openid'],
-            'nickname' => Request::param('nickname', 'Mock用户'),
-            'sex' => Request::param('sex', 0),
+            'nickname' => request()->param('nickname', 'Mock用户'),
+            'sex' => request()->param('sex', 0),
             'language' => 'zh_CN',
             'city' => '北京',
             'province' => '北京',
             'country' => '中国',
-            'headimgurl' => Request::param('avatar', ''),
+            'headimgurl' => request()->param('avatar', ''),
             'unionid' => $mockAccessToken['unionid'],
         ];
         

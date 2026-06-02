@@ -40,7 +40,7 @@
     var ajax = RskyCMS.ajax;
     var common = RskyCMS.common;
     var siteConfig = { siteName: 'RskyCMS', siteDescription: '', siteCopyright: '' };
-    var id = common.getQueryParam('id');
+    var slug = common.getQueryParam('slug');
 
     common.loadSiteConfig(function(cfg) {
       siteConfig = cfg;
@@ -48,14 +48,14 @@
       common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
     });
 
-    if (!id) {
-      common.showError($('#detailCard'), '缺少内容ID');
+    if (!slug) {
+      common.showError($('#detailCard'), '缺少内容标识');
       return;
     }
 
     common.showLoading($('#detailCard'));
 
-    ajax.get('/content/detail/' + id)
+    ajax.get('/content/detail/' + slug)
       .done(function(res) {
         var detail = res.data || {};
         document.title = (detail.title || '内容详情') + ' - ' + siteConfig.siteName;
@@ -84,23 +84,23 @@
         $('#detailCard').html(html);
 
         if (detail.catid) {
-          loadRelated(detail.catid, id);
+          loadRelated(detail.catid, slug);
         }
       })
       .fail(function() {
         common.showError($('#detailCard'), '加载内容失败');
       });
 
-    function loadRelated(catid, currentId) {
+    function loadRelated(catid, currentSlug) {
       ajax.get('/content/list', { catid: catid, limit: 3, status: 1 })
         .done(function(res) {
-          var list = (res.data.list || []).filter(function(item) { return item.id !== parseInt(currentId); });
+          var list = (res.data.list || []).filter(function(item) { return item.slug !== currentSlug; });
           if (list.length === 0) return;
           $('#relatedSection').show();
           var html = '';
           list.forEach(function(item) {
             html += '<div class="col-12 col-sm-4">';
-            html += '<div class="card related-card" onclick="location.href=\'content-detail.html?id=' + item.id + '\'">';
+            html += '<div class="card related-card" onclick="location.href=\'content-detail.html?slug=' + item.slug + '\'">';
             html += '<div class="card-body">';
             html += '<h4>' + (item.title || '') + '</h4>';
             html += '<p>' + (item.description || '暂无描述') + '</p>';

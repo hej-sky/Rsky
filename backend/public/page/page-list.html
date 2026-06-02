@@ -27,7 +27,7 @@
           <div class="rsky-list-header">
             <h2>单页列表</h2>
           </div>
-          <div class="rsky-page-item" v-for="item in pageList" :key="item.catid" @click="window.location='page-detail.html?id='+item.catid">
+          <div class="rsky-page-item" v-for="item in pageList" :key="item.catid" @click="window.location='page-detail.html?slug='+item.slug">
             <div class="rsky-page-body">
               <h3>{{ item.title }}</h3>
               <p class="rsky-page-desc">{{ item.description || '暂无描述' }}</p>

@@ -1,105 +1,107 @@
 <template>
-  <div class="content-detail-page">
-    <div v-if="loading" class="loading">
-      <el-icon class="is-loading"><Loading /></el-icon>
-      <p>加载中...</p>
-    </div>
-
-    <div v-else-if="!contentData" class="empty-state">
-      <el-empty description="未找到内容" />
-      <router-link to="/module/content/content-list" class="back-link">
-        ← 返回列表
-      </router-link>
-    </div>
-
-    <div v-else class="detail-card" :class="{ 'no-access': !hasAccess }">
-      <div class="detail-header">
-        <h2>{{ contentData.title }}</h2>
-        <div class="header-actions">
-          <div v-if="accessInfo" class="access-status">
-            <el-tag v-if="hasAccess" type="success" effect="dark">
-              ✓ 完整访问权限
-            </el-tag>
-            <el-tag v-else-if="canPreview" type="warning" effect="plain">
-              ⚠ 预览模式
-            </el-tag>
-            <el-tag v-else type="danger" effect="dark">
-              🔒 无访问权限
-            </el-tag>
-          </div>
-        </div>
+  <AppLayout>
+    <div class="content-detail-page">
+      <div v-if="loading" class="loading">
+        <el-icon class="is-loading"><Loading /></el-icon>
+        <p>加载中...</p>
       </div>
 
-      <div class="detail-meta">
-        <span v-if="contentData.category">🏷️ {{ contentData.category.name }}</span>
-        <span>📅 {{ formatTime(contentData.created_at || contentData.inputtime) }}</span>
-        <span>👁️ {{ contentData.click }} 次浏览</span>
-      </div>
-
-      <div v-if="hasAccess" class="detail-body">
-        <div v-html="contentData.content"></div>
-      </div>
-
-      <div v-else-if="canPreview && previewContent" class="detail-body preview-mode">
-        <el-alert
-          :title="`🔓 预览模式（${accessInfo?.preview?.length || 0}字符）`"
-          type="warning"
-          :closable="false"
-          show-icon
-          style="margin-bottom: 20px"
-        />
-        <p>{{ previewContent }}</p>
-        <div class="preview-overlay">
-          <el-card>
-            <h4>🔒 需要权限查看完整内容</h4>
-            <p v-if="!userStore.isLoggedIn">
-              登录后即可查看完整内容
-              <el-button type="primary" size="small" @click="router.push('/login')">
-                立即登录
-              </el-button>
-            </p>
-            <p v-else>
-              您当前的会员组无权访问此内容
-              <el-button type="primary" size="small" @click="router.push('/profile/membership')">
-                升级会员组
-              </el-button>
-            </p>
-          </el-card>
-        </div>
-      </div>
-
-      <div v-else class="detail-body no-access-mode">
-        <el-alert
-          :title="`🔒 ${accessInfo?.reason || '无权限'} - 需要相应权限才能查看此内容`"
-          type="error"
-          :closable="false"
-          show-icon
-          style="margin-bottom: 20px"
-        />
-        <p v-if="!userStore.isLoggedIn">
-          此内容需要登录后才能查看
-        </p>
-        <p v-else>
-          您当前的会员组无权访问此内容
-        </p>
-      </div>
-
-      <div v-if="contentData.tags" class="tags">
-        <span class="tag" v-for="tag in parseTags(contentData.tags)" :key="tag">
-          {{ tag }}
-        </span>
-      </div>
-
-      <div class="actions">
-        <router-link to="/module/content/content-list" class="btn">
+      <div v-else-if="!contentData" class="empty-state">
+        <el-empty description="未找到内容" />
+        <router-link to="/module/content/content-list" class="back-link">
           ← 返回列表
         </router-link>
-        <router-link v-if="hasAccess" :to="`/module/content/content-detail/${contentId}`" class="btn btn-primary">
-          分享此内容
-        </router-link>
+      </div>
+
+      <div v-else class="detail-card" :class="{ 'no-access': !hasAccess }">
+        <div class="detail-header">
+          <h2>{{ contentData.title }}</h2>
+          <div class="header-actions">
+            <div v-if="accessInfo" class="access-status">
+              <el-tag v-if="hasAccess" type="success" effect="dark">
+                ✓ 完整访问权限
+              </el-tag>
+              <el-tag v-else-if="canPreview" type="warning" effect="plain">
+                ⚠ 预览模式
+              </el-tag>
+              <el-tag v-else type="danger" effect="dark">
+                🔒 无访问权限
+              </el-tag>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-meta">
+          <span v-if="contentData.category">🏷️ {{ contentData.category.name }}</span>
+          <span>📅 {{ formatTime(contentData.created_at || contentData.inputtime) }}</span>
+          <span>👁️ {{ contentData.click }} 次浏览</span>
+        </div>
+
+        <div v-if="hasAccess" class="detail-body">
+          <div v-html="contentData.content"></div>
+        </div>
+
+        <div v-else-if="canPreview && previewContent" class="detail-body preview-mode">
+          <el-alert
+            :title="`🔓 预览模式（${accessInfo?.preview?.length || 0}字符）`"
+            type="warning"
+            :closable="false"
+            show-icon
+            style="margin-bottom: 20px"
+          />
+          <p>{{ previewContent }}</p>
+          <div v-if="!accessInfo?.preview?.is_guest" class="preview-overlay">
+            <el-card>
+              <h4>🔒 需要权限查看完整内容</h4>
+              <p v-if="!userStore.isLoggedIn">
+                登录后即可查看完整内容
+                <el-button type="primary" size="small" @click="router.push('/login')">
+                  立即登录
+                </el-button>
+              </p>
+              <p v-else>
+                您当前的会员组无权访问此内容
+                <el-button type="primary" size="small" @click="router.push('/profile/membership')">
+                  升级会员组
+                </el-button>
+              </p>
+            </el-card>
+          </div>
+        </div>
+
+        <div v-else class="detail-body no-access-mode">
+          <el-alert
+            :title="`🔒 ${accessInfo?.reason || '无权限'} - 需要相应权限才能查看此内容`"
+            type="error"
+            :closable="false"
+            show-icon
+            style="margin-bottom: 20px"
+          />
+          <p v-if="!userStore.isLoggedIn">
+            此内容需要登录后才能查看
+          </p>
+          <p v-else>
+            您当前的会员组无权访问此内容
+          </p>
+        </div>
+
+        <div v-if="contentData.tags" class="tags">
+          <span class="tag" v-for="tag in parseTags(contentData.tags)" :key="tag">
+            {{ tag }}
+          </span>
+        </div>
+
+        <div class="actions">
+          <router-link to="/module/content/content-list" class="btn">
+            ← 返回列表
+          </router-link>
+          <router-link v-if="hasAccess" :to="`/module/content/content-detail/${contentId}`" class="btn btn-primary">
+            分享此内容
+          </router-link>
+        </div>
       </div>
     </div>
-  </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
@@ -109,6 +111,7 @@ import { Loading } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import { useUserStore } from '@/stores/user'
 import type { ContentItem, AccessCheckResult } from '@/types/access'
+import AppLayout from '@/components/AppLayout.vue'
 
 const route = useRoute()
 const router = useRouter()

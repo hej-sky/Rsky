@@ -3,21 +3,35 @@
 namespace app\controller\admin;
 
 use app\model\User;
-use think\facade\Request;
 
+/**
+ * 前台用户管理控制器
+ *
+ * 负责前台用户账号的增删改查、密码管理、微信绑定/解绑、
+ * 微信粉丝关联、会员组分配及VIP状态查询等操作。
+ */
 class UserController extends BaseController
 {
+    /**
+     * 获取前台用户列表
+     *
+     * 支持按关键词（用户名/邮箱/昵称/手机号）模糊搜索和按状态筛选，
+     * 结果按ID倒序排列并分页返回。关键词中的 % 和 _ 会被转义，
+     * 防止用户输入干扰 LIKE 查询。
+     *
+     * @return \think\Response 成功时返回包含 list 和 total 的分页数据
+     */
     public function list()
     {
-        $page = Request::get('page', 1);
-        $limit = Request::get('limit', 10);
-        $keyword = Request::get('keyword', '');
-        $status = Request::get('status', '');
+        $page = request()->get('page', 1);
+        $limit = request()->get('limit', 10);
+        $keyword = request()->get('keyword', '');
+        $status = request()->get('status', '');
 
         $query = User::order('id', 'desc');
 
         if ($keyword) {
-            $escapedKeyword = str_replace(['%', '_'], ['\%', '\_'], $keyword);
+            $escapedKeyword = str_replace(['%', '_'], ['\%', '\_'], $keyword); // 转义 LIKE 通配符，防止用户输入干扰查询
             $query->where('username', 'like', "%{$escapedKeyword}%")
                 ->whereOr('email', 'like', "%{$escapedKeyword}%")
                 ->whereOr('nickname', 'like', "%{$escapedKeyword}%")
@@ -25,7 +39,7 @@ class UserController extends BaseController
         }
 
         if ($status !== '') {
-            $query->where('status', $status);
+            $query->where('status', $status); // 仅在明确传入状态值时筛选，空字符串表示不筛选
         }
 
         $list = $query->paginate([
@@ -39,6 +53,12 @@ class UserController extends BaseController
         ]);
     }
 
+    /**
+     * 获取前台用户详情
+     *
+     * @param int $id 用户ID
+     * @return \think\Response 成功时返回用户详情，不存在时返回错误
+     */
     public function detail($id)
     {
         $user = User::find($id);
@@ -48,13 +68,22 @@ class UserController extends BaseController
         return $this->success($user);
     }
 
+    /**
+     * 添加前台用户
+     *
+     * 验证用户名和密码必填、用户名长度（3-20位）、密码长度（至少6位）、
+     * 邮箱格式、用户名唯一性和邮箱唯一性后创建用户。
+     * 密码使用 password_hash 单向加密存储。
+     *
+     * @return \think\Response 成功时返回新建的用户数据，失败时返回错误信息
+     */
     public function add()
     {
-        $username = Request::post('username');
-        $password = Request::post('password');
-        $email = Request::post('email');
-        $mobile = Request::post('mobile');
-        $status = Request::post('status', 1);
+        $username = request()->post('username');
+        $password = request()->post('password');
+        $email = request()->post('email');
+        $mobile = request()->post('mobile');
+        $status = request()->post('status', 1);
 
         if (!$username || !$password) {
             return $this->error('用户名和密码不能为空');
@@ -95,6 +124,16 @@ class UserController extends BaseController
         return $this->success($user, '添加成功');
     }
 
+    /**
+     * 编辑前台用户信息
+     *
+     * 支持修改用户名、密码、邮箱、昵称、手机号等字段。
+     * 用户名和邮箱变更时校验唯一性，密码为空时不修改。
+     * 简单字段通过 $simpleFields 数组批量赋值，避免逐字段硬编码。
+     *
+     * @param int $id 用户ID
+     * @return \think\Response 成功时返回更新后的用户数据，失败时返回错误信息
+     */
     public function edit($id)
     {
         $user = User::find($id);
@@ -102,7 +141,7 @@ class UserController extends BaseController
             return $this->error('用户不存在');
         }
 
-        $data = Request::post();
+        $data = request()->post();
 
         if (isset($data['username'])) {
             $exists = User::where('username', $data['username'])->where('id', '<>', $id)->find();
@@ -133,7 +172,7 @@ class UserController extends BaseController
         $simpleFields = ['nickname', 'realname', 'mobile', 'phone', 'tel', 'gender', 'birthyear', 'birthmonth', 'birthday', 'idcard', 'studentid', 'grade', 'address', 'zipcode', 'nationality', 'resideprovince', 'residecity', 'residedist', 'avatar', 'sex', 'status'];
         foreach ($simpleFields as $field) {
             if (array_key_exists($field, $data)) {
-                $user->$field = $data[$field];
+                $user->$field = $data[$field]; // 仅当请求中包含该字段时才赋值，未传的字段保持原值
             }
         }
 
@@ -142,6 +181,12 @@ class UserController extends BaseController
         return $this->success($user, '编辑成功');
     }
 
+    /**
+     * 删除前台用户
+     *
+     * @param int $id 用户ID
+     * @return \think\Response 成功时返回删除成功提示，不存在时返回错误
+     */
     public function delete($id)
     {
         $user = User::find($id);
@@ -153,13 +198,22 @@ class UserController extends BaseController
         return $this->success(null, '删除成功');
     }
 
+    /**
+     * 修改前台用户密码
+     *
+     * 管理员直接为指定用户设置新密码，无需验证原密码。
+     * 新密码不能为空且长度至少6位。
+     *
+     * @param int $id 用户ID
+     * @return \think\Response 成功时返回修改成功提示，失败时返回错误信息
+     */
     public function changePassword($id)
     {
         $user = User::find($id);
         if (!$user) {
             return $this->error('用户不存在');
         }
-        $newPassword = Request::post('new_password', '');
+        $newPassword = request()->post('new_password', '');
         if (!$newPassword) {
             return $this->error('新密码不能为空');
         }
@@ -171,17 +225,42 @@ class UserController extends BaseController
         return $this->success(null, '密码修改成功');
     }
 
+    /**
+     * 重置前台用户密码
+     *
+     * 为指定用户生成8位随机临时密码并返回，用户需使用该临时密码登录后尽快修改。
+     *
+     * 【安全说明】不再使用硬编码默认密码（如 "123456"）的原因：
+     * 1. 硬编码默认密码可被攻击者轻易猜测，一旦知道系统使用固定默认密码，
+     *    即可尝试登录所有未修改密码的账号，造成批量账号被盗风险。
+     * 2. 每次重置生成不同的随机密码，即使临时密码泄露也仅影响单个账号，
+     *    不会产生连锁安全风险。
+     * 3. 随机密码通过接口返回而非写入日志或通知，减少了密码泄露的攻击面。
+     * 4. 符合安全最佳实践：密码重置应生成一次性随机凭证，而非使用可预测的固定值。
+     *
+     * @param int $id 用户ID
+     * @return \think\Response 成功时返回临时密码，不存在时返回错误
+     */
     public function resetPassword($id)
     {
         $user = User::find($id);
         if (!$user) {
             return $this->error('用户不存在');
         }
-        $user->password = password_hash('rsky@123', PASSWORD_DEFAULT);
+        $tempPassword = substr(bin2hex(random_bytes(4)), 0, 8); // 生成8位随机十六进制临时密码，避免使用可预测的硬编码默认密码
+        $user->password = password_hash($tempPassword, PASSWORD_DEFAULT);
         $user->save();
-        return $this->success(null, '密码已重置为默认密码');
+        return $this->success(['temp_password' => $tempPassword], '密码已重置，请通知用户尽快修改密码'); // 返回临时密码供操作者转交，提示尽快修改以降低泄露风险
     }
 
+    /**
+     * 绑定微信账号
+     *
+     * 将微信 openid/unionid 绑定到指定用户，绑定前校验 openid 未被其他用户占用。
+     *
+     * @param int $id 用户ID
+     * @return \think\Response 成功时返回绑定成功提示，失败时返回错误信息
+     */
     public function bindWechat($id)
     {
         $user = User::find($id);
@@ -189,8 +268,8 @@ class UserController extends BaseController
             return $this->error('用户不存在');
         }
 
-        $openid = Request::post('openid', '');
-        $unionid = Request::post('unionid', '');
+        $openid = request()->post('openid', '');
+        $unionid = request()->post('unionid', '');
 
         if (empty($openid)) {
             return $this->error('openid不能为空');
@@ -198,7 +277,7 @@ class UserController extends BaseController
 
         $exists = User::where('openid', $openid)->where('id', '<>', $id)->find();
         if ($exists) {
-            return $this->error('该微信已绑定其他用户');
+            return $this->error('该微信已绑定其他用户'); // 一个微信 openid 只能绑定一个用户
         }
 
         $result = User::bindWechat($id, $openid, $unionid);
@@ -208,6 +287,14 @@ class UserController extends BaseController
         return $this->error('绑定失败');
     }
 
+    /**
+     * 解绑微信账号
+     *
+     * 解除指定用户与微信的绑定关系。
+     *
+     * @param int $id 用户ID
+     * @return \think\Response 成功时返回解绑成功提示，失败时返回错误信息
+     */
     public function unbindWechat($id)
     {
         $user = User::find($id);
@@ -224,6 +311,12 @@ class UserController extends BaseController
 
     /**
      * 获取用户关联的微信粉丝信息
+     *
+     * 查询用户是否绑定了微信粉丝，若已绑定则返回粉丝的详细信息
+     * （openid、昵称、性别、头像、地区、关注状态等）。
+     *
+     * @param int $id 用户ID
+     * @return \think\Response 返回 bound 状态及粉丝详情，未绑定时 bound 为 false
      */
     public function getWechatFan($id)
     {
@@ -233,12 +326,12 @@ class UserController extends BaseController
         }
 
         if (!$user->wechat_user_id) {
-            return $this->success(['bound' => false]);
+            return $this->success(['bound' => false]); // 未关联任何粉丝，直接返回未绑定状态
         }
 
         $wechatUser = \app\modules\wechat\model\WechatUser::find($user->wechat_user_id);
         if (!$wechatUser) {
-            return $this->success(['bound' => false]);
+            return $this->success(['bound' => false]); // 关联的粉丝记录已被删除，视为未绑定
         }
 
         return $this->success([
@@ -263,6 +356,14 @@ class UserController extends BaseController
 
     /**
      * 用户关联微信粉丝
+     *
+     * 将用户与微信粉丝建立双向关联。关联前会处理冲突：
+     * - 若用户已关联其他粉丝，先解除旧关联
+     * - 若粉丝已关联其他用户，先解除旧关联
+     * 关联后同步 openid 和 unionid 到用户表。
+     *
+     * @param int $id 用户ID
+     * @return \think\Response 成功时返回关联信息，失败时返回错误信息
      */
     public function bindFan($id)
     {
@@ -271,7 +372,7 @@ class UserController extends BaseController
             return $this->error('用户不存在');
         }
 
-        $wechatUserId = Request::post('wechat_user_id');
+        $wechatUserId = request()->post('wechat_user_id');
         if (empty($wechatUserId)) {
             return $this->error('粉丝ID不能为空');
         }
@@ -306,10 +407,10 @@ class UserController extends BaseController
         $wechatUser->user_id = $id;
         // 同步openid和unionid
         if (empty($user->openid)) {
-            $user->openid = $wechatUser->openid;
+            $user->openid = $wechatUser->openid; // 用户表无 openid 时从粉丝记录同步
         }
         if (empty($user->unionid) && !empty($wechatUser->unionid)) {
-            $user->unionid = $wechatUser->unionid;
+            $user->unionid = $wechatUser->unionid; // 用户表无 unionid 时从粉丝记录同步
         }
         $user->save();
         $wechatUser->save();
@@ -324,6 +425,11 @@ class UserController extends BaseController
 
     /**
      * 用户解除微信粉丝关联
+     *
+     * 解除用户与微信粉丝的双向关联关系。
+     *
+     * @param int $id 用户ID
+     * @return \think\Response 成功时返回解绑成功提示，失败时返回错误信息
      */
     public function unbindFan($id)
     {
@@ -340,14 +446,20 @@ class UserController extends BaseController
     }
 
     /**
-     * 搜索可关联的粉丝
+     * 搜索可关联的微信粉丝
+     *
+     * 根据关键词搜索已关注的微信粉丝，返回粉丝列表及绑定状态。
+     * 每条粉丝记录附带 is_bound 标识和已绑定用户的基本信息，
+     * 便于管理员判断该粉丝是否可关联。
+     *
+     * @return \think\Response 返回粉丝列表和总数
      */
     public function searchFans()
     {
-        $keyword = Request::get('keyword', '');
-        $limit = Request::get('limit', 20);
+        $keyword = request()->get('keyword', '');
+        $limit = request()->get('limit', 20);
 
-        $query = \app\modules\wechat\model\WechatUser::where('status', 1);
+        $query = \app\modules\wechat\model\WechatUser::where('status', 1); // 仅搜索已关注的粉丝
 
         if ($keyword) {
             $query->whereLike('nickname|openid|unionid', '%' . $keyword . '%');
@@ -360,7 +472,7 @@ class UserController extends BaseController
             ->toArray();
 
         foreach ($list as &$item) {
-            $item['is_bound'] = !empty($item['user_id']);
+            $item['is_bound'] = !empty($item['user_id']); // 通过 user_id 判断粉丝是否已关联用户
             if ($item['is_bound']) {
                 $boundUser = User::find($item['user_id']);
                 $item['bound_user_info'] = $boundUser ? [
@@ -379,27 +491,27 @@ class UserController extends BaseController
 
     /**
      * 为用户分配会员组
-     * 
+     *
+     * 将指定用户加入某个会员组，可设置过期时间。
+     * 委托用户模型的 assignToGroup 方法处理具体逻辑。
+     *
      * @param int $id 用户ID
-     * @return \think\Response
+     * @return \think\Response 成功时返回分配成功提示，失败时返回错误信息
      */
     public function assignGroup($id)
     {
-        // 查找用户
         $user = User::find($id);
         if (!$user) {
             return $this->error('用户不存在');
         }
 
-        // 获取参数
-        $groupId = Request::post('group_id');
-        $expireTime = Request::post('expire_time');
+        $groupId = request()->post('group_id');
+        $expireTime = request()->post('expire_time');
 
         if (empty($groupId)) {
             return $this->error('请选择会员组');
         }
 
-        // 调用用户模型的分配方法
         $result = $user->assignToGroup((int)$groupId, $expireTime);
 
         if ($result['success']) {
@@ -410,26 +522,26 @@ class UserController extends BaseController
 
     /**
      * 从会员组中移除用户
-     * 
+     *
+     * 将指定用户从某个会员组中移除。
+     * 委托用户模型的 removeFromGroup 方法处理具体逻辑。
+     *
      * @param int $id 用户ID
-     * @return \think\Response
+     * @return \think\Response 成功时返回移除成功提示，失败时返回错误信息
      */
     public function removeGroup($id)
     {
-        // 查找用户
         $user = User::find($id);
         if (!$user) {
             return $this->error('用户不存在');
         }
 
-        // 获取参数
-        $groupId = Request::post('group_id');
+        $groupId = request()->post('group_id');
 
         if (empty($groupId)) {
             return $this->error('请选择要移除的会员组');
         }
 
-        // 调用用户模型的移除方法
         $success = $user->removeFromGroup((int)$groupId);
 
         if ($success) {
@@ -440,20 +552,22 @@ class UserController extends BaseController
 
     /**
      * 获取用户的会员组列表
-     * 
+     *
+     * 查询用户所属的所有会员组（含已过期的），返回每个组的详细信息，
+     * 包括组名、等级、过期时间、剩余天数、是否已过期等。
+     * 同时返回用户整体的 VIP 状态。
+     *
      * @param int $id 用户ID
-     * @return \think\Response
+     * @return \think\Response 返回用户会员组列表和VIP状态
      */
     public function getUserGroups($id)
     {
-        // 查找用户
         $user = User::find($id);
         if (!$user) {
             return $this->error('用户不存在');
         }
 
-        // 获取所有组关系记录（包括已过期的）
-        $relations = $user->groupRelations()->with('group')->select();
+        $relations = $user->groupRelations()->with('group')->select(); // 预加载会员组信息，避免N+1查询
 
         $groups = [];
         foreach ($relations as $relation) {
@@ -482,20 +596,21 @@ class UserController extends BaseController
 
     /**
      * 获取用户VIP状态
-     * 
+     *
+     * 查询用户的VIP状态，包括是否为VIP、VIP状态文本、
+     * 最高等级会员组详情以及所有有效会员组列表。
+     *
      * @param int $id 用户ID
-     * @return \think\Response
+     * @return \think\Response 返回用户VIP状态和会员组信息
      */
     public function getVipStatus($id)
     {
-        // 查找用户
         $user = User::find($id);
         if (!$user) {
             return $this->error('用户不存在');
         }
 
-        // 获取最高等级会员组
-        $highestGroup = $user->getHighestGroup();
+        $highestGroup = $user->getHighestGroup(); // 获取用户当前最高等级的会员组
 
         return $this->success([
             'user_id' => $id,
