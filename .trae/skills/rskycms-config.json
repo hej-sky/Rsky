@@ -190,6 +190,23 @@
     "corsConfig": "backend/config/cors.php",
     "codegenDoc": ".trae/documents/代码生成插件详细文档.md"
   },
+  "commentRules": {
+    "language": "zh-CN",
+    "required": true,
+    "neverRemove": true,
+    "classComment": "每个类必须有中文功能说明",
+    "methodComment": "每个方法必须有中文注释（功能、参数、返回值）",
+    "inlineComment": "复杂逻辑和关键安全代码必须有行内中文注释",
+    "testComment": "测试代码必须有中文注释说明测试意图",
+    "checklist": [
+      "新增的类是否有中文功能说明",
+      "新增的方法是否有中文注释（功能、参数、返回值）",
+      "修改的代码是否同步更新了相关注释",
+      "关键安全逻辑是否有注释说明原因",
+      "是否移除了任何已有注释（严禁）",
+      "测试代码是否有中文注释说明测试意图"
+    ]
+  },
   "codegen": {
     "moduleCode": "codegen",
     "moduleName": "代码生成器",

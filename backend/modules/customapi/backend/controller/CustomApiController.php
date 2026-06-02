@@ -12,16 +12,18 @@ class CustomApiController extends BaseController
     protected function getConfig(): array
     {
         $configFile = __DIR__ . '/../../config.php';
-        if (file_exists($configFile)) {
-            return include $configFile;
+
+        if (!file_exists($configFile)) {
+            throw new \RuntimeException('CustomApi 配置文件不存在：' . $configFile);
         }
-        return [
-            'rate_limit' => ['enabled' => true, 'requests' => 60, 'window' => 60],
-            'result_sensitive_fields' => ['password', 'salt', 'token', 'api_key', 'secret', 'private_key', 'access_token', 'refresh_token'],
-            'max_rows_default' => 1000,
-            'max_rows_limit' => 5000,
-            'rule_key_pattern' => '/^[a-zA-Z0-9\-]+$/',
-        ];
+
+        $config = include $configFile;
+
+        if (!is_array($config) || empty($config)) {
+            throw new \RuntimeException('CustomApi 配置文件格式错误或为空：' . $configFile);
+        }
+
+        return $config;
     }
 
     protected static $rateLimitPrefix = 'custom_api_rate:';

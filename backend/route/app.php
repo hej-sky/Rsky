@@ -213,10 +213,17 @@ Route::group($frontendPrefix, function () {
     Route::get('wechat/callback', '\\app\\modules\\wechat\\backend\\controller\\WechatController/callback');
     Route::get('wechat/jssdk-config', '\\app\\modules\\wechat\\backend\\controller\\WechatController/getJssdkConfig');
     
-    // Mock 微信授权测试接口(仅开发环境使用)
-    Route::get('wechat/mock-login', '\\app\\controller\\index\\WechatMockController/mockLogin');
-    Route::post('wechat/mock-login', '\\app\\controller\\index\\WechatMockController/mockLogin');
-    Route::get('wechat/mock-callback', '\\app\\controller\\index\\WechatMockController/mockCallback');
+    // Mock 微信授权测试接口
+    // 双重环境检查原因：
+    // 1. APP_DEBUG 必须为 true —— 确保仅限开发/调试环境使用，防止 Mock 接口暴露到生产环境
+    // 2. MOCK_ENABLED 必须为 true —— 即使在开发环境中，Mock 功能也需要显式开启，
+    //    避免开发环境默认启用 Mock 而意外绕过真实微信授权流程，导致开发者遗漏集成测试
+    // 两个条件缺一不可，形成"开发环境 + 显式开启"的双重安全门
+    if (env('APP_DEBUG', false) && env('MOCK_ENABLED', false)) {
+        Route::get('wechat/mock-login', '\\app\\controller\\index\\WechatMockController/mockLogin');
+        Route::post('wechat/mock-login', '\\app\\controller\\index\\WechatMockController/mockLogin');
+        Route::get('wechat/mock-callback', '\\app\\controller\\index\\WechatMockController/mockCallback');
+    }
 
     // ==========================================================================
     // 【content】- 内容模块(前台)
