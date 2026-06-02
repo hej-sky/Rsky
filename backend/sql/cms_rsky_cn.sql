@@ -11,7 +11,7 @@
  Target Server Version : 50740 (5.7.40-log)
  File Encoding         : 65001
 
- Date: 02/06/2026 22:26:59
+ Date: 02/06/2026 22:39:28
 */
 
 SET NAMES utf8mb4;
@@ -42,8 +42,8 @@ CREATE TABLE `admin`  (
 -- ----------------------------
 -- Records of admin
 -- ----------------------------
-INSERT INTO `admin` VALUES (1, 'admin', '超级管理员', '$2y$12$XeEd6N8h7P8UmVc4wsNfIuqFe9xkj6pErj7LfWR2FJRIKPZeqKp9e', '', '', '', 1, 1, NULL, '', '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `admin` VALUES (2, 'badboy', '随心所欲', '$2y$12$/4G4.Er9fiLLviSZjNU2CuAPFiYTKLWiuEfwbrOS2oOBwa6no6RdG', '', '', '', 2, 1, NULL, '', '2026-06-02 21:11:49', '2026-06-02 21:11:49');
+INSERT INTO `admin` VALUES (1, 'admin', '超级管理员', '$2y$12$AiZzBU3YtECAl2qedIqHPOGcH5D0tNqzNy/PzB.W1nM.wb2KeXJhS', '', '', '', 1, 1, NULL, '', '2026-05-26 20:08:28', '2026-06-02 22:37:53');
+INSERT INTO `admin` VALUES (2, 'badboy', '随心所欲', '$2y$12$0SX.LKV8pSLzf4yQLzamtOk7N1ksVnq4S8OF6pHqyVaPCp0KQ2UZa', '', '', '', 2, 1, NULL, '', '2026-06-02 21:11:49', '2026-06-02 22:36:54');
 
 -- ----------------------------
 -- Table structure for advert
