@@ -1,0 +1,1016 @@
+/*
+ Navicat Premium Dump SQL
+
+ Source Server         : cms_rsky_cn
+ Source Server Type    : MySQL
+ Source Server Version : 50740 (5.7.40-log)
+ Source Host           : 182.92.64.75:3306
+ Source Schema         : cms_rsky_cn
+
+ Target Server Type    : MySQL
+ Target Server Version : 50740 (5.7.40-log)
+ File Encoding         : 65001
+
+ Date: 02/06/2026 22:26:59
+*/
+
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- ----------------------------
+-- Table structure for admin
+-- ----------------------------
+DROP TABLE IF EXISTS `admin`;
+CREATE TABLE `admin`  (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `username` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '用户名',
+  `nickname` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '昵称',
+  `password` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '密码',
+  `email` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '邮箱',
+  `mobile` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '手机号',
+  `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '备用手机号',
+  `role_id` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '角色ID',
+  `status` tinyint(1) NOT NULL DEFAULT 1 COMMENT '状态 1正常 0禁用',
+  `last_login_time` datetime NULL DEFAULT NULL COMMENT '最后登录时间',
+  `last_login_ip` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '最后登录IP',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `username`(`username`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '管理员表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of admin
+-- ----------------------------
+INSERT INTO `admin` VALUES (1, 'admin', '超级管理员', '$2y$12$XeEd6N8h7P8UmVc4wsNfIuqFe9xkj6pErj7LfWR2FJRIKPZeqKp9e', '', '', '', 1, 1, NULL, '', '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `admin` VALUES (2, 'badboy', '随心所欲', '$2y$12$/4G4.Er9fiLLviSZjNU2CuAPFiYTKLWiuEfwbrOS2oOBwa6no6RdG', '', '', '', 2, 1, NULL, '', '2026-06-02 21:11:49', '2026-06-02 21:11:49');
+
+-- ----------------------------
+-- Table structure for advert
+-- ----------------------------
+DROP TABLE IF EXISTS `advert`;
+CREATE TABLE `advert`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `position_id` int(11) NOT NULL DEFAULT 0 COMMENT '广告位ID',
+  `title` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '广告标题',
+  `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'image' COMMENT '广告类型 image/text/code',
+  `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '广告内容',
+  `link` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '跳转链接',
+  `target` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '_blank' COMMENT '打开方式',
+  `sort` int(11) NULL DEFAULT 0 COMMENT '排序',
+  `clicks` int(11) NULL DEFAULT 0 COMMENT '点击次数',
+  `status` tinyint(1) NULL DEFAULT 1 COMMENT '状态 1启用 0禁用',
+  `start_time` int(10) UNSIGNED NULL DEFAULT 0 COMMENT '开始时间',
+  `end_time` int(10) UNSIGNED NULL DEFAULT 0 COMMENT '结束时间',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '广告描述',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `position_id`(`position_id`) USING BTREE,
+  INDEX `status`(`status`) USING BTREE,
+  INDEX `type`(`type`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '广告表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of advert
+-- ----------------------------
+INSERT INTO `advert` VALUES (1, 1, '头部logo', 'image', '', '', '_blank', 1, 0, 1, 0, 0, '头部logo', '2026-06-02 21:15:32', '2026-06-02 21:21:29');
+INSERT INTO `advert` VALUES (2, 1, '尾部logo', 'image', '', '', '_blank', 0, 0, 1, 1780243200, 1782748800, '尾部logo', '2026-06-02 21:18:20', '2026-06-02 21:21:51');
+
+-- ----------------------------
+-- Table structure for advert_position
+-- ----------------------------
+DROP TABLE IF EXISTS `advert_position`;
+CREATE TABLE `advert_position`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '广告位名称',
+  `slug` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '广告位标识',
+  `width` int(11) NULL DEFAULT 0 COMMENT '宽度',
+  `height` int(11) NULL DEFAULT 0 COMMENT '高度',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '广告位描述',
+  `sort` int(11) NULL DEFAULT 0 COMMENT '排序',
+  `status` tinyint(1) NULL DEFAULT 1 COMMENT '状态 1启用 0禁用',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `slug`(`slug`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '广告位表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of advert_position
+-- ----------------------------
+INSERT INTO `advert_position` VALUES (1, 'Logo', 'site_logo', 0, 0, 'Logo', 1, 1, '2026-06-02 21:01:20', '2026-06-02 21:17:07');
+INSERT INTO `advert_position` VALUES (2, 'Banner', 'site_banner', 0, 0, 'Banner', 2, 1, '2026-06-02 21:16:41', '2026-06-02 21:17:14');
+
+-- ----------------------------
+-- Table structure for api_custom_rules
+-- ----------------------------
+DROP TABLE IF EXISTS `api_custom_rules`;
+CREATE TABLE `api_custom_rules`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '接口名称',
+  `rule_key` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '接口标识键',
+  `sql_template` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT 'SQL模板，支持{{param}}动态参数',
+  `cache_enabled` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否启用缓存 1启用 0不启用',
+  `cache_ttl` int(11) NOT NULL DEFAULT 300 COMMENT '缓存有效期(秒)',
+  `max_rows` int(11) NOT NULL DEFAULT 1000 COMMENT '最大返回行数',
+  `status` tinyint(1) NOT NULL DEFAULT 1 COMMENT '状态 1启用 0禁用',
+  `sort` int(11) NOT NULL DEFAULT 0 COMMENT '排序',
+  `description` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '接口描述',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_rule_key`(`rule_key`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '自定义API接口规则表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of api_custom_rules
+-- ----------------------------
+INSERT INTO `api_custom_rules` VALUES (1, 'demo', 'rskydemo', 'SELECT value FROM content WHERE id= {{id|1}} ORDER BY id DESC', 0, 300, 1000, 1, 1, '测试接口', '2026-06-02 21:30:19', '2026-06-02 21:30:19');
+INSERT INTO `api_custom_rules` VALUES (2, 'demo（副本）', 'rskydemo-copy', 'SELECT value FROM content WHERE id= {{id|1}} ORDER BY id DESC', 0, 300, 1000, 0, 1, '测试接口', '2026-06-02 21:30:19', '2026-06-02 21:30:19');
+
+-- ----------------------------
+-- Table structure for api_output_rules
+-- ----------------------------
+DROP TABLE IF EXISTS `api_output_rules`;
+CREATE TABLE `api_output_rules`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '规则名称',
+  `rule_key` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '规则标识键',
+  `table_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'content' COMMENT '关联数据表名',
+  `output_fields` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '列表输出字段配置(JSON)',
+  `detail_fields` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '详情输出字段配置(JSON)',
+  `filter_conditions` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '过滤条件配置(JSON)',
+  `order_rule` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'id DESC' COMMENT '排序规则',
+  `page_size` int(11) NOT NULL DEFAULT 10 COMMENT '每页条数',
+  `max_page_size` int(11) NOT NULL DEFAULT 100 COMMENT '最大每页条数',
+  `allow_detail` tinyint(1) NOT NULL DEFAULT 1 COMMENT '是否允许详情查询 1允许 0不允许',
+  `enable_cache` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否启用缓存 1启用 0不启用',
+  `cache_ttl` int(11) NOT NULL DEFAULT 300 COMMENT '缓存有效期(秒)',
+  `status` tinyint(1) NOT NULL DEFAULT 1 COMMENT '状态 1启用 0禁用',
+  `sort` int(11) NOT NULL DEFAULT 0 COMMENT '排序',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '规则描述',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_rule_key`(`rule_key`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = 'API输出规则表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of api_output_rules
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for category
+-- ----------------------------
+DROP TABLE IF EXISTS `category`;
+CREATE TABLE `category`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '分类名称',
+  `slug` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '分类别名',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '分类描述',
+  `parent_id` int(11) NOT NULL DEFAULT 0 COMMENT '父级ID，0表示顶级',
+  `sort` int(11) NULL DEFAULT 0 COMMENT '排序',
+  `status` tinyint(1) NULL DEFAULT 1 COMMENT '状态 1正常 0禁用',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '内容分类表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of category
+-- ----------------------------
+INSERT INTO `category` VALUES (1, '站内资讯', '', '站内资讯', 0, 1, 1, '2026-06-02 21:24:18', '2026-06-02 21:24:18');
+
+-- ----------------------------
+-- Table structure for code_generator
+-- ----------------------------
+DROP TABLE IF EXISTS `code_generator`;
+CREATE TABLE `code_generator`  (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name_zh` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '插件中文名',
+  `name_en` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '插件英文名(目录名)',
+  `description` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '' COMMENT '描述',
+  `icon` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '' COMMENT '图标',
+  `table_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '数据表名',
+  `table_comment` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '' COMMENT '表注释',
+  `search_fields` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '' COMMENT '可搜索字段(逗号分隔)',
+  `status` tinyint(1) NULL DEFAULT 0 COMMENT '状态: 0=未生成, 1=已生成, 2=已卸载',
+  `sort` int(5) NULL DEFAULT 0 COMMENT '排序',
+  `backup_path` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '' COMMENT '备份目录路径',
+  `generate_time` datetime NULL DEFAULT NULL COMMENT '代码生成时间',
+  `create_time` datetime NULL DEFAULT NULL,
+  `update_time` datetime NULL DEFAULT NULL,
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `name_en`(`name_en`) USING BTREE,
+  UNIQUE INDEX `table_name`(`table_name`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '代码生成配置表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of code_generator
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for code_generator_field
+-- ----------------------------
+DROP TABLE IF EXISTS `code_generator_field`;
+CREATE TABLE `code_generator_field`  (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `generator_id` int(10) UNSIGNED NOT NULL COMMENT '所属生成器ID',
+  `field_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '字段名',
+  `field_type` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'varchar' COMMENT '数据库字段类型',
+  `field_length` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '255' COMMENT '字段长度/值',
+  `field_default` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '' COMMENT '默认值',
+  `is_null` tinyint(1) NULL DEFAULT 1 COMMENT '是否允许为空',
+  `field_comment` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '' COMMENT '字段注释',
+  `is_primary` tinyint(1) NULL DEFAULT 0 COMMENT '是否主键',
+  `is_auto_increment` tinyint(1) NULL DEFAULT 0 COMMENT '是否自增',
+  `is_searchable` tinyint(1) NULL DEFAULT 0 COMMENT '是否可搜索',
+  `form_type` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT 'text' COMMENT '表单类型: text,textarea,number,date,datetime,select,radio,checkbox,image,file,other',
+  `form_options` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '表单选项(JSON格式,用于下拉/单选/多选)',
+  `is_required` tinyint(1) NULL DEFAULT 0 COMMENT '表单是否必填',
+  `is_list_column` tinyint(1) NULL DEFAULT 1 COMMENT '是否在列表显示',
+  `list_width` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '' COMMENT '列表列宽',
+  `sort` int(5) NULL DEFAULT 0 COMMENT '排序',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `generator_id`(`generator_id`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '代码生成字段配置表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of code_generator_field
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for code_generator_injection
+-- ----------------------------
+DROP TABLE IF EXISTS `code_generator_injection`;
+CREATE TABLE `code_generator_injection`  (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `generator_id` int(10) UNSIGNED NOT NULL COMMENT '所属生成器ID',
+  `file_path` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '文件路径(相对项目根目录)',
+  `file_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '文件类型: created=新建, modified=修改',
+  `injection_type` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '' COMMENT '注入类型: controller,model,sql,vue,route,config',
+  `marker` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '' COMMENT '注入标记: CODEGEN-START:xxx',
+  `backup_file` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '' COMMENT '备份文件路径(仅modified类型)',
+  `line_start` int(10) NULL DEFAULT 0 COMMENT '注入起始行号',
+  `line_end` int(10) NULL DEFAULT 0 COMMENT '注入结束行号',
+  `file_hash` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '' COMMENT '文件内容哈希(用于检测手动修改)',
+  `create_time` datetime NULL DEFAULT NULL,
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `generator_id`(`generator_id`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '代码生成注入记录表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of code_generator_injection
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for config
+-- ----------------------------
+DROP TABLE IF EXISTS `config`;
+CREATE TABLE `config`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `group` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '配置分组',
+  `key` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '配置键',
+  `value` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '配置值',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '配置描述',
+  `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'text' COMMENT '类型 text|number|boolean|array',
+  `sort` int(11) NULL DEFAULT 0 COMMENT '排序',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `group_key`(`group`, `key`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 27 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '系统配置表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of config
+-- ----------------------------
+INSERT INTO `config` VALUES (1, 'cms', 'site_name', 'RskyCMS', '网站名称', 'text', 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `config` VALUES (2, 'cms', 'site_logo', '', '网站Logo', 'text', 2, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `config` VALUES (3, 'cms', 'site_keywords', 'RskyCMS', '网站关键词', 'text', 3, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
+INSERT INTO `config` VALUES (4, 'cms', 'site_description', 'RskyCMS内容管理系统，全部由AI生成，历时一个月，使用ThinkPHP+Vue(及Vue相关组件)+原生JS+CDN引入（Vue、Jquery）开发', '网站描述', 'text', 4, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
+INSERT INTO `config` VALUES (5, 'cms', 'site_copyright', 'Rsky', '版权信息', 'text', 5, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
+INSERT INTO `config` VALUES (6, 'cms', 'admin_email', 'hejmail@qq.com', '管理员邮箱', 'text', 6, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
+INSERT INTO `config` VALUES (7, 'cms', 'icp', '京ICP备10039013号-1', 'ICP备案号', 'text', 7, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
+INSERT INTO `config` VALUES (8, 'cms', 'upload_type', 'local', '上传方式', 'select', 8, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `config` VALUES (9, 'cms', 'upload_max_size', '10', '上传大小限制(MB)', 'number', 9, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `config` VALUES (10, 'cms', 'upload_allow_ext', 'jpg,jpeg,png,gif,bmp,webp,svg', '允许上传类型', 'text', 10, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `config` VALUES (11, 'cms', 'admin_ui_type', 'element', '后台UI主题', 'select', 11, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `config` VALUES (17, 'wechat', 'wechat_appid', 'wx0501eb4ac50b4b3c', 'AppID', 'text', 1, '2026-06-02 21:01:38', '2026-06-02 21:26:54');
+INSERT INTO `config` VALUES (18, 'wechat', 'wechat_appsecret', 'b8f7a52e4d774558eb99fe2e46966ab7', 'AppSecret', 'text', 2, '2026-06-02 21:01:38', '2026-06-02 21:26:54');
+INSERT INTO `config` VALUES (19, 'wechat', 'wechat_token', 'rskycms_token_2026', 'Token', 'text', 3, '2026-06-02 21:01:38', '2026-06-02 21:26:54');
+INSERT INTO `config` VALUES (20, 'wechat', 'wechat_aes_key', '', 'EncodingAESKey', 'text', 4, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
+INSERT INTO `config` VALUES (21, 'wechat', 'wechat_enabled', '0', '启用微信登录', 'boolean', 5, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
+INSERT INTO `config` VALUES (22, 'wechat', 'wechat_service_enabled', '1', '', 'text', 0, '2026-06-02 21:26:54', '2026-06-02 21:50:25');
+INSERT INTO `config` VALUES (23, 'wechat', 'wechat_login_enabled', '1', '', 'text', 0, '2026-06-02 21:26:54', '2026-06-02 21:50:25');
+INSERT INTO `config` VALUES (24, 'wechat', 'wechat_web_auth_enabled', '1', '', 'text', 0, '2026-06-02 21:26:54', '2026-06-02 21:50:25');
+INSERT INTO `config` VALUES (25, 'wechat', 'wechat_encoding_aes_key', '', '', 'text', 0, '2026-06-02 21:26:54', '2026-06-02 21:26:54');
+INSERT INTO `config` VALUES (26, 'wechat', 'wechat_auth_scope', 'snsapi_userinfo', '', 'text', 0, '2026-06-02 21:26:54', '2026-06-02 21:26:54');
+
+-- ----------------------------
+-- Table structure for content
+-- ----------------------------
+DROP TABLE IF EXISTS `content`;
+CREATE TABLE `content`  (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `uuid` char(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '全局唯一标识(32位)',
+  `slug` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '短链接标识(8位短哈希)',
+  `catid` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
+  `userid` mediumint(8) UNSIGNED NOT NULL DEFAULT 0,
+  `username` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `nickname` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `title` varchar(180) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `seo_title` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `color` char(9) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `inputtime` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `updatetime` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `keywords` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `click` mediumint(8) UNSIGNED NOT NULL DEFAULT 0,
+  `content` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `copyfrom` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `thumb` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `url` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `flag` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '1置顶,2头条,3特荐,4推荐,5热点,6幻灯,7跳转',
+  `status` tinyint(1) NOT NULL DEFAULT 1,
+  `system` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+  `listorder` tinyint(3) UNSIGNED NOT NULL DEFAULT 1,
+  `groupids_view` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '0' COMMENT '可见会员组ID列表，逗号分隔，0表示公开',
+  `readpoint` smallint(5) UNSIGNED NOT NULL DEFAULT 0 COMMENT '阅读收费',
+  `is_push` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT '是否百度推送',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_uuid`(`uuid`) USING BTREE,
+  UNIQUE INDEX `uk_slug`(`slug`) USING BTREE,
+  INDEX `status`(`status`, `listorder`) USING BTREE,
+  INDEX `catid`(`catid`, `status`) USING BTREE,
+  INDEX `userid`(`userid`, `status`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '内容表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of content
+-- ----------------------------
+INSERT INTO `content` VALUES (1, '6fe802209450a36be634a3731f957be2', '6529991d', 1, 0, '', '', '新站上线', '新站上线', '', 1780406698, 1780406698, '', '新站上线', 0, '<p>新站上线</p>', '', '', '', '1,2,3,4,5', 1, 0, 1, '0', 0, 0);
+
+-- ----------------------------
+-- Table structure for content_access_control
+-- ----------------------------
+DROP TABLE IF EXISTS `content_access_control`;
+CREATE TABLE `content_access_control`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '配置ID',
+  `content_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '内容类型 content=内容模块 page=单页模块',
+  `target_id` int(11) NOT NULL COMMENT '目标ID，内容ID或单页ID',
+  `target_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '目标类型 category=栏目 content=内容 page=单页',
+  `access_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'free' COMMENT '访问类型 free=免费公开 member=所有会员 group=指定会员组 user=指定用户',
+  `access_value` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '访问配置值，JSON格式存储会员组ID列表或用户ID列表',
+  `allow_guest_preview` tinyint(1) NULL DEFAULT 0 COMMENT '是否允许游客预览 0否 1是',
+  `preview_length` int(11) NULL DEFAULT 0 COMMENT '预览长度（字符数），0表示不允许预览',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_content_target`(`content_type`, `target_id`, `target_type`) USING BTREE,
+  INDEX `idx_content_type`(`content_type`) USING BTREE,
+  INDEX `idx_target_id`(`target_id`) USING BTREE,
+  INDEX `idx_target_type`(`target_type`) USING BTREE,
+  INDEX `idx_access_type`(`access_type`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '内容访问权限配置表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of content_access_control
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for friendlink
+-- ----------------------------
+DROP TABLE IF EXISTS `friendlink`;
+CREATE TABLE `friendlink`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `category_id` int(11) NOT NULL DEFAULT 0 COMMENT '分类ID',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '链接名称',
+  `url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '链接地址',
+  `logo` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '链接LOGO',
+  `target` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '_blank' COMMENT '打开方式',
+  `sort` int(11) NULL DEFAULT 0 COMMENT '排序',
+  `status` tinyint(1) NULL DEFAULT 1 COMMENT '状态 1启用 0禁用',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `category_id`(`category_id`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '友情链接表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of friendlink
+-- ----------------------------
+INSERT INTO `friendlink` VALUES (1, 1, 'RskyCMS', 'https://cms.rsky.cn', '', '_blank', 1, 1, '2026-06-02 21:23:05', '2026-06-02 21:23:05');
+
+-- ----------------------------
+-- Table structure for friendlink_category
+-- ----------------------------
+DROP TABLE IF EXISTS `friendlink_category`;
+CREATE TABLE `friendlink_category`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '分类名称',
+  `sort` int(11) NULL DEFAULT 0 COMMENT '排序',
+  `status` tinyint(1) NULL DEFAULT 1 COMMENT '状态 1启用 0禁用',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '友情链接分类表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of friendlink_category
+-- ----------------------------
+INSERT INTO `friendlink_category` VALUES (1, '首页友情链接', 1, 1, '2026-06-02 21:22:29', '2026-06-02 21:22:29');
+
+-- ----------------------------
+-- Table structure for guestbook
+-- ----------------------------
+DROP TABLE IF EXISTS `guestbook`;
+CREATE TABLE `guestbook`  (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `title` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '主题',
+  `booktime` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '添加时间',
+  `name` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '名字',
+  `grade` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '年级',
+  `intention_time` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '意向时间',
+  `email` varchar(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '留言人电子邮箱',
+  `mobile` varchar(11) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '留言人电话',
+  `qq` varchar(11) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '留言人qq',
+  `address` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '留言人地址',
+  `bookmsg` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '内容',
+  `ip` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT 'ip地址',
+  `ischeck` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否审核',
+  `isread` tinyint(1) NOT NULL DEFAULT 0 COMMENT '是否读过',
+  `ispc` tinyint(1) NOT NULL DEFAULT 1 COMMENT '1电脑,0手机',
+  `replyid` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '回复的id',
+  `catid` tinyint(4) NULL DEFAULT NULL COMMENT '栏目',
+  `resourceid` int(11) NULL DEFAULT NULL COMMENT '详情页面',
+  `orientation` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '页面位置',
+  `site` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '留言网址',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `index_booktime`(`booktime`) USING BTREE,
+  INDEX `index_ischeck`(`ischeck`) USING BTREE,
+  INDEX `index_replyid`(`replyid`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '留言表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of guestbook
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for menu
+-- ----------------------------
+DROP TABLE IF EXISTS `menu`;
+CREATE TABLE `menu`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '菜单名称',
+  `icon` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '图标',
+  `path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '路由路径',
+  `component` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '组件路径',
+  `parent_id` int(11) NULL DEFAULT 0 COMMENT '父级ID',
+  `sort` int(11) NULL DEFAULT 0 COMMENT '排序',
+  `status` tinyint(1) NULL DEFAULT 1 COMMENT '状态 1显示 0隐藏',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 49 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '菜单表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of menu
+-- ----------------------------
+INSERT INTO `menu` VALUES (1, '仪表盘', 'House', '/dashboard', 'Dashboard', 0, 1, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `menu` VALUES (2, '系统管理', 'Setting', '', '', 0, 2, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `menu` VALUES (3, '管理员管理', '', '/admin/list', 'AdminList', 2, 1, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `menu` VALUES (4, '角色管理', '', '/role/list', 'RoleList', 2, 2, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `menu` VALUES (5, '菜单管理', '', '/menu/list', 'MenuList', 2, 3, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `menu` VALUES (6, '前端导航', 'Navigation', '/nav/list', 'NavList', 0, 5, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `menu` VALUES (7, '模块管理', 'Grid', '', '', 0, 5, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `menu` VALUES (8, '模块列表', 'Grid', '/module/list', 'ModuleList', 7, 0, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `menu` VALUES (9, '系统配置', '', '/config/list', 'ConfigList', 2, 4, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `menu` VALUES (10, '用户管理', 'User', '/system/user', 'UserList', 0, 4, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `menu` VALUES (11, '万能API接口', 'Connection', '/module/customapi/list', 'CustomApiRuleList', 0, 11, 1, '2026-06-02 21:01:09', '2026-06-02 21:01:09');
+INSERT INTO `menu` VALUES (12, '接口管理', NULL, '/module/customapi/list', 'CustomApiRuleList', 11, 1, 1, '2026-06-02 21:01:09', '2026-06-02 21:01:09');
+INSERT INTO `menu` VALUES (13, '代码生成器', 'MagicStick', '/module/codegen/list', 'CodegenList', 0, 12, 1, '2026-06-02 21:01:13', '2026-06-02 21:01:13');
+INSERT INTO `menu` VALUES (14, '代码生成器', NULL, '/module/codegen/list', 'CodegenList', 13, 1, 1, '2026-06-02 21:01:13', '2026-06-02 21:01:13');
+INSERT INTO `menu` VALUES (15, '添加生成配置', NULL, '/module/codegen/add', 'CodegenAdd', 13, 2, 1, '2026-06-02 21:01:13', '2026-06-02 21:01:13');
+INSERT INTO `menu` VALUES (16, '标签管理', 'Goods', '/module/tag/config', 'ModuleConfig', 0, 13, 1, '2026-06-02 21:01:16', '2026-06-02 21:01:16');
+INSERT INTO `menu` VALUES (17, '模块配置', NULL, '/module/tag/config', 'ModuleConfig', 16, 0, 1, '2026-06-02 21:01:16', '2026-06-02 21:01:16');
+INSERT INTO `menu` VALUES (18, '标签管理', NULL, '/module/tag/list', 'TagList', 16, 0, 1, '2026-06-02 21:01:16', '2026-06-02 21:01:16');
+INSERT INTO `menu` VALUES (19, '广告管理', 'Ad', '/module/advert/config', 'ModuleConfig', 0, 14, 1, '2026-06-02 21:01:20', '2026-06-02 21:01:20');
+INSERT INTO `menu` VALUES (20, '模块配置', NULL, '/module/advert/config', 'ModuleConfig', 19, 0, 1, '2026-06-02 21:01:20', '2026-06-02 21:01:20');
+INSERT INTO `menu` VALUES (21, '广告位管理', NULL, '/module/advert/position/list', 'AdvertPositionList', 19, 0, 1, '2026-06-02 21:01:20', '2026-06-02 21:01:20');
+INSERT INTO `menu` VALUES (22, '广告列表', NULL, '/module/advert/list', 'AdvertList', 19, 0, 1, '2026-06-02 21:01:20', '2026-06-02 21:01:20');
+INSERT INTO `menu` VALUES (23, '友情链接', 'Link', '/module/friendlink/config', 'ModuleConfig', 0, 15, 1, '2026-06-02 21:01:24', '2026-06-02 21:01:24');
+INSERT INTO `menu` VALUES (24, '模块配置', NULL, '/module/friendlink/config', 'ModuleConfig', 23, 0, 1, '2026-06-02 21:01:24', '2026-06-02 21:01:24');
+INSERT INTO `menu` VALUES (25, '分类管理', NULL, '/module/friendlink/category/list', 'FriendlinkCategoryList', 23, 0, 1, '2026-06-02 21:01:24', '2026-06-02 21:01:24');
+INSERT INTO `menu` VALUES (26, '链接管理', NULL, '/module/friendlink/list', 'FriendlinkList', 23, 0, 1, '2026-06-02 21:01:24', '2026-06-02 21:01:24');
+INSERT INTO `menu` VALUES (27, '留言管理', 'Setting', '/module/guestbook/config', 'ModuleConfig', 0, 16, 1, '2026-06-02 21:01:27', '2026-06-02 21:01:27');
+INSERT INTO `menu` VALUES (28, '模块配置', NULL, '/module/guestbook/config', 'ModuleConfig', 27, 0, 1, '2026-06-02 21:01:27', '2026-06-02 21:01:27');
+INSERT INTO `menu` VALUES (29, '留言列表', NULL, '/module/guestbook/list', 'GuestbookList', 27, 0, 1, '2026-06-02 21:01:27', '2026-06-02 21:01:27');
+INSERT INTO `menu` VALUES (30, '单页面管理', 'Document', '/module/page/config', 'ModuleConfig', 0, 17, 1, '2026-06-02 21:01:31', '2026-06-02 21:01:31');
+INSERT INTO `menu` VALUES (31, '模块配置', NULL, '/module/page/config', 'ModuleConfig', 30, 0, 1, '2026-06-02 21:01:31', '2026-06-02 21:01:31');
+INSERT INTO `menu` VALUES (32, '单页面列表', NULL, '/module/page/list', 'PageList', 30, 1, 1, '2026-06-02 21:01:31', '2026-06-02 21:01:31');
+INSERT INTO `menu` VALUES (33, '内容管理', 'Document', '/module/content/config', 'ModuleConfig', 0, 18, 1, '2026-06-02 21:01:34', '2026-06-02 21:01:34');
+INSERT INTO `menu` VALUES (34, '模块配置', NULL, '/module/content/config', 'ModuleConfig', 33, 0, 1, '2026-06-02 21:01:34', '2026-06-02 21:01:34');
+INSERT INTO `menu` VALUES (35, '内容列表', NULL, '/module/content/list', 'ContentList', 33, 1, 1, '2026-06-02 21:01:34', '2026-06-02 21:01:34');
+INSERT INTO `menu` VALUES (36, '分类管理', NULL, '/module/content/category/list', 'CategoryList', 33, 2, 1, '2026-06-02 21:01:34', '2026-06-02 21:01:34');
+INSERT INTO `menu` VALUES (37, '接口规则', NULL, '/module/content/api-rules', 'ApiRuleList', 33, 3, 1, '2026-06-02 21:01:34', '2026-06-02 21:01:34');
+INSERT INTO `menu` VALUES (38, '微信管理', 'Tickets', '/module/wechat/config-base', 'ModuleConfig', 0, 19, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
+INSERT INTO `menu` VALUES (39, '模块配置', NULL, '/module/wechat/config-base', 'ModuleConfig', 38, 0, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
+INSERT INTO `menu` VALUES (40, '微信配置', NULL, '/module/wechat/config', 'WechatConfig', 38, 1, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
+INSERT INTO `menu` VALUES (41, '分组管理', NULL, '/module/wechat/groups', 'WechatGroupList', 38, 2, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
+INSERT INTO `menu` VALUES (42, '微信菜单', NULL, '/module/wechat/menu', 'WechatMenuList', 38, 3, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
+INSERT INTO `menu` VALUES (43, '消息回复', NULL, '/module/wechat/auto-reply', 'AutoReplyList', 38, 4, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
+INSERT INTO `menu` VALUES (44, '消息管理', NULL, '/module/wechat/messages', 'WechatMessageList', 38, 5, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
+INSERT INTO `menu` VALUES (45, '微信场景', NULL, '/module/wechat/scenes', 'WechatSceneList', 38, 6, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
+INSERT INTO `menu` VALUES (46, '素材管理', NULL, '/module/wechat/material', 'WechatMaterialList', 38, 7, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
+INSERT INTO `menu` VALUES (47, '高级群发', NULL, '/module/wechat/mass-send', 'MassSendList', 38, 8, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
+INSERT INTO `menu` VALUES (48, '粉丝管理', NULL, '/module/wechat/users', 'WechatUserList', 38, 9, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
+
+-- ----------------------------
+-- Table structure for module
+-- ----------------------------
+DROP TABLE IF EXISTS `module`;
+CREATE TABLE `module`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '模块代码',
+  `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '模块名称',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '模块描述',
+  `version` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '1.0.0' COMMENT '模块版本',
+  `author` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'RskyCMS' COMMENT '作者',
+  `icon` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '图标',
+  `is_system` tinyint(1) NULL DEFAULT 0 COMMENT '是否系统模块',
+  `is_installed` tinyint(1) NULL DEFAULT 0 COMMENT '是否已安装',
+  `status` tinyint(1) NULL DEFAULT 1 COMMENT '状态',
+  `sort` int(11) NULL DEFAULT 0 COMMENT '排序',
+  `install_time` datetime NULL DEFAULT NULL COMMENT '安装时间',
+  `uninstall_time` datetime NULL DEFAULT NULL COMMENT '卸载时间',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `code`(`code`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 10 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '模块表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of module
+-- ----------------------------
+INSERT INTO `module` VALUES (1, 'customapi', '万能API接口', '自定义SQL查询API接口插件，支持通过配置SQL模板动态返回数据库数据', '1.0.0', 'RskyCMS', 'Connection', 0, 1, 1, 11, '2026-06-02 21:01:09', NULL, '2026-06-02 20:56:20', '2026-06-02 21:49:57');
+INSERT INTO `module` VALUES (2, 'codegen', '代码生成器', '通过可视化配置自动生成CRUD代码和页面', '1.0.0', 'RskyCMS', 'MagicStick', 0, 1, 1, 12, '2026-06-02 21:01:13', NULL, '2026-06-02 20:56:20', '2026-06-02 21:49:57');
+INSERT INTO `module` VALUES (3, 'tag', '标签管理', '全局自定义标签管理模块，用于管理站点全局变量（如电话号码、邮箱、公司名称、地址等），支持通过 [tag:slug] 占位符在内容中自动替换', '1.0.0', 'RskyCMS', 'Goods', 0, 1, 1, 13, '2026-06-02 21:01:16', NULL, '2026-06-02 20:56:20', '2026-06-02 21:49:57');
+INSERT INTO `module` VALUES (4, 'advert', '广告管理', '广告管理模块，支持多广告位、图片/文字/自定义HTML三种广告类型，提供广告位管理、广告内容管理、点击统计与排序功能', '1.1.0', 'RskyCMS', 'Ad', 0, 1, 1, 14, '2026-06-02 21:01:20', NULL, '2026-06-02 20:56:20', '2026-06-02 21:49:57');
+INSERT INTO `module` VALUES (5, 'friendlink', '友情链接', '友情链接管理模块，提供链接分类管理、友链增删改查、LOGO上传、排序及按分类自动分组展示功能', '1.0.0', 'RskyCMS', 'Link', 0, 1, 1, 15, '2026-06-02 21:01:24', NULL, '2026-06-02 20:56:20', '2026-06-02 21:49:57');
+INSERT INTO `module` VALUES (6, 'guestbook', '留言管理', '留言管理模块，提供用户提交留言、后台审核管理、留言回复、联系方式记录及IP防刷机制', '1.0.0', 'RskyCMS', 'Setting', 0, 1, 1, 16, '2026-06-02 21:01:27', NULL, '2026-06-02 20:56:20', '2026-06-02 21:49:57');
+INSERT INTO `module` VALUES (7, 'page', '单页面管理', '单页面管理模块，提供关于我们/联系方式等独立页面的增删改查、SEO优化、内容编辑及访问权限控制', '1.0.0', 'RskyCMS', 'Document', 0, 1, 1, 17, '2026-06-02 21:01:31', NULL, '2026-06-02 20:56:20', '2026-06-02 21:49:57');
+INSERT INTO `module` VALUES (8, 'content', '内容管理', '内容管理模块，提供文章/新闻等内容的增删改查、栏目管理、API输出规则、会员组访问权限控制及UUID/Slug防爬取机制', '1.0.0', 'RskyCMS', 'Document', 0, 1, 1, 18, '2026-06-02 21:01:34', NULL, '2026-06-02 20:56:20', '2026-06-02 21:49:57');
+INSERT INTO `module` VALUES (9, 'wechat', '微信管理', '微信公众号管理模块，提供微信配置、OAuth授权登录、自定义菜单、素材管理、自动回复、粉丝管理、群发消息及场景二维码功能', '1.0.0', 'RskyCMS', 'Tickets', 0, 1, 1, 19, '2026-06-02 21:01:38', NULL, '2026-06-02 20:56:20', '2026-06-02 21:49:57');
+
+-- ----------------------------
+-- Table structure for nav
+-- ----------------------------
+DROP TABLE IF EXISTS `nav`;
+CREATE TABLE `nav`  (
+  `catid` smallint(6) NOT NULL AUTO_INCREMENT,
+  `catname` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `parentid` smallint(6) NOT NULL DEFAULT 0,
+  `arrparentid` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `arrchildid` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `catdir` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `catimg` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `type` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+  `listorder` smallint(6) NOT NULL DEFAULT 0,
+  `display` tinyint(3) UNSIGNED NOT NULL DEFAULT 1,
+  `pclink` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `subtitle` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '副标题',
+  `category_urlrule` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'URL规则',
+  `category_template` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `show_template` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `seo_title` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `seo_keywords` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `seo_description` varchar(250) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `target` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT '打开方式 0当前窗口 1新窗口',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`catid`) USING BTREE
+) ENGINE = MyISAM AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of nav
+-- ----------------------------
+INSERT INTO `nav` VALUES (1, '关于我们', 0, '0', '', '/about', '', 1, 0, 1, '', '关于我们', 0, '', '', '关于我们', '关于我们', '关于我们', 0, '2026-06-02 21:13:55');
+
+-- ----------------------------
+-- Table structure for page
+-- ----------------------------
+DROP TABLE IF EXISTS `page`;
+CREATE TABLE `page`  (
+  `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `uuid` char(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '全局唯一标识(32位)',
+  `slug` varchar(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '短链接标识(8位短哈希)',
+  `catid` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
+  `status` tinyint(1) NOT NULL DEFAULT 1 COMMENT '状态 1正常 0禁用',
+  `title` varchar(160) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `pagedir` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `keywords` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `updatetime` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `access_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'free' COMMENT '访问类型 free=免费 member=会员 group=指定组 user=指定用户',
+  `access_group_ids` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '可访问的会员组ID列表，逗号分隔',
+  `access_user_ids` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '可访问的用户ID列表，逗号分隔',
+  `allow_guest_preview` tinyint(1) NULL DEFAULT 0 COMMENT '是否允许游客预览 0否 1是',
+  `preview_length` int(11) NULL DEFAULT 0 COMMENT '预览长度（字符数）',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_uuid`(`uuid`) USING BTREE,
+  UNIQUE INDEX `uk_slug`(`slug`) USING BTREE,
+  INDEX `catid`(`catid`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '单页面表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of page
+-- ----------------------------
+INSERT INTO `page` VALUES (1, '108a049dae926536045e97af22053968', 'cda5e391', 1, 1, '关于我们', 'about', '关于我们', '关于我们', '<p>关于我们</p>', 1780406625, 'free', '', '', 0, 0);
+
+-- ----------------------------
+-- Table structure for permission
+-- ----------------------------
+DROP TABLE IF EXISTS `permission`;
+CREATE TABLE `permission`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '权限名称',
+  `code` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '权限代码',
+  `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'menu' COMMENT '类型 menu|button',
+  `parent_id` int(11) NULL DEFAULT 0 COMMENT '父级ID',
+  `sort` int(11) NULL DEFAULT 0 COMMENT '排序',
+  `status` tinyint(1) NULL DEFAULT 1 COMMENT '状态 1正常 0禁用',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `code`(`code`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 6 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '权限表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of permission
+-- ----------------------------
+INSERT INTO `permission` VALUES (1, '系统管理', 'system', 'menu', 0, 1, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `permission` VALUES (2, '管理员管理', 'admin:list', 'menu', 1, 1, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `permission` VALUES (3, '角色管理', 'role:list', 'menu', 1, 2, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `permission` VALUES (4, '权限管理', 'permission:list', 'menu', 1, 3, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `permission` VALUES (5, '菜单管理', 'menu:list', 'menu', 1, 4, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+
+-- ----------------------------
+-- Table structure for role
+-- ----------------------------
+DROP TABLE IF EXISTS `role`;
+CREATE TABLE `role`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '角色名称',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '描述',
+  `permission_ids` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '权限ID列表，逗号分隔',
+  `status` tinyint(1) NULL DEFAULT 1 COMMENT '状态 1正常 0禁用',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '角色表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of role
+-- ----------------------------
+INSERT INTO `role` VALUES (1, '超级管理员', '拥有所有权限', '*', 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `role` VALUES (2, '开发者', '开发者', NULL, 1, '2026-06-02 21:11:29', '2026-06-02 21:11:29');
+
+-- ----------------------------
+-- Table structure for tag
+-- ----------------------------
+DROP TABLE IF EXISTS `tag`;
+CREATE TABLE `tag`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '标签名称',
+  `slug` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '标签别名',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '标签描述',
+  `value` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '标签值',
+  `sort` int(11) NULL DEFAULT 0 COMMENT '排序',
+  `status` tinyint(1) NULL DEFAULT 1 COMMENT '状态 1正常 0禁用',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `slug`(`slug`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '标签表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of tag
+-- ----------------------------
+INSERT INTO `tag` VALUES (1, '网站名称', 'site_name', 'RskyCMS', 'RskyCMS', 1, 1, '2026-06-02 21:15:02', '2026-06-02 21:15:02');
+
+-- ----------------------------
+-- Table structure for user
+-- ----------------------------
+DROP TABLE IF EXISTS `user`;
+CREATE TABLE `user`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '用户ID',
+  `username` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '用户名',
+  `password` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '密码',
+  `nickname` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '昵称',
+  `realname` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '真实姓名',
+  `email` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '邮箱',
+  `mobile` varchar(18) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '手机号',
+  `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '手机号2',
+  `tel` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '电话',
+  `avatar` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '头像',
+  `openid` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '微信openid',
+  `unionid` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '微信unionid',
+  `wechat_user_id` int(10) UNSIGNED NULL DEFAULT NULL COMMENT '关联微信粉丝ID',
+  `uniacid` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '公众号ID',
+  `default_group_id` int(11) NULL DEFAULT NULL COMMENT '默认会员组ID',
+  `vip` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'VIP等级',
+  `vip_expire_time` datetime NULL DEFAULT NULL COMMENT 'VIP过期时间',
+  `gender` tinyint(1) NOT NULL DEFAULT 0 COMMENT '性别 0未知 1男 2女',
+  `birthyear` smallint(6) UNSIGNED NOT NULL DEFAULT 0 COMMENT '出生年',
+  `birthmonth` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT '出生月',
+  `birthday` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT '出生日',
+  `idcard` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '身份证号',
+  `studentid` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '学号',
+  `grade` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '年级',
+  `address` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '地址',
+  `zipcode` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '邮编',
+  `nationality` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '国籍',
+  `resideprovince` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '居住省份',
+  `residecity` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '居住城市',
+  `residedist` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '' COMMENT '居住区县',
+  `status` tinyint(1) NULL DEFAULT 1 COMMENT '状态 1正常 0禁用',
+  `last_login_time` datetime NULL DEFAULT NULL COMMENT '最后登录时间',
+  `last_login_ip` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '最后登录IP',
+  `create_time` timestamp NULL DEFAULT NULL COMMENT '创建时间',
+  `update_time` timestamp NULL DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `mobile`(`mobile`) USING BTREE,
+  UNIQUE INDEX `email`(`email`) USING BTREE,
+  UNIQUE INDEX `openid`(`openid`) USING BTREE,
+  INDEX `idx_wechat_user_id`(`wechat_user_id`) USING BTREE,
+  INDEX `idx_uniacid`(`uniacid`) USING BTREE,
+  INDEX `idx_default_group_id`(`default_group_id`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '用户表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of user
+-- ----------------------------
+INSERT INTO `user` VALUES (1, 'badboy', '$2y$12$3Kh1ClQNnUNk8AZIvWoC8eum4iCQ3zl3TCVodvneVn0TuALM/A9FC', '随心所欲', '', 'hejmail@qq.com', NULL, NULL, NULL, NULL, 'oOd-q2EwyzPvVod7Pzcem4nPy340', NULL, 1, 0, NULL, 0, NULL, 0, 0, 0, 0, '', '', '', '', '', '', '', '', '', 1, '2026-06-02 21:12:43', '127.0.0.1', '2026-06-02 21:12:31', '2026-06-02 21:51:08');
+
+-- ----------------------------
+-- Table structure for user_group
+-- ----------------------------
+DROP TABLE IF EXISTS `user_group`;
+CREATE TABLE `user_group`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '会员组ID',
+  `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '会员组名称',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '会员组描述',
+  `level` int(11) NULL DEFAULT 0 COMMENT '会员等级，数字越大权限越高',
+  `price` decimal(10, 2) NULL DEFAULT 0.00 COMMENT '会员价格（元）',
+  `duration_days` int(11) NULL DEFAULT 0 COMMENT '有效期天数，0表示永久',
+  `status` tinyint(1) NULL DEFAULT 1 COMMENT '状态 1启用 0禁用',
+  `sort` int(11) NULL DEFAULT 0 COMMENT '排序',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_status`(`status`) USING BTREE,
+  INDEX `idx_level`(`level`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 5 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '会员组表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of user_group
+-- ----------------------------
+INSERT INTO `user_group` VALUES (1, '免费会员', '所有注册用户默认组', 0, 0.00, 0, 1, 0, '2026-05-28 22:38:44', '2026-05-28 22:38:44');
+INSERT INTO `user_group` VALUES (2, '普通会员', '付费普通会员', 10, 99.00, 365, 1, 1, '2026-05-28 22:38:44', '2026-05-28 22:38:44');
+INSERT INTO `user_group` VALUES (3, '高级会员', '付费高级会员', 20, 199.00, 365, 1, 2, '2026-05-28 22:38:44', '2026-05-28 22:38:44');
+INSERT INTO `user_group` VALUES (4, 'VIP会员', 'VIP尊享会员', 30, 399.00, 365, 1, 3, '2026-05-28 22:38:44', '2026-05-28 22:38:44');
+
+-- ----------------------------
+-- Table structure for user_group_relation
+-- ----------------------------
+DROP TABLE IF EXISTS `user_group_relation`;
+CREATE TABLE `user_group_relation`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '关联ID',
+  `user_id` int(11) NOT NULL COMMENT '用户ID',
+  `group_id` int(11) NOT NULL COMMENT '会员组ID',
+  `expire_time` datetime NULL DEFAULT NULL COMMENT '过期时间，NULL表示永久有效',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `uk_user_group`(`user_id`, `group_id`) USING BTREE,
+  INDEX `idx_user_id`(`user_id`) USING BTREE,
+  INDEX `idx_group_id`(`group_id`) USING BTREE,
+  INDEX `idx_expire_time`(`expire_time`) USING BTREE,
+  CONSTRAINT `fk_ugr_group` FOREIGN KEY (`group_id`) REFERENCES `user_group` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_ugr_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '用户会员组关联表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of user_group_relation
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for wechat_auto_reply
+-- ----------------------------
+DROP TABLE IF EXISTS `wechat_auto_reply`;
+CREATE TABLE `wechat_auto_reply`  (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `keyword` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '关键词',
+  `match_type` tinyint(4) NOT NULL DEFAULT 0 COMMENT '匹配类型 0精确匹配 1模糊匹配',
+  `reply_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'text' COMMENT '回复类型 text image news',
+  `reply_content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '回复内容',
+  `media_id` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '媒体ID',
+  `link_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '关联类型: content=内容详情, page=单页内容, nav=导航路径',
+  `link_id` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '关联记录ID',
+  `status` tinyint(4) NOT NULL DEFAULT 1 COMMENT '状态 1启用 0禁用',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `keyword`(`keyword`) USING BTREE,
+  INDEX `status`(`status`) USING BTREE,
+  INDEX `idx_link_type`(`link_type`) USING BTREE,
+  INDEX `idx_link_id`(`link_id`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 4 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '自动回复规则表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of wechat_auto_reply
+-- ----------------------------
+INSERT INTO `wechat_auto_reply` VALUES (1, 'subscribe', 0, 'text', '欢迎关注', '', 'page', 1, 1, '2026-06-02 22:25:27', '2026-06-02 22:25:27');
+INSERT INTO `wechat_auto_reply` VALUES (2, 'default', 0, 'text', '你好', '', 'page', 1, 1, '2026-06-02 22:25:49', '2026-06-02 22:25:49');
+INSERT INTO `wechat_auto_reply` VALUES (3, '1', 0, 'text', '你好', '', '', 0, 1, '2026-06-02 22:26:02', '2026-06-02 22:26:02');
+
+-- ----------------------------
+-- Table structure for wechat_group
+-- ----------------------------
+DROP TABLE IF EXISTS `wechat_group`;
+CREATE TABLE `wechat_group`  (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '分组名称',
+  `count` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '粉丝数量',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信粉丝分组表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of wechat_group
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for wechat_mass_send
+-- ----------------------------
+DROP TABLE IF EXISTS `wechat_mass_send`;
+CREATE TABLE `wechat_mass_send`  (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `title` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '消息标题',
+  `msg_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'text' COMMENT '消息类型 text image news',
+  `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '消息内容',
+  `media_id` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '微信媒体ID',
+  `send_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发送时间',
+  `status` tinyint(4) NOT NULL DEFAULT 0 COMMENT '状态 0未发送 1已发送 2发送中 3发送失败',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `msg_type`(`msg_type`) USING BTREE,
+  INDEX `status`(`status`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信群发消息记录表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of wechat_mass_send
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for wechat_material
+-- ----------------------------
+DROP TABLE IF EXISTS `wechat_material`;
+CREATE TABLE `wechat_material`  (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `title` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '素材标题',
+  `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'image' COMMENT '素材类型',
+  `url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '素材地址',
+  `media_id` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '微信媒体ID',
+  `thumb_url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '缩略图地址',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '素材描述',
+  `width` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '宽度',
+  `height` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '高度',
+  `duration` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '时长(秒)',
+  `file_size` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '文件大小',
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `type`(`type`) USING BTREE,
+  INDEX `media_id`(`media_id`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信素材表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of wechat_material
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for wechat_menu
+-- ----------------------------
+DROP TABLE IF EXISTS `wechat_menu`;
+CREATE TABLE `wechat_menu`  (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `parent_id` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '上级菜单ID',
+  `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '菜单名称',
+  `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'click' COMMENT '菜单类型',
+  `key` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '菜单KEY',
+  `url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '跳转链接',
+  `sort` int(11) NOT NULL DEFAULT 0 COMMENT '排序',
+  `status` tinyint(4) NOT NULL DEFAULT 1 COMMENT '状态 1启用 0禁用',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 4 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信菜单表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of wechat_menu
+-- ----------------------------
+INSERT INTO `wechat_menu` VALUES (1, 0, '黄金价格', 'view', '', 'https://gold.rsky.cn/', 1, 1, '2026-06-02 22:22:41', '2026-06-02 22:22:41');
+INSERT INTO `wechat_menu` VALUES (2, 0, 'RskyCMS', 'click', '', 'https://cms.rsky.cn/', 2, 1, '2026-06-02 22:23:04', '2026-06-02 22:23:43');
+INSERT INTO `wechat_menu` VALUES (3, 0, '我的菜单', 'click', '', '', 3, 1, '2026-06-02 22:23:55', '2026-06-02 22:23:55');
+
+-- ----------------------------
+-- Table structure for wechat_message
+-- ----------------------------
+DROP TABLE IF EXISTS `wechat_message`;
+CREATE TABLE `wechat_message`  (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `from_username` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '发送者用户名',
+  `to_username` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '接收者用户名',
+  `msg_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'text' COMMENT '消息类型',
+  `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '消息内容',
+  `media_id` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '媒体ID',
+  `msg_id` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '消息ID',
+  `status` tinyint(4) NOT NULL DEFAULT 1 COMMENT '状态 1已读 0未读',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `from_username`(`from_username`) USING BTREE,
+  INDEX `msg_type`(`msg_type`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信消息表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of wechat_message
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for wechat_scene
+-- ----------------------------
+DROP TABLE IF EXISTS `wechat_scene`;
+CREATE TABLE `wechat_scene`  (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '场景名称',
+  `scene_id` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '场景值',
+  `description` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '场景描述',
+  `qr_code` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '二维码链接',
+  `scan_count` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '扫码次数',
+  `status` tinyint(4) NOT NULL DEFAULT 1 COMMENT '状态 1启用 0禁用',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `scene_id`(`scene_id`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信场景表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of wechat_scene
+-- ----------------------------
+
+-- ----------------------------
+-- Table structure for wechat_user
+-- ----------------------------
+DROP TABLE IF EXISTS `wechat_user`;
+CREATE TABLE `wechat_user`  (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `user_id` int(11) NULL DEFAULT NULL COMMENT '关联系统用户ID',
+  `openid` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '用户OpenID',
+  `unionid` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '用户UnionID',
+  `nickname` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '昵称',
+  `sex` tinyint(4) NOT NULL DEFAULT 0 COMMENT '性别 0未知 1男 2女',
+  `city` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '城市',
+  `country` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '国家',
+  `province` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '省份',
+  `language` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '语言',
+  `headimgurl` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '头像地址',
+  `subscribe_time` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '关注时间',
+  `unsubscribe_time` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '取消关注时间',
+  `remark` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '备注',
+  `tagid_list` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '标签ID列表',
+  `status` tinyint(4) NOT NULL DEFAULT 1 COMMENT '状态 1已关注 0已取消',
+  `acid` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '子公众号ID',
+  `uniacid` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '公众号ID',
+  `groupid` varchar(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '粉丝分组ID',
+  `create_time` datetime NOT NULL COMMENT '创建时间',
+  `update_time` datetime NOT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `openid`(`openid`) USING BTREE,
+  INDEX `idx_user_id`(`user_id`) USING BTREE,
+  INDEX `idx_uniacid`(`uniacid`) USING BTREE,
+  INDEX `idx_ac`(`acid`) USING BTREE,
+  INDEX `idx_update_time`(`update_time`) USING BTREE,
+  INDEX `idx_nickname`(`nickname`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信粉丝表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of wechat_user
+-- ----------------------------
+INSERT INTO `wechat_user` VALUES (1, 1, 'oOd-q2EwyzPvVod7Pzcem4nPy340', '', '微信用户_oOd-q2', 0, '', '', '', 'zh_CN', '', '1780200759', '', '', '', 1, 0, 0, '', '2026-06-02 21:50:54', '2026-06-02 21:51:08');
+
+SET FOREIGN_KEY_CHECKS = 1;

@@ -11,6 +11,7 @@
         </div>
         <nav class="nav" :class="{ 'nav-mobile-open': mobileOpen }">
           <router-link to="/" :class="{ active: $route.path === '/' }">首页</router-link>
+          <a href="/readme/" :class="{ active: $route.path === '/readme/' }">项目介绍</a>
           <template v-for="item in navList" :key="item?.catid || Math.random()">
             <el-dropdown v-if="item?.children && item.children.length && item.type !== 2" trigger="hover" class="nav-dropdown-wrap">
               <span class="nav-dropdown-link">
@@ -40,35 +41,8 @@
             </span>
             <template #dropdown>
               <el-dropdown-menu class="nav-dropdown-menu">
-                <el-dropdown-item>
-                  <a href="/#/module/advert/advert-demo" target="_blank" rel="noopener" class="nav-dropdown-item">📢 广告模块</a>
-                </el-dropdown-item>
-                <el-dropdown-item>
-                  <a href="/#/module/content/content-demo" target="_blank" rel="noopener" class="nav-dropdown-item">📄 内容模块</a>
-                </el-dropdown-item>
-                <el-dropdown-item>
-                  <a href="/#/module/customapi/custom-api-advanced-demo" target="_blank" rel="noopener" class="nav-dropdown-item">🔌 万能 API</a>
-                </el-dropdown-item>
-                <el-dropdown-item>
-                  <a href="/#/module/friendlink/friendlink-demo" target="_blank" rel="noopener" class="nav-dropdown-item">🔗 友情链接</a>
-                </el-dropdown-item>
-                <el-dropdown-item>
-                  <a href="/#/module/guestbook/guestbook-demo" target="_blank" rel="noopener" class="nav-dropdown-item">💬 留言模块</a>
-                </el-dropdown-item>
-                <el-dropdown-item>
-                  <a href="/#/module/page/page-demo" target="_blank" rel="noopener" class="nav-dropdown-item">📃 单页模块</a>
-                </el-dropdown-item>
-                <el-dropdown-item>
-                  <a href="/#/module/tag/tag-demo" target="_blank" rel="noopener" class="nav-dropdown-item">🏷️ 标签模块</a>
-                </el-dropdown-item>
-                <el-dropdown-item>
-                  <a href="/#/module/wechat/wechat-demo" target="_blank" rel="noopener" class="nav-dropdown-item">💚 微信插件</a>
-                </el-dropdown-item>
-                <el-dropdown-item>
-                  <a href="/#/module/codegen/codegen-demo" target="_blank" rel="noopener" class="nav-dropdown-item">⚙️ 代码生成器</a>
-                </el-dropdown-item>
-                <el-dropdown-item divided>
-                  <a href="/#/module/demo/demo-index" target="_blank" rel="noopener" class="nav-dropdown-item">📚 全部Demo</a>
+                <el-dropdown-item v-for="demo in demoMenuItems" :key="demo.path" :class="{ 'divided': demo.divided }">
+                  <a :href="getModulePath(demo.path)" target="_blank" rel="noopener" class="nav-dropdown-item">{{ demo.icon }} {{ demo.label }}</a>
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -112,6 +86,25 @@ const navList = ref<any[]>([])
 const mobileOpen = ref(false)
 const siteName = ref('RskyCMS')
 const siteCopyright = ref('All rights reserved.')
+
+const demoMenuItems = [
+  { label: '广告模块', path: 'advert/advert-demo', icon: '📢' },
+  { label: '内容模块', path: 'content/content-demo', icon: '📄' },
+  { label: '万能 API', path: 'customapi/custom-api-advanced-demo', icon: '🔌' },
+  { label: '友情链接', path: 'friendlink/friendlink-demo', icon: '🔗' },
+  { label: '留言模块', path: 'guestbook/guestbook-demo', icon: '💬' },
+  { label: '单页模块', path: 'page/page-demo', icon: '📃' },
+  { label: '标签模块', path: 'tag/tag-demo', icon: '🏷️' },
+  { label: '微信插件', path: 'wechat/wechat-demo', icon: '💚' },
+  { label: '代码生成器', path: 'codegen/codegen-demo', icon: '⚙️' },
+  { label: '全部Demo', path: 'demo/demo-index', icon: '📚', divided: true }
+]
+
+const getModulePath = (modulePath: string) => {
+  const basePath = import.meta.env.VITE_BASE_PATH || '/'
+  const prefix = basePath === '/' ? '' : basePath.replace(/\/$/, '')
+  return `${prefix}/module/${modulePath}`
+}
 
 const getNavRoute = (item: any) => {
   if (item.pagedir) {
@@ -285,6 +278,12 @@ onMounted(() => {
 
 .nav-dropdown-menu .el-dropdown-menu__item {
   padding: 0 !important;
+}
+
+.nav-dropdown-menu .el-dropdown-menu__item.divided {
+  border-top: 1px solid #ebeef5 !important;
+  margin-top: 8px !important;
+  padding-top: 8px !important;
 }
 
 .nav-dropdown-menu .el-dropdown-menu__item a {
