@@ -30,7 +30,7 @@
       <!-- 场景2：动态参数 -->
       <el-tab-pane label="② 动态参数" name="params">
         <p class="api-info">GET /custom-api/{ruleKey}?{params}</p>
-        <p class="desc">SQL 模板中通过 <code>{{ '{{param}}' }}</code> 声明动态参数</p>
+        <p class="desc">SQL 模板中通过 <code v-text="'{{param}}'"></code> 声明动态参数</p>
         <el-form :inline="true" :model="paramsForm" class="param-form">
           <el-form-item label="规则">
             <el-input v-model="paramsForm.ruleKey" placeholder="规则标识" />

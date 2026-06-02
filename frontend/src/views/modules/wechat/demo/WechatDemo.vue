@@ -171,7 +171,7 @@
  * 演示微信相关 API 的调用方式。
  * 重点演示：OAuth 授权流程、JSSDK 集成、登录页集成。
  */
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ChatDotRound } from '@element-plus/icons-vue'
 import {
@@ -365,7 +365,7 @@ const res = await getWechatJssdkConfig(window.location.href)
 const { appId, timestamp, nonceStr, signature } = res.data
 
 // 4.2 引入微信 JSSDK
-// <script src="https://res.wx.qq.com/open/js/jweixin-1.6.0.js"></script>
+// <scr${'ipt'} src="https://res.wx.qq.com/open/js/jweixin-1.6.0.js"></scr${'ipt'}>
 
 // 4.3 初始化
 wx.config({
@@ -387,31 +387,31 @@ wx.ready(() => {
 })`
 
 const codeLogin = `<!-- 5. 登录页集成：根据配置显示微信登录按钮 -->
-<template>
-  <el-form>
-    <el-form-item>
-      <el-input v-model="form.username" placeholder="用户名" />
-    </el-form-item>
-    <el-form-item>
-      <el-input v-model="form.password" type="password" placeholder="密码" />
-    </el-form-item>
-    <el-form-item>
-      <el-button type="primary" @click="onSubmit" style="width: 100%">登录</el-button>
-    </el-form-item>
-    <el-form-item v-if="showWechatLogin">
-      <el-button
+&lt;template&gt;
+  &lt;el-form&gt;
+    &lt;el-form-item&gt;
+      &lt;el-input v-model="form.username" placeholder="用户名" /&gt;
+    &lt;/el-form-item&gt;
+    &lt;el-form-item&gt;
+      &lt;el-input v-model="form.password" type="password" placeholder="密码" /&gt;
+    &lt;/el-form-item&gt;
+    &lt;el-form-item&gt;
+      &lt;el-button type="primary" @click="onSubmit" style="width: 100%"&gt;登录&lt;/el-button&gt;
+    &lt;/el-form-item&gt;
+    &lt;el-form-item v-if="showWechatLogin"&gt;
+      &lt;el-button
         type="success"
         style="width: 100%; background: #07c160; border-color: #07c160"
         @click="startAuthorize"
-      >
-        <el-icon><ChatDotRound /></el-icon>
+      &gt;
+        &lt;el-icon&gt;&lt;ChatDotRound /&gt;&lt;/el-icon&gt;
         微信登录
-      </el-button>
-    </el-form-item>
-  </el-form>
-</template>
+      &lt;/el-button&gt;
+    &lt;/el-form-item&gt;
+  &lt;/el-form&gt;
+&lt;/template&gt;
 
-<script setup lang="ts">
+&lt;script setup lang="ts"&gt;
 import { ref, onMounted } from 'vue'
 import { getWechatConfig, getWechatAuthorizeUrl } from '@/views/modules/wechat/demo/api'
 
@@ -428,7 +428,7 @@ const startAuthorize = async () => {
   const r = await getWechatAuthorizeUrl(redirectUri)
   window.location.href = r.data.url
 }
-<\/script>`
+&lt;/script&gt;`
 </script>
 
 <style scoped>

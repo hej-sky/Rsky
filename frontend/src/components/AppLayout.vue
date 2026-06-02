@@ -33,6 +33,46 @@
               <a v-else :href="item?.pclink || '#'" :target="item?.target === 1 ? '_blank' : '_self'" rel="noopener">{{ item?.catname || '' }}</a>
             </template>
           </template>
+          <el-dropdown trigger="hover" class="nav-dropdown-wrap">
+            <span class="nav-dropdown-link">
+              <el-icon style="margin-right: 4px"><Collection /></el-icon>
+              Demo中心 <el-icon><ArrowDown /></el-icon>
+            </span>
+            <template #dropdown>
+              <el-dropdown-menu class="nav-dropdown-menu">
+                <el-dropdown-item>
+                  <router-link to="/module/advert/advert-demo" class="nav-dropdown-item">📢 广告模块</router-link>
+                </el-dropdown-item>
+                <el-dropdown-item>
+                  <router-link to="/module/content/content-demo" class="nav-dropdown-item">📄 内容模块</router-link>
+                </el-dropdown-item>
+                <el-dropdown-item>
+                  <router-link to="/module/customapi/custom-api-advanced-demo" class="nav-dropdown-item">🔌 万能 API</router-link>
+                </el-dropdown-item>
+                <el-dropdown-item>
+                  <router-link to="/module/friendlink/friendlink-demo" class="nav-dropdown-item">🔗 友情链接</router-link>
+                </el-dropdown-item>
+                <el-dropdown-item>
+                  <router-link to="/module/guestbook/guestbook-demo" class="nav-dropdown-item">💬 留言模块</router-link>
+                </el-dropdown-item>
+                <el-dropdown-item>
+                  <router-link to="/module/page/page-demo" class="nav-dropdown-item">📃 单页模块</router-link>
+                </el-dropdown-item>
+                <el-dropdown-item>
+                  <router-link to="/module/tag/tag-demo" class="nav-dropdown-item">🏷️ 标签模块</router-link>
+                </el-dropdown-item>
+                <el-dropdown-item>
+                  <router-link to="/module/wechat/wechat-demo" class="nav-dropdown-item">💚 微信插件</router-link>
+                </el-dropdown-item>
+                <el-dropdown-item>
+                  <router-link to="/module/codegen/codegen-demo" class="nav-dropdown-item">⚙️ 代码生成器</router-link>
+                </el-dropdown-item>
+                <el-dropdown-item divided>
+                  <router-link to="/module/demo/demo-index" class="nav-dropdown-item">📚 全部Demo</router-link>
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
           <div class="nav-right">
             <template v-if="userStore.isLoggedIn">
               <router-link to="/user" :class="{ active: $route.path === '/user' }">用户中心</router-link>
@@ -59,7 +99,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowDown, Expand, Close } from '@element-plus/icons-vue'
+import { ArrowDown, Expand, Close, Collection } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import request from '@/utils/request'
 import NavSubMenu from '@/views/components/NavSubMenu.vue'
@@ -243,12 +283,18 @@ onMounted(() => {
   padding: 8px 0;
 }
 
+.nav-dropdown-menu .el-dropdown-menu__item {
+  padding: 0 !important;
+}
+
 .nav-dropdown-menu .nav-dropdown-link {
   color: #333;
   padding: 6px 16px;
   border-radius: 4px;
   font-size: 14px;
   text-decoration: none;
+  display: block;
+  width: 100%;
 }
 
 .nav-dropdown-menu .nav-dropdown-link:hover {
@@ -260,6 +306,75 @@ onMounted(() => {
   color: #667eea;
   background-color: rgba(102, 126, 234, 0.1);
   font-weight: 500;
+}
+
+.nav-dropdown-item {
+  display: block;
+  padding: 6px 16px;
+  color: #333;
+  text-decoration: none;
+  font-size: 14px;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.nav-dropdown-item:hover {
+  background-color: #f0f0f0;
+  color: #333;
+}
+
+/* 修复 hover 时的黑边问题 */
+.nav-dropdown-wrap {
+  outline: none !important;
+}
+
+.nav-dropdown-wrap *,
+.nav-dropdown-wrap *:hover,
+.nav-dropdown-wrap *:focus,
+.nav-dropdown-wrap *:focus-visible {
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.nav-dropdown-wrap :deep(.el-dropdown__trigger) {
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.nav-dropdown-wrap :deep(.el-dropdown__trigger:hover),
+.nav-dropdown-wrap :deep(.el-dropdown__trigger:focus),
+.nav-dropdown-wrap :deep(.el-dropdown__trigger:focus-visible),
+.nav-dropdown-wrap :deep(.el-dropdown__trigger:active) {
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.nav-dropdown-wrap :deep(.el-dropdown-link),
+.nav-dropdown-wrap :deep(.el-dropdown-link:hover),
+.nav-dropdown-wrap :deep(.el-dropdown-link:focus),
+.nav-dropdown-wrap :deep(.el-dropdown-link:focus-visible),
+.nav-dropdown-wrap :deep(.el-dropdown-link:active) {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.nav-dropdown-wrap :deep(button),
+.nav-dropdown-wrap :deep(button:hover),
+.nav-dropdown-wrap :deep(button:focus),
+.nav-dropdown-wrap :deep(button:focus-visible),
+.nav-dropdown-wrap :deep(button:active) {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
 }
 
 .user-info {

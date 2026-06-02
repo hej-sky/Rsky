@@ -74,20 +74,20 @@
                 <span class="reply-label">💬 管理员回复：</span>{{ item.reply }}
               </div>
             </div>
-            <el-pagination
-              v-model:current-page="page"
-              v-model:page-size="limit"
-              :total="totalCount"
-              :page-sizes="[5, 10, 20]"
-              layout="total, sizes, prev, pager, next"
-              @current-change="loadList"
-              @size-change="loadList"
-              background
-              style="margin-top: 16px"
-            />
           </div>
-          <el-empty v-else description="暂无留言" :image-size="60" />
+          <el-pagination
+            v-model:current-page="page"
+            v-model:page-size="limit"
+            :total="totalCount"
+            :page-sizes="[5, 10, 20]"
+            layout="total, sizes, prev, pager, next"
+            @current-change="loadList"
+            @size-change="loadList"
+            background
+            style="margin-top: 16px"
+          />
         </div>
+        <el-empty v-else description="暂无留言" :image-size="60" />
       </el-tab-pane>
 
       <!-- 场景3：留言详情 -->

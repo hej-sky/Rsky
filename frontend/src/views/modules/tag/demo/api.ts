@@ -66,3 +66,30 @@ export function replaceTags(content: string): Promise<{ data: { content: string 
     data: { content },
   })
 }
+
+/**
+ * 获取标签类型（用于标签云显示）
+ *
+ * 根据标签ID返回对应的Element Plus标签类型
+ *
+ * @param id 标签ID
+ * @returns primary | success | warning | danger | info
+ */
+export function getTagType(id: number): string {
+  const types = ['primary', 'success', 'warning', 'danger', 'info']
+  return types[id % types.length]
+}
+
+/**
+ * 获取标签层级/尺寸（用于标签云显示）
+ *
+ * 根据标签使用次数返回对应的尺寸
+ *
+ * @param count 使用次数
+ * @returns medium | small | large
+ */
+export function getTagLevel(count: number): string {
+  if (count >= 100) return 'large'
+  if (count >= 50) return 'medium'
+  return 'small'
+}

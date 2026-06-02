@@ -314,26 +314,26 @@ console.log(res.data.content)  // "欢迎使用 Vue 和 PHP"
 const tagMap = await getTagMap()
 let result = raw
 Object.entries(tagMap.data).forEach(([slug, name]) => {
-  result = result.replace(new RegExp(\`\\[tag:\${slug}\\]\\`, 'g'), name)
+  result = result.replace(new RegExp('\\\\[tag:' + slug + '\\\\]', 'g'), name)
 })`
 
 const codeCloud = `<!-- 5. 标签云（带热度分级） -->
-<template>
-  <div class="tag-cloud">
-    <el-tag
+&lt;template&gt;
+  &lt;div class="tag-cloud"&gt;
+    &lt;el-tag
       v-for="tag in tags"
       :key="tag.id"
       :type="getTagType(tag.id)"
       :size="getTagSize(tag.count)"
       @click="goTag(tag)"
-    >
+    &gt;
       {{ tag.name }}
-      <span class="count">{{ tag.count }}</span>
-    </el-tag>
-  </div>
-</template>
+      &lt;span class="count"&gt;{{ tag.count }}&lt;/span&gt;
+    &lt;/el-tag&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
 
-<script setup lang="ts">
+&lt;script setup lang="ts"&gt;
 import { onMounted } from 'vue'
 import { getAllTags, getTagType, getTagSize } from '@/views/modules/tag/demo/api'
 
@@ -345,15 +345,15 @@ onMounted(async () => {
 })
 
 const goTag = (tag: any) => {
-  router.push(\`/content?tag=\${tag.slug}\`)
+  router.push('/content?tag=' + tag.slug)
 }
-<\/script>
+&lt;/script&gt;
 
-<style>
+&lt;style&gt;
 .cloud-item { cursor: pointer; margin: 4px; transition: all 0.2s; }
 .cloud-item:hover { transform: scale(1.1); }
 .count { margin-left: 4px; font-size: 12px; opacity: 0.8; }
-</style>`
+&lt;/style&gt;`
 </script>
 
 <style scoped>
