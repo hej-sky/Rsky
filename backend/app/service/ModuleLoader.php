@@ -118,7 +118,8 @@ class ModuleLoader
     /**
      * 执行模块SQL文件
      * 
-     * 使用 PDO 事务确保 SQL 执行的原子性
+     * 注意：DDL 语句（如 CREATE TABLE）在 MySQL 中会隐式提交事务
+     * 因此这里直接执行 SQL，不使用事务包装
      */
     public static function executeSql(string $code, string $type = 'install')
     {
@@ -133,24 +134,17 @@ class ModuleLoader
             $sql = file_get_contents($sqlFile);
             $statements = self::parseSql($sql);
 
-            // 使用 PDO 事务执行
-            $pdo = Db::getPdo();
-            $pdo->beginTransaction();
-
+            // 直接执行每条 SQL 语句
             foreach ($statements as $statement) {
-                if (trim($statement)) {
-                    $pdo->exec($statement);
+                $statement = trim($statement);
+                if ($statement) {
+                    Db::execute($statement);
                 }
             }
 
-            $pdo->commit();
             Log::info("Execute {$code} {$type} SQL success");
             return true;
         } catch (\Exception $e) {
-            // 回滚事务
-            if (isset($pdo) && $pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
             Log::error("Execute {$code} {$type} SQL failed: " . $e->getMessage());
             return false;
         }
