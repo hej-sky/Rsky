@@ -22,19 +22,24 @@ class GuestbookController extends \app\BaseController
 
     protected string $modelName = Guestbook::class;
     protected string $notFoundMessage = '留言不存在';
-    protected string $moduleCode = 'guestbook';
-    protected array $defaultConfig = [
-        'name' => '留言管理',
-        'description' => '留言管理模块',
-        'version' => '1.0.0',
-        'author' => 'RskyCMS',
-        'icon' => 'ChatDotRound',
-        'sort' => 70,
-        'config' => [
-            'frontend_domain' => 'http://localhost',
-            'list_path' => '/guestbook/'
-        ]
-    ];
+
+    public function __construct(\think\App $app)
+    {
+        parent::__construct($app);
+        $this->moduleCode = 'guestbook';
+        $this->defaultConfig = [
+            'name' => '留言管理',
+            'description' => '留言管理模块',
+            'version' => '1.0.0',
+            'author' => 'RskyCMS',
+            'icon' => 'ChatDotRound',
+            'sort' => 70,
+            'config' => [
+                'frontend_domain' => 'http://localhost',
+                'list_path' => '/guestbook/'
+            ]
+        ];
+    }
 
     /**
      * 获取留言列表（后台管理使用）

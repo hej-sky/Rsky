@@ -27,31 +27,24 @@ class AdminController extends BaseController
     protected ContentAccessService $accessService;
     protected string $modelName = ContentModel::class;
     protected string $notFoundMessage = '内容不存在';
-    protected string $moduleCode = 'content';
-    protected array $defaultConfig = [
-        'name' => '内容管理',
-        'description' => '内容管理模块',
-        'version' => '1.0.0',
-        'author' => 'RskyCMS',
-        'icon' => 'Document',
-        'sort' => 10,
-        'config' => [
-            'frontend_domain' => 'http://localhost',
-            'detail_path' => '/content/show/',
-            'list_path' => '/content/list/'
-        ]
-    ];
 
-    /**
-     * 构造函数
-     *
-     * 初始化内容仓库和访问权限服务
-     *
-     * @param \think\App $app ThinkPHP 应用实例
-     */
     public function __construct(\think\App $app)
     {
         parent::__construct($app);
+        $this->moduleCode = 'content';
+        $this->defaultConfig = [
+            'name' => '内容管理',
+            'description' => '内容管理模块',
+            'version' => '1.0.0',
+            'author' => 'RskyCMS',
+            'icon' => 'Document',
+            'sort' => 10,
+            'config' => [
+                'frontend_domain' => 'http://localhost',
+                'detail_path' => '/content/show/',
+                'list_path' => '/content/list/'
+            ]
+        ];
         $this->contentRepository = new ContentRepository();
         $this->accessService = new ContentAccessService();
     }

@@ -21,19 +21,24 @@ class AdminController extends BaseController
 
     protected string $modelName = PageModel::class;
     protected string $notFoundMessage = '页面不存在';
-    protected string $moduleCode = 'page';
-    protected array $defaultConfig = [
-        'name' => '单页管理',
-        'description' => '单页内容管理模块',
-        'version' => '1.0.0',
-        'author' => 'RskyCMS',
-        'icon' => 'Document',
-        'sort' => 20,
-        'config' => [
-            'frontend_domain' => 'http://localhost',
-            'detail_path' => '/page/show/'
-        ]
-    ];
+
+    public function __construct(\think\App $app)
+    {
+        parent::__construct($app);
+        $this->moduleCode = 'page';
+        $this->defaultConfig = [
+            'name' => '单页管理',
+            'description' => '单页内容管理模块',
+            'version' => '1.0.0',
+            'author' => 'RskyCMS',
+            'icon' => 'Document',
+            'sort' => 20,
+            'config' => [
+                'frontend_domain' => 'http://localhost',
+                'detail_path' => '/page/show/'
+            ]
+        ];
+    }
 
     /**
      * 获取单页列表（后台管理使用）
