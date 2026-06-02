@@ -457,7 +457,10 @@ const handleSubmit = async () => {
           submitData.end_time = 0
         }
 
-        delete submitData.description
+        // description 字段需要保留并发送给后端
+        if (!submitData.description) {
+          submitData.description = ''
+        }
 
         if (form.id) {
           await request.post(`/advert/edit/${form.id}`, submitData)
