@@ -65,7 +65,7 @@ const formRef = ref<FormInstance>()
 
 const form = reactive({
   name: '标签管理',
-  description: '标签管理模块',
+  description: '全局自定义标签管理模块',
   author: 'RSKY',
   icon: 'PriceTag',
   sort: 30,
@@ -121,7 +121,7 @@ const loadConfig = async () => {
     const res = await request.get('/tag/getConfig')
     if (res.data) {
       form.name = res.data.name || '标签管理'
-      form.description = res.data.description || '标签管理模块'
+      form.description = res.data.description || '全局自定义标签管理模块'
       form.author = res.data.author || 'RSKY'
       form.icon = res.data.icon || 'PriceTag'
       form.sort = res.data.sort || 30

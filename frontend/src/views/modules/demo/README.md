@@ -12,7 +12,7 @@
 | 4 | 🔗 友情链接 | [friendlink/demo](./friendlink/demo/README.md) | 友链列表、按分类分组 |
 | 5 | 💬 留言模块 | [guestbook/demo](./guestbook/demo/README.md) | 提交留言、列表、详情 |
 | 6 | 📃 单页模块 | [page/demo](./page/demo/README.md) | 关于我们、联系方式 |
-| 7 | 🏷️ 标签模块 | [tag/demo](./tag/demo/README.md) | 标签云、标签字典、标签替换 |
+| 7 | 🏷️ 标签模块 | [tag/demo](./tag/demo/README.md) | 全局变量、标签字典、占位符替换 |
 | 8 | 💚 微信插件 | [wechat/demo](./wechat/demo/README.md) | OAuth 登录、JSSDK |
 | 9 | ⚙️ 代码生成器 | [codegen/demo](./codegen/demo/README.md) | 配置管理、代码生成、卸载 |
 

@@ -126,7 +126,7 @@ const demos: DemoCard[] = [
   {
     code: 'tag',
     name: '标签模块',
-    description: '标签云、标签字典、标签替换 [tag:slug]',
+    description: '全局变量管理、标签字典、占位符替换 [tag:slug]',
     icon: '🏷️',
     color: 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
     apis: ['all', 'detail', 'getMap', 'replaceAll'],

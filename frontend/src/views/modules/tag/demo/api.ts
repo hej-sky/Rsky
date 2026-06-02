@@ -1,11 +1,13 @@
 /**
  * 标签模块 API 封装
  *
- * 提供标签的查询和替换能力。
+ * 全局自定义标签管理，用于管理站点全局变量
+ * 如电话号码、邮箱、公司名称、地址等
+ * 支持通过 [tag:slug] 占位符在内容中自动替换
  *
  * 使用示例：
  * ```ts
- * import { getAllTags, getTagMap, replaceTagNames } from '@/views/modules/tag/demo/api'
+ * import { getAllTags, getTagMap, replaceTags } from '@/views/modules/tag/demo/api'
  * ```
  */
 import request from '@/utils/request'
@@ -38,8 +40,10 @@ export function getTagDetail(id: number): Promise<{ data: Tag }> {
 /**
  * 获取标签字典
  *
- * 返回 slug=>name 的键值对，
- * 用于把内容中的 [tag:slug] 占位符替换为真实标签名。
+ * 返回 slug=>值 的键值对，
+ * 用于把内容中的 [tag:slug] 占位符替换为真实标签值。
+ *
+ * 例如：[tag:phone] -> 400-123-4567
  */
 export function getTagMap(): Promise<{ data: Record<string, string> }> {
   return request({
@@ -51,7 +55,7 @@ export function getTagMap(): Promise<{ data: Record<string, string> }> {
 /**
  * 替换内容中的标签
  *
- * 后端会将内容中的 [tag:slug] 替换为对应的标签名。
+ * 后端会将内容中的 [tag:slug] 替换为对应的标签值。
  *
  * @param content 待替换的内容
  */
@@ -61,26 +65,4 @@ export function replaceTags(content: string): Promise<{ data: { content: string 
     method: 'post',
     data: { content },
   })
-}
-
-/**
- * 工具方法：根据 count 计算标签热度等级
- *
- * 用于"标签云"场景的样式分级
- */
-export function getTagLevel(count?: number): 'hot' | 'warm' | 'normal' {
-  if (!count) return 'normal'
-  if (count > 100) return 'hot'
-  if (count > 50) return 'warm'
-  return 'normal'
-}
-
-/**
- * 工具方法：根据 id 计算标签颜色类型
- *
- * 让标签云有更好的视觉差异
- */
-export function getTagType(id: number): '' | 'success' | 'info' | 'warning' | 'danger' {
-  const types: Array<'' | 'success' | 'info' | 'warning' | 'danger'> = ['', 'success', 'info', 'warning', 'danger']
-  return types[id % types.length]
 }

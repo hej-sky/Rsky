@@ -1,7 +1,7 @@
 {
     "code": "advert",
     "name": "广告管理",
-    "description": "广告管理模块，支持分类管理、链接管理",
+    "description": "广告管理模块，支持多广告位、图片/文字/自定义HTML三种广告类型，提供广告位管理、广告内容管理、点击统计与排序功能",
     "version": "1.1.0",
     "author": "RskyCMS",
     "icon": "Ad",

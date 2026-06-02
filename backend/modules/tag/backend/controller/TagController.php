@@ -46,7 +46,7 @@ class TagController extends \app\BaseController
         // module.json 不存在时的兜底配置
         $this->defaultConfig = [
             'name'        => '标签管理',
-            'description' => '标签管理模块',
+            'description' => '全局自定义标签管理模块，用于管理站点全局变量（如电话号码、邮箱、公司名称、地址等），支持通过 [tag:slug] 占位符在内容中自动替换',
             'version'     => '1.0.0',
             'author'      => 'RskyCMS',
             'icon'        => 'PriceTag',
