@@ -6,7 +6,7 @@
     "author": "RskyCMS",
     "icon": "Tickets",
     "is_system": false,
-    "sort": 17,
+    "sort": 19,
     "dependencies": [],
     "route_aliases": {
         "masssend": "wechat",

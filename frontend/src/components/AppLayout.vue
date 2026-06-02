@@ -41,34 +41,34 @@
             <template #dropdown>
               <el-dropdown-menu class="nav-dropdown-menu">
                 <el-dropdown-item>
-                  <router-link to="/module/advert/advert-demo" class="nav-dropdown-item">📢 广告模块</router-link>
+                  <a href="/#/module/advert/advert-demo" target="_blank" rel="noopener" class="nav-dropdown-item">📢 广告模块</a>
                 </el-dropdown-item>
                 <el-dropdown-item>
-                  <router-link to="/module/content/content-demo" class="nav-dropdown-item">📄 内容模块</router-link>
+                  <a href="/#/module/content/content-demo" target="_blank" rel="noopener" class="nav-dropdown-item">📄 内容模块</a>
                 </el-dropdown-item>
                 <el-dropdown-item>
-                  <router-link to="/module/customapi/custom-api-advanced-demo" class="nav-dropdown-item">🔌 万能 API</router-link>
+                  <a href="/#/module/customapi/custom-api-advanced-demo" target="_blank" rel="noopener" class="nav-dropdown-item">🔌 万能 API</a>
                 </el-dropdown-item>
                 <el-dropdown-item>
-                  <router-link to="/module/friendlink/friendlink-demo" class="nav-dropdown-item">🔗 友情链接</router-link>
+                  <a href="/#/module/friendlink/friendlink-demo" target="_blank" rel="noopener" class="nav-dropdown-item">🔗 友情链接</a>
                 </el-dropdown-item>
                 <el-dropdown-item>
-                  <router-link to="/module/guestbook/guestbook-demo" class="nav-dropdown-item">💬 留言模块</router-link>
+                  <a href="/#/module/guestbook/guestbook-demo" target="_blank" rel="noopener" class="nav-dropdown-item">💬 留言模块</a>
                 </el-dropdown-item>
                 <el-dropdown-item>
-                  <router-link to="/module/page/page-demo" class="nav-dropdown-item">📃 单页模块</router-link>
+                  <a href="/#/module/page/page-demo" target="_blank" rel="noopener" class="nav-dropdown-item">📃 单页模块</a>
                 </el-dropdown-item>
                 <el-dropdown-item>
-                  <router-link to="/module/tag/tag-demo" class="nav-dropdown-item">🏷️ 标签模块</router-link>
+                  <a href="/#/module/tag/tag-demo" target="_blank" rel="noopener" class="nav-dropdown-item">🏷️ 标签模块</a>
                 </el-dropdown-item>
                 <el-dropdown-item>
-                  <router-link to="/module/wechat/wechat-demo" class="nav-dropdown-item">💚 微信插件</router-link>
+                  <a href="/#/module/wechat/wechat-demo" target="_blank" rel="noopener" class="nav-dropdown-item">💚 微信插件</a>
                 </el-dropdown-item>
                 <el-dropdown-item>
-                  <router-link to="/module/codegen/codegen-demo" class="nav-dropdown-item">⚙️ 代码生成器</router-link>
+                  <a href="/#/module/codegen/codegen-demo" target="_blank" rel="noopener" class="nav-dropdown-item">⚙️ 代码生成器</a>
                 </el-dropdown-item>
                 <el-dropdown-item divided>
-                  <router-link to="/module/demo/demo-index" class="nav-dropdown-item">📚 全部Demo</router-link>
+                  <a href="/#/module/demo/demo-index" target="_blank" rel="noopener" class="nav-dropdown-item">📚 全部Demo</a>
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -285,6 +285,10 @@ onMounted(() => {
 
 .nav-dropdown-menu .el-dropdown-menu__item {
   padding: 0 !important;
+}
+
+.nav-dropdown-menu .el-dropdown-menu__item a {
+  text-decoration: none;
 }
 
 .nav-dropdown-menu .nav-dropdown-link {
