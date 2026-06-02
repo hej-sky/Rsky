@@ -11,7 +11,8 @@
     "WechatDiagnostics": "diagnostics",
     "MassSendList": "mass-send",
     "MassSend": "mass-send",
-    "ApiRuleList": "api-rules"
+    "ApiRuleList": "api-rules",
+    "CustomApiRuleList": "list"
   },
   "shared_components": {
     "ModuleConfig": "config-base"
