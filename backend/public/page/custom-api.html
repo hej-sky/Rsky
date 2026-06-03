@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>万能 API 调用 - RskyCMS</title>
+  <link rel="stylesheet" href="libs/element-plus/index.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* 万能 API 调试页专用样式 */
+    .rsky-custom-api-header {
+      text-align: center;
+      padding: 50px 20px;
+      background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+      color: #fff;
+      border-radius: 12px;
+      margin-bottom: 30px;
+      box-shadow: 0 8px 32px rgba(17, 153, 142, 0.3);
+    }
+    .rsky-custom-api-header h2 { font-size: 32px; margin-bottom: 10px; font-weight: 700; }
+    .rsky-custom-api-header p { font-size: 16px; opacity: 0.9; }
+    .rsky-scenario-card { margin-bottom: 24px; }
+    .rsky-scenario-title { font-size: 18px; font-weight: 600; color: #303133; margin-bottom: 6px; }
+    .rsky-scenario-desc { color: #909399; font-size: 13px; margin-bottom: 16px; }
+    .rsky-code-block {
+      background: #1e1e2e;
+      color: #f8f8f2;
+      padding: 16px;
+      border-radius: 6px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 360px;
+      overflow: auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 公共头部 -->
+    <rsky-header :site-name="siteName" :nav-tree="navTree" :is-logged-in="isLoggedIn"></rsky-header>
+
+    <main class="rsky-main">
+      <!-- 面包屑 -->
+      <div class="rsky-breadcrumb-bar">
+        <el-breadcrumb separator="/">
+          <el-breadcrumb-item><a href="index.html">首页</a></el-breadcrumb-item>
+          <el-breadcrumb-item>万能 API</el-breadcrumb-item>
+        </el-breadcrumb>
+      </div>
+
+      <!-- 页面头部 -->
+      <div class="rsky-custom-api-header">
+        <h2>万能 API 调用</h2>
+        <p>通过自定义规则键 (rule_key) 拉取数据，支持任意参数 - 可作为前端调试与代码示例</p>
+      </div>
+
+      <!-- 三个示例场景 -->
+      <el-row :gutter="24">
+        <!-- 场景 1：获取最新 10 条内容 -->
+        <el-col :xs="24" :md="8">
+          <el-card class="rsky-scenario-card" shadow="hover">
+            <template #header>
+              <div class="rsky-scenario-title">场景 1：最新文章</div>
+            </template>
+            <div class="rsky-scenario-desc">通过自定义规则 "latest-news" 获取最新 10 条内容</div>
+
+            <!-- 参数输入区 -->
+            <el-form label-width="80px" size="small">
+              <el-form-item label="规则键">
+                <el-input v-model="scenario1.rule_key" placeholder="如 latest-news" />
+              </el-form-item>
+              <el-form-item label="数量">
+                <el-input-number v-model="scenario1.limit" :min="1" :max="50" style="width:100%;" />
+              </el-form-item>
+            </el-form>
+
+            <!-- 操作按钮 -->
+            <div style="margin-top: 8px;">
+              <el-button type="primary" :loading="scenario1.loading" @click="runScenario(1)">调用 API</el-button>
+              <el-button @click="openCodeDialog(1)">查看代码</el-button>
+            </div>
+
+            <!-- 错误信息 -->
+            <el-alert
+              v-if="scenario1.error"
+              :title="scenario1.error"
+              type="error"
+              show-icon
+              :closable="false"
+              style="margin-top: 12px;">
+            </el-alert>
+
+            <!-- 结果表格 -->
+            <el-table
+              v-if="scenario1.result && scenario1.result.length"
+              :data="scenario1.result"
+              size="small"
+              stripe
+              max-height="320"
+              style="margin-top: 12px;">
+              <el-table-column prop="id" label="ID" width="60" />
+              <el-table-column prop="title" label="标题" show-overflow-tooltip />
+            </el-table>
+            <el-empty v-else-if="!scenario1.loading && scenario1.called" description="暂无数据" :image-size="60" />
+          </el-card>
+        </el-col>
+
+        <!-- 场景 2：按分类获取文章 -->
+        <el-col :xs="24" :md="8">
+          <el-card class="rsky-scenario-card" shadow="hover">
+            <template #header>
+              <div class="rsky-scenario-title">场景 2：分类文章</div>
+            </template>
+            <div class="rsky-scenario-desc">通过 "category-articles" 规则按分类 ID 获取文章</div>
+
+            <el-form label-width="80px" size="small">
+              <el-form-item label="规则键">
+                <el-input v-model="scenario2.rule_key" placeholder="如 category-articles" />
+              </el-form-item>
+              <el-form-item label="分类 ID">
+                <el-input-number v-model="scenario2.categoryId" :min="1" style="width:100%;" />
+              </el-form-item>
+              <el-form-item label="数量">
+                <el-input-number v-model="scenario2.limit" :min="1" :max="50" style="width:100%;" />
+              </el-form-item>
+            </el-form>
+
+            <div style="margin-top: 8px;">
+              <el-button type="primary" :loading="scenario2.loading" @click="runScenario(2)">调用 API</el-button>
+              <el-button @click="openCodeDialog(2)">查看代码</el-button>
+            </div>
+
+            <el-alert
+              v-if="scenario2.error"
+              :title="scenario2.error"
+              type="error"
+              show-icon
+              :closable="false"
+              style="margin-top: 12px;">
+            </el-alert>
+
+            <el-table
+              v-if="scenario2.result && scenario2.result.length"
+              :data="scenario2.result"
+              size="small"
+              stripe
+              max-height="320"
+              style="margin-top: 12px;">
+              <el-table-column prop="id" label="ID" width="60" />
+              <el-table-column prop="title" label="标题" show-overflow-tooltip />
+            </el-table>
+            <el-empty v-else-if="!scenario2.loading && scenario2.called" description="暂无数据" :image-size="60" />
+          </el-card>
+        </el-col>
+
+        <!-- 场景 3：关键词搜索文章 -->
+        <el-col :xs="24" :md="8">
+          <el-card class="rsky-scenario-card" shadow="hover">
+            <template #header>
+              <div class="rsky-scenario-title">场景 3：关键词搜索</div>
+            </template>
+            <div class="rsky-scenario-desc">通过 "search-articles" 规则按关键词搜索文章</div>
+
+            <el-form label-width="80px" size="small">
+              <el-form-item label="规则键">
+                <el-input v-model="scenario3.rule_key" placeholder="如 search-articles" />
+              </el-form-item>
+              <el-form-item label="关键词">
+                <el-input v-model="scenario3.keyword" placeholder="输入搜索关键词" />
+              </el-form-item>
+              <el-form-item label="数量">
+                <el-input-number v-model="scenario3.limit" :min="1" :max="50" style="width:100%;" />
+              </el-form-item>
+            </el-form>
+
+            <div style="margin-top: 8px;">
+              <el-button type="primary" :loading="scenario3.loading" @click="runScenario(3)">调用 API</el-button>
+              <el-button @click="openCodeDialog(3)">查看代码</el-button>
+            </div>
+
+            <el-alert
+              v-if="scenario3.error"
+              :title="scenario3.error"
+              type="error"
+              show-icon
+              :closable="false"
+              style="margin-top: 12px;">
+            </el-alert>
+
+            <el-table
+              v-if="scenario3.result && scenario3.result.length"
+              :data="scenario3.result"
+              size="small"
+              stripe
+              max-height="320"
+              style="margin-top: 12px;">
+              <el-table-column prop="id" label="ID" width="60" />
+              <el-table-column prop="title" label="标题" show-overflow-tooltip />
+            </el-table>
+            <el-empty v-else-if="!scenario3.loading && scenario3.called" description="暂无数据" :image-size="60" />
+          </el-card>
+        </el-col>
+      </el-row>
+    </main>
+
+    <!-- 查看代码弹窗 -->
+    <el-dialog v-model="codeDialogVisible" :title="'场景 ' + codeScenarioIndex + ' - 代码示例'" width="640px">
+      <p style="color:#909399; font-size:13px; margin-bottom: 8px;">
+        复制下面的代码到你的项目中使用：
+      </p>
+      <!-- 代码块 -->
+      <pre class="rsky-code-block">{{ codeSnippet }}</pre>
+      <template #footer>
+        <el-button @click="codeDialogVisible = false">关闭</el-button>
+        <el-button type="primary" @click="copyCode" :loading="copyLoading">复制代码</el-button>
+      </template>
+    </el-dialog>
+
+    <rsky-footer :site-name="siteName" :site-copyright="siteCopyright"></rsky-footer>
+  </div>
+
+  <script src="libs/vue.global.prod.js"></script>
+  <script src="libs/element-plus/index.full.js"></script>
+  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    // 页面用途：通用自定义 API 调试页
+    //   - 通过 GET /custom-api/:rule_key 调用后端任意已注册的自定义接口
+    //   - 支持传入任意查询参数
+    //   - 提供三个开箱即用的示例：最新文章 / 分类文章 / 关键词搜索
+    //   - 每个场景都附带"查看代码"按钮，便于复制 fetch 代码片段
+    var { createApp, ref, reactive, computed, onMounted } = Vue;
+
+    createApp({
+      components: {
+        'rsky-header': RskyCMS.layout.HeaderComponent,
+        'rsky-footer': RskyCMS.layout.FooterComponent
+      },
+      setup: function () {
+        // 三个独立场景的数据容器
+        // loading 调用中，called 是否已发起过调用（用于空状态显示）
+        var scenario1 = reactive({
+          rule_key: 'latest-news',
+          limit: 10,
+          loading: false,
+          called: false,
+          result: null,
+          error: ''
+        });
+        var scenario2 = reactive({
+          rule_key: 'category-articles',
+          categoryId: 1,
+          limit: 10,
+          loading: false,
+          called: false,
+          result: null,
+          error: ''
+        });
+        var scenario3 = reactive({
+          rule_key: 'search-articles',
+          keyword: '',
+          limit: 10,
+          loading: false,
+          called: false,
+          result: null,
+          error: ''
+        });
+
+        // 代码弹窗相关
+        var codeDialogVisible = ref(false);
+        var codeScenarioIndex = ref(1);
+        var codeSnippet = ref('');
+        var copyLoading = ref(false);
+
+        // 站点信息
+        var siteName = ref('RskyCMS');
+        var siteCopyright = ref('');
+        var navTree = ref([]);
+        var isLoggedIn = computed(function () { return RskyCMS.store.state.isLoggedIn; });
+
+        // 通用调用：执行场景 1/2/3
+        // 根据场景编号获取对应 reactive 数据对象并发起请求
+        function runScenario(idx) {
+          var s = idx === 1 ? scenario1 : (idx === 2 ? scenario2 : scenario3);
+          s.loading = true;
+          s.called = true;
+          s.error = '';
+          s.result = null;
+          // 根据场景拼装 params
+          var params = { limit: s.limit };
+          if (idx === 2) params.categoryId = s.categoryId;
+          if (idx === 3) {
+            if (!s.keyword) {
+              s.loading = false;
+              s.error = '请输入关键词';
+              return;
+            }
+            params.keyword = s.keyword;
+          }
+          RskyCMS.api.get('/custom-api/' + encodeURIComponent(s.rule_key), params)
+            .then(function (res) {
+              // 兼容多种返回结构：数组 / {list: [...]} / {data: [...]}
+              var data = res.data;
+              if (Array.isArray(data)) s.result = data;
+              else if (data && Array.isArray(data.list)) s.result = data.list;
+              else if (data && Array.isArray(data.data)) s.result = data.data;
+              else s.result = [];
+            })
+            .catch(function (err) {
+              s.error = (err && err.message) || '请求失败';
+            })
+            .finally(function () { s.loading = false; });
+        }
+
+        // 构造对应场景的 fetch 代码片段（GET 形式）
+        function buildCodeSnippet(idx) {
+          var s = idx === 1 ? scenario1 : (idx === 2 ? scenario2 : scenario3);
+          var params = { limit: s.limit };
+          if (idx === 2) params.categoryId = s.categoryId;
+          if (idx === 3) params.keyword = s.keyword;
+          // query 字符串
+          var qs = Object.keys(params)
+            .filter(function (k) { return params[k] !== undefined && params[k] !== null && params[k] !== ''; })
+            .map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); })
+            .join('&');
+          var url = '/custom-api/' + s.rule_key + (qs ? '?' + qs : '');
+          // 生成 JS fetch 代码示例
+          return [
+            '// 场景 ' + idx + ' - 自定义 API 调用',
+            'const url = `' + url + '`;',
+            '',
+            'fetch(url, {',
+            '  method: "GET",',
+            '  headers: { "Content-Type": "application/json" }',
+            '})',
+            '  .then(res => res.json())',
+            '  .then(json => {',
+            '    if (json.code === 200) {',
+            '      console.log(json.data);',
+            '    }',
+            '  })',
+            '  .catch(err => console.error(err));'
+          ].join('\n');
+        }
+
+        // 打开代码弹窗
+        function openCodeDialog(idx) {
+          codeScenarioIndex.value = idx;
+          codeSnippet.value = buildCodeSnippet(idx);
+          codeDialogVisible.value = true;
+        }
+
+        // 复制代码到剪贴板
+        function copyCode() {
+          copyLoading.value = true;
+          var text = codeSnippet.value;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text)
+              .then(function () { ElementPlus.ElMessage.success('代码已复制到剪贴板'); })
+              .catch(function () { fallbackCopy(text); })
+              .finally(function () { copyLoading.value = false; });
+          } else {
+            fallbackCopy(text);
+            copyLoading.value = false;
+          }
+        }
+
+        // 旧浏览器兼容：使用临时 textarea 复制
+        function fallbackCopy(text) {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            ElementPlus.ElMessage.success('代码已复制到剪贴板');
+          } catch (e) {
+            ElementPlus.ElMessage.error('复制失败，请手动复制');
+          }
+        }
+
+        // 加载站点配置
+        function loadConfig() {
+          return RskyCMS.layout.loadConfig().then(function (config) {
+            siteName.value = config.siteName;
+            siteCopyright.value = config.siteCopyright;
+            document.title = '万能 API - ' + config.siteName;
+          });
+        }
+
+        onMounted(function () {
+          loadConfig();
+          RskyCMS.layout.loadNavTree().then(function (tree) { navTree.value = tree; });
+        });
+
+        return {
+          scenario1: scenario1,
+          scenario2: scenario2,
+          scenario3: scenario3,
+          runScenario: runScenario,
+          codeDialogVisible: codeDialogVisible,
+          codeScenarioIndex: codeScenarioIndex,
+          codeSnippet: codeSnippet,
+          copyLoading: copyLoading,
+          openCodeDialog: openCodeDialog,
+          copyCode: copyCode,
+          siteName: siteName,
+          siteCopyright: siteCopyright,
+          navTree: navTree,
+          isLoggedIn: isLoggedIn
+        };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

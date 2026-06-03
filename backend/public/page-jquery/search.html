@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>搜索结果 - RskyCMS</title>
+  <link rel="stylesheet" href="lib/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* 搜索结果项 */
+    .search-item {
+      padding: 16px 0;
+      border-bottom: 1px solid #f0f0f0;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .search-item:hover {
+      background: #fafbfc;
+    }
+    .search-item-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #303133;
+      margin-bottom: 6px;
+    }
+    .search-item-desc {
+      font-size: 14px;
+      color: #606266;
+      line-height: 1.6;
+      margin-bottom: 6px;
+    }
+    .search-item-meta {
+      font-size: 12px;
+      color: #909399;
+    }
+  </style>
+</head>
+<body>
+  <!--
+    页面：搜索结果页 (search.html)
+    用途：根据 URL 中的 keyword 与 tab 参数，分别从内容/单页接口中拉取数据
+    接口：
+      - GET /api/v1/content/list?keyword=xxx  搜索内容
+      - GET /api/v1/page/all?keyword=xxx      搜索单页
+    URL 参数：
+      - keyword  搜索关键词（必填）
+      - tab      content 或 page（默认 content）
+    说明：使用 Bootstrap nav-tabs 切换 tab；切换 tab 时修改 URL 参数但不刷新页面
+  -->
+  <div style="min-height:100vh;display:flex;flex-direction:column;">
+    <header class="header" id="siteHeader"></header>
+    <main class="main">
+      <!-- 面包屑 -->
+      <div class="breadcrumb-bar">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">首页</a></li>
+            <li class="breadcrumb-item active">搜索结果</li>
+          </ol>
+        </nav>
+      </div>
+
+      <!-- 顶部搜索框：用于重新搜索 -->
+      <div class="card" style="border:none;border-radius:8px;margin-bottom:24px;">
+        <div class="card-body">
+          <form id="searchForm" class="d-flex gap-2">
+            <input type="text" id="keywordInput" class="form-control" placeholder="请输入搜索关键词">
+            <button type="submit" class="btn btn-primary" id="searchBtn">搜索</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- 当前关键词提示 -->
+      <div class="mb-3">
+        <h4 style="font-size:18px;font-weight:600;color:#303133;">关键词：<span id="keywordLabel" class="text-primary"></span></h4>
+      </div>
+
+      <!-- Bootstrap nav-tabs：内容 / 单页 -->
+      <ul class="nav nav-tabs mb-3" id="searchTab" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="tabContentBtn" data-tab="content" type="button">内容</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="tabPageBtn" data-tab="page" type="button">单页</button>
+        </li>
+      </ul>
+
+      <!-- 内容 tab 面板 -->
+      <div class="tab-content" id="searchTabContent">
+        <div class="tab-pane fade show active" id="paneContent" role="tabpanel">
+          <div class="card" style="border:none;border-radius:8px;">
+            <div class="card-body" id="contentResult"></div>
+          </div>
+        </div>
+        <div class="tab-pane fade" id="panePage" role="tabpanel">
+          <div class="card" style="border:none;border-radius:8px;">
+            <div class="card-body" id="pageResult"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <footer class="footer" id="siteFooter"></footer>
+  </div>
+
+  <script src="lib/jQuery/3.7.0/jquery.min.js"></script>
+  <script src="lib/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ajax.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+  $(function() {
+    var ajax = RskyCMS.ajax;
+    var common = RskyCMS.common;
+    var siteConfig = { siteName: 'RskyCMS', siteDescription: '', siteCopyright: '' };
+
+    // 1. 加载站点配置
+    common.loadSiteConfig(function(cfg) {
+      siteConfig = cfg;
+      document.title = '搜索结果 - ' + siteConfig.siteName;
+      common.renderHeader($('#siteHeader'), siteConfig.siteName, '');
+      common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
+    });
+
+    // 2. 读取 URL 参数
+    // keyword 必填；tab 可选 content/page
+    var keyword = common.getQueryParam('keyword') || '';
+    var tab = common.getQueryParam('tab') || 'content';
+
+    // 把回填到搜索框
+    $('#keywordInput').val(keyword);
+    $('#keywordLabel').text(keyword || '(空)');
+
+    // 3. 切换 tab 的函数
+    // 使用 jQuery 控制 active 状态、display none/block
+    function switchTab(name) {
+      // 切换 nav-tabs 高亮
+      $('.nav-tabs .nav-link').removeClass('active');
+      if (name === 'page') {
+        $('#tabPageBtn').addClass('active');
+        // 显示/隐藏 pane
+        $('#paneContent').removeClass('show active');
+        $('#panePage').addClass('show active');
+      } else {
+        $('#tabContentBtn').addClass('active');
+        $('#panePage').removeClass('show active');
+        $('#paneContent').addClass('show active');
+      }
+      // 更新 URL 参数（不刷新页面），方便分享与刷新保持
+      var newUrl = window.location.pathname + '?keyword=' + encodeURIComponent(keyword) + '&tab=' + name;
+      window.history.replaceState({}, '', newUrl);
+    }
+
+    // 4. 搜索表单提交
+    // 提交后跳转当前页 + 新 keyword
+    $('#searchForm').on('submit', function(e) {
+      e.preventDefault();
+      var kw = $('#keywordInput').val().trim();
+      if (!kw) {
+        ajax.showMessage('请输入搜索关键词', 'warning');
+        return;
+      }
+      keyword = kw;
+      $('#keywordLabel').text(keyword);
+      // 重新加载两个 tab 的数据
+      loadContent();
+      loadPage();
+    });
+
+    // 5. tab 按钮点击
+    // 切到 page 时才请求 page 接口（按需）
+    $('#tabContentBtn').on('click', function() { switchTab('content'); });
+    $('#tabPageBtn').on('click', function() { switchTab('page'); loadPage(); });
+
+    // 6. 加载内容搜索结果
+    // 接口：GET /api/v1/content/list?keyword=xxx
+    function loadContent() {
+      if (!keyword) {
+        common.showEmpty($('#contentResult'), '请输入关键词进行搜索');
+        return;
+      }
+      common.showLoading($('#contentResult'));
+      ajax.get('/content/list', { keyword: keyword, limit: 20, status: 1 })
+        .done(function(res) {
+          var list = res.data.list || [];
+          if (list.length === 0) {
+            common.showEmpty($('#contentResult'), '没有找到相关内容');
+            return;
+          }
+          var html = '';
+          list.forEach(function(item) {
+            // 命中关键词高亮（简单实现）
+            var title = (item.title || '').replace(new RegExp(escapeReg(keyword), 'gi'), function(m) {
+              return '<span class="text-danger fw-bold">' + m + '</span>';
+            });
+            var desc = (item.description || '').replace(new RegExp(escapeReg(keyword), 'gi'), function(m) {
+              return '<span class="text-danger fw-bold">' + m + '</span>';
+            });
+            html += '<div class="search-item" onclick="location.href=\'content-detail.html?slug=' + (item.slug || '') + '\'">';
+            html += '<div class="search-item-title">' + title + '</div>';
+            html += '<div class="search-item-desc">' + (desc || '暂无描述') + '</div>';
+            html += '<div class="search-item-meta">';
+            if (item.author) html += '👤 ' + item.author + ' · ';
+            html += '🕐 ' + common.formatTime(item.inputtime);
+            html += '</div></div>';
+          });
+          $('#contentResult').html(html);
+        })
+        .fail(function() {
+          common.showError($('#contentResult'), '搜索内容失败');
+        });
+    }
+
+    // 7. 加载单页搜索结果
+    // 接口：GET /api/v1/page/all?keyword=xxx
+    function loadPage() {
+      if (!keyword) {
+        common.showEmpty($('#pageResult'), '请输入关键词进行搜索');
+        return;
+      }
+      common.showLoading($('#pageResult'));
+      ajax.get('/page/all', { keyword: keyword })
+        .done(function(res) {
+          var list = res.data || [];
+          if (list.length === 0) {
+            common.showEmpty($('#pageResult'), '没有找到相关单页');
+            return;
+          }
+          var html = '';
+          list.forEach(function(item) {
+            var title = (item.title || '').replace(new RegExp(escapeReg(keyword), 'gi'), function(m) {
+              return '<span class="text-danger fw-bold">' + m + '</span>';
+            });
+            var desc = (item.description || '').replace(new RegExp(escapeReg(keyword), 'gi'), function(m) {
+              return '<span class="text-danger fw-bold">' + m + '</span>';
+            });
+            html += '<div class="search-item" onclick="location.href=\'page-detail.html?slug=' + (item.slug || '') + '\'">';
+            html += '<div class="search-item-title">📄 ' + title + '</div>';
+            html += '<div class="search-item-desc">' + (desc || '暂无描述') + '</div>';
+            html += '<div class="search-item-meta">🕐 ' + common.formatTime(item.updatetime || item.inputtime) + '</div>';
+            html += '</div>';
+          });
+          $('#pageResult').html(html);
+        })
+        .fail(function() {
+          common.showError($('#pageResult'), '搜索单页失败');
+        });
+    }
+
+    // 8. 简单的正则转义：避免关键词中的特殊字符破坏正则
+    function escapeReg(s) {
+      return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    // 9. 初始化：根据 URL 中的 tab 切换
+    switchTab(tab);
+    // 加载内容 tab（始终加载）
+    loadContent();
+    // 如果是 page tab，再加载 page
+    if (tab === 'page') {
+      loadPage();
+    }
+  });
+  </script>
+</body>
+</html>
