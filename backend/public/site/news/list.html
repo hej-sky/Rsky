@@ -1,73 +1,59 @@
-﻿{extend name="_layout/layout" /}
+{extend name="_layout/layout" /}
 
-{block name="title"}鏂伴椈鍒楄〃{/block}
+{block name="title"}新闻列表 - {$site.name}{/block}
 
 {block name="content"}
-<div class="card">
-    <h1>鏂伴椈鍔ㄦ€?/h1>
-</div>
-
-{* 鎼滅储妗?*}
-<div class="card">
-    <form method="get" action="/site/news/list" style="display: flex; gap: 10px;">
-        <input type="text" name="q" value="{$keyword|default=''}" placeholder="鎼滅储鏍囬鎴栨憳瑕?.."
-               style="flex: 1; padding: 8px 12px; border: 1px solid #ced4da; border-radius: 4px;">
-        <button type="submit" class="btn">鎼滅储</button>
-        {if condition="$keyword"}<a href="/site/news/list" class="btn btn-default">娓呴櫎</a>{/if}
-    </form>
-</div>
-
-{* 鏁版嵁婧愭彁绀?*}
-{if condition="!$useRealDb && $dbError"}
-<div class="card" style="background: #fff3cd; border-left: 4px solid #ffc107;">
-    <strong>鈿狅笍 婕旂ず妯″紡锛?/strong>浣跨敤鍐呯疆婕旂ず鏁版嵁锛堟暟鎹簱涓嶅彲鐢ㄦ椂闄嶇骇锛夈€?    {if condition="$keyword"}鎼滅储鍏抽敭璇嶏細"<code>{$keyword}</code>"{/if}
-</div>
-{/if}
-
-{* 鏂伴椈鍒楄〃 *}
-{if condition="count($newsList) > 0"}
-{volist name="newsList" id="item"}
-<div class="card">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
-        <h3 style="margin-bottom: 6px;">
-            <a href="/site/news/detail?id={$item.id}" style="color: #1e3c72; text-decoration: none;">{$item.title}</a>
-        </h3>
-        <span style="font-size: 12px; color: #999; white-space: nowrap;">{$item.inputtime|date='Y-m-d H:i'}</span>
-    </div>
-    <p style="color: #555;">{$item.summary}{if condition="$item.has_more"}...{/if}</p>
-    <div style="text-align: right;">
-        <a href="/site/news/detail?id={$item.id}" class="btn">闃呰鍏ㄦ枃 鈫?/a>
-    </div>
-</div>
-{/volist}
-{else/}
-<div class="card" style="text-align: center; color: #999;">鏆傛棤鐩稿叧鏂伴椈</div>
-{/if}
-
-{* 鍒嗛〉鎺т欢 *}
-{if condition="$totalPage > 1"}
-<div class="card" style="text-align: center; display: flex; justify-content: center; align-items: center; gap: 10px;">
-    {if condition="$page > 1"}
-    <a href="{$baseLink}page={$prevPage}" class="btn btn-default">鈫?涓婁竴椤?/a>
+<div class="container py-5">
+    <section class="news-header text-center mb-5">
+        <h1 class="display-5 fw-bold">新闻列表</h1>
+        <p class="lead text-muted">最新动态与行业资讯</p>
+    </section>
+    <section class="search-section mb-4">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <form method="get" action="/site/news/list" class="d-flex">
+                    <input type="text" name="q" class="form-control me-2" placeholder="搜索新闻..." value="{$keyword|default=''}">
+                    <button type="submit" class="btn btn-primary">搜索</button>
+                    {if $keyword}<a href="/site/news/list" class="btn btn-outline-secondary ms-2">重置</a>{/if}
+                </form>
+            </div>
+        </div>
+    </section>
+    {if $useRealDb}
+    <div class="alert alert-info">数据来源：真实数据库</div>
     {else/}
-    <span style="color: #ccc;">鈫?涓婁竴椤?/span>
+    <div class="alert alert-warning">当前使用演示数据{if $dbError}<br><small>错误信息：{$dbError}</small>{/if}</div>
     {/if}
-    <span>绗?{$page} / {$totalPage} 椤?路 鍏?{$total} 鏉?/span>
-    {if condition="$page < $totalPage"}
-    <a href="{$baseLink}page={$nextPage}" class="btn btn-default">涓嬩竴椤?鈫?/a>
-    {else/}
-    <span style="color: #ccc;">涓嬩竴椤?鈫?/span>
+    <section class="news-list">
+        {if empty($newsList)}
+        <div class="text-center text-muted py-5"><p class="mb-0">暂无新闻数据</p></div>
+        {else/}
+        {foreach $newsList as $news}
+        <article class="card mb-4 border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h2 class="h4 card-title mb-0">
+                        <a href="/site/news/detail?id={$news.id}" class="text-decoration-none text-dark">{$news.title}</a>
+                    </h2>
+                    {if isset($news.catname)}<span class="badge bg-primary">{$news.catname}</span>{/if}
+                </div>
+                <p class="text-muted small mb-2">{$news.inputtime|default='未知时间'}</p>
+                <p class="card-text text-muted">{$news.summary}</p>
+                {if $news.has_more}<a href="/site/news/detail?id={$news.id}" class="btn btn-outline-primary btn-sm">阅读全文</a>{/if}
+            </div>
+        </article>
+        {/foreach}
+        {/if}
+    </section>
+    {if $totalPage > 1}
+    <nav class="mt-4" aria-label="新闻分页">
+        <ul class="pagination justify-content-center">
+            {if $page > 1}<li class="page-item"><a class="page-link" href="{$baseLink}page={$prevPage}">上一页</a></li>{else/}<li class="page-item disabled"><span class="page-link">上一页</span></li>{/if}
+            <li class="page-item active"><span class="page-link">{$page} / {$totalPage}</span></li>
+            {if $page < $totalPage}<li class="page-item"><a class="page-link" href="{$baseLink}page={$nextPage}">下一页</a></li>{else/}<li class="page-item disabled"><span class="page-link">下一页</span></li>{/if}
+        </ul>
+    </nav>
+    <p class="text-center text-muted">共 {$total} 条记录，第 {$page}/{$totalPage} 页</p>
     {/if}
-</div>
-{/if}
-
-<div class="card">
-    <h2>鏈〉婕旂ず鐨勮兘鍔?/h2>
-    <ul>
-        <li>鎺у埗鍣ㄥ鐞?<code>?q=</code> 鎼滅储鍜?<code>?page=</code> 鍒嗛〉鍙傛暟</li>
-        <li>鎺у埗鍣ㄤ紭鍏堟煡璇㈡暟鎹簱锛屼笉鍙敤鏃堕檷绾т负婕旂ず鏁版嵁</li>
-        <li>鎺у埗鍣ㄩ璁＄畻 <code>$item.summary</code>銆?code>$item.has_more</code> 鍜屽垎椤甸摼鎺?/li>
-        <li>妯℃澘鐢?<code>{volist}</code> 寰幆杈撳嚭鍒楄〃锛岀敤 <code>{if}</code> 鎺у埗鍒嗛〉鎺т欢</li>
-    </ul>
 </div>
 {/block}

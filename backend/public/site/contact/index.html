@@ -1,80 +1,59 @@
-﻿{extend name="_layout/layout" /}
+{extend name="_layout/layout" /}
 
-{block name="title"}鑱旂郴鎴戜滑{/block}
+{block name="title"}联系我们 - {$site.name}{/block}
 
 {block name="content"}
-<div class="card">
-    <h1>鑱旂郴鎴戜滑</h1>
-    <p>濡傛湁浠讳綍闂鎴栧悎浣滄剰鍚戯紝璇峰～鍐欎笅鏂硅〃鍗曪紝鎴戜滑浼氬湪 1-2 涓伐浣滄棩鍐呭洖澶嶃€?/p>
-</div>
-
-{* 鎻愪氦鎴愬姛鎻愮ず *}
-{if condition="$success"}
-<div class="card" style="background: #d4edda; border-left: 4px solid #28a745;">
-    <strong style="color: #155724;">鉁?鎻愪氦鎴愬姛锛?/strong>
-    <p style="color: #155724; margin-top: 6px;">鎰熻阿鎮ㄧ殑鐣欒█锛屾垜浠細灏藉揩涓庢偍鑱旂郴銆?/p>
-</div>
-{/if}
-
-{* 鏍￠獙閿欒鎻愮ず *}
-{if condition="!empty($errors)"}
-<div class="card" style="background: #f8d7da; border-left: 4px solid #dc3545;">
-    <strong style="color: #721c24;">鈿狅笍 鎻愪氦澶辫触锛?/strong>
-    <ul style="margin-top: 6px; color: #721c24; padding-left: 20px;">
-        {volist name="errors" id="err"}
-        <li>{$err}</li>
-        {/volist}
-    </ul>
-</div>
-{/if}
-
-{* 鑱旂郴琛ㄥ崟 *}
-<form method="post" action="/site/contact" class="card">
-    <div style="margin-bottom: 16px;">
-        <label style="display: block; margin-bottom: 6px; font-weight: 600;">濮撳悕 <span style="color: #dc3545;">*</span></label>
-        <input type="text" name="name" value="{$form.name|default=''}"
-               style="width: 100%; padding: 8px 12px; border: 1px solid #ced4da; border-radius: 4px;"
-               required minlength="2">
+<div class="container py-5">
+    <section class="contact-header text-center mb-5">
+        <h1 class="display-5 fw-bold">联系我们</h1>
+        <p class="lead text-muted">有任何问题或建议，欢迎留言</p>
+    </section>
+    <div class="row g-5">
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <h2 class="h4 mb-4">联系方式</h2>
+                    <ul class="list-unstyled">
+                        <li class="mb-3"><strong>邮箱：</strong><a href="mailto:contact@rsky-cms.com">contact@rsky-cms.com</a></li>
+                        <li class="mb-3"><strong>电话：</strong><a href="tel:+86-400-000-0000">400-000-0000</a></li>
+                        <li class="mb-3"><strong>地址：</strong><span>中国·北京市朝阳区科技园</span></li>
+                        <li class="mb-3"><strong>工作时间：</strong><span>周一至周五 9:00-18:00</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h4 mb-4">在线留言</h2>
+                    {if $success}<div class="alert alert-success">留言提交成功！我们会尽快回复您。</div>{/if}
+                    {if !empty($errors)}
+                    <div class="alert alert-danger"><ul class="mb-0">{foreach $errors as $error}<li>{$error}</li>{/foreach}</ul></div>
+                    {/if}
+                    <form method="post" action="/site/contact">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="name" class="form-label">姓名 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="name" name="name" value="{$form.name|default=''}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="email" class="form-label">邮箱 <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control" id="email" name="email" value="{$form.email|default=''}" required>
+                            </div>
+                            <div class="col-12">
+                                <label for="phone" class="form-label">电话</label>
+                                <input type="tel" class="form-control" id="phone" name="phone" value="{$form.phone|default=''}">
+                            </div>
+                            <div class="col-12">
+                                <label for="message" class="form-label">留言内容 <span class="text-danger">*</span></label>
+                                <textarea class="form-control" id="message" name="message" rows="5" required>{$form.message|default=''}</textarea>
+                            </div>
+                            <div class="col-12"><button type="submit" class="btn btn-primary">提交留言</button></div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
     </div>
-
-    <div style="margin-bottom: 16px;">
-        <label style="display: block; margin-bottom: 6px; font-weight: 600;">閭 <span style="color: #dc3545;">*</span></label>
-        <input type="email" name="email" value="{$form.email|default=''}"
-               style="width: 100%; padding: 8px 12px; border: 1px solid #ced4da; border-radius: 4px;"
-               required>
-    </div>
-
-    <div style="margin-bottom: 16px;">
-        <label style="display: block; margin-bottom: 6px; font-weight: 600;">鎵嬫満鍙?/label>
-        <input type="tel" name="phone" value="{$form.phone|default=''}"
-               style="width: 100%; padding: 8px 12px; border: 1px solid #ced4da; border-radius: 4px;"
-               placeholder="閫夊～">
-    </div>
-
-    <div style="margin-bottom: 16px;">
-        <label style="display: block; margin-bottom: 6px; font-weight: 600;">鐣欒█鍐呭 <span style="color: #dc3545;">*</span></label>
-        <textarea name="message" rows="5" required minlength="5"
-                  style="width: 100%; padding: 8px 12px; border: 1px solid #ced4da; border-radius: 4px; resize: vertical;"
-                  placeholder="璇疯缁嗘弿杩版偍鐨勯渶姹傛垨闂...">{$form.message|default=''}</textarea>
-    </div>
-
-    {*
-        瀹為檯椤圭洰涓簲鍔犲叆 CSRF Token锛?        <input type="hidden" name="csrf_token" value="{$csrf_token}">
-    *}
-
-    <div style="text-align: right;">
-        <button type="reset" class="btn btn-default">閲嶇疆</button>
-        <button type="submit" class="btn">鎻愪氦鐣欒█</button>
-    </div>
-</form>
-
-<div class="card">
-    <h2>鏈〉婕旂ず鐨勮兘鍔?/h2>
-    <ul>
-        <li>鎺у埗鍣ㄥ鐞?POST 琛ㄥ崟鎻愪氦锛堟敹闆嗐€佹牎楠屻€佷繚瀛橈級</li>
-        <li>鎺у埗鍣ㄨ繑鍥?<code>$form</code>锛堜繚鐣欏凡濉啓鐨勫€硷級銆?code>$errors</code>锛堟牎楠岄敊璇級銆?code>$success</code>锛堟垚鍔熸爣蹇楋級</li>
-        <li>妯℃澘鐢?<code>{if}</code> 鏉′欢娓叉煋鎴愬姛/澶辫触鎻愮ず</li>
-        <li>琛ㄥ崟鎻愪氦澶辫触鏃朵繚鐣欏凡濉啓鍐呭锛屾彁鍗囩敤鎴蜂綋楠?/li>
-    </ul>
 </div>
 {/block}

@@ -1,60 +1,43 @@
-﻿{extend name="_layout/layout" /}
+{extend name="_layout/layout" /}
 
-{block name="title"}{$news.title|default='鏂伴椈璇︽儏'}{/block}
+{block name="title"}{if $news}{$news.title}{else/}新闻详情{/if} - {$site.name}{/block}
 
 {block name="content"}
-
-{* 鍙傛暟閿欒 *}
-{if condition="$errorParam"}
-<div class="card" style="background: #f8d7da; border-left: 4px solid #dc3545;">
-    <strong>鍙傛暟閿欒锛?/strong>璇锋彁渚涙湁鏁堢殑鏂伴椈 ID锛屼緥濡?<code>/site/news/detail?id=1</code>
-</div>
-{/if}
-
-{* 鏂伴椈涓嶅瓨鍦?*}
-{if condition="$notFound"}
-<div class="card" style="background: #f8d7da; border-left: 4px solid #dc3545;">
-    <strong>鏂伴椈涓嶅瓨鍦細</strong>鏈壘鍒?ID 涓?<code>{$id}</code> 鐨勬枃绔?</div>
-<div class="card">
-    <a href="/site/news/list" class="btn">杩斿洖鏂伴椈鍒楄〃</a>
-</div>
-{else/}
-
-{* 姝ｅ父鏄剧ず鏂伴椈 *}
-{if condition="$news"}
-<div class="card">
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-        <h1>{$news.title}</h1>
-        <span style="font-size: 12px; color: #999; white-space: nowrap;">
-            {if condition="$news.catname"}<span style="background: #f0f0f0; padding: 2px 8px; border-radius: 4px; color: #555;">{$news.catname}</span>{/if}
-            &nbsp;{$news.inputtime|default=''}
-        </span>
+<div class="container py-5">
+    {if $errorParam}
+    <div class="alert alert-danger text-center">
+        <h4>参数错误</h4>
+        <p>请提供有效的新闻 ID，如：<a href="/site/news/detail?id=1">/site/news/detail?id=1</a></p>
     </div>
-    {if condition="$news.description"}
-    <p style="color: #666; font-style: italic;">{$news.description}</p>
+    {elseif $notFound/}
+    <div class="alert alert-warning text-center">
+        <h4>新闻不存在</h4>
+        <p>ID 为 {$id} 的新闻未找到，请检查链接是否正确。</p>
+        <a href="/site/news/list" class="btn btn-outline-primary">返回新闻列表</a>
+    </div>
+    {elseif $news/}
+    <article class="news-detail">
+        <header class="mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                {if isset($news.catname)}<span class="badge bg-primary">{$news.catname}</span>{/if}
+                <span class="text-muted small">{$news.inputtime|default='未知时间'}</span>
+            </div>
+            <h1 class="display-6 fw-bold">{$news.title}</h1>
+            {if isset($news.description) && $news.description}<p class="lead text-muted">{$news.description}</p>{/if}
+        </header>
+        <div class="news-content card border-0 shadow-sm">
+            <div class="card-body p-5">
+                {if isset($news.content) && $news.content}<div class="content-body">{$news.content|raw}</div>{else/}<div class="content-body">{$bodyText|nl2br|raw}</div>{/if}
+            </div>
+        </div>
+        <nav class="mt-4" aria-label="新闻导航">
+            <div class="row">
+                <div class="col-md-6 mb-2">{if $prevId > 0 && $id > 1}<a href="/site/news/detail?id={$prevId}" class="btn btn-outline-secondary w-100">&larr; 上一篇 (ID:{$prevId})</a>{/if}</div>
+                <div class="col-md-6 mb-2"><a href="/site/news/detail?id={$nextId}" class="btn btn-outline-secondary w-100">下一篇 (ID:{$nextId}) &rarr;</a></div>
+            </div>
+        </nav>
+    </article>
     {/if}
-</div>
-
-{if condition="$bodyText"}
-<div class="card" style="line-height: 1.8; white-space: pre-wrap;">{$bodyText}</div>
-{/if}
-
-<div class="card" style="display: flex; justify-content: space-between;">
-    <a href="/site/news/detail?id={$prevId}" class="btn btn-default">鈫?涓婁竴绡?/a>
-    <a href="/site/news/list" class="btn">杩斿洖鍒楄〃</a>
-    <a href="/site/news/detail?id={$nextId}" class="btn btn-default">涓嬩竴绡?鈫?/a>
-</div>
-{/if}
-{/if}
-
-<div class="card">
-    <h2>鏈〉婕旂ず鐨勮兘鍔?/h2>
-    <ul>
-        <li>鎺у埗鍣ㄦ帴鏀?<code>?id=</code> 鍙傛暟骞舵牎楠屽悎娉曟€?/li>
-        <li>鎺у埗鍣ㄤ紭鍏堟煡鏁版嵁搴擄紝涓嶅彲鐢ㄦ椂闄嶇骇涓烘紨绀烘暟鎹?/li>
-        <li>鎺у埗鍣ㄩ璁＄畻 <code>$bodyText</code>锛坈ontent 浼樺厛锛屽惁鍒?description锛?/li>
-        <li>鎺у埗鍣ㄨ绠?<code>$prevId</code>銆?code>$nextId</code> 瀹炵幇涓婁竴绡?涓嬩竴绡囧鑸?/li>
-        <li>妯℃澘鐢ㄥ涓?<code>{if}</code> 澶勭悊涓夌鐘舵€侊紙鍙傛暟閿欒/涓嶅瓨鍦?姝ｅ父灞曠ず锛?/li>
-    </ul>
+    <div class="text-center mt-4"><a href="/site/news/list" class="btn btn-primary">返回新闻列表</a></div>
 </div>
 {/block}

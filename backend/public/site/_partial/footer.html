@@ -1,6 +1,14 @@
-﻿{* 搴曢儴鐗堟潈鐗囨锛堢敱 _layout/layout.html 寮曞叆锛?*}
-<footer style="text-align: center; padding: 20px; color: #999; font-size: 13px; background: #fff; border-top: 1px solid #e9ecef;">
-    {$site.copyright}
-    路 瑙嗗浘妯℃澘娓叉煋浜?{$now}
-    路 璁块棶鏉ユ簮锛?code>{$client_ip}</code>
+<footer class="bg-dark text-light py-4 mt-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-6">
+                <p class="mb-0">{$site.copyright}</p>
+            </div>
+            <div class="col-md-6 text-md-end">
+                <p class="mb-0">
+                    <small>渲染时间: {$now} | 客户端IP: {$client_ip}</small>
+                </p>
+            </div>
+        </div>
+    </div>
 </footer>

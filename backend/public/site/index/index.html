@@ -1,39 +1,37 @@
-﻿{extend name="_layout/layout" /}
+{extend name="_layout/layout" /}
 
-{block name="title"}棣栭〉{/block}
+{block name="title"}{$site.name} - {$greeting}{/block}
 
 {block name="content"}
-<div class="card">
-    <h1>{$greeting}锛屾杩庝娇鐢?{$site.name}</h1>
-    <p>{$site.slogan}</p>
-    <p>褰撳墠鏃堕棿锛?code>{$now}</code> 路 鎮ㄦ潵鑷細<code>{$client_ip}</code></p>
-</div>
-
-<div class="card">
-    <h2>杩欐槸浠€涔堬紵</h2>
-    <p>杩欐槸涓€浠藉熀浜?<strong>Think 妯℃澘寮曟搸</strong> 娓叉煋鐨?<strong>闈炲墠鍚庣鍒嗙</strong> 绀轰緥椤甸潰銆?/p>
-    <p>鍚庣鐩存帴杩斿洖瀹屾暣 HTML锛屾祻瑙堝櫒涓€娆¤姹傚嵆鍙覆鏌擄紝鏃犻渶 JavaScript 浜屾璇锋眰鏁版嵁銆?/p>
-</div>
-
-<div class="card">
-    <h2>鏍稿績鐗规€?/h2>
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px;">
-        {volist name="features" id="f"}
-        <div style="padding: 20px; background: #f8f9fa; border-radius: 6px;">
-            <div style="font-size: 28px;">{$f.icon}</div>
-            <div style="font-weight: 600;">{$f.title}</div>
-            <div style="font-size: 13px; color: #666;">{$f.desc}</div>
+<div class="container py-5">
+    <section class="hero text-center mb-5">
+        <h1 class="display-4 fw-bold mb-3">{$greeting}，欢迎来到 {$site.name}</h1>
+        <p class="lead text-muted">{$site.slogan}</p>
+        <p class="text-muted small">渲染时间: {$now}</p>
+    </section>
+    <section class="features">
+        <h2 class="h3 text-center mb-4">核心特性</h2>
+        <div class="row g-4">
+            {foreach $features as $feature}
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center">
+                        <div class="feature-icon mb-3">{$feature.icon}</div>
+                        <h3 class="h5 card-title">{$feature.title}</h3>
+                        <p class="card-text text-muted">{$feature.desc}</p>
+                    </div>
+                </div>
+            </div>
+            {/foreach}
         </div>
-        {/volist}
-    </div>
-</div>
-
-<div class="card">
-    <h2>鏈〉婕旂ず鐨勮兘鍔?/h2>
-    <ul>
-        <li>鎺у埗鍣ㄥ皢 <code>$site</code>銆?code>$now</code>銆?code>$client_ip</code>銆?code>$features</code>銆?code>$greeting</code> 绛夊彉閲忎紶閫掔粰妯℃澘</li>
-        <li>妯℃澘浣跨敤 <code>{literal}{$var}{/literal}</code> 杈撳嚭鏍囬噺锛岀敤 <code>{volist}</code> 閬嶅巻鏁扮粍</li>
-        <li>鎵€鏈変笟鍔￠€昏緫锛堥棶鍊欒鐢熸垚銆佺壒鎬у垪琛ㄦ瀯寤猴級閮藉湪鎺у埗鍣ㄤ腑锛屾ā鏉垮彧璐熻矗灞曠ず</li>
-    </ul>
+    </section>
+    <section class="quick-links mt-5">
+        <h2 class="h3 text-center mb-4">快速导航</h2>
+        <div class="row g-3 justify-content-center">
+            <div class="col-auto"><a href="/site/about" class="btn btn-outline-primary btn-lg">关于我们</a></div>
+            <div class="col-auto"><a href="/site/news/list" class="btn btn-outline-primary btn-lg">新闻列表</a></div>
+            <div class="col-auto"><a href="/site/contact" class="btn btn-outline-primary btn-lg">联系我们</a></div>
+        </div>
+    </section>
 </div>
 {/block}

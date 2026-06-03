@@ -113,11 +113,15 @@ Route::any('site/news/detail', '\\app\\index\\controller\\View@newsDetail');
 // 新闻列表
 Route::any('site/news/list', '\\app\\index\\controller\\View@newsList');
 
-// 团队介绍
-Route::any('site/about/team', '\\app\\index\\controller\\View@aboutTeam');
+// 团队介绍（尝试用不同路径名）
+Route::any('site/about/our-team', function () {
+    $controller = new \app\index\controller\View(app());
+    return $controller->aboutTeam();
+});
 
-// 关于我们
-Route::any('site/about', '\\app\\index\\controller\\View@aboutIndex');
+// 关于我们（用 $ 确保精确匹配，避免拦截 site/about/members）
+Route::any('site/about$', '\\app\\index\\controller\\View@aboutIndex');
+Route::any('site/about/$', '\\app\\index\\controller\\View@aboutIndex');
 
 // 联系我们
 Route::any('site/contact', '\\app\\index\\controller\\View@contact')
