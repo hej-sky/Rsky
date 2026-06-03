@@ -10,8 +10,18 @@ class WechatAutoReplyController extends \app\BaseController
     {
         $page = (int)request()->get('page', 1);
         $limit = (int)request()->get('limit', 10);
+        $keyword = request()->get('keyword', '');
+        $replyType = request()->get('reply_type', '');
 
         $query = WechatAutoReplyModel::order('id', 'desc');
+
+        if (!empty($keyword)) {
+            $query->where('keyword', $keyword);
+        }
+        if (!empty($replyType)) {
+            $query->where('reply_type', $replyType);
+        }
+
         $total = $query->count();
         $list = $query->page($page, $limit)->select();
 
@@ -63,17 +73,28 @@ class WechatAutoReplyController extends \app\BaseController
             return $this->error('关键词和回复类型不能为空');
         }
 
-        if (empty($data['reply_content']) && $data['reply_type'] === 'text') {
+        // 文本回复校验
+        if ($data['reply_type'] === 'text' && empty($data['reply_content'])) {
             return $this->error('回复内容不能为空');
         }
 
-        if (!empty($data['link_type'])) {
-            if (!$this->validateLinkType($data['link_type'])) {
-                return $this->error('关联类型无效');
-            }
-            
-            if (!empty($data['link_id']) && !$this->validateLinkExists($data['link_type'], $data['link_id'])) {
-                return $this->error('关联记录不存在');
+        // 图片回复校验
+        if ($data['reply_type'] === 'image' && empty($data['media_id'])) {
+            return $this->error('请选择或上传图片');
+        }
+
+        // 图文回复校验
+        if ($data['reply_type'] === 'news') {
+            if (!empty($data['link_type'])) {
+                if (!$this->validateLinkType($data['link_type'])) {
+                    return $this->error('关联类型无效');
+                }
+                if (!empty($data['link_id']) && !$this->validateLinkExists($data['link_type'], $data['link_id'])) {
+                    return $this->error('关联记录不存在');
+                }
+            } elseif (empty($data['reply_content'])) {
+                // 无关联内容时，必须有自定义图文
+                return $this->error('请添加自定义图文或选择关联内容');
             }
         }
 
@@ -96,17 +117,27 @@ class WechatAutoReplyController extends \app\BaseController
             return $this->error('关键词和回复类型不能为空');
         }
 
-        if (empty($data['reply_content']) && $data['reply_type'] === 'text') {
+        // 文本回复校验
+        if ($data['reply_type'] === 'text' && empty($data['reply_content'])) {
             return $this->error('回复内容不能为空');
         }
 
-        if (!empty($data['link_type'])) {
-            if (!$this->validateLinkType($data['link_type'])) {
-                return $this->error('关联类型无效');
-            }
-            
-            if (!empty($data['link_id']) && !$this->validateLinkExists($data['link_type'], $data['link_id'])) {
-                return $this->error('关联记录不存在');
+        // 图片回复校验
+        if ($data['reply_type'] === 'image' && empty($data['media_id'])) {
+            return $this->error('请选择或上传图片');
+        }
+
+        // 图文回复校验
+        if ($data['reply_type'] === 'news') {
+            if (!empty($data['link_type'])) {
+                if (!$this->validateLinkType($data['link_type'])) {
+                    return $this->error('关联类型无效');
+                }
+                if (!empty($data['link_id']) && !$this->validateLinkExists($data['link_type'], $data['link_id'])) {
+                    return $this->error('关联记录不存在');
+                }
+            } elseif (empty($data['reply_content'])) {
+                return $this->error('请添加自定义图文或选择关联内容');
             }
         }
 

@@ -263,6 +263,7 @@ class WechatMessageController extends \app\BaseController
     {
         $replyType = $reply->reply_type;
         $replyContent = $reply->reply_content;
+        $mediaId = $reply->media_id ?? '';
 
         if ($replyType === 'news' || (!empty($reply->link_type) && !empty($reply->link_id))) {
             $newsItems = $this->buildNewsItems($reply);
@@ -276,6 +277,15 @@ class WechatMessageController extends \app\BaseController
             }
         }
 
+        if ($replyType === 'image' && !empty($mediaId)) {
+            return $this->createImageReply(
+                $postObj->FromUserName,
+                $postObj->ToUserName,
+                time(),
+                $mediaId
+            );
+        }
+
         return $this->createReply($postObj, $replyType, $replyContent);
     }
 
@@ -283,6 +293,7 @@ class WechatMessageController extends \app\BaseController
     {
         $items = [];
 
+        // 关联内容/单页
         if (!empty($reply->link_type) && !empty($reply->link_id)) {
             $linkedContent = $reply->getLinkedContent();
             if ($linkedContent) {
@@ -296,7 +307,36 @@ class WechatMessageController extends \app\BaseController
             }
         }
 
+        // 自定义图文（JSON 格式存储在 reply_content 中）
         if ($reply->reply_type === 'news' && $reply->reply_content) {
+            $customNews = json_decode($reply->reply_content, true);
+            if (is_array($customNews) && !empty($customNews)) {
+                // 支持单个图文或多图文数组
+                if (isset($customNews['title'])) {
+                    // 单条图文
+                    $items[] = [
+                        'title' => $customNews['title'] ?? '',
+                        'description' => $customNews['description'] ?? '',
+                        'picurl' => $customNews['thumb'] ?? '',
+                        'url' => $customNews['url'] ?? ''
+                    ];
+                } elseif (is_array($customNews)) {
+                    // 多条图文
+                    foreach ($customNews as $newsItem) {
+                        if (isset($newsItem['title'])) {
+                            $items[] = [
+                                'title' => $newsItem['title'] ?? '',
+                                'description' => $newsItem['description'] ?? '',
+                                'picurl' => $newsItem['thumb'] ?? '',
+                                'url' => $newsItem['url'] ?? ''
+                            ];
+                        }
+                    }
+                }
+                return $items;
+            }
+
+            // 兼容旧格式：纯文本作为标题
             $items[] = [
                 'title' => $reply->reply_content,
                 'description' => '',

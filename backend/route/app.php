@@ -692,11 +692,15 @@ Route::group($adminPrefix, function () {
         Route::get('wechat/material/list', function () {
             return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialController', 'list');
         });
+        Route::get('wechat/material/getMaterialList', function () {
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialController', 'getMaterialList');
+        });
         Route::post('wechat/material/upload', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialController/upload')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
         Route::post('wechat/material/delete/:id', function ($id) {
             return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialController', 'delete', $id);
         });
         Route::post('wechat/material/sync', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialController/sync')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
+        Route::post('wechat/material/syncFromWechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialController/syncFromWechat')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
         
         // 群发消息
         Route::get('masssend/list', function () {
