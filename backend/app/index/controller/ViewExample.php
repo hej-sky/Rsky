@@ -1,7 +1,7 @@
 <?php
 namespace app\index\controller;
 
-use app\controller\BaseController;
+use app\BaseController;
 
 /**
  * 前台视图模板使用示例控制器
