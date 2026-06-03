@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>RskyCMS - 基于 ThinkPHP 8 + Vue 3 的现代化内容管理系统</title>
-  <meta name="description" content="RskyCMS 是一个功能完善的内容管理系统，基于 PHP 8.0+ + ThinkPHP 8.x + MySQL 5.7+，采用前后端分离架构，支持插件化扩展，跨平台支持。">
+  <meta name="description" content="RskyCMS 是一个功能完善的内容管理系统，基于 PHP 8.2+ + ThinkPHP 8.x + MySQL 5.7+，采用前后端分离架构，9 个功能插件、7 套前端方案，支持插件化扩展，跨平台支持。">
   <link rel="stylesheet" href="assets/css/element-plus.css">
   <link rel="stylesheet" href="assets/css/highlight-github.min.css">
   <link rel="stylesheet" href="assets/css/style.css">
@@ -31,7 +31,7 @@
     <section class="hero">
       <div class="container">
         <h1>RskyCMS 内容管理系统</h1>
-        <p>基于 ThinkPHP 8 + Vue 3 的现代化内容管理系统<br>支持插件化扩展，前后端分离，跨平台运行</p>
+        <p>基于 ThinkPHP 8 + Vue 3 的现代化 CMS · 9 个功能插件 · 7 套前端方案</p>
         <div class="hero-buttons">
           <a href="docs/guide.html" class="btn btn-primary">快速开始</a>
           <a href="about.html" class="btn btn-outline">了解更多</a>
@@ -39,7 +39,7 @@
       </div>
     </section>
 
-    <!-- Features -->
+    <!-- Core Features -->
     <section class="section">
       <div class="container">
         <h2 class="section-title">核心特性</h2>
@@ -53,7 +53,73 @@
       </div>
     </section>
 
-    <!-- Projects -->
+    <!-- 9 Plugin Modules -->
+    <section class="section" style="background:#f5f7fa">
+      <div class="container">
+        <h2 class="section-title">9 大功能插件</h2>
+        <p class="section-subtitle">插件化架构，按需安装、启用、禁用、卸载，灵活扩展</p>
+        <el-row :gutter="20">
+          <el-col v-for="plugin in plugins" :key="plugin.name" :xs="24" :sm="12" :md="8" :lg="8" style="margin-bottom:20px">
+            <el-card shadow="hover" class="plugin-card">
+              <div class="plugin-card-header">
+                <span class="plugin-name">{{ plugin.name }}</span>
+                <el-tag :type="plugin.builtIn ? 'success' : 'info'" size="small" effect="light">
+                  {{ plugin.status }}
+                </el-tag>
+              </div>
+              <div class="plugin-desc">{{ plugin.desc }}</div>
+              <div v-if="plugin.isNew" style="margin-top:8px">
+                <el-tag type="danger" size="small" effect="dark">NEW</el-tag>
+              </div>
+            </el-card>
+          </el-col>
+        </el-row>
+      </div>
+    </section>
+
+    <!-- 7 Frontend Solutions -->
+    <section class="section">
+      <div class="container">
+        <h2 class="section-title">7 套前端方案</h2>
+        <p class="section-subtitle">3 套后台方案 + 4 套前台方案，覆盖 SPA、CDN 无构建、jQuery、微信 H5 等多种场景</p>
+        <h3 style="text-align:center;margin-bottom:20px;color:#409eff;font-size:20px">后台管理方案</h3>
+        <el-row :gutter="20" style="margin-bottom:30px">
+          <el-col v-for="sol in adminSolutions" :key="sol.name" :xs="24" :sm="8" :md="8" style="margin-bottom:20px">
+            <div class="frontend-solution">
+              <div class="fs-header admin">
+                <h4>{{ sol.name }}</h4>
+                <span class="fs-tag">{{ sol.tag }}</span>
+              </div>
+              <div class="fs-body">
+                <p>{{ sol.desc }}</p>
+                <div class="fs-stack">
+                  <span class="fs-tech" v-for="t in sol.stack" :key="t">{{ t }}</span>
+                </div>
+              </div>
+            </div>
+          </el-col>
+        </el-row>
+        <h3 style="text-align:center;margin-bottom:20px;color:#67c23a;font-size:20px">前台展示方案</h3>
+        <el-row :gutter="20">
+          <el-col v-for="sol in frontendSolutions" :key="sol.name" :xs="24" :sm="12" :md="6" style="margin-bottom:20px">
+            <div class="frontend-solution">
+              <div class="fs-header frontend">
+                <h4>{{ sol.name }}</h4>
+                <span class="fs-tag">{{ sol.tag }}</span>
+              </div>
+              <div class="fs-body">
+                <p>{{ sol.desc }}</p>
+                <div class="fs-stack">
+                  <span class="fs-tech" v-for="t in sol.stack" :key="t">{{ t }}</span>
+                </div>
+              </div>
+            </div>
+          </el-col>
+        </el-row>
+      </div>
+    </section>
+
+    <!-- 3 Sub-Projects -->
     <section class="section" style="background:#f5f7fa">
       <div class="container">
         <h2 class="section-title">三大子项目</h2>
@@ -82,16 +148,20 @@
       <div class="container">
         <h2 class="section-title">技术栈</h2>
         <div class="tech-tags">
-          <span class="tech-tag">PHP 8.0+</span>
+          <span class="tech-tag">PHP 8.2+</span>
           <span class="tech-tag">ThinkPHP 8.x</span>
           <span class="tech-tag">MySQL 5.7+</span>
           <span class="tech-tag">Vue 3</span>
-          <span class="tech-tag">Element Plus</span>
+          <span class="tech-tag">Element Plus 2.14</span>
           <span class="tech-tag">TypeScript</span>
-          <span class="tech-tag">Vite</span>
-          <span class="tech-tag">Composer</span>
-          <span class="tech-tag">Node.js 16+</span>
+          <span class="tech-tag">Vite 5</span>
+          <span class="tech-tag">Pinia</span>
           <span class="tech-tag">JWT</span>
+          <span class="tech-tag">Layui 2.9</span>
+          <span class="tech-tag">jQuery 3.7</span>
+          <span class="tech-tag">Bootstrap 5.3.3</span>
+          <span class="tech-tag">Composer 2.0+</span>
+          <span class="tech-tag">Node.js 18+</span>
         </div>
       </div>
     </section>
@@ -107,11 +177,11 @@
             <el-table-column prop="min" label="最低版本" width="120"></el-table-column>
             <el-table-column prop="rec" label="推荐版本"></el-table-column>
           </el-table>
-          <h3>3步启动</h3>
+          <h3>3 步启动</h3>
           <ol>
-            <li>安装后端依赖：<code>cd backend && composer install</code></li>
-            <li>配置数据库：复制 <code>.env.example</code> 为 <code>.env</code>，修改数据库配置</li>
-            <li>导入数据库并启动：<code>php think migrate:run</code>，然后启动服务</li>
+            <li>后端依赖：<code>cd backend && composer install</code></li>
+            <li>配置文件：复制 <code>.env.production</code> 为 <code>.env</code>，修改数据库配置</li>
+            <li>初始化并启动：<code>php think migrate:run && php think run</code></li>
           </ol>
           <el-alert title="详细部署指南请查看文档页面" type="info" show-icon style="margin-top:20px"></el-alert>
         </div>
@@ -122,7 +192,7 @@
     <footer class="site-footer">
       <div class="container">
         <p>RskyCMS - 基于 MIT 开源协议发布</p>
-        <p>Copyright © 2024 RskyCMS. All rights reserved.</p>
+        <p>Copyright © 2024-2026 RskyCMS. All rights reserved.</p>
         <div class="footer-links">
           <a href="https://github.com/" target="_blank">GitHub</a>
           <a href="https://gitee.com/" target="_blank">Gitee</a>
@@ -143,40 +213,97 @@
         const mobileMenuOpen = ref(false);
         const features = [
           { icon: '🚀', title: '自动路由系统', desc: '前端基于 import.meta.glob 扫描自动生成路由，后端基于 PHP ReflectionClass 自动生成路由' },
-          { icon: '🧩', title: '插件化架构', desc: '支持模块安装/卸载/启用/禁用，7个功能插件，灵活扩展' },
-          { icon: '🔒', title: '完善的安全特性', desc: 'JWT认证、登录保护、CORS、SQL注入防护、XSS防护、CSRF防护等11项安全措施' },
-          { icon: '🌐', title: '跨平台支持', desc: '支持 Windows 10/11、Linux、macOS 跨平台运行' }
+          { icon: '🧩', title: '插件化架构', desc: '9 个功能插件，支持安装/启用/禁用/卸载，灵活扩展' },
+          { icon: '🔒', title: '完善安全体系', desc: 'JWT 认证、登录保护、CORS、SQL 注入防护、XSS 防护、CSRF 防护等 11 项安全措施' },
+          { icon: '🌐', title: '跨平台部署', desc: '支持 Windows 10/11、Linux、macOS，可 Docker 部署，7 套前端方案覆盖全场景' }
+        ];
+        const plugins = [
+          { name: 'content', desc: '核心内容管理，内置插件，支持 API 输出规则配置', status: '内置', builtIn: true, isNew: false },
+          { name: 'page', desc: '单页面管理，内置插件，支持自定义路由', status: '内置', builtIn: true, isNew: false },
+          { name: 'tag', desc: '标签系统，按需启用，关联内容模块', status: '可选', builtIn: false, isNew: false },
+          { name: 'advert', desc: '广告管理，支持多位置、多类型广告位', status: '可选', builtIn: false, isNew: false },
+          { name: 'friendlink', desc: '友情链接管理，支持分类与排序', status: '可选', builtIn: false, isNew: false },
+          { name: 'guestbook', desc: '留言板，访客可提交留言与反馈', status: '可选', builtIn: false, isNew: false },
+          { name: 'wechat', desc: '微信公众号集成，菜单、消息、素材管理', status: '可选', builtIn: false, isNew: false },
+          { name: 'codegen', desc: '代码生成器，根据数据库表自动生成完整 CRUD 模块', status: '可选', builtIn: false, isNew: true },
+          { name: 'customapi', desc: '万能 API，基于 SQL 自定义接口端点，灵活对接第三方', status: '可选', builtIn: false, isNew: true }
+        ];
+        const adminSolutions = [
+          {
+            name: 'admin',
+            tag: 'SPA',
+            desc: 'Vue 3 + Vite + Element Plus 构建版，模块按需打包',
+            stack: ['Vue 3', 'Vite 5', 'Element Plus', 'TypeScript']
+          },
+          {
+            name: 'admin-cdn',
+            tag: '无构建',
+            desc: 'Vue 3 + Element Plus CDN 版，无需构建，开箱即用',
+            stack: ['Vue 3 CDN', 'Element Plus CDN', 'HTML']
+          },
+          {
+            name: 'admin-layui',
+            tag: '无构建',
+            desc: 'Layui 2.9 + jQuery 经典后台方案，零依赖',
+            stack: ['Layui 2.9', 'jQuery 3.7', 'HTML']
+          }
+        ];
+        const frontendSolutions = [
+          {
+            name: 'app',
+            tag: '前台 SPA',
+            desc: 'Vue 3 + Vite + Element Plus 前台构建版',
+            stack: ['Vue 3', 'Vite 5', 'Element Plus']
+          },
+          {
+            name: 'page',
+            tag: '无构建',
+            desc: 'Vue 3 + Element Plus CDN 前台无构建版',
+            stack: ['Vue 3 CDN', 'Element Plus CDN']
+          },
+          {
+            name: 'page-jquery',
+            tag: '无构建',
+            desc: 'jQuery + Bootstrap 前台无构建版',
+            stack: ['jQuery 3.7', 'Bootstrap 5.3.3']
+          },
+          {
+            name: 'h5',
+            tag: '微信 H5',
+            desc: '微信公众号 H5 页面，移动端适配',
+            stack: ['Vue 3', 'WeChat H5', '移动端']
+          }
         ];
         const projects = [
           {
             name: 'Backend',
-            desc: 'ThinkPHP 8 后端API服务',
+            desc: 'ThinkPHP 8 + PHP 8.2+ 后端',
             class: 'backend',
-            features: ['插件化架构', '自动路由系统', '安全特性完善', '多种静态资源方案'],
+            features: ['插件化架构（9 插件）', '自动路由系统', 'JWT 鉴权', '7 套静态资源方案', '11 项安全措施'],
             link: 'backend.html'
           },
           {
             name: 'Admin',
-            desc: 'Vue 3 后台管理系统',
+            desc: 'Vue 3 + Vite + TS 后台管理',
             class: 'admin',
-            features: ['自动路由生成', '混合路由模式', '权限管理', '菜单/角色管理'],
+            features: ['自动路由生成', '混合路由模式', '权限/菜单/角色管理', 'Pinia 状态管理', 'Element Plus 2.14'],
             link: 'admin.html'
           },
           {
             name: 'Frontend',
-            desc: 'Vue 3 前端展示系统',
+            desc: 'Vue 3 + Vite + TS 前台展示',
             class: 'frontend',
-            features: ['自动路由生成', '动态栏目导航', '用户系统', '多模块展示'],
+            features: ['自动路由生成', '动态栏目导航', '用户系统', '内容/标签/广告模块', 'SSR 友好'],
             link: 'frontend.html'
           }
         ];
         const envData = [
-          { name: 'PHP', min: '8.0+', rec: '8.2+' },
+          { name: 'PHP', min: '8.2+', rec: '8.2 / 8.3' },
           { name: 'MySQL', min: '5.7+', rec: '8.0+' },
-          { name: 'Node.js', min: '16+', rec: '18+' },
+          { name: 'Node.js', min: '18+', rec: '20 LTS' },
           { name: 'Composer', min: '2.0+', rec: '最新' }
         ];
-        return { mobileMenuOpen, features, projects, envData };
+        return { mobileMenuOpen, features, plugins, adminSolutions, frontendSolutions, projects, envData };
       }
     });
     app.use(ElementPlus);
