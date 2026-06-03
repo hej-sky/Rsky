@@ -1,0 +1,73 @@
+﻿{extend name="_layout/layout" /}
+
+{block name="title"}鏂伴椈鍒楄〃{/block}
+
+{block name="content"}
+<div class="card">
+    <h1>鏂伴椈鍔ㄦ€?/h1>
+</div>
+
+{* 鎼滅储妗?*}
+<div class="card">
+    <form method="get" action="/site/news/list" style="display: flex; gap: 10px;">
+        <input type="text" name="q" value="{$keyword|default=''}" placeholder="鎼滅储鏍囬鎴栨憳瑕?.."
+               style="flex: 1; padding: 8px 12px; border: 1px solid #ced4da; border-radius: 4px;">
+        <button type="submit" class="btn">鎼滅储</button>
+        {if condition="$keyword"}<a href="/site/news/list" class="btn btn-default">娓呴櫎</a>{/if}
+    </form>
+</div>
+
+{* 鏁版嵁婧愭彁绀?*}
+{if condition="!$useRealDb && $dbError"}
+<div class="card" style="background: #fff3cd; border-left: 4px solid #ffc107;">
+    <strong>鈿狅笍 婕旂ず妯″紡锛?/strong>浣跨敤鍐呯疆婕旂ず鏁版嵁锛堟暟鎹簱涓嶅彲鐢ㄦ椂闄嶇骇锛夈€?    {if condition="$keyword"}鎼滅储鍏抽敭璇嶏細"<code>{$keyword}</code>"{/if}
+</div>
+{/if}
+
+{* 鏂伴椈鍒楄〃 *}
+{if condition="count($newsList) > 0"}
+{volist name="newsList" id="item"}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
+        <h3 style="margin-bottom: 6px;">
+            <a href="/site/news/detail?id={$item.id}" style="color: #1e3c72; text-decoration: none;">{$item.title}</a>
+        </h3>
+        <span style="font-size: 12px; color: #999; white-space: nowrap;">{$item.inputtime|date='Y-m-d H:i'}</span>
+    </div>
+    <p style="color: #555;">{$item.summary}{if condition="$item.has_more"}...{/if}</p>
+    <div style="text-align: right;">
+        <a href="/site/news/detail?id={$item.id}" class="btn">闃呰鍏ㄦ枃 鈫?/a>
+    </div>
+</div>
+{/volist}
+{else/}
+<div class="card" style="text-align: center; color: #999;">鏆傛棤鐩稿叧鏂伴椈</div>
+{/if}
+
+{* 鍒嗛〉鎺т欢 *}
+{if condition="$totalPage > 1"}
+<div class="card" style="text-align: center; display: flex; justify-content: center; align-items: center; gap: 10px;">
+    {if condition="$page > 1"}
+    <a href="{$baseLink}page={$prevPage}" class="btn btn-default">鈫?涓婁竴椤?/a>
+    {else/}
+    <span style="color: #ccc;">鈫?涓婁竴椤?/span>
+    {/if}
+    <span>绗?{$page} / {$totalPage} 椤?路 鍏?{$total} 鏉?/span>
+    {if condition="$page < $totalPage"}
+    <a href="{$baseLink}page={$nextPage}" class="btn btn-default">涓嬩竴椤?鈫?/a>
+    {else/}
+    <span style="color: #ccc;">涓嬩竴椤?鈫?/span>
+    {/if}
+</div>
+{/if}
+
+<div class="card">
+    <h2>鏈〉婕旂ず鐨勮兘鍔?/h2>
+    <ul>
+        <li>鎺у埗鍣ㄥ鐞?<code>?q=</code> 鎼滅储鍜?<code>?page=</code> 鍒嗛〉鍙傛暟</li>
+        <li>鎺у埗鍣ㄤ紭鍏堟煡璇㈡暟鎹簱锛屼笉鍙敤鏃堕檷绾т负婕旂ず鏁版嵁</li>
+        <li>鎺у埗鍣ㄩ璁＄畻 <code>$item.summary</code>銆?code>$item.has_more</code> 鍜屽垎椤甸摼鎺?/li>
+        <li>妯℃澘鐢?<code>{volist}</code> 寰幆杈撳嚭鍒楄〃锛岀敤 <code>{if}</code> 鎺у埗鍒嗛〉鎺т欢</li>
+    </ul>
+</div>
+{/block}

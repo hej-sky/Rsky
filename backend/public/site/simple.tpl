@@ -1,0 +1,1 @@
+<html><head><title>{$site.name}</title></head><body>{$now}</body></html>

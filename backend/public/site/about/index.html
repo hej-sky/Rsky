@@ -1,0 +1,32 @@
+﻿{extend name="_layout/layout" /}
+
+{block name="title"}鍏充簬鎴戜滑{/block}
+
+{block name="content"}
+<div class="card">
+    <h1>鍏充簬 {$site.name}</h1>
+    <p>{$site.name} 鏄竴娆惧熀浜?ThinkPHP 8 鐨勭幇浠ｅ寲鍐呭绠＄悊绯荤粺锛屾渶澶х壒鑹叉槸 <strong>妯″潡鍖栨灦鏋?/strong>銆?/p>
+    <p>姣忎釜鍔熻兘锛堝唴瀹广€佹爣绛俱€佸箍鍛娿€佺暀瑷€绛夛級閮芥槸涓€涓嫭绔嬫ā鍧楋紝鍙互鍗曠嫭瀹夎銆佸惎鐢ㄣ€佸嵏杞姐€?/p>
+</div>
+
+<div class="card">
+    <h2>鍙戝睍鍘嗙▼</h2>
+    <div style="padding-left: 20px; border-left: 3px solid #1e3c72;">
+        {volist name="milestones" id="m"}
+        <div style="margin-bottom: 16px;">
+            <div style="font-weight: 600; color: #1e3c72;">{$m.year}</div>
+            <div style="color: #555;">{$m.event}</div>
+        </div>
+        {/volist}
+    </div>
+</div>
+
+<div class="card">
+    <h2>鏈〉婕旂ず鐨勮兘鍔?/h2>
+    <ul>
+        <li>鎺у埗鍣ㄥ皢 <code>$milestones</code> 鏁扮粍浼犻€掔粰妯℃澘</li>
+        <li>妯℃澘鐢?<code>{volist}</code> 寰幆杈撳嚭鏃堕棿绾?/li>
+        <li>鏁版嵁鍦ㄦ帶鍒跺櫒涓璁＄畻锛屾ā鏉垮彧璐熻矗灞曠ず</li>
+    </ul>
+</div>
+{/block}

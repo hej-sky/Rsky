@@ -1,0 +1,122 @@
+﻿{* 鏁寸珯涓诲竷灞€锛圱hink 妯℃澘缁ф壙鍏ュ彛锛?*}
+{* 鐢ㄦ硶锛氬瓙椤甸潰鐢?extend name="_layout/layout" 缁ф壙锛岀敤 block name="title/content" 瑕嗙洊 *}
+{* 鍏叡鐗囨锛歩nclude file="_partial/header" 椤堕儴瀵艰埅锛宨nclude file="_partial/footer" 搴曢儴鐗堟潈 *}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{block name="title"}{$site.name}{/block} - {$site.name}</title>
+    <meta name="keywords" content="{$site.name|default='RskyCMS'}, 鍏叡瑙嗗浘, Think 妯℃澘寮曟搸">
+    <meta name="description" content="{$site.name|default='RskyCMS'} 鍏叡瑙嗗浘妯℃澘绀轰緥锛堟柟妗?B锛歍hink 寮曟搸娓叉煋锛?>
+    {block name="head"}{/block}
+    <style>
+        /* ===== 鍏ㄧ珯鍩虹鏍峰紡 ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: #f5f6f8;
+            color: #2f3640;
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        a { color: #1e90ff; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        code {
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            background: #f0f1f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 13px;
+            color: #d6336c;
+        }
+        /* 椤堕儴瀵艰埅鏍?*/
+        .site-header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            padding: 14px 0;
+            box-shadow: 0 2px 6px rgba(0,0,0,.08);
+        }
+        .site-header .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .site-header .brand {
+            font-size: 20px;
+            font-weight: 600;
+            color: #fff;
+        }
+        .site-header .brand small {
+            font-size: 12px;
+            opacity: .7;
+            margin-left: 6px;
+            font-weight: 400;
+        }
+        .site-header nav a {
+            color: #fff;
+            margin-left: 20px;
+            padding: 4px 0;
+            font-size: 14px;
+            opacity: .85;
+            border-bottom: 2px solid transparent;
+            transition: all .2s;
+        }
+        .site-header nav a:hover { opacity: 1; text-decoration: none; }
+        .site-header nav a.active { opacity: 1; border-bottom-color: #ffce3a; }
+        /* 涓讳綋鍐呭瀹瑰櫒 */
+        .site-main {
+            flex: 1;
+            max-width: 1100px;
+            width: 100%;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        /* 閫氱敤鍗＄墖 */
+        .card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.04);
+            margin-bottom: 20px;
+        }
+        .card h1, .card h2 { color: #1e3c72; margin-bottom: 15px; }
+        .card h1 { font-size: 26px; }
+        .card h2 { font-size: 20px; }
+        .card p { color: #555; margin-bottom: 10px; }
+        .card ul { padding-left: 20px; color: #555; }
+        .card ul li { margin-bottom: 6px; }
+        /* 閫氱敤鎸夐挳 */
+        .btn {
+            display: inline-block;
+            padding: 8px 18px;
+            border-radius: 4px;
+            background: #1e90ff;
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+        }
+        .btn:hover { background: #0c7cd5; text-decoration: none; color: #fff; }
+        .btn-default { background: #6c757d; }
+        .btn-default:hover { background: #5a6268; }
+    </style>
+</head>
+<body>
+{/* 椤堕儴瀵艰埅 */}
+{include file="_partial/header" /}
+
+<main class="site-main">
+    {block name="content"}榛樿鍐呭锛岃鍦ㄥ瓙椤甸潰涓鐩栨 block銆倇/block}
+</main>
+
+{/* 搴曢儴鐗堟潈 */}
+{include file="_partial/footer" /}
+</body>
+</html>

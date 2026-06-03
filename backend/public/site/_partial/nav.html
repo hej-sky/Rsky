@@ -1,0 +1,7 @@
+﻿{* 瀵艰埅鑿滃崟鐗囨锛堢敱 _partial/header.html 寮曞叆锛?*}
+{* 鏁版嵁鏉ユ簮浜?View 鎺у埗鍣ㄧ殑 $nav 鍙橀噺锛屾瘡椤瑰寘鍚?title / url / active 涓変釜瀛楁 *}
+{volist name="nav" id="item"}
+    {if condition="!empty($item['url'])"}
+    <a href="{$item.url}" class="{$item.active|default=''}">{$item.title}</a>
+    {/if}
+{/volist}

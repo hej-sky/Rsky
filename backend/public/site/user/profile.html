@@ -1,0 +1,84 @@
+﻿{extend name="_layout/layout" /}
+
+{block name="title"}鐢ㄦ埛涓績{/block}
+
+{block name="content"}
+
+{* 鍏ㄥ眬娑堟伅鎻愮ず *}
+{if condition="$flash"}
+<div class="card" style="background: {if condition='$flash.type === "success"'}#d4edda{else/}#d1ecf1{/if};
+                         border-left: 4px solid {if condition='$flash.type === "success"'}#28a745{else/}#17a2b8{/if};">
+    <p style="color: {if condition='$flash.type === "success"'}#155724{else/}#0c5460{/if};">
+        {$flash.msg}
+    </p>
+</div>
+{/if}
+
+{if condition="!$user.is_login"}
+{* ===== 鏈櫥褰曠姸鎬?===== *}
+<div class="card" style="text-align: center;">
+    <h1>馃敀 鎮ㄥ皻鏈櫥褰?/h1>
+    <p style="color: #666; margin: 16px 0;">鐧诲綍鍚庡嵆鍙煡鐪嬩釜浜轰俊鎭€佽鍗曘€佹敹钘忕瓑銆?/p>
+
+    {*
+        瀹為檯椤圭洰涓繖閲屽簲娓叉煋鐧诲綍琛ㄥ崟鎴栬烦杞埌鐧诲綍椤碉細
+          <a href="/site/login" class="btn">鍓嶅線鐧诲綍</a>
+    *}
+
+    <a href="/site/user/profile?demo_login=1" class="btn">馃幁 婕旂ず鐧诲綍锛堟棤闇€璐﹀彿锛?/a>
+</div>
+
+<div class="card">
+    <h2>鏈〉婕旂ず鐨勮兘鍔?/h2>
+    <ul>
+        <li>鎺у埗鍣ㄦ牴鎹?URL 鍙傛暟 <code>?demo_login=1</code> 妯℃嫙鐧诲綍</li>
+        <li>鎺у埗鍣ㄦ牴鎹?URL 鍙傛暟 <code>?logout=1</code> 妯℃嫙鐧诲嚭</li>
+        <li>鎺у埗鍣ㄨ繑鍥?<code>$user</code>锛堝惈 is_login 瀛楁锛夈€?code>$flash</code>锛堝叏灞€娑堟伅锛夈€?code>$initial</code>锛堝ご鍍忛瀛楃锛?/li>
+        <li>妯℃澘鐢?<code>{if}</code> 鏍规嵁鐧诲綍鐘舵€佹樉绀轰笉鍚屽唴瀹?/li>
+        <li>瀹為檯椤圭洰搴旀浛鎹负 session 璇诲彇 + 涓棿浠堕壌鏉?/li>
+    </ul>
+</div>
+{else/}
+{* ===== 宸茬櫥褰曠姸鎬?===== *}
+<div class="card" style="display: flex; align-items: center; gap: 20px;">
+    <div style="width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg,#1e3c72,#2a5298);
+                color:#fff; display: flex; align-items: center; justify-content: center;
+                font-size: 32px; font-weight: 600; flex-shrink: 0;">
+        {$initial}
+    </div>
+    <div style="flex: 1;">
+        <h1 style="margin-bottom: 6px;">
+            {$user.nickname}
+            <span style="font-size: 13px; background: #ffce3a; color: #5a4500; padding: 2px 8px; border-radius: 12px; vertical-align: middle;">
+                {$user.level}
+            </span>
+        </h1>
+        <p style="color: #666; font-size: 14px;">鐢ㄦ埛 ID: <code>{$user.id}</code></p>
+        <p style="color: #666; font-size: 14px;">娉ㄥ唽鏃堕棿锛歿$user.regtime|default=''}</p>
+    </div>
+</div>
+
+<div class="card">
+    <h2>璐︽埛淇℃伅</h2>
+    <table style="width: 100%; border-collapse: collapse;">
+        <tr>
+            <th style="text-align: left; padding: 10px; background: #f8f9fa; width: 120px;">閭</th>
+            <td style="padding: 10px;">{$user.email|default='-'}</td>
+        </tr>
+        <tr>
+            <th style="text-align: left; padding: 10px; background: #f8f9fa;">鎵嬫満</th>
+            <td style="padding: 10px;">{$user.phone|default='-'}</td>
+        </tr>
+        <tr>
+            <th style="text-align: left; padding: 10px; background: #f8f9fa;">绛夌骇</th>
+            <td style="padding: 10px;">{$user.level}</td>
+        </tr>
+    </table>
+</div>
+
+<div class="card" style="text-align: center;">
+    <a href="/site/user/profile?logout=1" class="btn btn-default">閫€鍑虹櫥褰?/a>
+    <a href="/site/" class="btn">杩斿洖棣栭〉</a>
+</div>
+{/if}
+{/block}

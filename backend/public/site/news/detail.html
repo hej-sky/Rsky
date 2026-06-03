@@ -1,0 +1,60 @@
+﻿{extend name="_layout/layout" /}
+
+{block name="title"}{$news.title|default='鏂伴椈璇︽儏'}{/block}
+
+{block name="content"}
+
+{* 鍙傛暟閿欒 *}
+{if condition="$errorParam"}
+<div class="card" style="background: #f8d7da; border-left: 4px solid #dc3545;">
+    <strong>鍙傛暟閿欒锛?/strong>璇锋彁渚涙湁鏁堢殑鏂伴椈 ID锛屼緥濡?<code>/site/news/detail?id=1</code>
+</div>
+{/if}
+
+{* 鏂伴椈涓嶅瓨鍦?*}
+{if condition="$notFound"}
+<div class="card" style="background: #f8d7da; border-left: 4px solid #dc3545;">
+    <strong>鏂伴椈涓嶅瓨鍦細</strong>鏈壘鍒?ID 涓?<code>{$id}</code> 鐨勬枃绔?</div>
+<div class="card">
+    <a href="/site/news/list" class="btn">杩斿洖鏂伴椈鍒楄〃</a>
+</div>
+{else/}
+
+{* 姝ｅ父鏄剧ず鏂伴椈 *}
+{if condition="$news"}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <h1>{$news.title}</h1>
+        <span style="font-size: 12px; color: #999; white-space: nowrap;">
+            {if condition="$news.catname"}<span style="background: #f0f0f0; padding: 2px 8px; border-radius: 4px; color: #555;">{$news.catname}</span>{/if}
+            &nbsp;{$news.inputtime|default=''}
+        </span>
+    </div>
+    {if condition="$news.description"}
+    <p style="color: #666; font-style: italic;">{$news.description}</p>
+    {/if}
+</div>
+
+{if condition="$bodyText"}
+<div class="card" style="line-height: 1.8; white-space: pre-wrap;">{$bodyText}</div>
+{/if}
+
+<div class="card" style="display: flex; justify-content: space-between;">
+    <a href="/site/news/detail?id={$prevId}" class="btn btn-default">鈫?涓婁竴绡?/a>
+    <a href="/site/news/list" class="btn">杩斿洖鍒楄〃</a>
+    <a href="/site/news/detail?id={$nextId}" class="btn btn-default">涓嬩竴绡?鈫?/a>
+</div>
+{/if}
+{/if}
+
+<div class="card">
+    <h2>鏈〉婕旂ず鐨勮兘鍔?/h2>
+    <ul>
+        <li>鎺у埗鍣ㄦ帴鏀?<code>?id=</code> 鍙傛暟骞舵牎楠屽悎娉曟€?/li>
+        <li>鎺у埗鍣ㄤ紭鍏堟煡鏁版嵁搴擄紝涓嶅彲鐢ㄦ椂闄嶇骇涓烘紨绀烘暟鎹?/li>
+        <li>鎺у埗鍣ㄩ璁＄畻 <code>$bodyText</code>锛坈ontent 浼樺厛锛屽惁鍒?description锛?/li>
+        <li>鎺у埗鍣ㄨ绠?<code>$prevId</code>銆?code>$nextId</code> 瀹炵幇涓婁竴绡?涓嬩竴绡囧鑸?/li>
+        <li>妯℃澘鐢ㄥ涓?<code>{if}</code> 澶勭悊涓夌鐘舵€侊紙鍙傛暟閿欒/涓嶅瓨鍦?姝ｅ父灞曠ず锛?/li>
+    </ul>
+</div>
+{/block}

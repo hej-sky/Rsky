@@ -78,6 +78,60 @@ Route::get('view-example/index', function () {
     return app('\\app\\index\\controller\\ViewExample')->index();
 });
 
+// ============================================================================
+// 【非前后端分离】公共视图渲染路由（MVC 规范版）
+// ----------------------------------------------------------------------------
+// 把 public/site/ 目录下的 HTML 模板渲染成页面。
+// 控制器：app/index/controller/View.php
+// 模板目录：backend/public/site/
+//
+// 设计原则：
+//   - 每个页面对应控制器中的一个独立方法
+//   - 控制器负责所有业务逻辑（数据查询、分页、搜索、表单处理等）
+//   - 模板只负责展示结果和简单的判断/循环渲染
+//
+// ⚠️ 路由顺序很重要：具体路由必须放在通用路由之前
+//    因为 ThinkPHP 默认使用部分匹配，site/ 会匹配所有以 site/ 开头的 URL
+//    如果把 site/ 放在前面，site/news/detail 也会被它匹配
+//
+// URL 映射：
+//   /site                  -> View::index()         -> public/site/index/index.html
+//   /site/                 -> View::index()         -> public/site/index/index.html
+//   /site/about            -> View::aboutIndex()    -> public/site/about/index.html
+//   /site/about/team       -> View::aboutTeam()     -> public/site/about/team.html
+//   /site/news/list        -> View::newsList()      -> public/site/news/list.html
+//   /site/news/detail      -> View::newsDetail()    -> public/site/news/detail.html
+//   /site/contact          -> View::contact()       -> public/site/contact/index.html
+//   /site/user/profile     -> View::userProfile()   -> public/site/user/profile.html
+// ============================================================================
+
+// ---- 具体路由（必须先注册） ----
+
+// 新闻详情
+Route::any('site/news/detail', '\\app\\index\\controller\\View@newsDetail');
+
+// 新闻列表
+Route::any('site/news/list', '\\app\\index\\controller\\View@newsList');
+
+// 团队介绍
+Route::any('site/about/team', '\\app\\index\\controller\\View@aboutTeam');
+
+// 关于我们
+Route::any('site/about', '\\app\\index\\controller\\View@aboutIndex');
+
+// 联系我们
+Route::any('site/contact', '\\app\\index\\controller\\View@contact')
+    ->method('get|post');
+
+// 用户中心
+Route::any('site/user/profile', '\\app\\index\\controller\\View@userProfile');
+
+// ---- 通用路由（最后注册，$ 表示精确匹配） ----
+
+// 首页：/site 和 /site/（用 $ 确保只匹配精确路径）
+Route::any('site$', '\\app\\index\\controller\\View@index');
+Route::any('site/$', '\\app\\index\\controller\\View@index');
+
 // 前台视图首页路由
 Route::get('web/', function () {
     $controller = new \app\index\controller\Index();
