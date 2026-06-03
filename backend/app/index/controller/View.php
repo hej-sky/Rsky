@@ -209,6 +209,10 @@ class View extends BaseController
      * URL: /site/news/list?page=1&q=关键词
      * 模板: public/site/news/list.html
      *
+     * 数据来源：
+     *   1. 优先查询项目数据库（Content 模块的 ContentModel）
+     *   2. 数据库不可用时使用内置演示数据
+     *
      * @access public
      * @return ViewResponse
      */
@@ -219,32 +223,38 @@ class View extends BaseController
         $pageSize = 5;  // 每页条数
         $keyword  = trim($this->request->get('q', ''));
 
-        // 尝试查询真实数据库（Content 模块已安装时）
+        // 尝试查询项目数据库
         $newsList  = [];
         $total     = 0;
-        $useRealDb = false;
-        $dbError   = '';
+        $useApiData = false;
+        $apiError  = '';
 
         try {
-            if (class_exists('app\\modules\\content\\model\\Content')) {
-                $query = \app\modules\content\model\Content::where('status', 1);
+            if (class_exists('\\app\\modules\\content\\model\\Content')) {
+                $query = \app\modules\content\model\Content::where('status', 1)
+                    ->order('listorder', 'asc')
+                    ->order('id', 'desc');
+
                 if ($keyword !== '') {
-                    $query->where(function ($q) use ($keyword) {
-                        $q->where('title', 'like', "%{$keyword}%")
-                          ->whereOr('description', 'like', "%{$keyword}%");
+                    // 转义 LIKE 通配符，防止注入
+                    $escapedKeyword = str_replace(['%', '_'], ['\%', '\_'], $keyword);
+                    $query->where(function ($q) use ($escapedKeyword) {
+                        $q->where('title', 'like', "%{$escapedKeyword}%")
+                          ->whereOr('description', 'like', "%{$escapedKeyword}%");
                     });
                 }
+
                 $total    = $query->count();
-                $newsList = $query->order('id', 'desc')->page($page, $pageSize)->select()->toArray();
-                $useRealDb = true;
+                $newsList = $query->page($page, $pageSize)->select()->toArray();
+                $useApiData = true;
             }
         } catch (\Throwable $e) {
-            $dbError   = $e->getMessage();
-            $useRealDb = false;
+            $apiError   = $e->getMessage();
+            $useApiData = false;
         }
 
         // 数据库不可用时的演示数据
-        if (!$useRealDb) {
+        if (!$useApiData) {
             $demoAll = [
                 ['id' => 1, 'title' => 'ThinkPHP 8.0 正式发布，性能全面提升',   'description' => '新版框架对内核进行了深度优化，路由和视图引擎效率提升 30%。',   'inputtime' => '2026-05-20 10:00:00'],
                 ['id' => 2, 'title' => 'RskyCMS 开启公测，模块化架构首次亮相',     'description' => '所有功能均以模块形式提供，开发者可灵活组合、按需启用。',         'inputtime' => '2026-05-18 14:30:00'],
@@ -294,8 +304,8 @@ class View extends BaseController
         $data['page']      = $page;
         $data['totalPage'] = $totalPage;
         $data['keyword']   = $keyword;
-        $data['useRealDb'] = $useRealDb;
-        $data['dbError']   = $dbError;
+        $data['useRealDb'] = $useApiData;  // 复用模板变量名
+        $data['dbError']   = $apiError;    // 复用模板变量名
         $data['baseLink']  = $base;
         $data['prevPage']  = $prev;
         $data['nextPage']  = $next;
@@ -309,6 +319,10 @@ class View extends BaseController
      * URL: /site/news/detail?id=1
      * 模板: public/site/news/detail.html
      *
+     * 数据来源：
+     *   1. 优先查询项目数据库（Content 模块的 ContentModel）
+     *   2. 数据库不可用时使用内置演示数据
+     *
      * @access public
      * @return ViewResponse
      */
@@ -319,19 +333,24 @@ class View extends BaseController
         $errorParam = ($id <= 0);
 
         $news = null;
-        $useRealDb = false;
+        $useApiData = false;
         $notFound = false;
 
         if (!$errorParam) {
-            // 尝试从数据库读取
+            // 尝试从项目数据库读取
             try {
-                if (class_exists('app\\modules\\content\\model\\Content')) {
-                    $row = \app\modules\content\model\Content::where('id', $id)
+                if (class_exists('\\app\\modules\\content\\model\\Content')) {
+                    $row = \app\modules\content\model\Content::with('category')
+                        ->where('id', $id)
                         ->where('status', 1)
                         ->find();
                     if ($row) {
-                        $news      = $row->toArray();
-                        $useRealDb = true;
+                        $news = $row->toArray();
+                        // 补充栏目名称（如果有 category 关联）
+                        if (isset($news['category']) && $news['category']) {
+                            $news['catname'] = $news['category']['name'] ?? '';
+                        }
+                        $useApiData = true;
                     } else {
                         $notFound = true;
                     }
@@ -341,7 +360,7 @@ class View extends BaseController
             }
 
             // 演示数据兜底
-            if (!$useRealDb && !$notFound) {
+            if (!$useApiData && !$notFound) {
                 $demoDb = [
                     1 => [
                         'id' => 1, 'title' => 'ThinkPHP 8.0 正式发布，性能全面提升',
@@ -378,6 +397,7 @@ class View extends BaseController
         $data['prevId']     = $prevId;
         $data['nextId']     = $nextId;
         $data['bodyText']   = $bodyText;
+        $data['useRealDb']  = $useApiData;  // 复用模板变量名
 
         return view('/news/detail', $data);
     }
