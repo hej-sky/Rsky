@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>内容模块配置 - RskyCMS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <div class="page-container">
+    <!-- 内容模块配置页面：动态渲染配置表单，支持布尔开关、数字输入、字符串输入 -->
+    <div class="layui-card">
+      <div class="layui-card-header">内容模块配置</div>
+      <div class="layui-card-body" style="padding: 25px;">
+        <!-- 配置加载中的提示 -->
+        <div id="loadingTip" style="text-align: center; padding: 40px; color: #909399;">
+          <i class="layui-icon layui-icon-loading layui-anim layui-anim-rotate layui-anim-loop" style="font-size: 30px;"></i>
+          <p style="margin-top: 10px;">正在加载配置项...</p>
+        </div>
+        <!-- 动态生成的配置表单容器 -->
+        <form class="layui-form" lay-filter="configForm" id="configForm" style="display: none;"></form>
+        <!-- 保存按钮区域 -->
+        <div id="saveArea" style="display: none; padding-top: 20px; border-top: 1px solid #f0f0f0; margin-top: 20px;">
+          <button class="layui-btn layui-btn-lg" lay-submit lay-filter="saveConfig">
+            <i class="layui-icon layui-icon-ok"></i> 保存配置
+          </button>
+          <button type="reset" class="layui-btn layui-btn-lg layui-btn-primary" id="resetBtn">
+            <i class="layui-icon layui-icon-refresh"></i> 重置
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['form', 'layer'], function() {
+      const form = layui.form;
+      const layer = layui.layer;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 原始配置数据缓存，用于重置表单
+       * 数据结构: { key: { label, type, value, description } }
+       */
+      let originalConfig = {};
+
+      /**
+       * 根据配置项类型渲染对应的表单控件
+       * @param {string} key - 配置项键名
+       * @param {object} item - 配置项数据 { label, type, value, description }
+       * @returns {string} HTML字符串
+       */
+      function renderFormItem(key, item) {
+        let controlHtml = '';
+        const descHtml = item.description
+          ? '<div class="layui-form-mid layui-word-aux" style="margin-left: 10px;">' + item.description + '</div>'
+          : '';
+
+        switch (item.type) {
+          case 'boolean':
+            // 布尔类型渲染为开关控件
+            controlHtml = '<input type="checkbox" name="' + key + '" lay-skin="switch" lay-text="开启|关闭"' +
+              (item.value ? ' checked' : '') + ' value="1">';
+            break;
+          case 'number':
+            // 数字类型渲染为数字输入框
+            controlHtml = '<input type="number" name="' + key + '" value="' + (item.value || '') + '"' +
+              ' placeholder="请输入' + item.label + '" autocomplete="off" class="layui-input" style="max-width: 300px;">';
+            break;
+          case 'string':
+          default:
+            // 字符串类型渲染为文本输入框
+            controlHtml = '<input type="text" name="' + key + '" value="' + (item.value || '') + '"' +
+              ' placeholder="请输入' + item.label + '" autocomplete="off" class="layui-input" style="max-width: 400px;">';
+            break;
+        }
+
+        return '<div class="layui-form-item">' +
+          '<label class="layui-form-label">' + item.label + '</label>' +
+          '<div class="layui-input-block">' + controlHtml + descHtml + '</div>' +
+          '</div>';
+      }
+
+      /**
+       * 加载配置数据并动态渲染表单
+       * API: GET /content/getConfig
+       * 返回格式: { code: 0, data: { key: { label, type, value, description }, ... } }
+       */
+      function loadConfig() {
+        request.get('/content/getConfig').then(function(res) {
+          const data = res.data || {};
+          originalConfig = JSON.parse(JSON.stringify(data)); // 深拷贝用于重置
+
+          const formEl = document.getElementById('configForm');
+          let html = '';
+
+          // 遍历配置项，逐个生成表单控件
+          Object.keys(data).forEach(function(key) {
+            html += renderFormItem(key, data[key]);
+          });
+
+          formEl.innerHTML = html;
+
+          // 显示表单，隐藏加载提示
+          document.getElementById('loadingTip').style.display = 'none';
+          formEl.style.display = 'block';
+          document.getElementById('saveArea').style.display = 'block';
+
+          // 渲染layui表单控件（开关等需要重新渲染）
+          form.render(null, 'configForm');
+        }).catch(function(err) {
+          document.getElementById('loadingTip').innerHTML =
+            '<i class="layui-icon layui-icon-close" style="font-size: 30px; color: #F56C6C;"></i>' +
+            '<p style="margin-top: 10px; color: #F56C6C;">加载配置失败：' + (err.message || '未知错误') + '</p>';
+        });
+      }
+
+      /**
+       * 保存配置表单
+       * API: POST /content/saveConfig
+       * 提交格式: { key1: value1, key2: value2, ... }
+       */
+      form.on('submit(saveConfig)', function(data) {
+        const field = data.field;
+
+        // 处理布尔类型：layui switch 未选中时不会提交字段，需要手动设为 false
+        Object.keys(originalConfig).forEach(function(key) {
+          if (originalConfig[key].type === 'boolean') {
+            if (field[key] === undefined || field[key] === '') {
+              field[key] = false;
+            } else {
+              field[key] = true;
+            }
+          }
+          // 数字类型转换为数值
+          if (originalConfig[key].type === 'number' && field[key] !== '') {
+            field[key] = Number(field[key]);
+          }
+        });
+
+        // 调用保存配置接口
+        request.post('/content/saveConfig', field).then(function(res) {
+          layer.msg('配置保存成功', { icon: 1 });
+          // 更新原始配置缓存
+          Object.keys(field).forEach(function(key) {
+            if (originalConfig[key]) {
+              originalConfig[key].value = field[key];
+            }
+          });
+        }).catch(function(err) {
+          layer.msg(err.message || '保存失败', { icon: 2 });
+        });
+
+        return false;
+      });
+
+      // 重置按钮：重新加载配置数据
+      document.getElementById('resetBtn').addEventListener('click', function() {
+        loadConfig();
+        layer.msg('已重置为服务器配置', { icon: 1 });
+      });
+
+      // 页面初始化：加载配置
+      loadConfig();
+    });
+  </script>
+</body>
+</html>

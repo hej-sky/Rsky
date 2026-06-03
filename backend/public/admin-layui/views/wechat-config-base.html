@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信基础配置 - RskyCMS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <!--
+    页面说明：微信基础配置页面
+    功能描述：配置微信公众号的基础开发者凭证信息，包括 AppID、AppSecret、Token 和 EncodingAESKey。
+             与 wechat-config.html 的区别在于本页面专注于基础配置项，不包含连接测试等高级功能。
+    所属模块：微信管理 - 基础配置
+    业务场景：管理员在此页面快速填写和修改微信公众号的基础接入参数，
+             这些参数是所有微信功能正常运行的前提条件。
+  -->
+  <div class="page-container">
+    <div class="layui-card">
+      <div class="layui-card-header">微信基础配置</div>
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="baseConfigForm" style="padding: 20px; max-width: 700px;">
+
+          <!-- AppID：微信公众号的开发者ID，在公众号后台"基本配置"中获取 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">AppID<span style="color: red;">*</span></label>
+            <div class="layui-input-block">
+              <input type="text" name="appid" lay-verify="required" placeholder="请输入公众号AppID" autocomplete="off" class="layui-input">
+              <div class="layui-form-mid layui-word-aux" style="margin-left: 0; padding-top: 5px;">微信公众号后台 → 基本配置 → 开发者ID(AppID)</div>
+            </div>
+          </div>
+
+          <!-- AppSecret：微信公众号的开发者密码，用于接口调用凭证获取 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">AppSecret<span style="color: red;">*</span></label>
+            <div class="layui-input-block">
+              <input type="password" name="appsecret" lay-verify="required" placeholder="请输入公众号AppSecret" autocomplete="off" class="layui-input">
+              <div class="layui-form-mid layui-word-aux" style="margin-left: 0; padding-top: 5px;">微信公众号后台 → 基本配置 → 开发者密码(AppSecret)</div>
+            </div>
+          </div>
+
+          <!-- Token：用于微信服务器消息验证的自定义令牌 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">Token<span style="color: red;">*</span></label>
+            <div class="layui-input-block">
+              <input type="text" name="token" lay-verify="required" placeholder="请输入Token，用于消息验证" autocomplete="off" class="layui-input">
+              <div class="layui-form-mid layui-word-aux" style="margin-left: 0; padding-top: 5px;">自定义令牌，需与微信后台服务器配置的Token一致</div>
+            </div>
+          </div>
+
+          <!-- EncodingAESKey：消息加解密密钥，安全模式下消息加密传输所需 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">AESKey</label>
+            <div class="layui-input-block">
+              <input type="text" name="encoding_aes_key" placeholder="请输入EncodingAESKey（消息加解密密钥）" autocomplete="off" class="layui-input">
+              <div class="layui-form-mid layui-word-aux" style="margin-left: 0; padding-top: 5px;">43位字符，用于消息加解密，可在微信后台随机生成</div>
+            </div>
+          </div>
+
+          <!-- 操作按钮区域 -->
+          <div class="layui-form-item" style="margin-top: 30px;">
+            <div class="layui-input-block">
+              <button class="layui-btn" lay-submit lay-filter="baseConfigSubmit"><i class="layui-icon layui-icon-ok"></i> 保存配置</button>
+              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+            </div>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <!-- 配置状态提示区域：展示当前配置的完整状态 -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-header">配置状态</div>
+      <div class="layui-card-body">
+        <div id="configStatus" style="padding: 10px; line-height: 2;">
+          <!-- 状态项将由JS动态渲染 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['form', 'layer'], function() {
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 保存原始配置数据，用于重置表单时恢复
+       * @type {object}
+       */
+      let originalConfig = {};
+
+      /**
+       * 加载微信基础配置
+       * 接口：GET /wechat/settings
+       * 返回数据结构：{ code, data: { appid, appsecret, token, encoding_aes_key } }
+       */
+      function loadConfig() {
+        request.get('/wechat/settings').then(function(res) {
+          const data = res.data || {};
+          originalConfig = data;
+
+          /* 回填表单数据 */
+          form.val('baseConfigForm', {
+            appid: data.appid || '',
+            appsecret: data.appsecret || '',
+            token: data.token || '',
+            encoding_aes_key: data.encoding_aes_key || ''
+          });
+
+          /* 渲染配置状态提示 */
+          renderConfigStatus(data);
+        }).catch(function(err) {
+          layer.msg(err.message || '加载配置失败', { icon: 2 });
+        });
+      }
+
+      /**
+       * 渲染配置状态提示信息
+       * 根据各配置项是否已填写，展示不同的状态标识
+       * @param {object} data - 配置数据对象
+       */
+      function renderConfigStatus(data) {
+        const container = $('#configStatus');
+        let html = '';
+
+        /* AppID 状态 */
+        html += '<div>' + renderStatusItem('AppID', data.appid) + '</div>';
+        /* AppSecret 状态 */
+        html += '<div>' + renderStatusItem('AppSecret', data.appsecret) + '</div>';
+        /* Token 状态 */
+        html += '<div>' + renderStatusItem('Token', data.token) + '</div>';
+        /* EncodingAESKey 状态（非必填） */
+        html += '<div>' + renderStatusItem('EncodingAESKey', data.encoding_aes_key, true) + '</div>';
+
+        container.html(html);
+      }
+
+      /**
+       * 渲染单个状态项
+       * @param {string} label - 配置项名称
+       * @param {string} value - 配置项值
+       * @param {boolean} optional - 是否为可选项，可选项未配置时显示警告而非错误
+       * @returns {string} HTML字符串
+       */
+      function renderStatusItem(label, value, optional) {
+        if (value) {
+          return '<i class="layui-icon layui-icon-ok-circle" style="color: #5FB878; font-size: 18px;"></i> ' +
+                 '<span style="color: #5FB878;">' + label + ' - 已配置</span>';
+        } else if (optional) {
+          return '<i class="layui-icon layui-icon-about" style="color: #FFB800; font-size: 18px;"></i> ' +
+                 '<span style="color: #FFB800;">' + label + ' - 未配置（可选）</span>';
+        } else {
+          return '<i class="layui-icon layui-icon-close-fill" style="color: #FF5722; font-size: 18px;"></i> ' +
+                 '<span style="color: #FF5722;">' + label + ' - 未配置（必填）</span>';
+        }
+      }
+
+      /**
+       * 保存微信基础配置
+       * 接口：POST /wechat/saveSettings
+       * 提交字段：appid, appsecret, token, encoding_aes_key
+       */
+      form.on('submit(baseConfigSubmit)', function(data) {
+        const field = data.field;
+
+        /* 验证必填字段 */
+        if (!field.appid) {
+          layer.msg('请填写AppID', { icon: 0 });
+          return false;
+        }
+        if (!field.appsecret) {
+          layer.msg('请填写AppSecret', { icon: 0 });
+          return false;
+        }
+        if (!field.token) {
+          layer.msg('请填写Token', { icon: 0 });
+          return false;
+        }
+
+        request.post('/wechat/saveSettings', field).then(function(res) {
+          layer.msg('配置保存成功', { icon: 1 });
+          /* 保存后重新加载配置和状态 */
+          loadConfig();
+        }).catch(function(err) {
+          layer.msg(err.message || '保存失败', { icon: 2 });
+        });
+        return false;
+      });
+
+      /* 页面加载时获取配置数据 */
+      loadConfig();
+    });
+  </script>
+</body>
+</html>

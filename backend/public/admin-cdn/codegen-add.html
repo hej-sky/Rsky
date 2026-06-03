@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>代码生成器编辑 - RskyCMS Admin</title>
+  <link rel="stylesheet" href="libs/element-plus/index.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="layout-container"></div>
+  </div>
+  <script src="libs/vue.global.prod.js"></script>
+  <script src="libs/element-plus/index.full.js"></script>
+  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/locale-zh.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    /**
+     * 代码生成器添加/编辑页
+     * 功能：新增或编辑代码生成器配置
+     * 通过URL参数 id 区分新增/编辑模式：
+     *   - 无 id 参数：新增模式，调用 POST /codegen/add
+     *   - 有 id 参数：编辑模式，先调用 GET /codegen/detail/:id 获取详情，再调用 POST /codegen/edit/:id
+     * API端点：
+     *   GET  /codegen/detail/:id - 获取代码生成器详情（编辑模式）
+     *   POST /codegen/add        - 新增代码生成器配置
+     *   POST /codegen/edit/:id   - 编辑代码生成器配置
+     */
+    const { createApp, ref, reactive, onMounted, computed } = Vue;
+    const { ElMessage } = ElementPlus;
+    const { store, request } = RskyCMSAdmin;
+
+    function initPage(contentContainer) {
+      createApp({
+        template: `
+          <div class="page-container">
+            <el-card>
+              <template #header>
+                <div class="card-header">
+                  <div class="card-title-area">
+                    <span class="card-title">{{ isEdit ? '编辑代码生成器' : '新增代码生成器' }}</span>
+                    <span class="card-desc">{{ isEdit ? '修改代码生成器配置信息' : '创建新的代码生成器配置' }}</span>
+                  </div>
+                </div>
+              </template>
+
+              <el-form :model="formData" :rules="rules" ref="formRef" label-width="120px" style="max-width: 600px;">
+                <!-- 中文名称：代码生成器的中文标识 -->
+                <el-form-item label="中文名称" prop="name_zh">
+                  <el-input v-model="formData.name_zh" placeholder="请输入中文名称，如：文章管理" />
+                </el-form-item>
+
+                <!-- 英文名称：代码生成器的英文标识，用于生成代码命名 -->
+                <el-form-item label="英文名称" prop="name_en">
+                  <el-input v-model="formData.name_en" placeholder="请输入英文名称，如：article" />
+                </el-form-item>
+
+                <!-- 表名：对应数据库表名 -->
+                <el-form-item label="表名" prop="table_name">
+                  <el-input v-model="formData.table_name" placeholder="请输入数据库表名，如：rsky_article" />
+                </el-form-item>
+
+                <!-- 表注释：数据库表的注释说明 -->
+                <el-form-item label="表注释" prop="table_comment">
+                  <el-input v-model="formData.table_comment" placeholder="请输入表注释说明" />
+                </el-form-item>
+
+                <!-- 模块代码：所属模块的标识代码 -->
+                <el-form-item label="模块代码" prop="module_code">
+                  <el-input v-model="formData.module_code" placeholder="请输入模块代码，如：content" />
+                </el-form-item>
+
+                <!-- 描述：代码生成器的详细描述 -->
+                <el-form-item label="描述" prop="description">
+                  <el-input v-model="formData.description" type="textarea" :rows="4" placeholder="请输入描述信息" />
+                </el-form-item>
+
+                <el-form-item>
+                  <el-button type="primary" @click="handleSubmit" :loading="submitLoading">
+                    {{ isEdit ? '保存修改' : '立即创建' }}
+                  </el-button>
+                  <el-button @click="goBack">返回列表</el-button>
+                </el-form-item>
+              </el-form>
+            </el-card>
+          </div>
+        `,
+        setup() {
+          /** 从URL获取id参数，判断是新增还是编辑模式 */
+          const urlParams = new URLSearchParams(window.location.search);
+          const editId = urlParams.get('id');
+
+          /** 是否为编辑模式 */
+          const isEdit = computed(() => !!editId);
+
+          /** 提交按钮加载状态 */
+          const submitLoading = ref(false);
+
+          /** 表单引用 */
+          const formRef = ref(null);
+
+          /** 表单数据对象 */
+          const formData = reactive({
+            name_zh: '',       // 中文名称
+            name_en: '',       // 英文名称
+            table_name: '',    // 数据库表名
+            table_comment: '', // 表注释
+            module_code: '',   // 模块代码
+            description: ''    // 描述信息
+          });
+
+          /** 表单验证规则 */
+          const rules = {
+            name_zh: [{ required: true, message: '请输入中文名称', trigger: 'blur' }],
+            name_en: [{ required: true, message: '请输入英文名称', trigger: 'blur' }],
+            table_name: [{ required: true, message: '请输入表名', trigger: 'blur' }],
+            module_code: [{ required: true, message: '请输入模块代码', trigger: 'blur' }]
+          };
+
+          /**
+           * 加载代码生成器详情（仅编辑模式）
+           * 调用 GET /codegen/detail/:id 接口
+           */
+          const loadDetail = async () => {
+            if (!editId) return;
+            try {
+              const res = await request.get('/codegen/detail/' + editId);
+              if (res.code === 0 && res.data) {
+                Object.assign(formData, {
+                  name_zh: res.data.name_zh || '',
+                  name_en: res.data.name_en || '',
+                  table_name: res.data.table_name || '',
+                  table_comment: res.data.table_comment || '',
+                  module_code: res.data.module_code || '',
+                  description: res.data.description || ''
+                });
+              } else {
+                ElMessage.error(res.message || '获取详情失败');
+              }
+            } catch (e) {
+              ElMessage.error('获取详情失败');
+            }
+          };
+
+          /**
+           * 提交表单
+           * 新增模式调用 POST /codegen/add
+           * 编辑模式调用 POST /codegen/edit/:id
+           */
+          const handleSubmit = async () => {
+            if (!formRef.value) return;
+            await formRef.value.validate(async (valid) => {
+              if (!valid) return;
+              submitLoading.value = true;
+              try {
+                let res;
+                if (isEdit.value) {
+                  // 编辑模式：调用编辑接口
+                  res = await request.post('/codegen/edit/' + editId, { ...formData });
+                } else {
+                  // 新增模式：调用新增接口
+                  res = await request.post('/codegen/add', { ...formData });
+                }
+                if (res.code === 0) {
+                  ElMessage.success(isEdit.value ? '修改成功' : '创建成功');
+                  // 延迟跳转回列表页
+                  setTimeout(() => { window.location.href = 'codegen-list.html'; }, 500);
+                } else {
+                  ElMessage.error(res.message || '操作失败');
+                }
+              } catch (e) {
+                ElMessage.error('操作失败');
+              } finally {
+                submitLoading.value = false;
+              }
+            });
+          };
+
+          /** 返回列表页 */
+          const goBack = () => {
+            window.location.href = 'codegen-list.html';
+          };
+
+          onMounted(() => {
+            // 编辑模式下加载详情数据
+            if (editId) {
+              loadDetail();
+            }
+          });
+
+          return { isEdit, submitLoading, formRef, formData, rules, handleSubmit, goBack };
+        }
+      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
+    }
+
+    store.checkAuth();
+    store.fetchUserInfo();
+    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
+      initPage(contentContainer);
+    });
+  </script>
+</body>
+</html>

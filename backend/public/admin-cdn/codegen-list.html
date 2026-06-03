@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>代码生成器 - RskyCMS Admin</title>
+  <link rel="stylesheet" href="libs/element-plus/index.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="layout-container"></div>
+  </div>
+  <script src="libs/vue.global.prod.js"></script>
+  <script src="libs/element-plus/index.full.js"></script>
+  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/locale-zh.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    /**
+     * 代码生成器列表页
+     * 功能：管理代码生成器配置，支持生成、卸载、清理、删除等操作
+     * API端点：
+     *   GET  /codegen/list          - 获取代码生成器列表（支持分页和关键词搜索）
+     *   POST /codegen/generate/:id  - 根据配置生成代码
+     *   POST /codegen/uninstall/:id - 卸载已生成的代码
+     *   POST /codegen/cleanup/:id   - 清理生成文件
+     *   POST /codegen/delete/:id    - 删除代码生成器配置
+     *   GET  /codegen/preview/:id   - 预览生成代码内容
+     */
+    const { createApp, ref, reactive, onMounted } = Vue;
+    const { ElMessage, ElMessageBox } = ElementPlus;
+    const { store, request } = RskyCMSAdmin;
+
+    function initPage(contentContainer) {
+      createApp({
+        template: `
+          <div class="page-container">
+            <el-card>
+              <!-- 搜索栏 -->
+              <div class="search-bar">
+                <el-form :inline="true" :model="searchForm">
+                  <el-form-item label="关键词">
+                    <el-input v-model="searchForm.keyword" placeholder="名称/表名" clearable @keyup.enter="loadData" />
+                  </el-form-item>
+                  <el-form-item>
+                    <el-button type="primary" @click="loadData">
+                      <el-icon><Search /></el-icon> 查询
+                    </el-button>
+                    <el-button type="success" @click="handleAdd">
+                      <el-icon><Plus /></el-icon> 新增
+                    </el-button>
+                  </el-form-item>
+                </el-form>
+              </div>
+
+              <!-- 数据表格 -->
+              <el-table :data="tableData" v-loading="loading" border stripe>
+                <el-table-column prop="id" label="ID" width="80" />
+                <el-table-column prop="name_zh" label="中文名称" min-width="120" />
+                <el-table-column prop="name_en" label="英文名称" min-width="120" />
+                <el-table-column prop="table_name" label="表名" min-width="150" show-overflow-tooltip />
+                <el-table-column prop="table_comment" label="表注释" min-width="150" show-overflow-tooltip />
+                <el-table-column prop="status" label="状态" width="100" align="center">
+                  <template #default="{ row }">
+                    <el-tag :type="statusTagType(row.status)">
+                      {{ statusText(row.status) }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="generate_time" label="生成时间" width="170" />
+                <el-table-column label="操作" width="280" fixed="right" align="center">
+                  <template #default="{ row }">
+                    <!-- 编辑按钮：所有状态都可用 -->
+                    <el-button v-if="row.status === 0 || row.status === 1" type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+                    <!-- 预览按钮：未生成和已生成状态可用 -->
+                    <el-button v-if="row.status === 0 || row.status === 1" type="info" size="small" link @click="handlePreview(row)">预览</el-button>
+                    <!-- 生成按钮：仅未生成状态可用 -->
+                    <el-button v-if="row.status === 0" type="success" size="small" link @click="handleGenerate(row)">生成</el-button>
+                    <!-- 卸载按钮：仅已生成状态可用 -->
+                    <el-button v-if="row.status === 1" type="warning" size="small" link @click="handleUninstall(row)">卸载</el-button>
+                    <!-- 清理按钮：未生成和已卸载状态可用 -->
+                    <el-button v-if="row.status === 0 || row.status === 2" type="info" size="small" link @click="handleCleanup(row)">清理</el-button>
+                    <!-- 删除按钮：未生成和已卸载状态可用 -->
+                    <el-button v-if="row.status === 0 || row.status === 2" type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+
+              <!-- 分页组件 -->
+              <div class="pagination-container">
+                <el-pagination
+                  v-model:current-page="pagination.page"
+                  v-model:page-size="pagination.pageSize"
+                  :page-sizes="[10, 20, 50, 100]"
+                  :total="pagination.total"
+                  layout="total, sizes, prev, pager, next, jumper"
+                  @size-change="loadData"
+                  @current-change="loadData"
+                />
+              </div>
+            </el-card>
+
+            <!-- 代码预览对话框 -->
+            <el-dialog v-model="previewVisible" title="代码预览" width="800px" destroy-on-close>
+              <div v-loading="previewLoading">
+                <el-tabs v-if="previewData && Object.keys(previewData).length > 0">
+                  <el-tab-pane v-for="(content, filename) in previewData" :key="filename" :label="filename">
+                    <pre class="code-preview">{{ content }}</pre>
+                  </el-tab-pane>
+                </el-tabs>
+                <el-empty v-else description="暂无预览内容" />
+              </div>
+            </el-dialog>
+          </div>
+        `,
+        setup() {
+          /** 加载状态标识 */
+          const loading = ref(false);
+          /** 表格数据列表 */
+          const tableData = ref([]);
+          /** 搜索表单数据 */
+          const searchForm = reactive({ keyword: '' });
+          /** 分页参数 */
+          const pagination = reactive({ page: 1, pageSize: 10, total: 0 });
+
+          /** 代码预览对话框可见性 */
+          const previewVisible = ref(false);
+          /** 代码预览加载状态 */
+          const previewLoading = ref(false);
+          /** 代码预览内容，键为文件名，值为代码内容 */
+          const previewData = ref({});
+
+          /**
+           * 获取状态对应的标签类型
+           * @param {number} status - 状态值：0=未生成, 1=已生成, 2=已卸载
+           * @returns {string} Element Plus Tag 类型
+           */
+          const statusTagType = (status) => {
+            const map = { 0: 'info', 1: 'success', 2: 'warning' };
+            return map[status] || 'info';
+          };
+
+          /**
+           * 获取状态对应的中文文本
+           * @param {number} status - 状态值
+           * @returns {string} 状态中文描述
+           */
+          const statusText = (status) => {
+            const map = { 0: '未生成', 1: '已生成', 2: '已卸载' };
+            return map[status] || '未知';
+          };
+
+          /**
+           * 加载代码生成器列表数据
+           * 调用 GET /codegen/list 接口，传入分页和搜索参数
+           */
+          const loadData = async () => {
+            loading.value = true;
+            try {
+              const params = {
+                page: pagination.page,
+                pageSize: pagination.pageSize,
+                keyword: searchForm.keyword
+              };
+              const res = await request.get('/codegen/list', { params });
+              if (res.code === 0) {
+                tableData.value = res.data.list || [];
+                pagination.total = res.data.total || 0;
+              }
+            } catch (e) {
+              ElMessage.error('加载数据失败');
+            } finally {
+              loading.value = false;
+            }
+          };
+
+          /** 跳转到新增页面 */
+          const handleAdd = () => {
+            window.location.href = 'codegen-add.html';
+          };
+
+          /**
+           * 跳转到编辑页面
+           * @param {Object} row - 当前行数据
+           */
+          const handleEdit = (row) => {
+            window.location.href = 'codegen-add.html?id=' + row.id;
+          };
+
+          /**
+           * 预览生成代码
+           * 调用 GET /codegen/preview/:id 接口获取代码内容
+           * @param {Object} row - 当前行数据
+           */
+          const handlePreview = async (row) => {
+            previewVisible.value = true;
+            previewLoading.value = true;
+            previewData.value = {};
+            try {
+              const res = await request.get('/codegen/preview/' + row.id);
+              if (res.code === 0) {
+                previewData.value = res.data || {};
+              } else {
+                ElMessage.error(res.message || '获取预览内容失败');
+              }
+            } catch (e) {
+              ElMessage.error('获取预览内容失败');
+            } finally {
+              previewLoading.value = false;
+            }
+          };
+
+          /**
+           * 生成代码
+           * 调用 POST /codegen/generate/:id 接口
+           * @param {Object} row - 当前行数据
+           */
+          const handleGenerate = async (row) => {
+            try {
+              await ElMessageBox.confirm('确定要生成代码吗？生成后将创建对应的文件。', '确认生成', {
+                confirmButtonText: '确定',
+                cancelButtonText: '取消',
+                type: 'warning'
+              });
+              const res = await request.post('/codegen/generate/' + row.id);
+              if (res.code === 0) {
+                ElMessage.success('代码生成成功');
+                loadData();
+              } else {
+                ElMessage.error(res.message || '代码生成失败');
+              }
+            } catch (e) {
+              if (e !== 'cancel') ElMessage.error('代码生成失败');
+            }
+          };
+
+          /**
+           * 卸载已生成的代码
+           * 调用 POST /codegen/uninstall/:id 接口
+           * @param {Object} row - 当前行数据
+           */
+          const handleUninstall = async (row) => {
+            try {
+              await ElMessageBox.confirm('确定要卸载代码吗？卸载后相关功能将不可用。', '确认卸载', {
+                confirmButtonText: '确定',
+                cancelButtonText: '取消',
+                type: 'warning'
+              });
+              const res = await request.post('/codegen/uninstall/' + row.id);
+              if (res.code === 0) {
+                ElMessage.success('代码卸载成功');
+                loadData();
+              } else {
+                ElMessage.error(res.message || '代码卸载失败');
+              }
+            } catch (e) {
+              if (e !== 'cancel') ElMessage.error('代码卸载失败');
+            }
+          };
+
+          /**
+           * 清理生成文件
+           * 调用 POST /codegen/cleanup/:id 接口
+           * @param {Object} row - 当前行数据
+           */
+          const handleCleanup = async (row) => {
+            try {
+              await ElMessageBox.confirm('确定要清理生成文件吗？此操作不可恢复。', '确认清理', {
+                confirmButtonText: '确定',
+                cancelButtonText: '取消',
+                type: 'warning'
+              });
+              const res = await request.post('/codegen/cleanup/' + row.id);
+              if (res.code === 0) {
+                ElMessage.success('清理成功');
+                loadData();
+              } else {
+                ElMessage.error(res.message || '清理失败');
+              }
+            } catch (e) {
+              if (e !== 'cancel') ElMessage.error('清理失败');
+            }
+          };
+
+          /**
+           * 删除代码生成器配置
+           * 调用 POST /codegen/delete/:id 接口
+           * @param {Object} row - 当前行数据
+           */
+          const handleDelete = async (row) => {
+            try {
+              await ElMessageBox.confirm('确定要删除此配置吗？删除后不可恢复。', '确认删除', {
+                confirmButtonText: '确定',
+                cancelButtonText: '取消',
+                type: 'warning'
+              });
+              const res = await request.post('/codegen/delete/' + row.id);
+              if (res.code === 0) {
+                ElMessage.success('删除成功');
+                loadData();
+              } else {
+                ElMessage.error(res.message || '删除失败');
+              }
+            } catch (e) {
+              if (e !== 'cancel') ElMessage.error('删除失败');
+            }
+          };
+
+          onMounted(() => { loadData(); });
+
+          return {
+            loading, tableData, searchForm, pagination,
+            previewVisible, previewLoading, previewData,
+            statusTagType, statusText,
+            loadData, handleAdd, handleEdit, handlePreview,
+            handleGenerate, handleUninstall, handleCleanup, handleDelete
+          };
+        }
+      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
+    }
+
+    store.checkAuth();
+    store.fetchUserInfo();
+    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
+      initPage(contentContainer);
+    });
+  </script>
+
+  <!-- 代码预览样式 -->
+  <style>
+    .code-preview {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      padding: 16px;
+      border-radius: 4px;
+      overflow-x: auto;
+      font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      max-height: 500px;
+      overflow-y: auto;
+      white-space: pre;
+      margin: 0;
+    }
+  </style>
+</body>
+</html>

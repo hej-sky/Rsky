@@ -37,7 +37,20 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   '/module/wechat/menu': 'wechat-menu.html',
   '/module/wechat/messages': 'wechat-message-list.html',
   '/module/wechat/scenes': 'wechat-scene-list.html',
-  '/module/wechat/material': 'wechat-material-list.html'
+  '/module/wechat/material': 'wechat-material-list.html',
+  // --- 新增模块页面映射 ---
+  '/module/content/config': 'content-config.html',               // 内容模块配置
+  '/module/content/category/list': 'content-category-list.html', // 内容分类管理
+  '/module/content/api-rules': 'content-api-rules.html',         // API输出规则列表
+  '/module/content/api-rules/form': 'content-api-rule-form.html',// API输出规则表单
+  '/module/page/config': 'page-config.html',                     // 单页模块配置
+  '/module/tag/config': 'tag-config.html',                       // 标签模块配置
+  '/module/codegen/list': 'codegen-list.html',                   // 代码生成器列表
+  '/module/codegen/add': 'codegen-add.html',                     // 代码生成器添加/编辑
+  '/module/customapi/list': 'customapi-list.html',               // 万能API规则列表
+  '/module/customapi/form': 'customapi-form.html',               // 万能API规则表单
+  '/module/user/groups': 'user-group-list.html',                 // 会员组管理
+  '/module/config-base': 'module-config-base.html'               // 通用模块配置页（通过URL参数code区分模块）
 };
 
 (function() {
@@ -103,7 +116,20 @@ RskyCMSAdmin.PATH_FILE_MAP = {
     'wechat-material-list.html': ['模块', '微信管理', '素材管理'],
     'friendlink-config.html': ['模块', '友情链接', '模块配置'],
     'guestbook-config.html': ['模块', '留言管理', '模块配置'],
-    'advert-config.html': ['模块', '广告', '模块配置']
+    'advert-config.html': ['模块', '广告', '模块配置'],
+    // --- 新增模块面包屑映射 ---
+    'content-config.html': ['模块', '内容管理', '模块配置'],
+    'content-category-list.html': ['模块', '内容管理', '分类管理'],
+    'content-api-rules.html': ['模块', '内容管理', 'API输出规则'],
+    'content-api-rule-form.html': ['模块', '内容管理', 'API输出规则表单'],
+    'page-config.html': ['模块', '单页管理', '模块配置'],
+    'tag-config.html': ['模块', '标签管理', '模块配置'],
+    'codegen-list.html': ['模块', '代码生成器', '列表'],
+    'codegen-add.html': ['模块', '代码生成器', '添加/编辑'],
+    'customapi-list.html': ['模块', '万能API', '接口列表'],
+    'customapi-form.html': ['模块', '万能API', '接口表单'],
+    'user-group-list.html': ['用户管理', '会员组管理'],
+    'module-config-base.html': ['模块', '模块配置']
   };
 
   const currentPage = window.location.pathname.split('/').pop() || 'index.html';

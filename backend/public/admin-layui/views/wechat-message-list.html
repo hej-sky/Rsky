@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信消息管理 - RskyCMS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <!--
+    页面说明：微信消息管理页面
+    功能描述：查看微信公众号接收到的用户消息列表，支持按关键词和消息类型筛选，
+             可对消息进行回复操作。展示消息发送者、内容、类型和接收时间等信息。
+    所属模块：微信管理 - 消息管理
+    业务场景：管理员通过此页面查看用户发送给公众号的消息，及时回复用户咨询，
+             提升公众号的服务质量和用户满意度。
+    消息类型说明：
+      - text：文本消息
+      - image：图片消息
+      - voice：语音消息
+      - video：视频消息
+      - location：地理位置消息
+      - link：链接消息
+      - event：事件消息
+  -->
+  <div class="page-container">
+
+    <!-- 搜索栏区域：支持按关键词和消息类型筛选 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="searchForm">
+          <div class="layui-form-item">
+            <div class="layui-inline">
+              <label class="layui-form-label">关键词</label>
+              <div class="layui-input-inline" style="width: 200px;">
+                <input type="text" name="keyword" placeholder="请输入消息内容或发送者" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <label class="layui-form-label">消息类型</label>
+              <div class="layui-input-inline" style="width: 150px;">
+                <select name="msg_type">
+                  <option value="">全部</option>
+                  <option value="text">文本</option>
+                  <option value="image">图片</option>
+                  <option value="voice">语音</option>
+                  <option value="video">视频</option>
+                  <option value="location">地理位置</option>
+                  <option value="link">链接</option>
+                  <option value="event">事件</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
+              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 消息数据表格 -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-body">
+        <table id="messageTable" lay-filter="messageTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 消息类型列模板：不同类型显示不同颜色标签 -->
+  <script type="text/html" id="msgTypeTpl">
+    {{# if(d.msg_type === 'text'){ }}
+      <span class="layui-badge layui-bg-blue">文本</span>
+    {{# } else if(d.msg_type === 'image'){ }}
+      <span class="layui-badge layui-bg-green">图片</span>
+    {{# } else if(d.msg_type === 'voice'){ }}
+      <span class="layui-badge layui-bg-orange">语音</span>
+    {{# } else if(d.msg_type === 'video'){ }}
+      <span class="layui-badge layui-bg-cyan">视频</span>
+    {{# } else if(d.msg_type === 'location'){ }}
+      <span class="layui-badge layui-bg-gray">地理位置</span>
+    {{# } else if(d.msg_type === 'link'){ }}
+      <span class="layui-badge layui-bg-purple">链接</span>
+    {{# } else if(d.msg_type === 'event'){ }}
+      <span class="layui-badge">事件</span>
+    {{# } else { }}
+      <span class="layui-badge">{{ d.msg_type || '未知' }}</span>
+    {{# } }}
+  </script>
+
+  <!-- 消息内容列模板：超长文本截断显示 -->
+  <script type="text/html" id="contentTpl">
+    {{# if(d.content && d.content.length > 40){ }}
+      <span title="{{ d.content }}">{{ d.content.substring(0, 40) }}...</span>
+    {{# } else { }}
+      <span>{{ d.content || '' }}</span>
+    {{# } }}
+  </script>
+
+  <!-- 操作列模板：回复按钮 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="reply"><i class="layui-icon layui-icon-reply-fill"></i> 回复</button>
+  </script>
+
+  <!-- 回复消息表单弹窗模板 -->
+  <script type="text/html" id="replyFormTpl">
+    <form class="layui-form" lay-filter="replyForm" style="padding: 20px;">
+      <!-- 隐藏字段：存储要回复的消息ID和发送者OpenID -->
+      <input type="hidden" name="id">
+      <input type="hidden" name="to_user">
+
+      <!-- 原始消息内容展示（只读） -->
+      <div class="layui-form-item">
+        <label class="layui-form-label">原始消息</label>
+        <div class="layui-input-block">
+          <div id="originalMsg" style="padding: 10px; background: #f5f7fa; border-radius: 4px; min-height: 40px; color: #666; line-height: 1.8;"></div>
+        </div>
+      </div>
+
+      <!-- 回复内容：客服回复给用户的文本消息 -->
+      <div class="layui-form-item">
+        <label class="layui-form-label">回复内容<span style="color: red;">*</span></label>
+        <div class="layui-input-block">
+          <textarea name="content" lay-verify="required" placeholder="请输入回复内容" class="layui-textarea" style="height: 120px;"></textarea>
+        </div>
+      </div>
+
+      <!-- 提交按钮 -->
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button class="layui-btn" lay-submit lay-filter="replySubmit"><i class="layui-icon layui-icon-release"></i> 发送回复</button>
+          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+      </div>
+    </form>
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 渲染微信消息数据表格
+       * API接口：GET /wechat/message/list
+       * 请求参数：page（页码）、pageSize（每页条数）、keyword（搜索关键词）、msg_type（消息类型筛选）
+       * 返回数据结构：{ code, data: { total, list } }
+       */
+      const tableIns = table.render({
+        elem: '#messageTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/wechat/message/list',
+        headers: {
+          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
+        },
+        defaultToolbar: ['filter', 'exports', 'print'],
+        page: true,
+        limit: 10,
+        limits: [10, 20, 50, 100],
+        /* 解析后端返回数据，适配 layui table 格式 */
+        parseData: function(res) {
+          return {
+            code: res.code === 0 ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
+        cols: [[
+          { type: 'checkbox', fixed: 'left' },
+          { field: 'id', title: 'ID', width: 80, sort: true },
+          { field: 'from_user_name', title: '发送者', width: 140 },
+          { field: 'content', title: '消息内容', minWidth: 300, templet: '#contentTpl' },
+          { field: 'msg_type', title: '消息类型', width: 100, templet: '#msgTypeTpl' },
+          { field: 'create_time', title: '接收时间', width: 170 },
+          { title: '操作', width: 100, fixed: 'right', toolbar: '#operateTpl' }
+        ]]
+      });
+
+      /**
+       * 搜索表单提交事件
+       * 将搜索条件（keyword、msg_type）作为参数传递给表格重新加载
+       */
+      let searchParams = {};
+      form.on('submit(searchSubmit)', function(data) {
+        searchParams = data.field;
+        tableIns.reload({
+          page: { curr: 1 },
+          where: searchParams
+        });
+        return false;
+      });
+
+      /**
+       * 当前回复弹窗索引，用于关闭弹窗
+       */
+      let replyIndex = null;
+
+      /**
+       * 表格行操作事件监听
+       * 支持操作：回复消息
+       */
+      table.on('tool(messageTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'reply') {
+          /* 打开回复弹窗，展示原始消息内容 */
+          replyIndex = layer.open({
+            type: 1,
+            title: '回复消息',
+            content: $('#replyFormTpl').html(),
+            area: ['600px', '400px'],
+            success: function(layero, index) {
+              /* 渲染表单组件 */
+              form.render(null, 'replyForm');
+
+              /* 设置隐藏字段和展示原始消息 */
+              form.val('replyForm', {
+                id: data.id,
+                to_user: data.from_user_name || ''
+              });
+              $('#originalMsg').text(data.content || '无内容');
+            }
+          });
+        }
+      });
+
+      /**
+       * 回复消息表单提交事件
+       * API接口：POST /wechat/message/reply
+       * 提交字段：id（原始消息ID）、to_user（接收者OpenID）、content（回复内容）
+       * 功能说明：通过客服消息接口向用户发送文本回复
+       */
+      form.on('submit(replySubmit)', function(data) {
+        const field = data.field;
+
+        request.post('/wechat/message/reply', {
+          id: field.id,
+          to_user: field.to_user,
+          content: field.content
+        }).then(function(res) {
+          layer.msg('回复成功', { icon: 1 });
+          layer.close(replyIndex);
+        }).catch(function(err) {
+          layer.msg(err.message || '回复失败', { icon: 2 });
+        });
+        return false;
+      });
+    });
+  </script>
+</body>
+</html>

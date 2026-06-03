@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>代码生成器 - RskyCMS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <div class="page-container">
+    <!-- 代码生成器添加/编辑页面：从URL参数读取id判断新增或编辑模式 -->
+
+    <div class="layui-card">
+      <div class="layui-card-header" id="pageTitle">新增代码模块</div>
+      <div class="layui-card-body" style="padding: 25px;">
+        <form class="layui-form" lay-filter="codegenForm">
+          <input type="hidden" name="id" id="moduleId">
+
+          <!-- 中文名称，用于后台显示 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">中文名称<span style="color: red;">*</span></label>
+            <div class="layui-input-block">
+              <input type="text" name="name_zh" lay-verify="required" placeholder="如：文章管理" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            </div>
+          </div>
+
+          <!-- 英文名称，用于代码生成标识 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">英文名称<span style="color: red;">*</span></label>
+            <div class="layui-input-block">
+              <input type="text" name="name_en" lay-verify="required" placeholder="如：article，仅允许英文字母和下划线" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            </div>
+          </div>
+
+          <!-- 数据表名，对应数据库中的表 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">数据表名<span style="color: red;">*</span></label>
+            <div class="layui-input-block">
+              <input type="text" name="table_name" lay-verify="required" placeholder="如：rsky_article，对应数据库表名" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            </div>
+          </div>
+
+          <!-- 表注释，描述数据表的用途 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">表注释</label>
+            <div class="layui-input-block">
+              <input type="text" name="table_comment" placeholder="如：文章内容表" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            </div>
+          </div>
+
+          <!-- 模块代码，用于生成代码时的模块标识 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">模块代码<span style="color: red;">*</span></label>
+            <div class="layui-input-block">
+              <input type="text" name="module_code" lay-verify="required" placeholder="如：content，用于代码命名空间和目录结构" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            </div>
+          </div>
+
+          <!-- 模块描述 -->
+          <div class="layui-form-item layui-form-text">
+            <label class="layui-form-label">描述</label>
+            <div class="layui-input-block">
+              <textarea name="description" placeholder="请输入模块描述信息" class="layui-textarea" style="max-width: 600px; height: 120px;"></textarea>
+            </div>
+          </div>
+
+          <!-- 操作按钮区域 -->
+          <div class="layui-form-item" style="padding-top: 20px; border-top: 1px solid #f0f0f0; margin-top: 20px;">
+            <div class="layui-input-block">
+              <button class="layui-btn layui-btn-lg" lay-submit lay-filter="submitForm"><i class="layui-icon layui-icon-ok"></i> 保存</button>
+              <button type="button" class="layui-btn layui-btn-lg layui-btn-primary" id="backBtn"><i class="layui-icon layui-icon-return"></i> 返回列表</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['form', 'layer'], function() {
+      const form = layui.form;
+      const layer = layui.layer;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 从URL查询参数中获取模块ID
+       * 有id则为编辑模式，无id则为新增模式
+       */
+      const urlParams = new URLSearchParams(window.location.search);
+      const moduleId = urlParams.get('id');
+      const isEdit = !!moduleId;
+
+      // 编辑模式：更新页面标题
+      if (isEdit) {
+        document.getElementById('pageTitle').textContent = '编辑代码模块';
+        document.getElementById('moduleId').value = moduleId;
+      }
+
+      /**
+       * 编辑模式下加载模块详情数据
+       * API: GET /codegen/detail/:id
+       * 返回: 模块详细信息对象
+       */
+      function loadModuleDetail() {
+        if (!isEdit) return;
+
+        request.get('/codegen/detail/' + moduleId).then(function(res) {
+          const data = res.data || {};
+          // 填充表单数据
+          form.val('codegenForm', {
+            id: data.id,
+            name_zh: data.name_zh,
+            name_en: data.name_en,
+            table_name: data.table_name,
+            table_comment: data.table_comment,
+            module_code: data.module_code,
+            description: data.description
+          });
+        }).catch(function(err) {
+          layer.msg('加载模块详情失败：' + (err.message || '未知错误'), { icon: 2 });
+        });
+      }
+
+      /**
+       * 表单提交处理
+       * 新增: POST /codegen/add
+       * 编辑: POST /codegen/edit/:id
+       */
+      form.on('submit(submitForm)', function(data) {
+        const field = data.field;
+
+        // 确定API地址
+        const apiUrl = isEdit ? '/codegen/edit/' + moduleId : '/codegen/add';
+
+        request.post(apiUrl, field).then(function(res) {
+          layer.msg('保存成功', { icon: 1 });
+          // 保存成功后延迟返回列表页
+          setTimeout(function() {
+            goBack();
+          }, 1000);
+        }).catch(function(err) {
+          layer.msg(err.message || '保存失败', { icon: 2 });
+        });
+
+        return false;
+      });
+
+      /**
+       * 返回列表页
+       * 通过父框架的openTab方法切换到代码生成器列表标签页
+       */
+      function goBack() {
+        if (parent && parent.layui && parent.layui.admin && parent.layui.admin.openTab) {
+          parent.layui.admin.openTab('代码生成器', 'views/codegen-list.html', '/codegen/list');
+        } else {
+          window.location.href = 'codegen-list.html';
+        }
+      }
+
+      // 返回按钮点击事件
+      document.getElementById('backBtn').addEventListener('click', function() {
+        goBack();
+      });
+
+      // 页面初始化：编辑模式加载详情
+      loadModuleDetail();
+    });
+  </script>
+</body>
+</html>

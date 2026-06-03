@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>群发消息 - RskyCMS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <style>
+    /* 群发消息页面特殊样式 */
+    .send-form-container { max-width: 800px; margin: 0 auto; }
+    .preview-box { background: #f5f7fa; border-radius: 8px; padding: 20px; min-height: 100px; border: 1px dashed #dcdfe6; }
+    .preview-box .preview-title { color: #909399; font-size: 13px; margin-bottom: 10px; }
+    .preview-box .preview-content { color: #303133; line-height: 1.8; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <!--
+    页面说明：微信群发消息页面
+    功能描述：创建并发送微信群发消息，支持选择消息类型（文本/图片/语音/视频）、
+             编辑消息内容、选择发送目标（全部用户或指定分组），
+             支持预览和正式发送功能。
+    所属模块：微信管理 - 群发消息
+    业务场景：管理员通过此页面向公众号关注用户群发消息，可用于推送活动通知、
+             内容更新、服务公告等信息。支持按分组精准推送。
+    注意事项：
+      - 群发消息有次数限制：订阅号1次/天，服务号4次/月
+      - 群发对象：可发送给全部用户或指定分组的用户
+      - 发送前建议先预览，确认消息内容无误后再正式发送
+  -->
+  <div class="page-container">
+    <div class="layui-card">
+      <div class="layui-card-header">群发消息</div>
+      <div class="layui-card-body">
+        <div class="send-form-container">
+          <form class="layui-form" lay-filter="massSendForm" style="padding: 20px;">
+
+            <!-- 消息类型：选择群发消息的类型 -->
+            <div class="layui-form-item">
+              <label class="layui-form-label">消息类型<span style="color: red;">*</span></label>
+              <div class="layui-input-block">
+                <select name="msg_type" lay-verify="required" lay-filter="msgTypeChange">
+                  <option value="">请选择消息类型</option>
+                  <option value="text" selected>文本</option>
+                  <option value="image">图片</option>
+                  <option value="voice">语音</option>
+                  <option value="video">视频</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 文本内容区域：msg_type 为 text 时显示 -->
+            <div class="layui-form-item" id="textContentRow">
+              <label class="layui-form-label">文本内容<span style="color: red;">*</span></label>
+              <div class="layui-input-block">
+                <textarea name="content" id="textContent" placeholder="请输入群发文本内容" class="layui-textarea" style="height: 200px;"></textarea>
+                <div class="layui-form-mid layui-word-aux" style="margin-left: 0; padding-top: 5px;">支持文本消息，字数不超过600个字符</div>
+              </div>
+            </div>
+
+            <!-- 媒体文件上传区域：msg_type 为 image/voice/video 时显示 -->
+            <div class="layui-form-item" id="mediaContentRow" style="display: none;">
+              <label class="layui-form-label">媒体文件<span style="color: red;">*</span></label>
+              <div class="layui-input-block">
+                <button type="button" class="layui-btn" id="selectMediaBtn"><i class="layui-icon layui-icon-upload"></i> 选择文件</button>
+                <div id="mediaFileName" style="margin-top: 8px; color: #666; font-size: 13px;">未选择文件</div>
+                <input type="hidden" name="media_id" id="mediaIdInput">
+                <input type="file" id="mediaFileInput" style="display: none;">
+                <div class="layui-form-mid layui-word-aux" style="margin-left: 0; padding-top: 5px;">图片最大10MB，语音最大2MB，视频最大10MB</div>
+              </div>
+            </div>
+
+            <!-- 发送目标类型：全部用户或指定分组 -->
+            <div class="layui-form-item">
+              <label class="layui-form-label">发送目标<span style="color: red;">*</span></label>
+              <div class="layui-input-block">
+                <select name="target_type" lay-verify="required" lay-filter="targetTypeChange">
+                  <option value="">请选择发送目标</option>
+                  <option value="all">全部用户</option>
+                  <option value="group">指定分组</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 目标分组选择：target_type 为 group 时显示 -->
+            <div class="layui-form-item" id="targetGroupRow" style="display: none;">
+              <label class="layui-form-label">目标分组<span style="color: red;">*</span></label>
+              <div class="layui-input-block">
+                <select name="target_group_id" id="targetGroupSelect">
+                  <option value="">请选择分组</option>
+                  <!-- 分组选项将由JS动态加载 -->
+                </select>
+              </div>
+            </div>
+
+            <!-- 消息预览区域 -->
+            <div class="layui-form-item">
+              <label class="layui-form-label">消息预览</label>
+              <div class="layui-input-block">
+                <div class="preview-box">
+                  <div class="preview-title">预览内容将在此处显示</div>
+                  <div class="preview-content" id="previewContent">请在上方编辑消息内容</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 操作按钮区域 -->
+            <div class="layui-form-item" style="margin-top: 30px;">
+              <div class="layui-input-block">
+                <button type="button" class="layui-btn layui-btn-warm" id="previewBtn"><i class="layui-icon layui-icon-preview"></i> 预览发送</button>
+                <button type="button" class="layui-btn" id="sendBtn"><i class="layui-icon layui-icon-release"></i> 正式发送</button>
+                <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+              </div>
+            </div>
+
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['form', 'layer', 'upload', 'element'], function() {
+      const form = layui.form;
+      const layer = layui.layer;
+      const element = layui.element;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 选中的媒体文件对象
+       * @type {File|null}
+       */
+      let selectedMediaFile = null;
+
+      /**
+       * 加载微信分组列表，用于发送目标选择
+       * API接口：GET /wechat/group/all
+       * 返回数据结构：{ code, data: [ { id, name, count } ] }
+       */
+      function loadGroups() {
+        request.get('/wechat/group/all').then(function(res) {
+          const groups = res.data || [];
+          const select = $('#targetGroupSelect');
+          select.empty();
+          select.append('<option value="">请选择分组</option>');
+          groups.forEach(function(group) {
+            select.append('<option value="' + group.id + '">' + group.name + ' (' + (group.count || 0) + '人)</option>');
+          });
+          /* 重新渲染 select 组件 */
+          form.render('select');
+        }).catch(function(err) {
+          console.error('加载分组失败:', err);
+        });
+      }
+
+      /**
+       * 监听消息类型变化，切换显示对应的输入区域
+       * text 类型显示文本输入框，其他类型显示文件上传区域
+       */
+      form.on('select(msgTypeChange)', function(data) {
+        const type = data.value;
+        if (type === 'text') {
+          /* 文本类型：显示文本输入框，隐藏文件上传 */
+          $('#textContentRow').show();
+          $('#mediaContentRow').hide();
+        } else {
+          /* 媒体类型：显示文件上传，隐藏文本输入框 */
+          $('#textContentRow').hide();
+          $('#mediaContentRow').show();
+        }
+        updatePreview();
+      });
+
+      /**
+       * 监听发送目标类型变化，切换显示分组选择
+       */
+      form.on('select(targetTypeChange)', function(data) {
+        if (data.value === 'group') {
+          $('#targetGroupRow').show();
+        } else {
+          $('#targetGroupRow').hide();
+        }
+      });
+
+      /**
+       * 媒体文件选择事件
+       * 选择文件后上传到服务器获取 media_id
+       */
+      $('#selectMediaBtn').on('click', function() {
+        $('#mediaFileInput').click();
+      });
+
+      $('#mediaFileInput').on('change', function(e) {
+        if (e.target.files && e.target.files[0]) {
+          selectedMediaFile = e.target.files[0];
+          $('#mediaFileName').text(selectedMediaFile.name + ' (' + formatFileSize(selectedMediaFile.size) + ')');
+        }
+      });
+
+      /**
+       * 实时更新消息预览
+       * 根据当前选择的消息类型和输入内容，更新预览区域
+       */
+      function updatePreview() {
+        const msgType = $('select[name="msg_type"]').val();
+        const content = $('#textContent').val();
+        const previewEl = $('#previewContent');
+
+        if (msgType === 'text') {
+          previewEl.text(content || '请在上方输入文本内容');
+        } else if (msgType === 'image') {
+          previewEl.text(selectedMediaFile ? '[图片] ' + selectedMediaFile.name : '请选择图片文件');
+        } else if (msgType === 'voice') {
+          previewEl.text(selectedMediaFile ? '[语音] ' + selectedMediaFile.name : '请选择语音文件');
+        } else if (msgType === 'video') {
+          previewEl.text(selectedMediaFile ? '[视频] ' + selectedMediaFile.name : '请选择视频文件');
+        } else {
+          previewEl.text('请先选择消息类型');
+        }
+      }
+
+      /* 监听文本内容输入，实时更新预览 */
+      $('#textContent').on('input', function() {
+        updatePreview();
+      });
+
+      /**
+       * 收集表单数据
+       * 根据消息类型收集不同的字段
+       * @returns {object|null} 表单数据对象，验证不通过时返回 null
+       */
+      function collectFormData() {
+        const msgType = $('select[name="msg_type"]').val();
+        const targetType = $('select[name="target_type"]').val();
+
+        /* 验证必填字段 */
+        if (!msgType) {
+          layer.msg('请选择消息类型', { icon: 0 });
+          return null;
+        }
+        if (!targetType) {
+          layer.msg('请选择发送目标', { icon: 0 });
+          return null;
+        }
+
+        const formData = {
+          msg_type: msgType,
+          target_type: targetType
+        };
+
+        /* 收集消息内容 */
+        if (msgType === 'text') {
+          const content = $('#textContent').val();
+          if (!content) {
+            layer.msg('请输入文本内容', { icon: 0 });
+            return null;
+          }
+          formData.content = content;
+        } else {
+          /* 媒体类型需要 media_id */
+          const mediaId = $('#mediaIdInput').val();
+          if (!mediaId && !selectedMediaFile) {
+            layer.msg('请选择媒体文件', { icon: 0 });
+            return null;
+          }
+          if (mediaId) {
+            formData.media_id = mediaId;
+          }
+        }
+
+        /* 收集目标分组 */
+        if (targetType === 'group') {
+          const groupId = $('#targetGroupSelect').val();
+          if (!groupId) {
+            layer.msg('请选择目标分组', { icon: 0 });
+            return null;
+          }
+          formData.target_group_id = groupId;
+        }
+
+        return formData;
+      }
+
+      /**
+       * 预览发送
+       * API接口：POST /masssend/add
+       * 功能说明：创建群发消息记录但不立即发送，仅保存为草稿或预览
+       */
+      $('#previewBtn').on('click', function() {
+        const formData = collectFormData();
+        if (!formData) return;
+
+        /* 如果有媒体文件需要先上传 */
+        if (selectedMediaFile && !formData.media_id) {
+          uploadMediaThen(function(mediaId) {
+            formData.media_id = mediaId;
+            doPreview(formData);
+          });
+        } else {
+          doPreview(formData);
+        }
+      });
+
+      /**
+       * 执行预览操作
+       * @param {object} formData - 表单数据
+       */
+      function doPreview(formData) {
+        request.post('/masssend/add', formData).then(function(res) {
+          let html = '<div style="padding: 20px;">';
+          html += '<div style="text-align: center; margin-bottom: 20px;">';
+          html += '<i class="layui-icon layui-icon-ok-circle" style="font-size: 48px; color: #5FB878;"></i>';
+          html += '<div style="margin-top: 10px; font-size: 16px; color: #303133;">预览消息已创建</div>';
+          html += '</div>';
+          html += '<div class="detail-row"><span class="detail-label">消息类型</span><span class="detail-value">' + getMsgTypeText(formData.msg_type) + '</span></div>';
+          html += '<div class="detail-row"><span class="detail-label">发送目标</span><span class="detail-value">' + (formData.target_type === 'all' ? '全部用户' : '指定分组') + '</span></div>';
+          if (formData.content) {
+            html += '<div style="margin-top: 15px; padding: 15px; background: #f5f7fa; border-radius: 4px;">';
+            html += '<div style="color: #909399; margin-bottom: 8px;">消息内容：</div>';
+            html += '<div style="color: #303133; line-height: 1.8;">' + formData.content + '</div>';
+            html += '</div>';
+          }
+          html += '</div>';
+
+          layer.open({
+            type: 1,
+            title: '预览结果',
+            content: html,
+            area: ['500px', '400px']
+          });
+        }).catch(function(err) {
+          layer.msg(err.message || '预览失败', { icon: 2 });
+        });
+      }
+
+      /**
+       * 正式发送群发消息
+       * API接口：POST /masssend/send
+       * 功能说明：将群发消息正式发送给目标用户
+       * 注意：群发消息有次数限制，请谨慎操作
+       */
+      $('#sendBtn').on('click', function() {
+        const formData = collectFormData();
+        if (!formData) return;
+
+        /* 二次确认发送 */
+        const targetText = formData.target_type === 'all' ? '全部用户' : '指定分组用户';
+        layer.confirm('确定要向' + targetText + '发送群发消息吗？群发消息有次数限制，请确认内容无误后再发送。', { icon: 3, title: '发送确认' }, function(index) {
+          layer.close(index);
+
+          /* 如果有媒体文件需要先上传 */
+          if (selectedMediaFile && !formData.media_id) {
+            uploadMediaThen(function(mediaId) {
+              formData.media_id = mediaId;
+              doSend(formData);
+            });
+          } else {
+            doSend(formData);
+          }
+        });
+      });
+
+      /**
+       * 执行发送操作
+       * @param {object} formData - 表单数据
+       */
+      function doSend(formData) {
+        const loadIndex = layer.load(1, { shade: [0.3, '#000'] });
+        request.post('/masssend/send', formData).then(function(res) {
+          layer.close(loadIndex);
+          layer.msg('群发消息已发送', { icon: 1 });
+        }).catch(function(err) {
+          layer.close(loadIndex);
+          layer.msg(err.message || '发送失败', { icon: 2 });
+        });
+      }
+
+      /**
+       * 上传媒体文件后执行回调
+       * @param {Function} callback - 上传成功后的回调函数，参数为 media_id
+       */
+      function uploadMediaThen(callback) {
+        if (!selectedMediaFile) {
+          layer.msg('请选择媒体文件', { icon: 0 });
+          return;
+        }
+
+        const msgType = $('select[name="msg_type"]').val();
+        const formData = new FormData();
+        formData.append('file', selectedMediaFile);
+        formData.append('type', msgType);
+
+        const loadIndex = layer.load(1, { shade: [0.3, '#000'] });
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', RskyCMSAdmin.config.apiBaseURL + '/wechat/material/upload');
+        xhr.setRequestHeader('Authorization', 'Bearer ' + RskyCMSAdmin.store.token);
+
+        xhr.onload = function() {
+          layer.close(loadIndex);
+          if (xhr.status === 200) {
+            try {
+              const res = JSON.parse(xhr.responseText);
+              if ((res.code === 0 || res.code === 200) && res.data && res.data.media_id) {
+                $('#mediaIdInput').val(res.data.media_id);
+                callback(res.data.media_id);
+              } else {
+                layer.msg(res.message || '文件上传失败', { icon: 2 });
+              }
+            } catch (e) {
+              layer.msg('服务器返回数据格式错误', { icon: 2 });
+            }
+          } else {
+            layer.msg('文件上传失败 (' + xhr.status + ')', { icon: 2 });
+          }
+        };
+
+        xhr.onerror = function() {
+          layer.close(loadIndex);
+          layer.msg('文件上传失败，请检查网络', { icon: 2 });
+        };
+
+        xhr.send(formData);
+      }
+
+      /**
+       * 获取消息类型文本
+       * @param {string} type - 消息类型值
+       * @returns {string} 消息类型中文描述
+       */
+      function getMsgTypeText(type) {
+        const map = {
+          'text': '文本',
+          'image': '图片',
+          'voice': '语音',
+          'video': '视频'
+        };
+        return map[type] || '未知';
+      }
+
+      /**
+       * 格式化文件大小显示
+       * @param {number} bytes - 文件字节数
+       * @returns {string} 格式化后的文件大小字符串
+       */
+      function formatFileSize(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return (bytes / Math.pow(k, i)).toFixed(2) + ' ' + sizes[i];
+      }
+
+      /* 页面加载时获取分组列表 */
+      loadGroups();
+    });
+  </script>
+</body>
+</html>

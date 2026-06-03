@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>万能API规则编辑 - RskyCMS Admin</title>
+  <link rel="stylesheet" href="libs/element-plus/index.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="layout-container"></div>
+  </div>
+  <script src="libs/vue.global.prod.js"></script>
+  <script src="libs/element-plus/index.full.js"></script>
+  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/locale-zh.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    /**
+     * 万能API规则表单页（新增/编辑）
+     * 功能：创建或编辑自定义API规则，支持选择数据表、加载字段、测试SQL
+     * 通过URL参数 id 区分新增/编辑模式：
+     *   - 无 id 参数：新增模式，调用 POST /custom-api-rule/add
+     *   - 有 id 参数：编辑模式，先调用 GET /custom-api-rule/detail/:id 获取详情，再调用 POST /custom-api-rule/edit/:id
+     * API端点：
+     *   GET  /custom-api-rule/detail/:id          - 获取规则详情（编辑模式）
+     *   GET  /custom-api-rule/getTableList        - 获取可用数据表列表
+     *   GET  /custom-api-rule/getTableFields       - 获取指定表的字段列表（参数：table_name）
+     *   POST /custom-api-rule/add                  - 新增规则
+     *   POST /custom-api-rule/edit/:id             - 编辑规则
+     *   POST /custom-api-rule/testSql              - 测试SQL模板是否有效
+     */
+    const { createApp, ref, reactive, onMounted, computed, watch } = Vue;
+    const { ElMessage } = ElementPlus;
+    const { store, request } = RskyCMSAdmin;
+
+    function initPage(contentContainer) {
+      createApp({
+        template: `
+          <div class="page-container">
+            <el-card>
+              <template #header>
+                <div class="card-header">
+                  <div class="card-title-area">
+                    <span class="card-title">{{ isEdit ? '编辑API规则' : '新增API规则' }}</span>
+                    <span class="card-desc">{{ isEdit ? '修改自定义API规则配置' : '创建新的自定义API规则' }}</span>
+                  </div>
+                </div>
+              </template>
+
+              <el-form :model="formData" :rules="rules" ref="formRef" label-width="120px" style="max-width: 700px;">
+                <!-- 规则名称：规则的显示名称 -->
+                <el-form-item label="规则名称" prop="name">
+                  <el-input v-model="formData.name" placeholder="请输入规则名称" />
+                </el-form-item>
+
+                <!-- 规则键：用于生成API路径的唯一标识 -->
+                <el-form-item label="规则键" prop="rule_key">
+                  <el-input v-model="formData.rule_key" placeholder="请输入规则键，如：articles" :disabled="isEdit" />
+                  <span style="margin-left:10px;color:#909399;" v-if="formData.rule_key">
+                    API: /api/v1/custom-api/{{ formData.rule_key }}
+                  </span>
+                </el-form-item>
+
+                <!-- 数据表：从数据库中选择要查询的表 -->
+                <el-form-item label="数据表" prop="table_name">
+                  <el-select v-model="formData.table_name" placeholder="请选择数据表" filterable style="width: 100%;" @change="handleTableChange">
+                    <el-option v-for="t in tableList" :key="t.table_name" :label="t.table_name + (t.table_comment ? ' (' + t.table_comment + ')' : '')" :value="t.table_name" />
+                  </el-select>
+                </el-form-item>
+
+                <!-- 表字段提示：选择数据表后展示可用字段 -->
+                <el-form-item label="可用字段" v-if="tableFields.length > 0">
+                  <div style="line-height: 2;">
+                    <el-tag v-for="field in tableFields" :key="field.field" size="small" style="margin: 2px 4px;" effect="plain">
+                      {{ field.field }}
+                    </el-tag>
+                  </div>
+                </el-form-item>
+
+                <!-- SQL模板：自定义查询SQL语句 -->
+                <el-form-item label="SQL模板" prop="sql_template">
+                  <el-input v-model="formData.sql_template" type="textarea" :rows="6" placeholder="请输入SQL模板，如：SELECT * FROM {table} WHERE status = 1" />
+                  <div style="margin-top:8px;">
+                    <el-button type="info" size="small" @click="handleTestSql" :loading="testSqlLoading">
+                      <el-icon><CircleCheck /></el-icon> 测试SQL
+                    </el-button>
+                  </div>
+                </el-form-item>
+
+                <!-- 最大返回行数：限制API返回的数据条数 -->
+                <el-form-item label="最大行数" prop="max_rows">
+                  <el-input-number v-model="formData.max_rows" :min="1" :max="10000" />
+                  <span style="margin-left:10px;color:#909399;">限制API返回的数据条数</span>
+                </el-form-item>
+
+                <!-- 缓存开关：是否启用查询结果缓存 -->
+                <el-form-item label="启用缓存">
+                  <el-switch v-model="formData.cache_enabled" :active-value="1" :inactive-value="0" />
+                </el-form-item>
+
+                <!-- 缓存时间：缓存有效期（秒） -->
+                <el-form-item label="缓存时间(秒)" v-if="formData.cache_enabled === 1">
+                  <el-input-number v-model="formData.cache_ttl" :min="1" :max="86400" />
+                  <span style="margin-left:10px;color:#909399;">缓存有效期，单位秒</span>
+                </el-form-item>
+
+                <!-- 状态开关 -->
+                <el-form-item label="状态">
+                  <el-switch v-model="formData.status" :active-value="1" :inactive-value="0" />
+                  <span style="margin-left:10px;color:#909399;">{{ formData.status === 1 ? '启用' : '禁用' }}</span>
+                </el-form-item>
+
+                <!-- 排序值 -->
+                <el-form-item label="排序" prop="sort">
+                  <el-input-number v-model="formData.sort" :min="0" :max="9999" />
+                  <span style="margin-left:10px;color:#909399;">数值越小越靠前</span>
+                </el-form-item>
+
+                <!-- 描述 -->
+                <el-form-item label="描述">
+                  <el-input v-model="formData.description" type="textarea" :rows="3" placeholder="请输入规则描述" />
+                </el-form-item>
+
+                <el-form-item>
+                  <el-button type="primary" @click="handleSubmit" :loading="submitLoading">
+                    {{ isEdit ? '保存修改' : '立即创建' }}
+                  </el-button>
+                  <el-button @click="goBack">返回列表</el-button>
+                </el-form-item>
+              </el-form>
+            </el-card>
+
+            <!-- SQL测试结果对话框 -->
+            <el-dialog v-model="testResultVisible" title="SQL测试结果" width="700px" destroy-on-close>
+              <div v-if="testResult.error">
+                <el-alert :title="testResult.error" type="error" :closable="false" show-icon />
+              </div>
+              <div v-else>
+                <el-alert title="SQL执行成功" type="success" :closable="false" show-icon style="margin-bottom:12px;" />
+                <div v-if="testResult.data && testResult.data.length > 0">
+                  <p style="color:#909399;margin-bottom:8px;">返回 {{ testResult.data.length }} 条数据（预览前5条）：</p>
+                  <el-table :data="testResult.data.slice(0, 5)" border size="small" max-height="300">
+                    <el-table-column v-for="key in Object.keys(testResult.data[0])" :key="key" :prop="key" :label="key" min-width="120" show-overflow-tooltip />
+                  </el-table>
+                </div>
+                <el-empty v-else description="查询结果为空" />
+              </div>
+            </el-dialog>
+          </div>
+        `,
+        setup() {
+          /** 从URL获取id参数，判断是新增还是编辑模式 */
+          const urlParams = new URLSearchParams(window.location.search);
+          const editId = urlParams.get('id');
+
+          /** 是否为编辑模式 */
+          const isEdit = computed(() => !!editId);
+
+          /** 提交按钮加载状态 */
+          const submitLoading = ref(false);
+
+          /** 表单引用 */
+          const formRef = ref(null);
+
+          /** 可用数据表列表 */
+          const tableList = ref([]);
+
+          /** 当前表的字段列表 */
+          const tableFields = ref([]);
+
+          /** SQL测试加载状态 */
+          const testSqlLoading = ref(false);
+
+          /** SQL测试结果对话框可见性 */
+          const testResultVisible = ref(false);
+
+          /** SQL测试结果数据 */
+          const testResult = reactive({ data: [], error: '' });
+
+          /** 表单数据对象 */
+          const formData = reactive({
+            name: '',           // 规则名称
+            rule_key: '',       // 规则键（唯一标识）
+            table_name: '',     // 数据表名
+            sql_template: '',   // SQL查询模板
+            max_rows: 100,      // 最大返回行数
+            cache_enabled: 0,   // 是否启用缓存（0=否, 1=是）
+            cache_ttl: 300,     // 缓存有效期（秒）
+            status: 1,          // 状态（0=禁用, 1=启用）
+            sort: 0,            // 排序值
+            description: ''     // 描述
+          });
+
+          /** 表单验证规则 */
+          const rules = {
+            name: [{ required: true, message: '请输入规则名称', trigger: 'blur' }],
+            rule_key: [{ required: true, message: '请输入规则键', trigger: 'blur' }],
+            table_name: [{ required: true, message: '请选择数据表', trigger: 'change' }],
+            sql_template: [{ required: true, message: '请输入SQL模板', trigger: 'blur' }],
+            max_rows: [{ required: true, message: '请输入最大行数', trigger: 'blur' }]
+          };
+
+          /**
+           * 加载可用数据表列表
+           * 调用 GET /custom-api-rule/getTableList 接口
+           */
+          const loadTableList = async () => {
+            try {
+              const res = await request.get('/custom-api-rule/getTableList');
+              if (res.code === 0) {
+                tableList.value = res.data || [];
+              }
+            } catch (e) {
+              console.error('加载表列表失败:', e);
+            }
+          };
+
+          /**
+           * 加载指定表的字段列表
+           * 调用 GET /custom-api-rule/getTableFields?table_name=xxx 接口
+           * @param {string} tableName - 数据表名
+           */
+          const loadTableFields = async (tableName) => {
+            if (!tableName) {
+              tableFields.value = [];
+              return;
+            }
+            try {
+              const res = await request.get('/custom-api-rule/getTableFields', { params: { table_name: tableName } });
+              if (res.code === 0) {
+                tableFields.value = res.data || [];
+              } else {
+                tableFields.value = [];
+              }
+            } catch (e) {
+              tableFields.value = [];
+              console.error('加载字段列表失败:', e);
+            }
+          };
+
+          /**
+           * 数据表选择变更事件处理
+           * 切换数据表时重新加载字段列表
+           * @param {string} val - 新选择的数据表名
+           */
+          const handleTableChange = (val) => {
+            loadTableFields(val);
+          };
+
+          /**
+           * 测试SQL模板
+           * 调用 POST /custom-api-rule/testSql 接口
+           * 验证SQL模板是否可以正确执行
+           */
+          const handleTestSql = async () => {
+            if (!formData.sql_template) {
+              ElMessage.warning('请先输入SQL模板');
+              return;
+            }
+            testSqlLoading.value = true;
+            testResult.data = [];
+            testResult.error = '';
+            try {
+              const res = await request.post('/custom-api-rule/testSql', {
+                sql_template: formData.sql_template,
+                table_name: formData.table_name
+              });
+              if (res.code === 0) {
+                testResult.data = res.data || [];
+                testResult.error = '';
+              } else {
+                testResult.error = res.message || 'SQL执行失败';
+                testResult.data = [];
+              }
+            } catch (e) {
+              testResult.error = 'SQL测试请求失败';
+              testResult.data = [];
+            } finally {
+              testSqlLoading.value = false;
+              testResultVisible.value = true;
+            }
+          };
+
+          /**
+           * 加载规则详情（仅编辑模式）
+           * 调用 GET /custom-api-rule/detail/:id 接口
+           */
+          const loadDetail = async () => {
+            if (!editId) return;
+            try {
+              const res = await request.get('/custom-api-rule/detail/' + editId);
+              if (res.code === 0 && res.data) {
+                Object.assign(formData, {
+                  name: res.data.name || '',
+                  rule_key: res.data.rule_key || '',
+                  table_name: res.data.table_name || '',
+                  sql_template: res.data.sql_template || '',
+                  max_rows: res.data.max_rows || 100,
+                  cache_enabled: res.data.cache_enabled ?? 0,
+                  cache_ttl: res.data.cache_ttl || 300,
+                  status: res.data.status ?? 1,
+                  sort: res.data.sort || 0,
+                  description: res.data.description || ''
+                });
+                // 编辑模式下加载当前表的字段列表
+                if (formData.table_name) {
+                  loadTableFields(formData.table_name);
+                }
+              } else {
+                ElMessage.error(res.message || '获取详情失败');
+              }
+            } catch (e) {
+              ElMessage.error('获取详情失败');
+            }
+          };
+
+          /**
+           * 提交表单
+           * 新增模式调用 POST /custom-api-rule/add
+           * 编辑模式调用 POST /custom-api-rule/edit/:id
+           */
+          const handleSubmit = async () => {
+            if (!formRef.value) return;
+            await formRef.value.validate(async (valid) => {
+              if (!valid) return;
+              submitLoading.value = true;
+              try {
+                let res;
+                if (isEdit.value) {
+                  // 编辑模式：调用编辑接口
+                  res = await request.post('/custom-api-rule/edit/' + editId, { ...formData });
+                } else {
+                  // 新增模式：调用新增接口
+                  res = await request.post('/custom-api-rule/add', { ...formData });
+                }
+                if (res.code === 0) {
+                  ElMessage.success(isEdit.value ? '修改成功' : '创建成功');
+                  setTimeout(() => { window.location.href = 'customapi-list.html'; }, 500);
+                } else {
+                  ElMessage.error(res.message || '操作失败');
+                }
+              } catch (e) {
+                ElMessage.error('操作失败');
+              } finally {
+                submitLoading.value = false;
+              }
+            });
+          };
+
+          /** 返回列表页 */
+          const goBack = () => {
+            window.location.href = 'customapi-list.html';
+          };
+
+          onMounted(() => {
+            // 加载可用数据表列表
+            loadTableList();
+            // 编辑模式下加载详情数据
+            if (editId) {
+              loadDetail();
+            }
+          });
+
+          return {
+            isEdit, submitLoading, formRef,
+            tableList, tableFields,
+            testSqlLoading, testResultVisible, testResult,
+            formData, rules,
+            handleTableChange, handleTestSql, handleSubmit, goBack
+          };
+        }
+      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
+    }
+
+    store.checkAuth();
+    store.fetchUserInfo();
+    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
+      initPage(contentContainer);
+    });
+  </script>
+</body>
+</html>

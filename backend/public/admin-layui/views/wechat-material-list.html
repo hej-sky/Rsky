@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>素材管理 - RskyCMS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <style>
+    /* 素材缩略图样式 */
+    .material-thumb { width: 60px; height: 60px; object-fit: cover; border-radius: 4px; border: 1px solid #e0e0e0; }
+    .material-thumb-placeholder { width: 60px; height: 60px; border-radius: 4px; background: #f5f7fa; display: flex; align-items: center; justify-content: center; color: #999; font-size: 24px; }
+  </style>
+</head>
+<body>
+  <!--
+    页面说明：微信素材管理页面
+    功能描述：管理微信公众号的素材文件，包括图片、语音、视频和缩略图等。
+             支持上传素材、从微信服务器同步素材、删除素材等操作。
+    所属模块：微信管理 - 素材管理
+    业务场景：管理员在此页面上传和管理公众号所需的各种素材文件，
+             上传后的素材可用于自动回复、群发消息等功能中引用。
+    素材类型说明：
+      - image：图片素材（支持 bmp/png/jpeg/jpg/gif 格式，最大 10MB）
+      - voice：语音素材（支持 amr/mp3 格式，最大 2MB，最长 60s）
+      - video：视频素材（支持 mp4 格式，最大 10MB）
+      - thumb：缩略图素材（支持 bmp/png/jpeg/jpg/gif 格式，最大 64KB）
+  -->
+  <div class="page-container">
+
+    <!-- 搜索栏区域：支持按素材类型筛选，以及上传和同步按钮 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="searchForm">
+          <div class="layui-form-item">
+            <div class="layui-inline">
+              <label class="layui-form-label">素材类型</label>
+              <div class="layui-input-inline" style="width: 150px;">
+                <select name="type">
+                  <option value="">全部</option>
+                  <option value="image">图片</option>
+                  <option value="voice">语音</option>
+                  <option value="video">视频</option>
+                  <option value="thumb">缩略图</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
+              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+            </div>
+            <div class="layui-inline" style="float: right;">
+              <button type="button" class="layui-btn" id="uploadBtn"><i class="layui-icon layui-icon-upload"></i> 上传素材</button>
+              <button type="button" class="layui-btn layui-btn-normal" id="syncBtn"><i class="layui-icon layui-icon-refresh-1"></i> 同步素材</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 素材数据表格 -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-body">
+        <table id="materialTable" lay-filter="materialTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 素材类型列模板：不同类型显示不同颜色标签 -->
+  <script type="text/html" id="typeTpl">
+    {{# if(d.type === 'image'){ }}
+      <span class="layui-badge layui-bg-blue">图片</span>
+    {{# } else if(d.type === 'voice'){ }}
+      <span class="layui-badge layui-bg-orange">语音</span>
+    {{# } else if(d.type === 'video'){ }}
+      <span class="layui-badge layui-bg-cyan">视频</span>
+    {{# } else if(d.type === 'thumb'){ }}
+      <span class="layui-badge layui-bg-green">缩略图</span>
+    {{# } else { }}
+      <span class="layui-badge">{{ d.type || '未知' }}</span>
+    {{# } }}
+  </script>
+
+  <!-- 素材预览列模板：图片类型显示缩略图，其他类型显示图标 -->
+  <script type="text/html" id="previewTpl">
+    {{# if(d.type === 'image' && d.url){ }}
+      <img src="{{ d.url }}" class="material-thumb" onerror="this.outerHTML='<div class=\'material-thumb-placeholder\'><i class=\'layui-icon layui-icon-picture\'></i></div>'">
+    {{# } else if(d.type === 'voice'){ }}
+      <div class="material-thumb-placeholder"><i class="layui-icon layui-icon-video"></i></div>
+    {{# } else if(d.type === 'video'){ }}
+      <div class="material-thumb-placeholder"><i class="layui-icon layui-icon-play"></i></div>
+    {{# } else { }}
+      <div class="material-thumb-placeholder"><i class="layui-icon layui-icon-file"></i></div>
+    {{# } }}
+  </script>
+
+  <!-- 操作列模板：删除按钮 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  </script>
+
+  <!-- 上传素材表单弹窗模板 -->
+  <script type="text/html" id="uploadFormTpl">
+    <form class="layui-form" lay-filter="uploadForm" style="padding: 20px;">
+      <!-- 素材类型：选择上传素材的类型 -->
+      <div class="layui-form-item">
+        <label class="layui-form-label">素材类型<span style="color: red;">*</span></label>
+        <div class="layui-input-block">
+          <select name="type" lay-verify="required">
+            <option value="">请选择素材类型</option>
+            <option value="image">图片</option>
+            <option value="voice">语音</option>
+            <option value="video">视频</option>
+            <option value="thumb">缩略图</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 选择文件：上传素材文件 -->
+      <div class="layui-form-item">
+        <label class="layui-form-label">选择文件<span style="color: red;">*</span></label>
+        <div class="layui-input-block">
+          <button type="button" class="layui-btn" id="selectFileBtn"><i class="layui-icon layui-icon-upload"></i> 选择文件</button>
+          <div id="fileName" style="margin-top: 8px; color: #666; font-size: 13px;">未选择文件</div>
+          <!-- 隐藏的文件输入框 -->
+          <input type="file" id="fileInput" style="display: none;" accept="image/*,audio/*,video/*">
+        </div>
+      </div>
+
+      <!-- 上传进度条 -->
+      <div class="layui-form-item" id="progressRow" style="display: none;">
+        <label class="layui-form-label">上传进度</label>
+        <div class="layui-input-block">
+          <div class="layui-progress" lay-showpercent="true" lay-filter="uploadProgress">
+            <div class="layui-progress-bar" lay-percent="0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 提交按钮 -->
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button type="button" class="layui-btn" id="doUploadBtn">开始上传</button>
+        </div>
+      </div>
+    </form>
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer', 'upload', 'element'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const upload = layui.upload;
+      const element = layui.element;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 渲染素材数据表格
+       * API接口：GET /wechat/material/list
+       * 请求参数：page（页码）、pageSize（每页条数）、type（素材类型筛选）
+       * 返回数据结构：{ code, data: { total, list } }
+       */
+      const tableIns = table.render({
+        elem: '#materialTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/wechat/material/list',
+        headers: {
+          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
+        },
+        defaultToolbar: ['filter', 'exports', 'print'],
+        page: true,
+        limit: 10,
+        limits: [10, 20, 50, 100],
+        /* 解析后端返回数据，适配 layui table 格式 */
+        parseData: function(res) {
+          return {
+            code: res.code === 0 ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
+        cols: [[
+          { type: 'checkbox', fixed: 'left' },
+          { field: 'id', title: 'ID', width: 80, sort: true },
+          { field: 'url', title: '预览', width: 90, templet: '#previewTpl', align: 'center' },
+          { field: 'name', title: '素材名称', minWidth: 180 },
+          { field: 'type', title: '类型', width: 90, templet: '#typeTpl' },
+          { field: 'url', title: 'URL', minWidth: 200 },
+          { field: 'media_id', title: 'MediaID', width: 180 },
+          { field: 'update_time', title: '更新时间', width: 170 },
+          { title: '操作', width: 100, fixed: 'right', toolbar: '#operateTpl' }
+        ]]
+      });
+
+      /**
+       * 搜索表单提交事件
+       * 将搜索条件（type）作为参数传递给表格重新加载
+       */
+      let searchParams = {};
+      form.on('submit(searchSubmit)', function(data) {
+        searchParams = data.field;
+        tableIns.reload({
+          page: { curr: 1 },
+          where: searchParams
+        });
+        return false;
+      });
+
+      /**
+       * 上传素材弹窗索引
+       */
+      let uploadIndex = null;
+
+      /**
+       * 选中的文件对象
+       * @type {File|null}
+       */
+      let selectedFile = null;
+
+      /**
+       * 打开上传素材弹窗
+       * API接口：POST /wechat/material/upload
+       * 提交方式：multipart/form-data
+       * 提交字段：file（文件）、type（素材类型）
+       */
+      $('#uploadBtn').on('click', function() {
+        selectedFile = null;
+        uploadIndex = layer.open({
+          type: 1,
+          title: '上传素材',
+          content: $('#uploadFormTpl').html(),
+          area: ['550px', '380px'],
+          success: function(layero, index) {
+            /* 渲染表单组件 */
+            form.render(null, 'uploadForm');
+
+            /* 文件选择按钮事件 */
+            layero.find('#selectFileBtn').on('click', function() {
+              layero.find('#fileInput').click();
+            });
+
+            /* 监听文件选择变化 */
+            layero.find('#fileInput').on('change', function(e) {
+              if (e.target.files && e.target.files[0]) {
+                selectedFile = e.target.files[0];
+                layero.find('#fileName').text(selectedFile.name + ' (' + formatFileSize(selectedFile.size) + ')');
+              }
+            });
+
+            /* 开始上传按钮事件 */
+            layero.find('#doUploadBtn').on('click', function() {
+              const type = layero.find('select[name="type"]').val();
+              if (!type) {
+                layer.msg('请选择素材类型', { icon: 0 });
+                return;
+              }
+              if (!selectedFile) {
+                layer.msg('请选择文件', { icon: 0 });
+                return;
+              }
+
+              /* 显示进度条 */
+              layero.find('#progressRow').show();
+
+              /* 构建 FormData 上传文件 */
+              const formData = new FormData();
+              formData.append('file', selectedFile);
+              formData.append('type', type);
+
+              /* 使用 XMLHttpRequest 上传以支持进度监听 */
+              const xhr = new XMLHttpRequest();
+              xhr.open('POST', RskyCMSAdmin.config.apiBaseURL + '/wechat/material/upload');
+              xhr.setRequestHeader('Authorization', 'Bearer ' + RskyCMSAdmin.store.token);
+
+              /* 监听上传进度 */
+              xhr.upload.onprogress = function(e) {
+                if (e.lengthComputable) {
+                  const percent = Math.round((e.loaded / e.total) * 100);
+                  element.progress('uploadProgress', percent + '%');
+                }
+              };
+
+              xhr.onload = function() {
+                if (xhr.status === 200) {
+                  try {
+                    const res = JSON.parse(xhr.responseText);
+                    if (res.code === 0 || res.code === 200) {
+                      layer.msg('上传成功', { icon: 1 });
+                      layer.close(uploadIndex);
+                      tableIns.reload();
+                    } else {
+                      layer.msg(res.message || '上传失败', { icon: 2 });
+                    }
+                  } catch (e) {
+                    layer.msg('服务器返回数据格式错误', { icon: 2 });
+                  }
+                } else {
+                  layer.msg('上传失败 (' + xhr.status + ')', { icon: 2 });
+                }
+              };
+
+              xhr.onerror = function() {
+                layer.msg('上传失败，请检查网络', { icon: 2 });
+              };
+
+              xhr.send(formData);
+            });
+          }
+        });
+      });
+
+      /**
+       * 同步微信素材
+       * API接口：POST /wechat/material/sync
+       * 功能说明：从微信服务器拉取最新的素材列表，同步到本地数据库
+       */
+      $('#syncBtn').on('click', function() {
+        layer.confirm('确定要从微信服务器同步素材吗？同步过程可能需要一些时间。', { icon: 3, title: '同步确认' }, function(index) {
+          layer.close(index);
+          const loadIndex = layer.load(1, { shade: [0.3, '#000'] });
+
+          request.post('/wechat/material/sync').then(function(res) {
+            layer.close(loadIndex);
+            layer.msg('素材同步成功', { icon: 1 });
+            tableIns.reload();
+          }).catch(function(err) {
+            layer.close(loadIndex);
+            layer.msg(err.message || '同步失败', { icon: 2 });
+          });
+        });
+      });
+
+      /**
+       * 表格行操作事件监听
+       * 支持操作：删除素材
+       */
+      table.on('tool(materialTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'del') {
+          /* 删除素材，需二次确认 */
+          layer.confirm('确定要删除该素材吗？删除后微信服务器上的素材也将被删除，此操作不可恢复！', { icon: 3, title: '提示' }, function(index) {
+            /**
+             * 删除素材
+             * API接口：POST /wechat/material/delete/:id
+             * 路径参数：id（素材ID）
+             */
+            request.post('/wechat/material/delete/' + data.id).then(function(res) {
+              layer.msg('删除成功', { icon: 1 });
+              obj.del();
+            }).catch(function(err) {
+              layer.msg(err.message || '删除失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        }
+      });
+
+      /**
+       * 格式化文件大小显示
+       * @param {number} bytes - 文件字节数
+       * @returns {string} 格式化后的文件大小字符串
+       */
+      function formatFileSize(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return (bytes / Math.pow(k, i)).toFixed(2) + ' ' + sizes[i];
+      }
+    });
+  </script>
+</body>
+</html>

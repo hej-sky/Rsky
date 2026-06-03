@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>模块配置 - RskyCMS Admin</title>
+  <link rel="stylesheet" href="libs/element-plus/index.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="layout-container"></div>
+  </div>
+  <script src="libs/vue.global.prod.js"></script>
+  <script src="libs/element-plus/index.full.js"></script>
+  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/locale-zh.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    /**
+     * 通用模块配置页
+     * 功能：根据URL参数 code 动态加载模块配置表单，支持各种模块的配置管理
+     * 使用方式：通过URL参数 ?code=xxx 指定模块代码，如 module-config-base.html?code=content
+     * API端点：
+     *   GET  /module/config/:code - 获取指定模块的配置项列表
+     *   POST /module/config/:code - 保存指定模块的配置项
+     *
+     * 配置项数据结构（由后端返回）：
+     *   - field: 字段名
+     *   - label: 显示标签
+     *   - type: 字段类型（text/textarea/number/switch/select/radio）
+     *   - value: 当前值
+     *   - options: 选项列表（select/radio类型使用）
+     *   - placeholder: 占位提示文字
+     *   - description: 字段描述说明
+     *   - group: 分组名称
+     *   - required: 是否必填
+     *   - min/max: 数值范围（number类型）
+     */
+    const { createApp, ref, reactive, onMounted, computed } = Vue;
+    const { ElMessage } = ElementPlus;
+    const { store, request } = RskyCMSAdmin;
+
+    function initPage(contentContainer) {
+      createApp({
+        template: `
+          <div class="page-container">
+            <el-card>
+              <template #header>
+                <div class="card-header">
+                  <div class="card-title-area">
+                    <span class="card-title">{{ moduleTitle }}配置</span>
+                    <span class="card-desc">管理{{ moduleTitle }}模块参数</span>
+                  </div>
+                </div>
+              </template>
+
+              <div v-loading="loading">
+                <!-- 无配置数据时的提示 -->
+                <el-empty v-if="!loading && configFields.length === 0" description="暂无配置项" />
+
+                <!-- 动态配置表单 -->
+                <el-form :model="formData" label-width="160px" style="max-width: 700px;" v-if="configFields.length > 0">
+                  <template v-for="(group, groupIndex) in groupedFields" :key="groupIndex">
+                    <!-- 分组标题分隔线 -->
+                    <el-divider content-position="left">{{ group.name }}</el-divider>
+
+                    <template v-for="field in group.fields" :key="field.field">
+                      <!-- 文本输入类型 -->
+                      <el-form-item v-if="field.type === 'text'" :label="field.label" :prop="field.field">
+                        <el-input v-model="formData[field.field]" :placeholder="field.placeholder || ''" />
+                        <div v-if="field.description" class="field-desc">{{ field.description }}</div>
+                      </el-form-item>
+
+                      <!-- 多行文本类型 -->
+                      <el-form-item v-else-if="field.type === 'textarea'" :label="field.label" :prop="field.field">
+                        <el-input v-model="formData[field.field]" type="textarea" :rows="4" :placeholder="field.placeholder || ''" />
+                        <div v-if="field.description" class="field-desc">{{ field.description }}</div>
+                      </el-form-item>
+
+                      <!-- 数字输入类型 -->
+                      <el-form-item v-else-if="field.type === 'number'" :label="field.label" :prop="field.field">
+                        <el-input-number v-model="formData[field.field]" :min="field.min" :max="field.max" />
+                        <div v-if="field.description" class="field-desc">{{ field.description }}</div>
+                      </el-form-item>
+
+                      <!-- 开关类型 -->
+                      <el-form-item v-else-if="field.type === 'switch'" :label="field.label" :prop="field.field">
+                        <el-switch v-model="formData[field.field]" :active-value="'1'" :inactive-value="'0'" />
+                        <span v-if="field.description" style="margin-left:10px;color:#909399;">{{ field.description }}</span>
+                      </el-form-item>
+
+                      <!-- 下拉选择类型 -->
+                      <el-form-item v-else-if="field.type === 'select'" :label="field.label" :prop="field.field">
+                        <el-select v-model="formData[field.field]" :placeholder="field.placeholder || '请选择'" style="width: 100%;">
+                          <el-option v-for="opt in field.options" :key="opt.value" :label="opt.label" :value="opt.value" />
+                        </el-select>
+                        <div v-if="field.description" class="field-desc">{{ field.description }}</div>
+                      </el-form-item>
+
+                      <!-- 单选类型 -->
+                      <el-form-item v-else-if="field.type === 'radio'" :label="field.label" :prop="field.field">
+                        <el-radio-group v-model="formData[field.field]">
+                          <el-radio v-for="opt in field.options" :key="opt.value" :value="opt.value">{{ opt.label }}</el-radio>
+                        </el-radio-group>
+                        <div v-if="field.description" class="field-desc">{{ field.description }}</div>
+                      </el-form-item>
+
+                      <!-- 默认文本输入（未知类型兜底） -->
+                      <el-form-item v-else :label="field.label" :prop="field.field">
+                        <el-input v-model="formData[field.field]" :placeholder="field.placeholder || ''" />
+                        <div v-if="field.description" class="field-desc">{{ field.description }}</div>
+                      </el-form-item>
+                    </template>
+                  </template>
+
+                  <el-form-item>
+                    <el-button type="primary" @click="handleSubmit" :loading="submitLoading">保存配置</el-button>
+                  </el-form-item>
+                </el-form>
+              </div>
+            </el-card>
+          </div>
+        `,
+        setup() {
+          /** 从URL获取模块代码参数 */
+          const urlParams = new URLSearchParams(window.location.search);
+          const moduleCode = urlParams.get('code') || '';
+
+          /** 加载状态标识 */
+          const loading = ref(false);
+          /** 提交按钮加载状态 */
+          const submitLoading = ref(false);
+
+          /** 配置项字段列表（原始数据） */
+          const configFields = ref([]);
+
+          /** 表单数据对象（动态生成，键为字段名，值为字段值） */
+          const formData = reactive({});
+
+          /**
+           * 模块标题：根据 code 参数映射模块名称
+           * 如果映射表中没有对应名称，则使用 code 本身作为标题
+           */
+          const moduleTitle = computed(() => {
+            const nameMap = {
+              content: '内容',
+              advert: '广告',
+              friendlink: '友情链接',
+              guestbook: '留言',
+              wechat: '微信',
+              user: '用户',
+              seo: 'SEO',
+              upload: '上传',
+              email: '邮件',
+              payment: '支付'
+            };
+            return nameMap[moduleCode] || moduleCode;
+          });
+
+          /**
+           * 将配置项按 group 字段分组
+           * 返回格式：[{ name: '分组名', fields: [...] }, ...]
+           * 没有 group 的字段归入"基本设置"分组
+           */
+          const groupedFields = computed(() => {
+            const groups = {};
+            configFields.value.forEach(field => {
+              const groupName = field.group || '基本设置';
+              if (!groups[groupName]) {
+                groups[groupName] = { name: groupName, fields: [] };
+              }
+              groups[groupName].fields.push(field);
+            });
+            return Object.values(groups);
+          });
+
+          /**
+           * 加载模块配置数据
+           * 调用 GET /module/config/:code 接口
+           * 根据返回的配置项列表动态构建表单数据
+           */
+          const loadConfig = async () => {
+            if (!moduleCode) {
+              ElMessage.warning('缺少模块代码参数');
+              return;
+            }
+            loading.value = true;
+            try {
+              const res = await request.get('/module/config/' + moduleCode);
+              if (res.code === 0 && res.data) {
+                const fields = res.data.fields || res.data || [];
+                configFields.value = fields;
+                // 根据配置项列表初始化表单数据
+                fields.forEach(field => {
+                  // 根据字段类型设置默认值
+                  let defaultValue = field.value;
+                  if (defaultValue === undefined || defaultValue === null) {
+                    if (field.type === 'switch') {
+                      defaultValue = '0';
+                    } else if (field.type === 'number') {
+                      defaultValue = field.min || 0;
+                    } else {
+                      defaultValue = '';
+                    }
+                  }
+                  formData[field.field] = defaultValue;
+                });
+              } else {
+                ElMessage.error(res.message || '加载配置失败');
+              }
+            } catch (e) {
+              ElMessage.error('加载配置失败');
+            } finally {
+              loading.value = false;
+            }
+          };
+
+          /**
+           * 保存模块配置
+           * 调用 POST /module/config/:code 接口
+           * 将表单数据提交到后端保存
+           */
+          const handleSubmit = async () => {
+            if (!moduleCode) return;
+            submitLoading.value = true;
+            try {
+              const res = await request.post('/module/config/' + moduleCode, { ...formData });
+              if (res.code === 0) {
+                ElMessage.success('保存成功');
+              } else {
+                ElMessage.error(res.message || '保存失败');
+              }
+            } catch (e) {
+              ElMessage.error('保存失败');
+            } finally {
+              submitLoading.value = false;
+            }
+          };
+
+          onMounted(() => {
+            loadConfig();
+          });
+
+          return {
+            moduleCode, moduleTitle, loading, submitLoading,
+            configFields, groupedFields, formData,
+            handleSubmit
+          };
+        }
+      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
+    }
+
+    store.checkAuth();
+    store.fetchUserInfo();
+    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
+      initPage(contentContainer);
+    });
+  </script>
+
+  <!-- 字段描述样式 -->
+  <style>
+    .field-desc {
+      color: #909399;
+      font-size: 12px;
+      line-height: 1.5;
+      margin-top: 4px;
+    }
+  </style>
+</body>
+</html>

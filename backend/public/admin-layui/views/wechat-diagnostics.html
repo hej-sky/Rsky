@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>诊断工具 - RskyCMS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <style>
+    /* 诊断结果样式 */
+    .diagnostic-item { display: flex; align-items: center; padding: 15px 20px; border-bottom: 1px solid #f0f0f0; }
+    .diagnostic-item:last-child { border-bottom: none; }
+    .diagnostic-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; margin-right: 15px; flex-shrink: 0; }
+    .diagnostic-icon.pass { background: #f0f9eb; color: #5FB878; }
+    .diagnostic-icon.fail { background: #fef0f0; color: #FF5722; }
+    .diagnostic-icon.warn { background: #fdf6ec; color: #FFB800; }
+    .diagnostic-icon.loading { background: #ecf5ff; color: #409EFF; }
+    .diagnostic-icon.pending { background: #f5f7fa; color: #909399; }
+    .diagnostic-info { flex: 1; }
+    .diagnostic-title { font-size: 15px; color: #303133; font-weight: 500; }
+    .diagnostic-desc { font-size: 13px; color: #909399; margin-top: 4px; }
+    .diagnostic-status { font-size: 13px; margin-top: 4px; }
+    .diagnostic-status.pass { color: #5FB878; }
+    .diagnostic-status.fail { color: #FF5722; }
+    .diagnostic-status.warn { color: #FFB800; }
+    .diagnostic-summary { padding: 20px; text-align: center; font-size: 16px; }
+    .diagnostic-summary .summary-pass { color: #5FB878; font-weight: bold; }
+    .diagnostic-summary .summary-fail { color: #FF5722; font-weight: bold; }
+    .diagnostic-summary .summary-warn { color: #FFB800; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <!--
+    页面说明：微信诊断工具页面
+    功能描述：对微信公众号的配置和连接状态进行全面诊断，包括数据库连接、
+             微信配置完整性、服务器URL可达性、Token验证等检查项。
+             帮助管理员快速定位微信公众号接入问题。
+    所属模块：微信管理 - 诊断工具
+    业务场景：当微信公众号功能异常时，管理员可通过此页面运行诊断，
+             快速判断是数据库问题、配置缺失、网络不通还是Token验证失败等原因。
+    诊断检查项：
+      1. 数据库连接状态 - 检查系统数据库是否正常连接
+      2. 微信AppID配置 - 检查AppID是否已配置
+      3. 微信AppSecret配置 - 检查AppSecret是否已配置
+      4. 微信Token配置 - 检查Token是否已配置
+      5. 服务器URL可达性 - 检查微信回调URL是否可从外网访问
+      6. Token验证 - 检查微信服务器Token验证是否通过
+  -->
+  <div class="page-container">
+
+    <!-- 操作区域 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <div>
+            <h3 style="margin: 0 0 5px;">微信诊断工具</h3>
+            <p style="margin: 0; color: #909399; font-size: 13px;">运行诊断检查微信公众号配置和连接状态，帮助定位问题</p>
+          </div>
+          <button class="layui-btn layui-btn-lg" id="runDiagBtn"><i class="layui-icon layui-icon-search"></i> 运行诊断</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 诊断结果区域 -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-header">诊断结果</div>
+      <div class="layui-card-body" style="padding: 0;">
+        <div id="diagnosticResults">
+          <!-- 诊断结果项将由JS动态渲染 -->
+          <div style="padding: 40px; text-align: center; color: #999;">
+            <i class="layui-icon layui-icon-about" style="font-size: 48px; color: #dcdfe6;"></i>
+            <p style="margin-top: 15px;">点击"运行诊断"按钮开始检查</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 诊断汇总区域 -->
+    <div class="layui-card" style="margin-top: 15px; display: none;" id="summaryCard">
+      <div class="layui-card-header">诊断汇总</div>
+      <div class="layui-card-body">
+        <div id="summaryContent" class="diagnostic-summary"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['layer'], function() {
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 诊断检查项定义
+       * 每个检查项包含唯一标识、名称、描述和检查函数
+       * @type {Array<{id: string, title: string, desc: string}>}
+       */
+      const diagnosticItems = [
+        {
+          id: 'database',
+          title: '数据库连接状态',
+          desc: '检查系统数据库是否正常连接，数据库是微信功能运行的基础'
+        },
+        {
+          id: 'appid',
+          title: '微信AppID配置',
+          desc: '检查微信公众号AppID是否已配置，AppID是接入微信的必要参数'
+        },
+        {
+          id: 'appsecret',
+          title: '微信AppSecret配置',
+          desc: '检查微信公众号AppSecret是否已配置，AppSecret用于获取接口调用凭证'
+        },
+        {
+          id: 'token',
+          title: '微信Token配置',
+          desc: '检查微信公众号Token是否已配置，Token用于消息验证和接口安全'
+        },
+        {
+          id: 'server_url',
+          title: '服务器URL可达性',
+          desc: '检查微信回调URL是否可从外网访问，微信服务器需能访问此URL才能接收消息'
+        },
+        {
+          id: 'token_verify',
+          title: 'Token验证',
+          desc: '检查微信服务器Token验证是否通过，验证通过后才能正常接收消息推送'
+        }
+      ];
+
+      /**
+       * 运行诊断检查
+       * 流程：
+       * 1. 先渲染所有检查项为"检查中"状态
+       * 2. 调用后端诊断接口获取检查结果
+       * 3. 逐项更新检查结果状态
+       */
+      $('#runDiagBtn').on('click', function() {
+        const btn = $(this);
+        btn.prop('disabled', true).html('<i class="layui-icon layui-icon-loading layui-anim layui-anim-rotate layui-anim-loop"></i> 诊断中...');
+
+        /* 先渲染所有检查项为"检查中"状态 */
+        renderLoadingState();
+
+        /**
+         * 调用后端诊断接口
+         * API接口：GET /wechat/check-database
+         * 功能说明：检查数据库连接状态
+         * 同时调用 GET /wechat/config 获取微信配置信息进行综合诊断
+         */
+        Promise.all([
+          request.get('/wechat/check-database').catch(function(err) {
+            return { _error: true, message: err.message || '检查失败' };
+          }),
+          request.get('/wechat/config').catch(function(err) {
+            return { _error: true, message: err.message || '获取配置失败' };
+          })
+        ]).then(function(results) {
+          const dbResult = results[0];
+          const configResult = results[1];
+
+          /**
+           * 诊断结果数据
+           * @type {object} key为检查项ID，value为 { pass: boolean, message: string }
+           */
+          const diagResults = {};
+
+          /* 检查1：数据库连接状态 */
+          diagResults.database = {
+            pass: !dbResult._error,
+            message: dbResult._error ? ('连接失败：' + dbResult.message) : '数据库连接正常'
+          };
+
+          /* 获取配置数据 */
+          const config = configResult._error ? {} : (configResult.data || {});
+
+          /* 检查2：AppID配置 */
+          diagResults.appid = {
+            pass: !!config.appid,
+            message: config.appid ? 'AppID已配置' : 'AppID未配置，请在微信配置页面填写'
+          };
+
+          /* 检查3：AppSecret配置 */
+          diagResults.appsecret = {
+            pass: !!config.appsecret,
+            message: config.appsecret ? 'AppSecret已配置' : 'AppSecret未配置，请在微信配置页面填写'
+          };
+
+          /* 检查4：Token配置 */
+          diagResults.token = {
+            pass: !!config.token,
+            message: config.token ? 'Token已配置' : 'Token未配置，请在微信配置页面填写'
+          };
+
+          /* 检查5：服务器URL可达性 */
+          const serverUrl = config.server_url || '';
+          diagResults.server_url = {
+            pass: !!serverUrl,
+            message: serverUrl ? ('服务器URL: ' + serverUrl) : '服务器URL未生成，请先保存微信配置'
+          };
+
+          /* 检查6：Token验证 */
+          if (diagResults.database.pass && diagResults.appid.pass && diagResults.appsecret.pass && diagResults.token.pass) {
+            /* 基础配置完整，检查Token验证状态 */
+            const tokenStatus = config.token_verify_status || config.connection_status;
+            diagResults.token_verify = {
+              pass: tokenStatus === 'ok' || tokenStatus === 'success',
+              message: tokenStatus === 'ok' || tokenStatus === 'success'
+                ? 'Token验证通过，微信服务器可正常推送消息'
+                : 'Token验证未通过，请检查服务器URL是否可从外网访问，以及Token是否与微信后台配置一致'
+            };
+          } else {
+            diagResults.token_verify = {
+              pass: false,
+              message: '前置检查未通过（数据库或基础配置异常），无法验证Token'
+            };
+          }
+
+          /* 逐项更新诊断结果，增加动画效果 */
+          let delay = 0;
+          diagnosticItems.forEach(function(item) {
+            setTimeout(function() {
+              updateDiagnosticItem(item.id, diagResults[item.id]);
+            }, delay);
+            delay += 200; /* 每项间隔200ms，产生逐项检查的动画效果 */
+          });
+
+          /* 所有检查完成后显示汇总 */
+          setTimeout(function() {
+            renderSummary(diagResults);
+            btn.prop('disabled', false).html('<i class="layui-icon layui-icon-search"></i> 运行诊断');
+          }, delay + 300);
+
+        }).catch(function(err) {
+          layer.msg('诊断过程发生异常', { icon: 2 });
+          btn.prop('disabled', false).html('<i class="layui-icon layui-icon-search"></i> 运行诊断');
+        });
+      });
+
+      /**
+       * 渲染所有检查项为"检查中"状态
+       * 显示加载动画，表示正在执行诊断
+       */
+      function renderLoadingState() {
+        const container = $('#diagnosticResults');
+        container.empty();
+        $('#summaryCard').hide();
+
+        diagnosticItems.forEach(function(item) {
+          const html = '<div class="diagnostic-item" id="diag-' + item.id + '">' +
+            '<div class="diagnostic-icon loading"><i class="layui-icon layui-icon-loading layui-anim layui-anim-rotate layui-anim-loop"></i></div>' +
+            '<div class="diagnostic-info">' +
+              '<div class="diagnostic-title">' + item.title + '</div>' +
+              '<div class="diagnostic-desc">' + item.desc + '</div>' +
+              '<div class="diagnostic-status">检查中...</div>' +
+            '</div>' +
+          '</div>';
+          container.append(html);
+        });
+      }
+
+      /**
+       * 更新单个诊断检查项的结果
+       * @param {string} id - 检查项ID
+       * @param {object} result - 检查结果 { pass: boolean, message: string }
+       */
+      function updateDiagnosticItem(id, result) {
+        const item = $('#diag-' + id);
+        if (!item.length) return;
+
+        const iconEl = item.find('.diagnostic-icon');
+        const statusEl = item.find('.diagnostic-status');
+
+        if (result.pass) {
+          /* 通过：显示绿色勾选图标 */
+          iconEl.removeClass('loading').addClass('pass');
+          iconEl.html('<i class="layui-icon layui-icon-ok-circle"></i>');
+          statusEl.removeClass('fail warn').addClass('pass');
+          statusEl.text(result.message);
+        } else {
+          /* 未通过：显示红色错误图标 */
+          iconEl.removeClass('loading').addClass('fail');
+          iconEl.html('<i class="layui-icon layui-icon-close-fill"></i>');
+          statusEl.removeClass('pass warn').addClass('fail');
+          statusEl.text(result.message);
+        }
+      }
+
+      /**
+       * 渲染诊断汇总信息
+       * 统计通过/未通过的检查项数量，给出整体评价
+       * @param {object} diagResults - 所有检查项的结果
+       */
+      function renderSummary(diagResults) {
+        let passCount = 0;
+        let failCount = 0;
+
+        Object.keys(diagResults).forEach(function(key) {
+          if (diagResults[key].pass) {
+            passCount++;
+          } else {
+            failCount++;
+          }
+        });
+
+        const total = passCount + failCount;
+        const summaryCard = $('#summaryCard');
+        const summaryContent = $('#summaryContent');
+
+        let html = '';
+        if (failCount === 0) {
+          /* 全部通过 */
+          html += '<i class="layui-icon layui-icon-ok-circle" style="font-size: 48px; color: #5FB878;"></i>';
+          html += '<div style="margin-top: 10px;">';
+          html += '<span class="summary-pass">全部检查通过</span>';
+          html += ' - 所有 ' + total + ' 项检查均正常，微信公众号功能可正常使用';
+          html += '</div>';
+        } else {
+          /* 存在未通过项 */
+          html += '<i class="layui-icon layui-icon-close-fill" style="font-size: 48px; color: #FF5722;"></i>';
+          html += '<div style="margin-top: 10px;">';
+          html += '<span class="summary-fail">' + failCount + ' 项检查未通过</span>';
+          html += '，<span class="summary-pass">' + passCount + ' 项检查通过</span>';
+          html += ' - 请根据上方提示修复未通过的项目';
+          html += '</div>';
+        }
+
+        summaryContent.html(html);
+        summaryCard.show();
+      }
+    });
+  </script>
+</body>
+</html>

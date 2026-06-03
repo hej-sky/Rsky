@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>角色管理 - RskyCMS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <!--
+    角色管理页面
+    功能：角色列表展示、新增/编辑/删除角色、分配菜单权限
+    API接口：
+      - GET  /role/list            获取角色列表（分页）
+      - GET  /role/all             获取所有角色（不分页，用于下拉选择）
+      - GET  /role/detail/:id      获取角色详情
+      - POST /role/add             新增角色
+      - POST /role/edit/:id        编辑角色
+      - POST /role/delete/:id      删除角色
+      - POST /role/permission/:id  保存角色的菜单权限
+      - GET  /menu/tree            获取菜单树（用于权限分配）
+  -->
+  <div class="page-container">
+    <!-- 数据表格区域（角色管理通常数据量不大，搜索区域可简化） -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <table id="roleTable" lay-filter="roleTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格顶部工具栏模板 -->
+  <script type="text/html" id="toolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增角色</button>
+    </div>
+  </script>
+
+  <!-- 状态列模板 -->
+  <script type="text/html" id="statusTpl">
+    {{# if(d.status === 1){ }}
+      <span class="layui-badge layui-bg-green">启用</span>
+    {{# } else { }}
+      <span class="layui-badge">禁用</span>
+    {{# } }}
+  </script>
+
+  <!-- 操作列模板：权限分配、编辑、删除 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="permission"><i class="layui-icon layui-icon-auz"></i> 权限</button>
+    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  </script>
+
+  <!-- 新增/编辑角色表单模板 -->
+  <script type="text/html" id="formTpl">
+    <form class="layui-form" lay-filter="roleForm" style="padding: 20px;">
+      <input type="hidden" name="id">
+      <!-- 角色名称 -->
+      <div class="layui-form-item">
+        <label class="layui-form-label">角色名称<span style="color: red;">*</span></label>
+        <div class="layui-input-block">
+          <input type="text" name="name" lay-verify="required" placeholder="请输入角色名称" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <!-- 角色描述 -->
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">描述</label>
+        <div class="layui-input-block">
+          <textarea name="description" placeholder="请输入角色描述" class="layui-textarea"></textarea>
+        </div>
+      </div>
+      <!-- 状态开关 -->
+      <div class="layui-form-item">
+        <label class="layui-form-label">状态</label>
+        <div class="layui-input-block">
+          <input type="checkbox" name="status" lay-skin="switch" lay-text="启用|禁用" value="1" checked>
+        </div>
+      </div>
+      <!-- 提交按钮 -->
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
+          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+      </div>
+    </form>
+  </script>
+
+  <!-- 权限分配弹窗模板（包含菜单树） -->
+  <script type="text/html" id="permissionTpl">
+    <div style="padding: 20px;">
+      <input type="hidden" name="role_id" id="permRoleId">
+      <div class="layui-form-item">
+        <label class="layui-form-label" style="width: 80px;">角色名称</label>
+        <div class="layui-input-block" style="margin-left: 110px;">
+          <input type="text" id="permRoleName" readonly class="layui-input layui-disabled" style="background: #f5f7fa;">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label" style="width: 80px;">菜单权限</label>
+        <div class="layui-input-block" style="margin-left: 110px;">
+          <!-- 菜单权限树容器，使用Layui的tree组件渲染 -->
+          <div id="menuTree" style="border: 1px solid #e6e6e6; border-radius: 4px; padding: 10px; max-height: 400px; overflow-y: auto;"></div>
+        </div>
+      </div>
+      <div class="layui-form-item" style="margin-top: 15px;">
+        <div class="layui-input-block" style="margin-left: 110px;">
+          <button class="layui-btn" id="savePermBtn"><i class="layui-icon layui-icon-ok"></i> 保存权限</button>
+          <button type="button" class="layui-btn layui-btn-primary" id="cancelPermBtn">取消</button>
+        </div>
+      </div>
+    </div>
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer', 'tree'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const tree = layui.tree;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 菜单树数据缓存
+       * 格式：[{ id: 1, title: '系统管理', children: [...] }, ...]
+       * 用于权限分配弹窗中的tree组件
+       */
+      let menuTreeData = [];
+
+      /**
+       * 当前角色已分配的权限ID列表
+       * 格式：[1, 2, 3, ...]
+       */
+      let checkedKeys = [];
+
+      /**
+       * 渲染角色数据表格
+       * 接口：GET /role/list
+       * 参数：page（页码）、pageSize（每页条数）
+       */
+      const tableIns = table.render({
+        elem: '#roleTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/role/list',
+        headers: {
+          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
+        },
+        toolbar: '#toolbarTpl',
+        defaultToolbar: ['filter', 'exports', 'print'],
+        page: true,
+        limit: 10,
+        limits: [10, 20, 50, 100],
+        /* 解析后端返回数据，适配Layui表格格式 */
+        parseData: function(res) {
+          return {
+            code: res.code === 0 ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
+        cols: [[
+          { type: 'checkbox', fixed: 'left' },
+          { field: 'id', title: 'ID', width: 80, sort: true },
+          { field: 'name', title: '角色名称', width: 150 },
+          { field: 'description', title: '描述', minWidth: 200 },
+          { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
+          { field: 'created_at', title: '创建时间', width: 180 },
+          { title: '操作', width: 220, fixed: 'right', toolbar: '#operateTpl' }
+        ]]
+      });
+
+      /**
+       * 表格顶部工具栏事件
+       * add：打开新增角色表单
+       */
+      table.on('toolbar(roleTable)', function(obj) {
+        if (obj.event === 'add') {
+          openForm('新增角色');
+        }
+      });
+
+      /**
+       * 表格行操作事件
+       * edit：打开编辑表单
+       * del：确认后删除角色
+       * permission：打开权限分配弹窗
+       */
+      table.on('tool(roleTable)', function(obj) {
+        const data = obj.data;
+
+        if (obj.event === 'edit') {
+          openForm('编辑角色', data);
+        } else if (obj.event === 'del') {
+          /* 删除角色，接口：POST /role/delete/:id */
+          layer.confirm('确定要删除角色【' + data.name + '】吗？删除后该角色下的管理员将失去对应权限！', { icon: 3, title: '提示' }, function(index) {
+            request.post('/role/delete/' + data.id).then(function(res) {
+              layer.msg('删除成功', { icon: 1 });
+              obj.del();
+            }).catch(function(err) {
+              layer.msg(err.message || '删除失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        } else if (obj.event === 'permission') {
+          /* 打开权限分配弹窗 */
+          openPermissionDialog(data);
+        }
+      });
+
+      /**
+       * 表单弹窗索引
+       */
+      let formIndex = null;
+
+      /**
+       * 打开新增/编辑角色表单弹窗
+       * @param {string} title - 弹窗标题
+       * @param {object} data - 编辑时传入的角色数据，新增时为空
+       */
+      function openForm(title, data) {
+        formIndex = layer.open({
+          type: 1,
+          title: title,
+          content: $('#formTpl').html(),
+          area: ['550px', '400px'],
+          success: function(layero, index) {
+            form.render(null, 'roleForm');
+            /* 编辑模式：填充表单数据 */
+            if (data) {
+              form.val('roleForm', {
+                id: data.id,
+                name: data.name,
+                description: data.description || '',
+                status: data.status === 1 ? true : false
+              });
+            }
+          }
+        });
+      }
+
+      /**
+       * 表单提交事件
+       * 新增：接口 POST /role/add
+       * 编辑：接口 POST /role/edit/:id
+       */
+      form.on('submit(formSubmit)', function(data) {
+        const field = data.field;
+        /* 处理开关字段：layui开关提交的是'on'或undefined，需转换为1/0 */
+        field.status = field.status === 'on' ? 1 : 0;
+
+        let apiUrl;
+        if (field.id) {
+          /* 编辑模式 */
+          apiUrl = '/role/edit/' + field.id;
+        } else {
+          /* 新增模式 */
+          apiUrl = '/role/add';
+        }
+
+        request.post(apiUrl, field).then(function(res) {
+          layer.msg('保存成功', { icon: 1 });
+          layer.close(formIndex);
+          tableIns.reload();
+        }).catch(function(err) {
+          layer.msg(err.message || '保存失败', { icon: 2 });
+        });
+        return false;
+      });
+
+      /**
+       * 权限分配弹窗索引
+       */
+      let permIndex = null;
+
+      /**
+       * 打开权限分配弹窗
+       * 加载菜单树数据并渲染，同时获取角色当前权限并勾选
+       * @param {object} roleData - 角色数据对象
+       */
+      function openPermissionDialog(roleData) {
+        permIndex = layer.open({
+          type: 1,
+          title: '分配权限 - ' + roleData.name,
+          content: $('#permissionTpl').html(),
+          area: ['550px', '600px'],
+          success: function(layero, index) {
+            /* 设置角色ID和名称 */
+            $('#permRoleId').val(roleData.id);
+            $('#permRoleName').val(roleData.name);
+
+            /* 并行加载菜单树和角色详情（获取已有权限） */
+            loadMenuTree(roleData);
+          }
+        });
+      }
+
+      /**
+       * 加载菜单树并渲染到权限弹窗中
+       * 接口：GET /menu/tree（获取菜单树结构）
+       * 接口：GET /role/detail/:id（获取角色已有权限）
+       * @param {object} roleData - 角色数据对象
+       */
+      function loadMenuTree(roleData) {
+        /* 并行请求菜单树和角色权限数据 */
+        Promise.all([
+          request.get('/menu/tree'),
+          request.get('/role/detail/' + roleData.id)
+        ]).then(function(results) {
+          const menuRes = results[0];
+          const roleRes = results[1];
+
+          /* 转换菜单数据为Layui tree组件格式 */
+          menuTreeData = convertMenuData(menuRes.data || []);
+          /* 获取角色已分配的菜单权限ID列表 */
+          checkedKeys = (roleRes.data && roleRes.data.menu_ids) ? roleRes.data.menu_ids : [];
+
+          /* 渲染菜单权限树 */
+          tree.render({
+            elem: '#menuTree',
+            data: menuTreeData,
+            showCheckbox: true,  /* 启用复选框 */
+            id: 'menuTreeId',    /* tree实例ID，用于后续获取选中数据 */
+            /* 设置默认勾选的节点 */
+            spread: true         /* 默认展开所有节点 */
+          });
+
+          /* 勾选已有权限节点 */
+          if (checkedKeys.length > 0) {
+            tree.setChecked('menuTreeId', checkedKeys);
+          }
+        }).catch(function(err) {
+          layer.msg(err.message || '加载菜单数据失败', { icon: 2 });
+        });
+      }
+
+      /**
+       * 将后端菜单数据转换为Layui tree组件所需格式
+       * 后端格式：{ id, name, children: [...] }
+       * Layui格式：{ id, title, children: [...] }
+       * @param {array} data - 后端返回的菜单树数据
+       * @returns {array} 转换后的树形数据
+       */
+      function convertMenuData(data) {
+        if (!Array.isArray(data)) return [];
+        return data.map(function(item) {
+          const node = {
+            id: item.id,
+            title: item.name || item.title || '',
+            spread: true  /* 默认展开 */
+          };
+          /* 递归处理子节点 */
+          if (item.children && item.children.length > 0) {
+            node.children = convertMenuData(item.children);
+          }
+          return node;
+        });
+      }
+
+      /**
+       * 保存权限按钮点击事件
+       * 接口：POST /role/permission/:id
+       * 参数：menu_ids（选中的菜单ID数组）
+       */
+      $(document).on('click', '#savePermBtn', function() {
+        const roleId = $('#permRoleId').val();
+        if (!roleId) {
+          layer.msg('角色信息异常', { icon: 2 });
+          return;
+        }
+
+        /* 获取tree组件中所有勾选的节点ID */
+        const checkedData = tree.getChecked('menuTreeId');
+        const menuIds = getCheckedIds(checkedData);
+
+        request.post('/role/permission/' + roleId, { menu_ids: menuIds }).then(function(res) {
+          layer.msg('权限保存成功', { icon: 1 });
+          layer.close(permIndex);
+        }).catch(function(err) {
+          layer.msg(err.message || '权限保存失败', { icon: 2 });
+        });
+      });
+
+      /**
+       * 取消权限分配按钮点击事件
+       */
+      $(document).on('click', '#cancelPermBtn', function() {
+        layer.close(permIndex);
+      });
+
+      /**
+       * 递归获取tree中所有勾选节点的ID
+       * Layui tree的getChecked返回的是树形结构，需要递归提取所有ID
+       * @param {array} data - tree.getChecked返回的数据
+       * @returns {array} 所有勾选节点的ID数组
+       */
+      function getCheckedIds(data) {
+        let ids = [];
+        if (!Array.isArray(data)) return ids;
+        data.forEach(function(item) {
+          ids.push(item.id);
+          /* 递归获取子节点的ID */
+          if (item.children && item.children.length > 0) {
+            ids = ids.concat(getCheckedIds(item.children));
+          }
+        });
+        return ids;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信分组管理 - RskyCMS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <!--
+    页面说明：微信分组管理页面
+    功能描述：管理微信公众号的用户分组，支持新增、编辑、删除分组。
+             每个分组包含名称和用户数量信息，用于对关注用户进行分类管理。
+    所属模块：微信管理 - 分组管理
+    业务场景：管理员通过创建不同的用户分组（如：VIP用户、普通用户、潜在客户等），
+             便于后续进行精准的群发消息推送和用户管理。
+  -->
+  <div class="page-container">
+
+    <!-- 分组数据表格 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <table id="groupTable" lay-filter="groupTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工具栏模板：新增分组按钮 -->
+  <script type="text/html" id="toolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增分组</button>
+    </div>
+  </script>
+
+  <!-- 操作列模板：编辑、删除按钮 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  </script>
+
+  <!-- 新增/编辑分组表单弹窗模板 -->
+  <script type="text/html" id="formTpl">
+    <form class="layui-form" lay-filter="groupForm" style="padding: 20px;">
+      <!-- 隐藏字段：编辑时存放分组ID -->
+      <input type="hidden" name="id">
+
+      <!-- 分组名称：用户分组的名称标识 -->
+      <div class="layui-form-item">
+        <label class="layui-form-label">分组名称<span style="color: red;">*</span></label>
+        <div class="layui-input-block">
+          <input type="text" name="name" lay-verify="required" placeholder="请输入分组名称" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+
+      <!-- 提交按钮 -->
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
+          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+      </div>
+    </form>
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/layui@2.9.21/dist/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 当前操作模式标记
+       * 'add' 表示新增分组模式，'edit' 表示编辑分组模式
+       */
+      let currentMode = 'add';
+
+      /**
+       * 渲染微信分组数据表格
+       * API接口：GET /wechat/group/list
+       * 请求参数：page（页码）、pageSize（每页条数）
+       * 返回数据结构：{ code, data: { total, list } }
+       */
+      const tableIns = table.render({
+        elem: '#groupTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/wechat/group/list',
+        headers: {
+          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
+        },
+        toolbar: '#toolbarTpl',
+        defaultToolbar: ['filter', 'exports', 'print'],
+        page: true,
+        limit: 10,
+        limits: [10, 20, 50, 100],
+        /* 解析后端返回数据，适配 layui table 格式 */
+        parseData: function(res) {
+          return {
+            code: res.code === 0 ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
+        cols: [[
+          { type: 'checkbox', fixed: 'left' },
+          { field: 'id', title: 'ID', width: 80, sort: true },
+          { field: 'name', title: '分组名称', minWidth: 200 },
+          { field: 'count', title: '用户数量', width: 120, align: 'center' },
+          { title: '操作', width: 150, fixed: 'right', toolbar: '#operateTpl' }
+        ]]
+      });
+
+      /**
+       * 工具栏事件监听
+       * 支持操作：新增分组
+       */
+      table.on('toolbar(groupTable)', function(obj) {
+        if (obj.event === 'add') {
+          currentMode = 'add';
+          openForm('新增分组');
+        }
+      });
+
+      /**
+       * 表格行操作事件监听
+       * 支持操作：编辑、删除
+       */
+      table.on('tool(groupTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'edit') {
+          currentMode = 'edit';
+          /**
+           * 编辑分组：先通过详情接口获取完整数据
+           * API接口：GET /wechat/group/detail/:id
+           * 路径参数：id（分组ID）
+           * 返回数据结构：{ code, data: { id, name, count } }
+           */
+          request.get('/wechat/group/detail/' + data.id).then(function(res) {
+            openForm('编辑分组', res.data);
+          }).catch(function(err) {
+            layer.msg(err.message || '获取详情失败', { icon: 2 });
+          });
+        } else if (obj.event === 'del') {
+          /* 删除分组前检查是否有用户 */
+          if (data.count && data.count > 0) {
+            layer.confirm('该分组下有 ' + data.count + ' 个用户，删除分组后用户将移至默认分组，确定删除吗？', { icon: 3, title: '提示' }, function(index) {
+              deleteGroup(data.id, index);
+            });
+          } else {
+            layer.confirm('确定要删除该分组吗？此操作不可恢复！', { icon: 3, title: '提示' }, function(index) {
+              deleteGroup(data.id, index);
+            });
+          }
+        }
+      });
+
+      /**
+       * 删除分组
+       * API接口：POST /wechat/group/delete/:id
+       * @param {number} id - 分组ID
+       * @param {number} confirmIndex - 确认弹窗索引，用于关闭
+       */
+      function deleteGroup(id, confirmIndex) {
+        request.post('/wechat/group/delete/' + id).then(function(res) {
+          layer.msg('删除成功', { icon: 1 });
+          tableIns.reload();
+        }).catch(function(err) {
+          layer.msg(err.message || '删除失败', { icon: 2 });
+        });
+        layer.close(confirmIndex);
+      }
+
+      /**
+       * 当前弹窗索引，用于关闭弹窗
+       */
+      let formIndex = null;
+
+      /**
+       * 打开新增/编辑分组表单弹窗
+       * @param {string} title - 弹窗标题
+       * @param {object} data - 编辑时传入的分组数据，新增时为空
+       */
+      function openForm(title, data) {
+        formIndex = layer.open({
+          type: 1,
+          title: title,
+          content: $('#formTpl').html(),
+          area: ['500px', '220px'],
+          success: function(layero, index) {
+            /* 渲染表单组件 */
+            form.render(null, 'groupForm');
+
+            /* 编辑模式：回填表单数据 */
+            if (data) {
+              form.val('groupForm', {
+                id: data.id,
+                name: data.name || ''
+              });
+            }
+          }
+        });
+      }
+
+      /**
+       * 表单提交事件
+       * 根据 currentMode 判断是新增还是编辑操作
+       * 新增 API：POST /wechat/group/add
+       *   提交字段：name
+       * 编辑 API：POST /wechat/group/edit/:id
+       *   提交字段：name
+       */
+      form.on('submit(formSubmit)', function(data) {
+        const field = data.field;
+
+        if (currentMode === 'add') {
+          /* 新增模式：调用新增接口 */
+          request.post('/wechat/group/add', field).then(function(res) {
+            layer.msg('新增成功', { icon: 1 });
+            layer.close(formIndex);
+            tableIns.reload();
+          }).catch(function(err) {
+            layer.msg(err.message || '新增失败', { icon: 2 });
+          });
+        } else {
+          /* 编辑模式：调用编辑接口 */
+          const id = field.id;
+          delete field.id;
+          request.post('/wechat/group/edit/' + id, field).then(function(res) {
+            layer.msg('编辑成功', { icon: 1 });
+            layer.close(formIndex);
+            tableIns.reload();
+          }).catch(function(err) {
+            layer.msg(err.message || '编辑失败', { icon: 2 });
+          });
+        }
+        return false;
+      });
+    });
+  </script>
+</body>
+</html>
