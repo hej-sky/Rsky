@@ -77,8 +77,8 @@ class WechatMessageController extends \app\BaseController
 
         $msgType = trim($postObj->MsgType);
         $openid = trim($postObj->FromUserName);
-        $this->handleSubscribe($openid);
         
+        // 保存消息记录（所有消息类型）
         $this->saveMessage($postObj, $msgType);
 
         switch ($msgType) {

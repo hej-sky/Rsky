@@ -691,7 +691,8 @@ class WechatController extends \app\BaseController
      */
     protected function getJsapiTicket(string $accessToken): ?string
     {
-        $cacheKey = 'wechat_jsapi_ticket_' . $this->appid;
+        // 使用v2统一缓存key格式，与WechatApi保持一致
+        $cacheKey = 'wechat_jsapi_ticket_v2_' . $this->appid;
         $ticket = Cache::get($cacheKey);
 
         if ($ticket) {
@@ -703,17 +704,29 @@ class WechatController extends \app\BaseController
             $accessToken
         );
 
-        $response = file_get_contents($url);
-        if (!$response) {
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if (!$response || $httpCode !== 200) {
+            Log::error('Get JsapiTicket failed: httpCode=' . $httpCode);
             return null;
         }
 
         $data = json_decode($response, true);
-        if ($data['errcode'] !== 0) {
+        if (!isset($data['errcode']) || $data['errcode'] !== 0) {
+            Log::error('Get JsapiTicket error: ' . ($data['errmsg'] ?? 'unknown'));
             return null;
         }
 
         $ticket = $data['ticket'];
+        // 提前200秒过期，防止临界失效
         $expiresIn = $data['expires_in'] - 200;
 
         Cache::set($cacheKey, $ticket, $expiresIn);
