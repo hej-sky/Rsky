@@ -717,6 +717,113 @@ Route::group($adminPrefix, function () {
         });
         Route::post('masssend/send', '\\app\\modules\\wechat\\backend\\controller\\MassSendController/send')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
 
+        // 微信客服消息
+        Route::post('wechat/custom/send', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendMessage');
+        Route::post('wechat/custom/sendText', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendText');
+        Route::post('wechat/custom/sendImage', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendImage');
+        Route::post('wechat/custom/sendVoice', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendVoice');
+        Route::post('wechat/custom/sendVideo', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendVideo');
+        Route::post('wechat/custom/sendNews', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendNews');
+        Route::post('wechat/custom/sendTyping', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendTyping');
+        Route::get('wechat/custom/messages', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/getMessageList');
+
+        // 微信模板消息
+        Route::get('wechat/template/list', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/list');
+        Route::post('wechat/template/send', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/send');
+        Route::get('wechat/template/sendLog', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/sendLog');
+        Route::post('wechat/template/add', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/add');
+        Route::post('wechat/template/edit', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/edit');
+        Route::post('wechat/template/delete', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/delete');
+        Route::get('wechat/template/industry', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/getIndustry');
+        Route::post('wechat/template/setIndustry', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/setIndustry');
+
+        // 微信标签管理
+        Route::get('wechat/tag/list', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/list');
+        Route::post('wechat/tag/sync', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/sync');
+        Route::post('wechat/tag/create', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/create');
+        Route::post('wechat/tag/update', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/update');
+        Route::post('wechat/tag/delete', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/delete');
+        Route::post('wechat/tag/tagUser', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/tagUser');
+        Route::post('wechat/tag/untagUser', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/untagUser');
+        Route::get('wechat/tag/getUserTags', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/getUserTags');
+        Route::get('wechat/tag/getUserByTag', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/getUserByTag');
+
+        // 微信用户增强
+        Route::get('wechat/user/info', '\\app\\modules\\wechat\\backend\\controller\\WechatUserPlusController/getInfo');
+        Route::post('wechat/user/syncUser', '\\app\\modules\\wechat\\backend\\controller\\WechatUserPlusController/syncUser');
+        Route::post('wechat/user/updateRemark', '\\app\\modules\\wechat\\backend\\controller\\WechatUserPlusController/updateRemark');
+        Route::post('wechat/user/batchUpdateRemark', '\\app\\modules\\wechat\\backend\\controller\\WechatUserPlusController/batchUpdateRemark');
+        Route::get('wechat/user/blacklist', '\\app\\modules\\wechat\\backend\\controller\\WechatUserPlusController/getBlacklist');
+        Route::post('wechat/user/addToBlacklist', '\\app\\modules\\wechat\\backend\\controller\\WechatUserPlusController/addToBlacklist');
+        Route::post('wechat/user/removeFromBlacklist', '\\app\\modules\\wechat\\backend\\controller\\WechatUserPlusController/removeFromBlacklist');
+        Route::post('wechat/user/batchGetUserInfo', '\\app\\modules\\wechat\\backend\\controller\\WechatUserPlusController/batchGetUserInfo');
+
+        // 微信永久素材
+        Route::get('wechat/material/plus/list', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/list');
+        Route::post('wechat/material/plus/upload', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/uploadPermanent');
+        Route::post('wechat/material/plus/uploadVideo', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/uploadVideoPermanent');
+        Route::post('wechat/material/plus/uploadVoice', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/uploadVoicePermanent');
+        Route::post('wechat/material/plus/delete', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/delete');
+        Route::get('wechat/material/plus/detail', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/getDetail');
+        Route::get('wechat/material/plus/count', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/getCount');
+        Route::get('wechat/material/plus/download', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/download');
+
+        // 微信高级群发
+        Route::post('wechat/mass/sendByTag', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendByTag');
+        Route::post('wechat/mass/sendByOpenid', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendByOpenid');
+        Route::post('wechat/mass/sendNews', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendNews');
+        Route::post('wechat/mass/sendVideo', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendVideo');
+        Route::post('wechat/mass/sendVoice', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendVoice');
+        Route::post('wechat/mass/preview', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/preview');
+        Route::get('wechat/mass/status', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/getStatus');
+        Route::post('wechat/mass/cancel', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/cancel');
+
+        // 微信草稿箱
+        Route::get('wechat/draft/list', '\\app\\modules\\wechat\\backend\\controller\\WechatDraftController/list');
+        Route::post('wechat/draft/create', '\\app\\modules\\wechat\\backend\\controller\\WechatDraftController/create');
+        Route::post('wechat/draft/update', '\\app\\modules\\wechat\\backend\\controller\\WechatDraftController/update');
+        Route::get('wechat/draft/detail', '\\app\\modules\\wechat\\backend\\controller\\WechatDraftController/detail');
+        Route::post('wechat/draft/delete', '\\app\\modules\\wechat\\backend\\controller\\WechatDraftController/delete');
+        Route::post('wechat/draft/createFromContent', '\\app\\modules\\wechat\\backend\\controller\\WechatDraftController/createFromContent');
+
+        // 微信发布管理
+        Route::get('wechat/publish/list', '\\app\\modules\\wechat\\backend\\controller\\WechatPublishController/list');
+        Route::post('wechat/publish/publish', '\\app\\modules\\wechat\\backend\\controller\\WechatPublishController/publish');
+        Route::get('wechat/publish/status', '\\app\\modules\\wechat\\backend\\controller\\WechatPublishController/getStatus');
+        Route::post('wechat/publish/delete', '\\app\\modules\\wechat\\backend\\controller\\WechatPublishController/delete');
+
+        // 微信场景增强
+        Route::get('wechat/scene/plus/list', '\\app\\modules\\wechat\\backend\\controller\\WechatScenePlusController/list');
+        Route::post('wechat/scene/plus/create', '\\app\\modules\\wechat\\backend\\controller\\WechatScenePlusController/create');
+        Route::post('wechat/scene/plus/generate', '\\app\\modules\\wechat\\backend\\controller\\WechatScenePlusController/generate');
+        Route::post('wechat/scene/plus/generatePermanent', '\\app\\modules\\wechat\\backend\\controller\\WechatScenePlusController/generatePermanent');
+        Route::post('wechat/scene/plus/generateTemp', '\\app\\modules\\wechat\\backend\\controller\\WechatScenePlusController/generateTemp');
+        Route::post('wechat/scene/plus/delete', '\\app\\modules\\wechat\\backend\\controller\\WechatScenePlusController/delete');
+
+        // 微信数据统计
+        Route::get('wechat/stats/userSummary', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getUserSummary');
+        Route::get('wechat/stats/userCumulate', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getUserCumulate');
+        Route::get('wechat/stats/articleSummary', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getArticleSummary');
+        Route::get('wechat/stats/articleTotal', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getArticleTotal');
+        Route::get('wechat/stats/upstreamMsg', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getUpstreamMsg');
+        Route::get('wechat/stats/upstreamMsgDist', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getUpstreamMsgDist');
+        Route::get('wechat/stats/upstreamMsgHour', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getUpstreamMsgHour');
+        Route::get('wechat/stats/interfaceSummary', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getInterfaceSummary');
+        Route::get('wechat/stats/shareSummary', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getShareSummary');
+
+        // 微信辅助功能
+        Route::post('wechat/helper/clearQuota', '\\app\\modules\\wechat\\backend\\controller\\WechatHelperController/clearQuota');
+        Route::get('wechat/helper/callbackIp', '\\app\\modules\\wechat\\backend\\controller\\WechatHelperController/getCallbackIp');
+        Route::post('wechat/helper/createShortUrl', '\\app\\modules\\wechat\\backend\\controller\\WechatHelperController/createShortUrl');
+        Route::get('wechat/helper/checkHealth', '\\app\\modules\\wechat\\backend\\controller\\WechatHelperController/checkHealth');
+
+        // 微信菜单增强
+        Route::post('wechat/menu/fetch', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuPlusController/fetch');
+        Route::post('wechat/menu/deleteAll', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuPlusController/deleteAll');
+        Route::post('wechat/menu/createConditional', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuPlusController/createConditional');
+        Route::post('wechat/menu/deleteConditional', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuPlusController/deleteConditional');
+        Route::post('wechat/menu/tryMatch', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuPlusController/tryMatch');
+
         // ==========================================================================
         // 【page】- 单页模块(后台)
         // ==========================================================================

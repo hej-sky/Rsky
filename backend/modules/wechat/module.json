@@ -1,8 +1,8 @@
 {
     "code": "wechat",
     "name": "微信管理",
-    "description": "微信公众号管理模块，提供微信配置、OAuth授权登录、自定义菜单、素材管理、自动回复、粉丝管理、群发消息及场景二维码功能",
-    "version": "1.0.0",
+    "description": "微信公众号管理模块，提供微信配置、OAuth授权登录、自定义菜单、素材管理、自动回复、粉丝管理、群发消息、场景二维码、客服消息、模板消息、用户标签、草稿箱、发布管理及数据统计等全功能支持",
+    "version": "2.0.0",
     "author": "RskyCMS",
     "icon": "Tickets",
     "is_system": false,
@@ -11,7 +11,19 @@
     "route_aliases": {
         "masssend": "wechat",
         "wechatautoreply": "wechat",
-        "wechatuser": "wechat"
+        "wechatuser": "wechat",
+        "wechatcustom": "wechat",
+        "wechattemplate": "wechat",
+        "wechattag": "wechat",
+        "wechatdraft": "wechat",
+        "wechatpublish": "wechat",
+        "wechatstats": "wechat",
+        "wechathelper": "wechat",
+        "wechatuserplus": "wechat",
+        "wechatmaterialplus": "wechat",
+        "masssendplus": "wechat",
+        "wechatsceneplus": "wechat",
+        "wechatmenuplus": "wechat"
     },
     "menus": [
         {
@@ -73,6 +85,48 @@
             "path": "\/module\/wechat\/users",
             "component": "WechatUserList",
             "sort": 9
+        },
+        {
+            "name": "客服消息",
+            "path": "/module/wechat/custom",
+            "component": "WechatCustom",
+            "sort": 10
+        },
+        {
+            "name": "模板消息",
+            "path": "/module/wechat/template",
+            "component": "WechatTemplate",
+            "sort": 11
+        },
+        {
+            "name": "标签管理",
+            "path": "/module/wechat/tags",
+            "component": "WechatTagList",
+            "sort": 12
+        },
+        {
+            "name": "草稿箱",
+            "path": "/module/wechat/drafts",
+            "component": "WechatDraftList",
+            "sort": 13
+        },
+        {
+            "name": "发布管理",
+            "path": "/module/wechat/publish",
+            "component": "WechatPublishList",
+            "sort": 14
+        },
+        {
+            "name": "数据统计",
+            "path": "/module/wechat/stats",
+            "component": "WechatStats",
+            "sort": 15
+        },
+        {
+            "name": "辅助工具",
+            "path": "/module/wechat/helper",
+            "component": "WechatHelper",
+            "sort": 16
         }
     ],
     "config": {
