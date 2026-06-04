@@ -30,7 +30,8 @@
             <div v-if="canPreview && previewContent" class="preview-notice">
               <el-alert :title="`🔓 预览模式（${accessInfo?.preview?.length || 0}字符）`" type="warning" :closable="false" show-icon />
             </div>
-            <div class="page-content" v-html="displayContent"></div>
+            <!-- 修复 P0-9: 使用 DOMPurify 过滤后的安全 HTML，防止 XSS 注入 -->
+            <div class="page-content" v-html="sanitizedDisplayContent"></div>
             <div v-if="canPreview && !hasFullAccess && !isGuestPreview" class="preview-overlay">
               <el-card shadow="hover">
                 <template #header>
@@ -59,6 +60,7 @@ import { useRoute } from 'vue-router'
 import request from '@/utils/request'
 import { useUserStore } from '@/stores/user'
 import AppLayout from '@/components/AppLayout.vue'
+import { sanitizeHtml } from '@/utils/sanitize'
 
 const route = useRoute()
 const userStore = useUserStore()
@@ -92,6 +94,13 @@ const displayContent = computed(() => {
     return previewContent.value
   }
   return detail.value?.content || '【无访问权限】'
+})
+
+/**
+ * 修复 P0-9: 对页面内容做 XSS 过滤后再渲染
+ */
+const sanitizedDisplayContent = computed(() => {
+  return sanitizeHtml(displayContent.value)
 })
 
 const loadData = async () => {

@@ -46,14 +46,22 @@ class WechatApi
     protected static ?WechatApi $instance = null;
 
     /**
-     * 构造函数：从config表读取微信配置
+     * 构造函数：从 config 表读取微信配置
+     *
+     * 修复 P1-2: 改为一次批量获取，避免 4 次单独查询
      */
     public function __construct()
     {
-        $this->appid = ConfigModel::getValue('wechat_appid', '');
-        $this->appsecret = ConfigModel::getValue('wechat_appsecret', '');
-        $this->token = ConfigModel::getValue('wechat_token', '');
-        $this->aesKey = ConfigModel::getValue('wechat_encoding_aes_key', '');
+        $configs = ConfigModel::getValues([
+            'wechat_appid',
+            'wechat_appsecret',
+            'wechat_token',
+            'wechat_encoding_aes_key',
+        ]);
+        $this->appid = $configs['wechat_appid'] ?? '';
+        $this->appsecret = $configs['wechat_appsecret'] ?? '';
+        $this->token = $configs['wechat_token'] ?? '';
+        $this->aesKey = $configs['wechat_encoding_aes_key'] ?? '';
     }
 
     /**

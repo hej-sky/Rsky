@@ -133,7 +133,9 @@ const handleLogout = async () => {
       type: 'warning'
     })
     await request.post('/auth/logout')
-    userStore.clearUser()
+    // 修复 P0-11: 之前调用不存在的 userStore.clearUser()，导致退出登录后端已清但前端状态未清
+    // 改为正确的 logout() 方法
+    userStore.logout()
     ElMessage.success('已退出登录')
     router.push('/')
   } catch (error) {

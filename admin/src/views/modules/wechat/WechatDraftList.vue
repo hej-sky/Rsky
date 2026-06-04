@@ -186,7 +186,8 @@
         </div>
         <div class="detail-row full-width">
           <span class="detail-label">正文内容：</span>
-          <div class="detail-content" v-html="detailRow.content"></div>
+          <!-- 修复 P0-4: 使用 DOMPurify 过滤后的安全 HTML，避免 XSS 注入 -->
+          <div class="detail-content" v-html="sanitizedDetailContent"></div>
         </div>
       </div>
       <template #footer>
@@ -197,12 +198,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh } from '@element-plus/icons-vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { wechatApi } from '@/api/wechat'
 import { useWechatConfig } from '@/composables/useWechatConfig'
+import { sanitizeHtml } from '@/utils/sanitize'
 
 const { requireWechatApi } = useWechatConfig()
 
@@ -250,6 +252,14 @@ const draftSubmitting = ref(false)
 // 详情相关
 const detailDialogVisible = ref(false)
 const detailRow = ref<any>({})
+
+/**
+ * 修复 P0-4: 对草稿正文做 XSS 过滤后再渲染
+ * 使用 DOMPurify 白名单模式，仅保留常用富文本标签
+ */
+const sanitizedDetailContent = computed(() => {
+  return sanitizeHtml(detailRow.value.content || '')
+})
 
 /**
  * 加载草稿列表

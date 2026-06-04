@@ -1,11 +1,25 @@
 # 后端
 vendor/
 runtime/
+# 修复 P1-35: 显式忽略 .env / .env.local / .env.*.local 防止密钥泄露
 .env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
 
 # 前端
 node_modules/
 dist/
+
+# 修复 P1-35: 显式忽略前端 .env.* 文件，防止 API 地址泄露
+admin/.env
+admin/.env.local
+admin/.env.*.local
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
 
 # IDE
 .idea/

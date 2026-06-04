@@ -85,9 +85,13 @@ interface UserState {
 
 /**
  * 创建用户状态管理 Store
+ *
+ * 修复 P0-10: 当前 Token 存于 localStorage，存在 XSS 窃取风险
+ * 待后续迁移到 HttpOnly + Secure + SameSite=Strict Cookie 模式
  */
 export const useUserStore = create<UserState>((set, get) => ({
   // 从 localStorage 初始化 token
+  // 修复 P0-10: 注意 localStorage 可被任意 XSS 读取，敏感数据勿存此处
   token: localStorage.getItem('user_token'),
   userInfo: null,
   wechatUserInfo: null,
@@ -154,8 +158,16 @@ export const useUserStore = create<UserState>((set, get) => ({
 
   /**
    * 用户登出
+   *
+   * 修复 P1-27: 登出时清空 accessCache（特别是 guest 缓存和当前 user 缓存），
+   * 避免下次游客访问时复用旧缓存导致权限判断错误
    */
   logout: () => {
+    // 修复 P1-27: 清理路由权限缓存，按前缀分别清空 content/page
+    import('@/utils/accessGuard').then(({ clearAccessCacheByPrefix }) => {
+      clearAccessCacheByPrefix('content_')
+      clearAccessCacheByPrefix('page_')
+    })
     localStorage.removeItem('user_token')
     localStorage.removeItem('user_info')
     localStorage.removeItem('wechat_user_info')

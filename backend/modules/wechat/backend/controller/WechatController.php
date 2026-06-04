@@ -30,14 +30,25 @@ class WechatController extends \app\BaseController
 
     public function __construct()
     {
-        $this->appid = ConfigModel::getValue('wechat_appid', '');
-        $this->appsecret = ConfigModel::getValue('wechat_appsecret', '');
-        $this->token = ConfigModel::getValue('wechat_token', '');
-        $this->encodingAesKey = ConfigModel::getValue('wechat_encoding_aes_key', '');
-        $this->wechatServiceEnabled = ConfigModel::getValue('wechat_service_enabled', '0') === '1';
-        $this->wechatLoginEnabled = ConfigModel::getValue('wechat_login_enabled', '0') === '1';
-        $this->wechatWebAuthEnabled = ConfigModel::getValue('wechat_web_auth_enabled', '0') === '1';
-        $this->wechatAuthScope = ConfigModel::getValue('wechat_auth_scope', 'snsapi_userinfo');
+        // 修复 P1-2: 改为一次批量获取 8 个配置，避免 8 次单独查询
+        $configs = ConfigModel::getValues([
+            'wechat_appid',
+            'wechat_appsecret',
+            'wechat_token',
+            'wechat_encoding_aes_key',
+            'wechat_service_enabled',
+            'wechat_login_enabled',
+            'wechat_web_auth_enabled',
+            'wechat_auth_scope',
+        ]);
+        $this->appid = $configs['wechat_appid'] ?? '';
+        $this->appsecret = $configs['wechat_appsecret'] ?? '';
+        $this->token = $configs['wechat_token'] ?? '';
+        $this->encodingAesKey = $configs['wechat_encoding_aes_key'] ?? '';
+        $this->wechatServiceEnabled = ($configs['wechat_service_enabled'] ?? '0') === '1';
+        $this->wechatLoginEnabled = ($configs['wechat_login_enabled'] ?? '0') === '1';
+        $this->wechatWebAuthEnabled = ($configs['wechat_web_auth_enabled'] ?? '0') === '1';
+        $this->wechatAuthScope = $configs['wechat_auth_scope'] ?? 'snsapi_userinfo';
     }
 
     public function authorize()

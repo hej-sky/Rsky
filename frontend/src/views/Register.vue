@@ -38,6 +38,7 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import request from '@/utils/request'
+import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
 const formRef = ref<FormInstance>()
@@ -89,8 +90,11 @@ const handleSubmit = async () => {
           email: form.email
         })
         ElMessage.success('注册成功')
-        localStorage.setItem('user_token', res.data.token)
-        localStorage.setItem('user_info', JSON.stringify(res.data.user))
+        // 修复 P1-20: 之前直接写 localStorage 绕过 store，导致 isLoggedIn 仍为 false
+        // 改为调用 userStore.setUser()，与 Login.vue 行为一致
+        const userStore = useUserStore()
+        userStore.setUser(res.data.user)
+        userStore.setToken(res.data.token)
         router.push('/')
       } catch (error: any) {
         ElMessage.error(error.message || '注册失败')

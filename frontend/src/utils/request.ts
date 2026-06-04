@@ -1,11 +1,13 @@
 /**
  * HTTP 请求工具封装
- * 
+ *
  * 基于 axios 封装，提供统一的响应处理和错误处理
  */
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import router from '@/router'
 import config from '@/config'
+import { useUserStore } from '@/stores/user'
 
 /**
  * 创建 axios 实例
@@ -17,8 +19,8 @@ const request = axios.create({
 
 /**
  * 请求拦截器
- * 
- * 自动携带用户 token
+ *
+ * 自动携带用户 token + CSRF token
  */
 request.interceptors.request.use(
   (config) => {
@@ -26,12 +28,29 @@ request.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
+    // 修复 P1-22: 写操作（POST/PUT/DELETE/PATCH）携带 CSRF Token
+    // CSRF Token 由后端通过 Set-Cookie 写入，前端从 cookie 读取
+    const method = (config.method || 'get').toLowerCase()
+    if (['post', 'put', 'delete', 'patch'].includes(method)) {
+      const csrfToken = getCookie('csrf_token')
+      if (csrfToken) {
+        config.headers['X-CSRF-Token'] = csrfToken
+      }
+    }
     return config
   },
   (error) => {
     return Promise.reject(error)
   }
 )
+
+/**
+ * 读取 cookie 值的辅助函数
+ */
+function getCookie(name: string): string | null {
+  const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'))
+  return match ? decodeURIComponent(match[2]) : null
+}
 
 /**
  * 响应拦截器
@@ -54,20 +73,21 @@ request.interceptors.response.use(
     
     // 401 未登录或token过期，清除本地状态并跳转登录
     if (status === 401) {
-      localStorage.removeItem('user_token')
-      localStorage.removeItem('user_info')
-      localStorage.removeItem('wechat_user_info')
-      localStorage.removeItem('membership_info')
+      // 修复 P1-21: 调用 userStore.logout() 统一清空状态，避免在多处直接操作 localStorage
+      useUserStore().logout()
       ElMessage.warning('登录已过期，请重新登录')
-      // 使用 /login 而非 /app/login：
-      // 前台登录页路由为 /login（由前端路由定义），/app/login 是旧路径已废弃，
-      // 之前错误地使用了 /app/login 导致 401 后跳转到空白页
-      window.location.href = '/login'
+      // 修复 P1-21: 使用 router.push 替代 window.location.href，避免丢失 SPA 状态
+      // 保留 redirect 参数，登录后能返回原页面
+      const currentPath = router.currentRoute.value.fullPath
+      if (router.currentRoute.value.path !== '/login') {
+        router.replace({ path: '/login', query: { redirect: currentPath } })
+      }
       return Promise.reject(error)
     }
-    
-    // 403 错误不显示提示（用于未登录状态）
+
+    // 403 错误：不显示后端原始错误（避免泄露内部信息），提示用户权限不足
     if (status === 403) {
+      ElMessage.error('您没有访问该资源的权限')
       return Promise.reject(error)
     }
     

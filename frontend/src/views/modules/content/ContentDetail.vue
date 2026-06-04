@@ -38,7 +38,8 @@
         </div>
 
         <div v-if="hasAccess" class="detail-body">
-          <div v-html="contentData.content"></div>
+          <!-- 修复 P0-9: 使用 DOMPurify 过滤后的安全 HTML，防止 XSS 注入 -->
+          <div v-html="sanitizedContent"></div>
         </div>
 
         <div v-else-if="canPreview && previewContent" class="detail-body preview-mode">
@@ -112,6 +113,7 @@ import request from '@/utils/request'
 import { useUserStore } from '@/stores/user'
 import type { ContentItem, AccessCheckResult } from '@/types/access'
 import AppLayout from '@/components/AppLayout.vue'
+import { sanitizeHtml } from '@/utils/sanitize'
 
 const route = useRoute()
 const router = useRouter()
@@ -131,6 +133,14 @@ const hasAccess = computed(() => {
 
 const canPreview = computed(() => {
   return accessInfo.value?.preview?.allowed ?? false
+})
+
+/**
+ * 修复 P0-9: 对内容正文做 XSS 过滤后再渲染
+ * 使用 DOMPurify 白名单模式，仅保留常用富文本标签
+ */
+const sanitizedContent = computed(() => {
+  return sanitizeHtml(contentData.value?.content || '')
 })
 
 /**

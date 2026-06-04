@@ -274,11 +274,33 @@ export async function accessGuard(
 
 /**
  * 清除权限缓存
- * 
+ *
  * 在用户登录/登出或会员组变更时调用
+ *
+ * 修复 P1-27: 增加返回旧缓存数量 + 单独按前缀清除的能力
  */
-export function clearAccessCache(): void {
+export function clearAccessCache(): number {
+  const size = accessCache.size
   accessCache.clear()
+  return size
+}
+
+/**
+ * 按前缀清除权限缓存（用于单独刷新某类资源的权限）
+ *
+ * 修复 P1-27: 解决 content/page 缓存与用户状态不一致问题
+ * 例如：用户登录后，'content_x_guest' 与 'content_x_1' 是不同 key，
+ * 旧 guest 缓存可能依然有效。需要按 prefix 清掉所有 guest 缓存。
+ */
+export function clearAccessCacheByPrefix(prefix: string): number {
+  let count = 0
+  for (const key of accessCache.keys()) {
+    if (key.startsWith(prefix)) {
+      accessCache.delete(key)
+      count++
+    }
+  }
+  return count
 }
 
 /**
@@ -308,6 +330,7 @@ export async function preloadPageAccess(pageIds: number[], userId?: number): Pro
 export default {
   accessGuard,
   clearAccessCache,
+  clearAccessCacheByPrefix,
   preloadContentAccess,
   preloadPageAccess,
   checkContentAccess,

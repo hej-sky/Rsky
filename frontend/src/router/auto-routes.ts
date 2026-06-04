@@ -254,6 +254,13 @@ function generateModuleRoute(
     logger.log(debug, `  📝 检测到表单组件`)
   }
 
+  // 修复 P0-12: 自动注入 requiresAuth 元信息
+  // 根据组件命名约定判断：
+  // - UserCenter / Profile / Membership / Order / My* 等需要登录
+  // - 其他默认 requireAccess = true（权限系统决定）
+  const requiresAuth = shouldRequireAuth(componentName, filePath)
+  const requiresMembership = shouldRequireMembership(componentName, filePath)
+
   logger.log(debug, `  ✅ 生成路由: ${fullPath} -> ${componentName} (${title})`)
 
   return {
@@ -262,9 +269,43 @@ function generateModuleRoute(
     component,
     meta: {
       title,
-      module: moduleCode
+      module: moduleCode,
+      // 修复 P0-12: 显式声明鉴权要求，不再依赖 accessGuard 拼接路径判断
+      requiresAuth,
+      requiresMembership,
     }
   }
+}
+
+/**
+ * 修复 P0-12: 根据组件命名约定判断是否需要登录
+ * 约定规则：
+ *  - UserCenter / Profile / Membership / Order / My* / Settings 等个人页面需要登录
+ *  - Login / Register / ForgotPassword 等公开页面不需要登录
+ */
+function shouldRequireAuth(componentName: string, filePath: string): boolean {
+  const authRequiredPatterns = [
+    /^UserCenter$/, /^UserCenter\w*$/,
+    /^Profile/, /^My\w+/,
+    /^Membership/, /^Order/, /^Settings/,
+  ]
+  const publicPatterns = [
+    /^Login/, /^Register/, /^Forgot/,
+    /^Home$/, /^Index$/, /^NotFound/,
+  ]
+  if (publicPatterns.some(p => p.test(componentName))) return false
+  if (authRequiredPatterns.some(p => p.test(componentName))) return true
+  // demo 文件需要登录
+  if (filePath.includes('/demo/')) return true
+  return false
+}
+
+/**
+ * 修复 P0-12: 根据组件命名约定判断是否需要会员权限
+ */
+function shouldRequireMembership(componentName: string, filePath: string): boolean {
+  if (/ContentDetail|PageDetail|ContentList|AdvertList/.test(componentName)) return true
+  return false
 }
 
 /**

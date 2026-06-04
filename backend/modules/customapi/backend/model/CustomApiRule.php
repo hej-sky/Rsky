@@ -16,13 +16,30 @@ class CustomApiRule extends Model
 
     protected static $cacheTtl = 3600;
 
+    /**
+     * 危险关键字黑名单
+     * 修复 P0-1: 增加更多绕过向量（CHAR/HEX/CONCAT/UNION/OUTFILE/HEX/BENCHMARK）
+     * 这些关键字常见于 SQL 注入绕过手段，必须全部禁止
+     */
     protected static $dangerousKeywords = [
+        // 写操作关键字
         'INSERT', 'UPDATE', 'DELETE', 'DROP', 'ALTER', 'CREATE',
         'TRUNCATE', 'RENAME', 'GRANT', 'REVOKE',
+        'REPLACE', 'INTO', 'SET', 'CALL', 'HANDLER',
+        // 元数据查询
+        'SHOW', 'DESC', 'DESCRIBE', 'EXPLAIN', 'USE',
+        // 时间盲注
         'SLEEP', 'BENCHMARK', 'WAITFOR', 'DBMS_LOCK',
-        'EXEC', 'EXECUTE', 'SHUTDOWN',
+        // 命令执行
+        'EXEC', 'EXECUTE', 'SHUTDOWN', 'LOAD_FILE',
+        // 文件读写
+        'OUTFILE', 'DUMPFILE',
     ];
 
+    /**
+     * 危险正则模式黑名单
+     * 修复 P0-1: 覆盖十六进制、字符串拼接、联合查询、注释绕过等向量
+     */
     protected static $dangerousPatterns = [
         '/\bREPLACE\s+INTO\b/i' => 'REPLACE INTO',
         '/\bINTO\s+OUTFILE\b/i' => 'INTO OUTFILE',
@@ -32,6 +49,19 @@ class CustomApiRule extends Model
         '/\bPERFORMANCE_SCHEMA\b/i' => 'PERFORMANCE_SCHEMA',
         '/\bMYSQL\s*\./i' => 'MYSQL.',
         '/\bSYS\s*\./i' => 'SYS.',
+        // 16 进制绕过：0x...
+        '/\b0x[0-9a-f]+/i' => 'HEX Literal',
+        // 字符串拼接函数
+        '/\bCONCAT\s*\(/i' => 'CONCAT Function',
+        '/\bCHAR\s*\(/i' => 'CHAR Function',
+        '/\bCHR\s*\(/i' => 'CHR Function',
+        // 联合查询
+        '/\bUNION\s+(ALL\s+)?SELECT\b/i' => 'UNION SELECT',
+        // 条件注入
+        '/\bCASE\s+WHEN\b/i' => 'CASE WHEN',
+        '/\bIF\s*\(/i' => 'IF Function',
+        // 子查询绕过
+        '/\bSELECT\s+\(.*?SELECT.*?\)/i' => 'Nested SELECT',
     ];
 
     protected static $sensitiveTables = [
@@ -195,6 +225,29 @@ class CustomApiRule extends Model
 
     public static function executeSql(string $sql, array $bindings = [], int $maxRows = 1000): array
     {
+        // 修复 P0-1: 在执行前再次校验 SQL，防止 validateSql 之外的入口直接调用
+        $validation = self::validateSql($sql);
+        if (!$validation['valid']) {
+            return [
+                'success' => false,
+                'data' => [],
+                'total' => 0,
+                'truncated' => false,
+                'message' => 'SQL安全校验未通过: ' . $validation['message'],
+            ];
+        }
+
+        // 修复 P0-1: 防御性检查 - 拒绝包含 SET 关键字的语句（防止会话变量注入）
+        if (preg_match('/\bSET\s+/i', $sql)) {
+            return [
+                'success' => false,
+                'data' => [],
+                'total' => 0,
+                'truncated' => false,
+                'message' => '不允许执行 SET 语句',
+            ];
+        }
+
         try {
             $results = Db::query($sql, $bindings);
 

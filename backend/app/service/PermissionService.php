@@ -21,7 +21,11 @@ class PermissionService
     public function isPublicRoute(string $routePath): bool
     {
         foreach ($this->getPublicRoutes() as $publicRoute) {
-            if ($routePath === $publicRoute || strpos($routePath, $publicRoute) === 0) return true;
+            // 修复 P1-33: 之前 strpos === 0 模糊匹配，存在越权风险
+            // 例如 publicRoute='auth/logout'，routePath='auth/logoutabc' 也会匹配
+            // 修复：要求精确匹配，或前缀后必须跟 '/' 分隔符
+            if ($routePath === $publicRoute) return true;
+            if (strpos($routePath, $publicRoute . '/') === 0) return true;
         }
         return false;
     }
