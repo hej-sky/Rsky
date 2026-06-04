@@ -69,11 +69,19 @@ class ModuleController extends BaseController
             return $this->error('系统模块不能卸载');
         }
 
-        $result = ModuleService::uninstall($code);
-        if ($result) {
-            return $this->success(null, '卸载成功');
+        $keepData = (bool) request()->post('keepData', false);
+
+        try {
+            $result = ModuleService::uninstall($code, $keepData);
+            if ($result) {
+                return $this->success(null, '卸载成功');
+            }
+            return $this->error('卸载失败');
+        } catch (\RuntimeException $e) {
+            return $this->error($e->getMessage());
+        } catch (\Exception $e) {
+            return $this->error('卸载失败: ' . $e->getMessage());
         }
-        return $this->error('卸载失败');
     }
 
     public function sync()

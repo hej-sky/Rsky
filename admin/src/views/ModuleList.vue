@@ -233,12 +233,13 @@ const handleInstall = async (item: any) => {
 
 const handleUninstall = async (item: any) => {
   try {
-    await ElMessageBox.confirm(`确定要卸载"${item.name}"模块吗？卸载后相关菜单将被删除！是否保留数据？`, '警告', {
-      confirmButtonText: '卸载',
+    await ElMessageBox.confirm(`确定要卸载"${item.name}"模块吗？卸载后相关菜单将被删除！`, '警告', {
+      confirmButtonText: '卸载并删除数据',
       cancelButtonText: '取消',
+      distinguishCancelAndClose: true,
       type: 'warning'
     })
-    await request.post(`/module/uninstall/${item.code}`)
+    await request.post(`/module/uninstall/${item.code}`, { keepData: false })
     
     await request.post('/module/refreshAfterInstall')
     sessionStorage.removeItem('rskycms_menu_tree')

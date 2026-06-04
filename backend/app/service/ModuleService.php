@@ -185,8 +185,7 @@ class ModuleService
                 $backupResult = ModuleLoader::backupModuleTables($code);
                 
                 if (!$backupResult['success']) {
-                    Log::error("Failed to backup tables for module: {$code}, errors: " . implode(', ', $backupResult['errors']));
-                    return false;
+                    Log::warning("Failed to backup some tables for module: {$code}, errors: " . implode(', ', $backupResult['errors']));
                 }
                 
                 if (!empty($backupResult['backup_tables'])) {
