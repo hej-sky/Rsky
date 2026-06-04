@@ -15,6 +15,7 @@
 | PHPUnit单元测试（集成） | `phpunit-tests/` | 后端插件控制器、路由配置的集成测试 |
 | PHPUnit单元测试（纯单元） | `phpunit-unit-tests/` | 后端核心服务的纯逻辑单元测试，不依赖数据库 |
 | 微信插件测试脚本 | `wechat-tests/` | 微信公众号插件的多种测试脚本（消息处理、自动回复、API接口） |
+| PHPUnit单元测试（微信插件） | `backend/tests/` | 微信公众号插件的 PHPUnit 单元测试 + Mock 数据 |
 | 测试数据 | `test-data/` | 各模块测试用的JSON数据文件，方便测试环境复用 |
 | 全量检查脚本 | `tests/` | 项目全量检查脚本，用于代码变更后系统性检查 |
 | SQL格式转换工具 | `sql-converter/` | MySQL 5.7 导出的 SQL 转换为 MySQL 5.5.62 兼容格式 |
@@ -345,6 +346,88 @@ php ../tool/wechat-tests/test_wechat_reply_full.php
 
 ---
 
+### 7b. PHPUnit单元测试 — 微信插件 (`backend/tests/`)
+
+#### 📋 功能说明
+
+微信公众号插件的 **PHPUnit 标准单元测试**，使用 PHPUnit 11.5 框架，包含完整的 Mock 数据。
+与 `wechat-tests/`（PHP 独立脚本测试）不同，本测试采用标准 PHPUnit TestCase 规范，
+可在 CI/CD 中自动运行。
+
+| 文件 | 用途 |
+|------|------|
+| `Mock/WechatMessageMock.php` | 微信回调消息 Mock 数据（14 种消息类型 XML 格式） |
+| `Traits/DatabaseCleanerTrait.php` | 数据库测试辅助 Trait（数据自动清理） |
+| `Unit/backend/controller/WechatMessageControllerTest.php` | 消息控制器单元测试（18 个测试用例，133 个断言） |
+| `Unit/backend/controller/WechatControllerTest.php` | 授权控制器单元测试（14 个测试用例，58 个断言） |
+
+#### 🚀 运行方法
+
+```bash
+cd backend
+
+# 运行所有测试
+vendor/bin/phpunit.bat tests/
+
+# 仅运行消息控制器测试
+vendor/bin/phpunit.bat tests\Unit\backend\controller\WechatMessageControllerTest.php
+
+# 仅运行授权控制器测试
+vendor/bin/phpunit.bat tests\Unit\backend\controller\WechatControllerTest.php
+```
+
+#### 📦 Mock 消息数据使用
+
+`WechatMessageMock` 类提供 14 种微信推送消息的 XML 数据，可用于：
+
+**1. PHPUnit 单元测试**
+```php
+use app\tests\Mock\WechatMessageMock;
+
+$xml = WechatMessageMock::textMessage('你好');
+$xml = WechatMessageMock::subscribeEvent();
+$xml = WechatMessageMock::menuClickEvent('MENU_KEY_001');
+```
+
+**2. 本地 curl 调试**
+```bash
+# 将 XML 发送到本地微信回调 URL
+curl -X POST "http://localhost:8000/wechat/message/valid" \
+  -H "Content-Type: application/xml" \
+  -d '<xml>...</xml>'
+```
+
+**3. 获取所有消息类型列表**
+```php
+$allTypes = WechatMessageMock::allMessageTypes();
+foreach ($allTypes as $type => $mock) {
+    echo "{$type}: {$mock['label']}\n";
+}
+```
+
+#### 📋 测试覆盖场景
+
+| 测试类别 | 测试内容 |
+|---------|---------|
+| **消息解析** | 文本、图片、语音、视频、小视频、地理位置、链接 |
+| **事件处理** | 关注、扫码关注（含 qrscene 解析）、取消关注、菜单点击、已关注扫码、上报位置、菜单跳转 |
+| **签名验证** | SHA1 签名生成与验证、hash_equals 防时序攻击 |
+| **回复格式** | 文本回复 XML、图片回复 XML、图文回复 XML |
+| **JSSDK** | JSSDK 签名算法、随机字符串生成、jsApiList 验证 |
+| **OAuth** | 授权 URL 生成、state 安全验证、不同 scope 对比 |
+| **安全** | JWT 载荷结构、state 防重放攻击、subscribe_time 格式一致性 |
+| **用户关联** | 双向关联逻辑（user_id ↔ wechat_user_id）、已关联不需要更新 |
+| **兼容性** | PHP 8 trim(null) 防御、SimpleXMLElement 转字符串 |
+
+#### ⚠️ 注意事项
+
+- 本测试均为**纯逻辑测试**，不依赖数据库连接，可在任何环境运行
+- Mock XML 中的 `gh_xxxxxxxx` 和 `oAbc123456789` 为占位符，仅用于测试解析逻辑
+- 如需测试真实数据库交互，请参考 `wechat-tests/` 中的 PHP 脚本
+- 自动加载配置在 `backend/composer.json` 的 `autoload-dev` 中定义
+
+---
+
 ### 8. 测试数据 (`test-data/`)
 
 #### 📋 功能说明
@@ -548,6 +631,15 @@ tool/
 │   └── RSky_CMS_API_Tests.postman_collection.json
 └── test-data/                             # 测试数据
     └── custom-api-test-data.json          # 万能API接口插件测试数据
+
+backend/tests/                             # 微信插件PHPUnit单元测试（新增）
+├── Mock/
+│   └── WechatMessageMock.php              # 14种微信消息类型Mock数据
+├── Traits/
+│   └── DatabaseCleanerTrait.php           # 数据库测试辅助Trait
+└── Unit/backend/controller/
+    ├── WechatMessageControllerTest.php    # 消息控制器测试（18用例）
+    └── WechatControllerTest.php           # 授权控制器测试（14用例）
 ```
 
 ## 🆕 添加工具

@@ -3,24 +3,25 @@
 namespace app\modules\wechat\backend\controller;
 
 use app\model\Config as ConfigModel;
+use app\modules\wechat\backend\service\WechatApi;
 use app\modules\wechat\model\WechatAutoReply;
+use app\modules\wechat\model\WechatUser;
 use think\facade\Db;
 use think\facade\Log;
-use think\facade\Cache;
 
 class WechatMessageController extends \app\BaseController
 {
-    protected $token;
-    protected $appid;
-    protected $appsecret;
-    protected $encodingAesKey;
+    protected string $token = '';
+    protected string $appid = '';
+    protected string $appsecret = '';
+    protected string $encodingAesKey = '';
 
     public function __construct()
     {
         $this->token = ConfigModel::getValue('wechat_token', '');
         $this->appid = ConfigModel::getValue('wechat_appid', '');
         $this->appsecret = ConfigModel::getValue('wechat_appsecret', '');
-        $this->encodingAesKey = ConfigModel::getValue('wechat_aes_key', '');
+        $this->encodingAesKey = ConfigModel::getValue('wechat_encoding_aes_key', '');
     }
 
     public function index()
@@ -55,7 +56,7 @@ class WechatMessageController extends \app\BaseController
         $tmpStr = implode($tmpArr);
         $tmpStr = sha1($tmpStr);
 
-        return $tmpStr === $signature;
+        return hash_equals($tmpStr, $signature);
     }
 
     protected function responseMsg()
@@ -200,7 +201,8 @@ class WechatMessageController extends \app\BaseController
     protected function handleSubscribe(string $openid, string $eventKey = ''): void
     {
         try {
-            $userInfo = $this->getWechatUserInfo($openid);
+            $apiResult = WechatApi::getInstance()->getUserInfo($openid);
+            $userInfo = ($apiResult['errcode'] ?? 0) === 0 ? ($apiResult['data'] ?? $apiResult) : null;
             if ($userInfo) {
                 // 处理带场景值的关注
                 $qrScene = '';
@@ -232,7 +234,8 @@ class WechatMessageController extends \app\BaseController
         
         try {
             // 扫码也更新用户信息
-            $userInfo = $this->getWechatUserInfo($openid);
+            $apiResult = WechatApi::getInstance()->getUserInfo($openid);
+            $userInfo = ($apiResult['errcode'] ?? 0) === 0 ? ($apiResult['data'] ?? $apiResult) : null;
             if ($userInfo) {
                 $qrScene = (int)$eventKey;
                 $qrSceneStr = $eventKey;
@@ -379,7 +382,7 @@ class WechatMessageController extends \app\BaseController
 
     protected function handleEvent($postObj): string
     {
-        $event = strtolower($postObj->Event);
+        $event = strtolower((string)$postObj->Event);
 
         switch ($event) {
             case 'subscribe':
@@ -431,7 +434,7 @@ class WechatMessageController extends \app\BaseController
 
     protected function handleClickEvent($postObj): string
     {
-        $eventKey = trim($postObj->EventKey);
+        $eventKey = trim((string)($postObj->EventKey ?? ''));
         return $this->matchKeyword($eventKey, $postObj);
     }
 
@@ -649,63 +652,6 @@ XML;
         return $xml;
     }
 
-    protected function getWechatUserInfo(string $openid): ?array
-    {
-        $accessToken = $this->getAccessToken();
-        if (!$accessToken) {
-            return null;
-        }
-
-        $url = sprintf(
-            'https://api.weixin.qq.com/cgi-bin/user/info?access_token=%s&openid=%s&lang=zh_CN',
-            $accessToken,
-            $openid
-        );
-
-        $response = @file_get_contents($url);
-        if (!$response) {
-            return null;
-        }
-
-        $data = json_decode($response, true);
-        if (isset($data['errcode']) && $data['errcode'] !== 0) {
-            return null;
-        }
-
-        return $data;
-    }
-
-    protected function getAccessToken(): ?string
-    {
-        $cacheKey = 'wechat_access_token';
-        $token = Cache::get($cacheKey);
-
-        if ($token) {
-            return $token;
-        }
-
-        $url = sprintf(
-            'https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=%s&secret=%s',
-            $this->appid,
-            $this->appsecret
-        );
-
-        $response = @file_get_contents($url);
-        if (!$response) {
-            return null;
-        }
-
-        $data = json_decode($response, true);
-        if (isset($data['access_token'])) {
-            $token = $data['access_token'];
-            $expiresIn = $data['expires_in'] ?? 7200;
-            Cache::set($cacheKey, $token, $expiresIn - 300);
-            return $token;
-        }
-
-        return null;
-    }
-
     protected function saveWechatUser(array $userInfo, $qrScene = '', $qrSceneStr = ''): void
     {
         $openid = $userInfo['openid'] ?? '';
@@ -759,35 +705,22 @@ XML;
             $keyword = request()->get('keyword', '');
             $type = request()->get('type', '');
 
-            $query = Db::name('wechat_message');
-            if ($keyword) {
-                $query = $query->whereLike('content', '%' . $keyword . '%');
-            }
-            if ($type) {
-                $query = $query->where('msg_type', $type);
-            }
-
-            $total = Db::name('wechat_message')
+            // 复用查询条件，避免重复构建
+            $query = Db::name('wechat_message')
                 ->when($keyword, function ($q) use ($keyword) {
                     $q->whereLike('content', '%' . $keyword . '%');
                 })
                 ->when($type, function ($q) use ($type) {
                     $q->where('msg_type', $type);
-                })
-                ->count();
+                });
 
-            $list = Db::name('wechat_message')
-                ->when($keyword, function ($q) use ($keyword) {
-                    $q->whereLike('content', '%' . $keyword . '%');
-                })
-                ->when($type, function ($q) use ($type) {
-                    $q->where('msg_type', $type);
-                })
-                ->order('id', 'desc')
+            $total = (clone $query)->count();
+
+            $list = $query->order('id', 'desc')
                 ->page($page, $limit)
-                ->select();
+                ->select()
+                ->toArray();
 
-            $list = $list->toArray();
             foreach ($list as &$item) {
                 $item['type'] = $item['msg_type'];
                 $item['from_username'] = $item['from_username'] ?? '';
@@ -805,12 +738,97 @@ XML;
         }
     }
 
+    /**
+     * 客服消息回复
+     * 通过微信客服消息接口向用户发送回复内容
+     */
     public function reply()
     {
         try {
-            $data = request()->post();
-            return $this->success($data, '回复成功');
+            $openid = request()->post('openid', '');
+            $msgType = request()->post('msg_type', 'text');
+            $content = request()->post('content', '');
+            $mediaId = request()->post('media_id', '');
+
+            if (empty($openid)) {
+                return $this->error('openid不能为空');
+            }
+            if (empty($content) && empty($mediaId)) {
+                return $this->error('回复内容不能为空');
+            }
+
+            // 构建客服消息数据
+            $msgData = [];
+            switch ($msgType) {
+                case 'text':
+                    $msgData = ['text' => ['content' => $content]];
+                    break;
+                case 'image':
+                    if (empty($mediaId)) {
+                        return $this->error('图片素材的media_id不能为空');
+                    }
+                    $msgData = ['image' => ['media_id' => $mediaId]];
+                    break;
+                case 'voice':
+                    if (empty($mediaId)) {
+                        return $this->error('语音素材的media_id不能为空');
+                    }
+                    $msgData = ['voice' => ['media_id' => $mediaId]];
+                    break;
+                case 'video':
+                    if (empty($mediaId)) {
+                        return $this->error('视频素材的media_id不能为空');
+                    }
+                    $msgData = ['video' => [
+                        'media_id' => $mediaId,
+                        'title' => request()->post('title', ''),
+                        'description' => request()->post('description', ''),
+                    ]];
+                    break;
+                case 'music':
+                    $msgData = ['music' => [
+                        'title' => request()->post('title', ''),
+                        'description' => request()->post('description', ''),
+                        'musicurl' => request()->post('musicurl', ''),
+                        'hqmusicurl' => request()->post('hqmusicurl', ''),
+                        'thumb_media_id' => request()->post('thumb_media_id', ''),
+                    ]];
+                    break;
+                case 'news':
+                    // 图文消息需要 articles 数组
+                    $articles = request()->post('articles', []);
+                    if (empty($articles)) {
+                        return $this->error('图文消息的articles不能为空');
+                    }
+                    $msgData = ['news' => ['articles' => $articles]];
+                    break;
+                default:
+                    return $this->error('不支持的消息类型: ' . $msgType);
+            }
+
+            // 发送客服消息
+            $result = WechatApi::getInstance()->sendCustomMessage($openid, $msgType, $msgData);
+
+            if ($result['errcode'] === 0) {
+                // 记录回复消息到数据库
+                Db::name('wechat_message')->insert([
+                    'openid' => $openid,
+                    'from_username' => $this->appid,
+                    'to_username' => $openid,
+                    'msg_type' => 'reply_' . $msgType,
+                    'content' => $content ?: '[客服消息]',
+                    'media_id' => $mediaId,
+                    'status' => 1,
+                    'create_time' => date('Y-m-d H:i:s'),
+                    'update_time' => date('Y-m-d H:i:s'),
+                ]);
+
+                return $this->success(null, '回复成功');
+            }
+
+            return $this->error('回复失败: ' . ($result['errmsg'] ?? '未知错误'));
         } catch (\Exception $e) {
+            Log::error('客服回复异常: ' . $e->getMessage());
             return $this->error('回复失败: ' . $e->getMessage());
         }
     }
