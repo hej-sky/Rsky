@@ -2,10 +2,76 @@
 
 namespace app\controller\admin;
 
+use app\model\Admin;
 use app\model\Module as ModuleModel;
+use app\model\ModulePermission;
 use app\service\ModuleService;
 class ModuleController extends BaseController
 {
+    /**
+     * 检查当前管理员是否有指定模块的操作权限
+     * 超级管理员(id=1)和全权限角色(permission_ids="*")跳过检查
+     */
+    protected function checkModulePermission(string $code, string $action): bool
+    {
+        $adminId = $this->getAdminId();
+        if ($adminId === 1) {
+            return true;
+        }
+
+        $admin = Admin::with('role')->find($adminId);
+        if (!$admin || !$admin->role) {
+            return false;
+        }
+
+        if ($admin->role->permission_ids === '*') {
+            return true;
+        }
+
+        return ModulePermission::checkPermission($admin->role_id, $code, $action);
+    }
+
+    /**
+     * 获取当前管理员对各模块的操作权限
+     */
+    public function permissions()
+    {
+        $adminId = $this->getAdminId();
+        $isAdmin = $adminId === 1;
+
+        if ($isAdmin) {
+            $modules = ModuleModel::column('code');
+            $permissions = [];
+            foreach ($modules as $code) {
+                $permissions[$code] = ['can_install' => true, 'can_uninstall' => true];
+            }
+            return $this->success($permissions);
+        }
+
+        $admin = Admin::with('role')->find($adminId);
+        if (!$admin || !$admin->role) {
+            return $this->success([]);
+        }
+
+        if ($admin->role->permission_ids === '*') {
+            $modules = ModuleModel::column('code');
+            $permissions = [];
+            foreach ($modules as $code) {
+                $permissions[$code] = ['can_install' => true, 'can_uninstall' => true];
+            }
+            return $this->success($permissions);
+        }
+
+        $modulePermissions = ModulePermission::where('role_id', $admin->role_id)->select();
+        $permissions = [];
+        foreach ($modulePermissions as $mp) {
+            $permissions[$mp->module_code] = [
+                'can_install' => (bool) $mp->can_install,
+                'can_uninstall' => (bool) $mp->can_uninstall,
+            ];
+        }
+        return $this->success($permissions);
+    }
     public function list()
     {
         $modules = ModuleModel::where('is_installed', 1)->order('sort', 'asc')->order('id', 'asc')->select();
@@ -38,6 +104,10 @@ class ModuleController extends BaseController
 
     public function install($code)
     {
+        if (!$this->checkModulePermission($code, 'install')) {
+            return $this->error('您没有安装该模块的权限');
+        }
+
         $existing = ModuleModel::where('code', $code)->find();
         if ($existing && $existing->is_installed) {
             return $this->error('模块已安装');
@@ -58,6 +128,10 @@ class ModuleController extends BaseController
 
     public function uninstall($code)
     {
+        if (!$this->checkModulePermission($code, 'uninstall')) {
+            return $this->error('您没有卸载该模块的权限');
+        }
+
         $module = ModuleModel::where('code', $code)->find();
         if (!$module) {
             return $this->error('模块不存在');
@@ -70,9 +144,10 @@ class ModuleController extends BaseController
         }
 
         $keepData = (bool) request()->post('keepData', false);
+        $backup = (bool) request()->post('backup', false);
 
         try {
-            $result = ModuleService::uninstall($code, $keepData);
+            $result = ModuleService::uninstall($code, $keepData, $backup);
             if ($result) {
                 return $this->success(null, '卸载成功');
             }

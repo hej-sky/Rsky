@@ -35,12 +35,12 @@
                 <div class="module-actions">
                   <el-button v-if="item.is_system" type="info" size="small" disabled>不可卸载</el-button>
                   <template v-else-if="item.is_installed">
-                    <el-button type="danger" size="small" @click="handleUninstall(item)">
+                    <el-button type="danger" size="small" @click="handleUninstall(item)" :disabled="!canUninstall(item.code)">
                       卸载
                     </el-button>
                   </template>
                   <template v-else>
-                    <el-button type="primary" size="small" @click="handleInstall(item)">
+                    <el-button type="primary" size="small" @click="handleInstall(item)" :disabled="!canInstall(item.code)">
                       安装
                     </el-button>
                   </template>
@@ -69,7 +69,7 @@
                 </div>
                 <div class="module-actions">
                   <el-button v-if="item.is_system" type="info" size="small" disabled>不可卸载</el-button>
-                  <el-button v-else type="danger" size="small" @click="handleUninstall(item)">
+                  <el-button v-else type="danger" size="small" @click="handleUninstall(item)" :disabled="!canUninstall(item.code)">
                     卸载
                   </el-button>
                 </div>
@@ -100,7 +100,7 @@
                 <div class="module-actions">
                   <el-button v-if="item.is_system" type="info" size="small" disabled>系统模块</el-button>
                   <el-button v-else-if="item.is_installed" type="success" size="small" disabled>已安装</el-button>
-                  <el-button v-else type="primary" size="small" @click="handleInstall(item)">
+                  <el-button v-else type="primary" size="small" @click="handleInstall(item)" :disabled="!canInstall(item.code)">
                     安装
                   </el-button>
                 </div>
@@ -125,6 +125,19 @@ const activeTab = ref('all')
 const installedList = ref<any[]>([])
 const availableList = ref<any[]>([])
 const allList = ref<any[]>([])
+
+// 模块操作权限
+const modulePermissions = ref<Record<string, { can_install: boolean; can_uninstall: boolean }>>({})
+
+const canInstall = (code: string) => {
+  const perm = modulePermissions.value[code]
+  return perm ? perm.can_install : false
+}
+
+const canUninstall = (code: string) => {
+  const perm = modulePermissions.value[code]
+  return perm ? perm.can_uninstall : false
+}
 
 const iconMap: Record<string, any> = {
   'ChatDotRound': Tickets,
@@ -177,8 +190,19 @@ const loadAvailable = async () => {
   }
 }
 
+const loadPermissions = async () => {
+  try {
+    const res = await request.get('/module/permissions')
+    if (res.code === 0 || res.code === 200) {
+      modulePermissions.value = res.data || {}
+    }
+  } catch (error) {
+    console.error(error)
+  }
+}
+
 const loadAllData = async () => {
-  await Promise.all([loadAll(), loadInstalled(), loadAvailable()])
+  await Promise.all([loadAll(), loadInstalled(), loadAvailable(), loadPermissions()])
 }
 
 const handleSync = async () => {
@@ -233,32 +257,48 @@ const handleInstall = async (item: any) => {
 
 const handleUninstall = async (item: any) => {
   try {
-    await ElMessageBox.confirm(`确定要卸载"${item.name}"模块吗？卸载后相关菜单将被删除！`, '警告', {
-      confirmButtonText: '卸载并删除数据',
-      cancelButtonText: '取消',
-      distinguishCancelAndClose: true,
-      type: 'warning'
-    })
-    await request.post(`/module/uninstall/${item.code}`, { keepData: false })
-    
-    await request.post('/module/refreshAfterInstall')
-    sessionStorage.removeItem('rskycms_menu_tree')
-    
-    ElMessageBox.alert(
-      `模块"${item.name}"卸载成功！缓存已清除，请刷新页面。`,
-      '卸载成功',
+    await ElMessageBox.confirm(
+      `确定要卸载"${item.name}"模块吗？卸载后相关菜单将被删除，数据将被清除！`,
+      '卸载确认',
       {
-        confirmButtonText: '立即刷新',
-        type: 'success',
-        callback: () => {
-          window.location.reload()
-        }
+        confirmButtonText: '备份数据库并卸载',
+        cancelButtonText: '直接卸载',
+        distinguishCancelAndClose: true,
+        type: 'warning'
       }
     )
-  } catch (error) {
-    if (error !== 'cancel') {
-      console.error(error)
+    // 点击"备份数据库并卸载"
+    await doUninstall(item.code, false, true)
+  } catch (action) {
+    if (action === 'cancel') {
+      // 点击"直接卸载"
+      await doUninstall(item.code, false, false)
+    } else if (action !== 'close') {
+      console.error(action)
     }
+  }
+}
+
+const doUninstall = async (code: string, keepData: boolean, backup: boolean) => {
+  try {
+    await request.post(`/module/uninstall/${code}`, { keepData, backup })
+
+    await request.post('/module/refreshAfterInstall')
+    sessionStorage.removeItem('rskycms_menu_tree')
+
+    const msg = backup
+      ? `模块卸载成功！数据库已备份，缓存已清除，请刷新页面。`
+      : `模块卸载成功！缓存已清除，请刷新页面。`
+
+    ElMessageBox.alert(msg, '卸载成功', {
+      confirmButtonText: '立即刷新',
+      type: 'success',
+      callback: () => {
+        window.location.reload()
+      }
+    })
+  } catch (error) {
+    console.error(error)
   }
 }
 

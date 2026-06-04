@@ -471,6 +471,8 @@ Route::group($adminPrefix, function () {
         Route::post('role/delete/:id', '\\app\\controller\\admin\\RoleController/delete');
         Route::get('role/permission/:id', '\\app\\controller\\admin\\RoleController/getPermission');
         Route::post('role/permission/:id', '\\app\\controller\\admin\\RoleController/setPermission');
+        Route::get('role/modulePermission/:id', '\\app\\controller\\admin\\RoleController/getModulePermission');
+        Route::post('role/modulePermission/:id', '\\app\\controller\\admin\\RoleController/setModulePermission');
 
         // 菜单管理
         Route::get('menu/list', '\\app\\controller\\admin\\MenuController/list');
@@ -1035,6 +1037,7 @@ Route::group($adminPrefix, function () {
         Route::get('module/list', '\\app\\controller\\admin\\ModuleController/list');
         Route::get('module/available', '\\app\\controller\\admin\\ModuleController/available');
         Route::get('module/all', '\\app\\controller\\admin\\ModuleController/all');
+        Route::get('module/permissions', '\\app\\controller\\admin\\ModuleController/permissions');
         Route::get('module/detail/:code', '\\app\\controller\\admin\\ModuleController/detail');
         Route::get('module/config/:code', '\\app\\controller\\admin\\ModuleController/getConfig');
         Route::post('module/config/:code', '\\app\\controller\\admin\\ModuleController/saveConfig');

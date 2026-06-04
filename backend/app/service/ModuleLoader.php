@@ -274,19 +274,23 @@ class ModuleLoader
     public static function backupTable(string $tableName): ?string
     {
         try {
-            // 使用参数化查询检查表是否存在
-            $tables = Db::query("SHOW TABLES LIKE ?", [$tableName]);
+            // 使用 INFORMATION_SCHEMA 检查表是否存在（支持参数绑定）
+            $pdo = Db::getPdo();
+            $stmt = $pdo->prepare("SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?");
+            $stmt->execute([$tableName]);
+            $tables = $stmt->fetchAll();
             if (empty($tables)) {
                 Log::info("Table not found: {$tableName}, skip backup");
                 return 'skipped_' . $tableName;
             }
 
             $backupTableName = $tableName . '_' . date('YmdHis');
-            $existingBackup = Db::query("SHOW TABLES LIKE ?", [$backupTableName]);
+            $stmt = $pdo->prepare("SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?");
+            $stmt->execute([$backupTableName]);
+            $existingBackup = $stmt->fetchAll();
             if (!empty($existingBackup)) $backupTableName .= '_' . mt_rand(1000, 9999);
 
             // 使用 PDO 执行 DDL，表名由系统生成，非用户输入，不存在注入风险
-            $pdo = Db::getPdo();
             $safeTableName = '`' . str_replace('`', '``', $tableName) . '`';
             $safeBackupTableName = '`' . str_replace('`', '``', $backupTableName) . '`';
             $pdo->exec("CREATE TABLE {$safeBackupTableName} LIKE {$safeTableName}");

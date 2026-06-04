@@ -10,6 +10,7 @@ DROP TABLE IF EXISTS `cms_rsky_cn`.`config`;
 DROP TABLE IF EXISTS `cms_rsky_cn`.`content_access_control`;
 DROP TABLE IF EXISTS `cms_rsky_cn`.`menu`;
 DROP TABLE IF EXISTS `cms_rsky_cn`.`module`;
+DROP TABLE IF EXISTS `cms_rsky_cn`.`module_permission`;
 DROP TABLE IF EXISTS `cms_rsky_cn`.`nav`;
 DROP TABLE IF EXISTS `cms_rsky_cn`.`permission`;
 DROP TABLE IF EXISTS `cms_rsky_cn`.`role`;
@@ -142,6 +143,17 @@ CREATE TABLE `role` (
   `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC COMMENT='角色表';
+CREATE TABLE `module_permission` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `role_id` int(11) NOT NULL COMMENT '角色ID',
+  `module_code` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '模块代码',
+  `can_install` tinyint(1) NOT NULL DEFAULT '0' COMMENT '允许安装 1是 0否',
+  `can_uninstall` tinyint(1) NOT NULL DEFAULT '0' COMMENT '允许卸载 1是 0否',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE KEY `role_module` (`role_id`,`module_code`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC COMMENT='模块操作权限表';
 CREATE TABLE `user` (
   `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '用户ID',
   `username` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '用户名',
