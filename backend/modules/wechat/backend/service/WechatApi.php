@@ -76,7 +76,7 @@ class WechatApi
     }
 
     /**
-     * 获取access_token（带缓存，提前200秒过期）
+     * 获取access_token（使用stable_token接口，带缓存，提前200秒过期）
      */
     public function getAccessToken(): ?string
     {
@@ -87,14 +87,13 @@ class WechatApi
             return $accessToken;
         }
 
-        $url = sprintf(
-            '%s/cgi-bin/token?grant_type=client_credential&appid=%s&secret=%s',
-            self::BASE_URL,
-            $this->appid,
-            $this->appsecret
-        );
+        $url = sprintf('%s/cgi-bin/stable_token', self::BASE_URL);
+        $result = $this->httpPost($url, [
+            'grant_type' => 'client_credential',
+            'appid' => $this->appid,
+            'secret' => $this->appsecret,
+        ]);
 
-        $result = $this->httpGet($url);
         if (!$result || !isset($result['access_token'])) {
             Log::error('获取access_token失败: ' . json_encode($result));
             return null;

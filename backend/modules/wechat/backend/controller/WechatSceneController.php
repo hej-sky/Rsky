@@ -247,27 +247,37 @@ class WechatSceneController extends \app\BaseController
      * 缓存时间为 expires_in - 300 秒（提前5分钟过期，避免边界问题）。
      *
      * 微信API：
-     * GET https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=APPID&secret=APPSECRET
+     * POST https://api.weixin.qq.com/cgi-bin/stable_token
      *
      * @param array $config 微信公众号配置（含appid、appsecret）
      * @return string|null Access Token，获取失败返回null
      */
     protected function getAccessToken(array $config): ?string
     {
-        $cacheKey = 'wechat_access_token';
+        $cacheKey = 'wechat_access_token_stable';
         $token = \think\facade\Cache::get($cacheKey);
 
         if ($token) {
             return $token;
         }
 
-        $url = sprintf(
-            'https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=%s&secret=%s',
-            $config['appid'],
-            $config['appsecret']
-        );
+        $url = 'https://api.weixin.qq.com/cgi-bin/stable_token';
 
-        $response = @file_get_contents($url);
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
+            'grant_type' => 'client_credential',
+            'appid' => $config['appid'],
+            'secret' => $config['appsecret'],
+        ], JSON_UNESCAPED_UNICODE));
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json; charset=utf-8']);
+        $response = curl_exec($ch);
+        curl_close($ch);
+
         if (!$response) {
             return null;
         }
