@@ -297,8 +297,10 @@ const doUninstall = async (code: string, keepData: boolean, backup: boolean) => 
         window.location.reload()
       }
     })
-  } catch (error) {
-    console.error(error)
+  } catch (error: any) {
+    // request.ts 拦截器已通过 ElMessage.error 显示了后端返回的错误信息
+    // 这里不再重复弹窗，仅记录日志
+    console.error('卸载失败:', error?.message || error)
   }
 }
 

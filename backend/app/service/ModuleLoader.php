@@ -274,8 +274,14 @@ class ModuleLoader
     public static function backupTable(string $tableName): ?string
     {
         try {
-            // 使用 INFORMATION_SCHEMA 检查表是否存在（支持参数绑定）
+            // 确保数据库连接已建立
             $pdo = Db::getPdo();
+            if (!$pdo) {
+                Db::query("SELECT 1");
+                $pdo = Db::getPdo();
+            }
+
+            // 使用 INFORMATION_SCHEMA 检查表是否存在（支持参数绑定）
             $stmt = $pdo->prepare("SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?");
             $stmt->execute([$tableName]);
             $tables = $stmt->fetchAll();
@@ -301,7 +307,7 @@ class ModuleLoader
             return $backupTableName;
         } catch (\Exception $e) {
             Log::error("Failed to backup table {$tableName}: " . $e->getMessage());
-            return null;
+            return 'error_' . $tableName . ':' . $e->getMessage();
         }
     }
 
@@ -331,11 +337,13 @@ class ModuleLoader
             if ($backupTable) {
                 if (str_starts_with($backupTable, 'skipped_')) {
                     $result['skipped_tables'][] = $tableName;
+                } elseif (str_starts_with($backupTable, 'error_')) {
+                    $result['errors'][] = "备份表 {$tableName} 失败";
                 } else {
                     $result['backup_tables'][] = $backupTable;
                 }
             } else {
-                $result['errors'][] = "Failed to backup table: {$tableName}";
+                $result['errors'][] = "备份表 {$tableName} 失败";
             }
         }
 

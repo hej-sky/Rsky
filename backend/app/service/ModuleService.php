@@ -186,7 +186,19 @@ class ModuleService
                     $backupResult = ModuleLoader::backupModuleTables($code);
 
                     if (!$backupResult['success']) {
-                        Log::warning("Failed to backup some tables for module: {$code}, errors: " . implode(', ', $backupResult['errors']));
+                        $errorDetail = implode('；', $backupResult['errors']);
+                        Log::error("Failed to backup tables for module: {$code}, errors: {$errorDetail}");
+                        throw new \RuntimeException("数据库备份失败，已中止卸载：{$errorDetail}");
+                    }
+
+                    if (!empty($backupResult['skipped_tables'])) {
+                        $skippedDetail = implode('、', $backupResult['skipped_tables']);
+                        Log::error("Tables not found for module: {$code}, skipped: {$skippedDetail}");
+                        throw new \RuntimeException("数据库备份失败：以下表未找到（{$skippedDetail}），已中止卸载");
+                    }
+
+                    if (empty($backupResult['backup_tables']) && !empty($backupResult['tables'])) {
+                        throw new \RuntimeException('数据库备份失败：所有表均未成功备份，已中止卸载');
                     }
 
                     if (!empty($backupResult['backup_tables'])) {
@@ -225,6 +237,8 @@ class ModuleService
             Log::info("Module uninstalled: {$code}, keepData: " . ($keepData ? 'yes' : 'no') . ", backup: " . ($backup ? 'yes' : 'no'));
             ModuleCheck::clearCache();
             return true;
+        } catch (\RuntimeException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error("Failed to uninstall module {$code}: " . $e->getMessage());
             return false;

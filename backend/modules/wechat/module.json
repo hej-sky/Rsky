@@ -101,7 +101,7 @@
         },
         {
             "name": "发布管理",
-            "path": "/module/wechat/publish",
+            "path": "/module/wechat/publishes",
             "component": "WechatPublishList",
             "sort": 14
         },

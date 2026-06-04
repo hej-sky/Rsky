@@ -222,6 +222,26 @@ class ModuleUninstallBackupTest extends TestCase
         self::ensureModuleInstalled();
     }
 
+    /**
+     * 测试6：备份失败时卸载被中止，抛出 RuntimeException
+     */
+    public function testUninstallAbortedWhenBackupFails()
+    {
+        // 确保表和数据存在
+        self::ensureTestTableExists();
+        self::insertTestData();
+        self::ensureModuleInstalled();
+
+        // 先删除表，模拟备份时表不存在但 getModuleTableNames 能从 SQL 解析出表名的场景
+        // 这种情况下 backupTable 返回 skipped_，backup_tables 为空，但 tables 非空
+        Db::execute("DROP TABLE IF EXISTS `" . self::$testTableName . "`");
+
+        // 执行 backup=true 卸载，应抛出 RuntimeException
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('数据库备份失败');
+        ModuleService::uninstall(self::$testModuleCode, false, true);
+    }
+
     // ========== 辅助方法 ==========
 
     private static function ensureTestTableExists(): void
