@@ -514,7 +514,7 @@ INSERT INTO `menu` VALUES (49, '客服消息', NULL, '/module/wechat/custom', 'W
 INSERT INTO `menu` VALUES (50, '模板消息', NULL, '/module/wechat/template', 'WechatTemplate', 38, 11, 1, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
 INSERT INTO `menu` VALUES (51, '标签管理', NULL, '/module/wechat/tags', 'WechatTagList', 38, 12, 1, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
 INSERT INTO `menu` VALUES (52, '草稿箱', NULL, '/module/wechat/drafts', 'WechatDraftList', 38, 13, 1, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
-INSERT INTO `menu` VALUES (53, '发布管理', NULL, '/module/wechat/publish', 'WechatPublishList', 38, 14, 1, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
+INSERT INTO `menu` VALUES (53, '发布管理', NULL, '/module/wechat/publishes', 'WechatPublishList', 38, 14, 1, '2026-06-04 21:24:46', '2026-06-04 22:09:17');
 INSERT INTO `menu` VALUES (54, '数据统计', NULL, '/module/wechat/stats', 'WechatStats', 38, 15, 1, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
 INSERT INTO `menu` VALUES (55, '辅助工具', NULL, '/module/wechat/helper', 'WechatHelper', 38, 16, 1, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
 

@@ -11,7 +11,7 @@
  Target Server Version : 50744 (5.7.44-log)
  File Encoding         : 65001
 
- Date: 04/06/2026 21:30:25
+ Date: 04/06/2026 22:15:07
 */
 
 SET NAMES utf8mb4;
@@ -296,9 +296,9 @@ INSERT INTO `config` VALUES (8, 'cms', 'upload_type', 'local', '上传方式', '
 INSERT INTO `config` VALUES (9, 'cms', 'upload_max_size', '10', '上传大小限制(MB)', 'number', 9, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
 INSERT INTO `config` VALUES (10, 'cms', 'upload_allow_ext', 'jpg,jpeg,png,gif,bmp,webp,svg', '允许上传类型', 'text', 10, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
 INSERT INTO `config` VALUES (11, 'cms', 'admin_ui_type', 'element', '后台UI主题', 'select', 11, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `config` VALUES (43, 'wechat', 'wechat_appid', '', 'AppID', 'text', 1, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
-INSERT INTO `config` VALUES (44, 'wechat', 'wechat_appsecret', '', 'AppSecret', 'text', 2, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
-INSERT INTO `config` VALUES (45, 'wechat', 'wechat_token', '', 'Token', 'text', 3, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
+INSERT INTO `config` VALUES (43, 'wechat', 'wechat_appid', 'wx0501eb4ac50b4b3c', 'AppID', 'text', 1, '2026-06-04 21:24:46', '2026-06-04 22:13:27');
+INSERT INTO `config` VALUES (44, 'wechat', 'wechat_appsecret', 'b8f7a52e4d774558eb99fe2e46966ab7', 'AppSecret', 'text', 2, '2026-06-04 21:24:46', '2026-06-04 22:13:27');
+INSERT INTO `config` VALUES (45, 'wechat', 'wechat_token', 'rskycms_token_2026', 'Token', 'text', 3, '2026-06-04 21:24:46', '2026-06-04 22:13:27');
 INSERT INTO `config` VALUES (46, 'wechat', 'wechat_encoding_aes_key', '', 'EncodingAESKey', 'text', 4, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
 INSERT INTO `config` VALUES (47, 'wechat', 'wechat_service_enabled', '0', '启用微信公众号服务（总开关）', 'boolean', 5, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
 INSERT INTO `config` VALUES (48, 'wechat', 'wechat_login_enabled', '0', '启用微信快捷登录', 'boolean', 6, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
@@ -527,7 +527,7 @@ INSERT INTO `menu` VALUES (49, '客服消息', NULL, '/module/wechat/custom', 'W
 INSERT INTO `menu` VALUES (50, '模板消息', NULL, '/module/wechat/template', 'WechatTemplate', 38, 11, 1, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
 INSERT INTO `menu` VALUES (51, '标签管理', NULL, '/module/wechat/tags', 'WechatTagList', 38, 12, 1, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
 INSERT INTO `menu` VALUES (52, '草稿箱', NULL, '/module/wechat/drafts', 'WechatDraftList', 38, 13, 1, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
-INSERT INTO `menu` VALUES (53, '发布管理', NULL, '/module/wechat/publish', 'WechatPublishList', 38, 14, 1, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
+INSERT INTO `menu` VALUES (53, '发布管理', NULL, '/module/wechat/publishes', 'WechatPublishList', 38, 14, 1, '2026-06-04 21:24:46', '2026-06-04 22:09:17');
 INSERT INTO `menu` VALUES (54, '数据统计', NULL, '/module/wechat/stats', 'WechatStats', 38, 15, 1, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
 INSERT INTO `menu` VALUES (55, '辅助工具', NULL, '/module/wechat/helper', 'WechatHelper', 38, 16, 1, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
 
@@ -860,11 +860,12 @@ CREATE TABLE `wechat_auto_reply`  (
   INDEX `status`(`status`) USING BTREE,
   INDEX `idx_link_type`(`link_type`) USING BTREE,
   INDEX `idx_link_id`(`link_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '自动回复规则表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '自动回复规则表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_auto_reply
 -- ----------------------------
+INSERT INTO `wechat_auto_reply` VALUES (1, 'subscribe', 0, 'text', '欢迎关注！', '', '', 0, 1, '2026-06-04 22:14:26', '2026-06-04 22:14:26');
 
 -- ----------------------------
 -- Table structure for wechat_draft
@@ -885,7 +886,7 @@ CREATE TABLE `wechat_draft`  (
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信草稿表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信草稿表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_draft
@@ -902,7 +903,7 @@ CREATE TABLE `wechat_group`  (
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信粉丝分组表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信粉丝分组表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_group
@@ -932,7 +933,7 @@ CREATE TABLE `wechat_mass_send`  (
   INDEX `msg_type`(`msg_type`) USING BTREE,
   INDEX `status`(`status`) USING BTREE,
   INDEX `tag_id`(`tag_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信群发消息记录表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信群发消息记录表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_mass_send
@@ -959,7 +960,7 @@ CREATE TABLE `wechat_material`  (
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `type`(`type`) USING BTREE,
   INDEX `media_id`(`media_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信素材表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信素材表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_material
@@ -981,7 +982,7 @@ CREATE TABLE `wechat_menu`  (
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信菜单表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信菜单表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_menu
@@ -1007,7 +1008,7 @@ CREATE TABLE `wechat_message`  (
   INDEX `from_username`(`from_username`) USING BTREE,
   INDEX `msg_type`(`msg_type`) USING BTREE,
   INDEX `idx_openid`(`openid`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信消息表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信消息表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_message
@@ -1029,7 +1030,7 @@ CREATE TABLE `wechat_publish`  (
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `draft_id`(`draft_id`) USING BTREE,
   INDEX `article_id`(`article_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信发布记录表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信发布记录表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_publish
@@ -1053,7 +1054,7 @@ CREATE TABLE `wechat_scene`  (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `scene_id`(`scene_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信场景表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信场景表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_scene
@@ -1072,7 +1073,7 @@ CREATE TABLE `wechat_tag`  (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `tag_id`(`tag_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信用户标签表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信用户标签表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_tag
@@ -1093,7 +1094,7 @@ CREATE TABLE `wechat_template`  (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `template_id`(`template_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信模板消息表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信模板消息表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_template
@@ -1116,7 +1117,7 @@ CREATE TABLE `wechat_template_log`  (
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `openid`(`openid`) USING BTREE,
   INDEX `template_id`(`template_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信模板发送记录表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信模板发送记录表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_template_log
@@ -1158,7 +1159,7 @@ CREATE TABLE `wechat_user`  (
   INDEX `idx_ac`(`acid`) USING BTREE,
   INDEX `idx_update_time`(`update_time`) USING BTREE,
   INDEX `idx_nickname`(`nickname`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信粉丝表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信粉丝表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_user
