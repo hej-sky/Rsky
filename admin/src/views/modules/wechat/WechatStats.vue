@@ -100,11 +100,11 @@ const dateRange = ref<[string, string] | null>(null)
 const dateShortcuts = [
   {
     text: '最近7天',
-    value: () => [dayjs().subtract(7, 'day').format('YYYY-MM-DD'), dayjs().format('YYYY-MM-DD')]
+    value: () => [dayjs().subtract(7, 'day').format('YYYY-MM-DD'), dayjs().subtract(1, 'day').format('YYYY-MM-DD')]
   },
   {
-    text: '最近30天',
-    value: () => [dayjs().subtract(30, 'day').format('YYYY-MM-DD'), dayjs().format('YYYY-MM-DD')]
+    text: '最近14天',
+    value: () => [dayjs().subtract(14, 'day').format('YYYY-MM-DD'), dayjs().subtract(1, 'day').format('YYYY-MM-DD')]
   }
 ]
 
@@ -113,13 +113,28 @@ const activeTab = ref('userSummary')
 const loading = ref(false)
 const statsData = ref<any[]>([])
 
-// 日期范围默认值
-const defaultDates = () => [dayjs().subtract(7, 'day').format('YYYY-MM-DD'), dayjs().format('YYYY-MM-DD')] as [string, string]
+// 日期范围默认值（微信API限制：end_date不能超过昨天）
+const defaultDates = () => [dayjs().subtract(7, 'day').format('YYYY-MM-DD'), dayjs().subtract(1, 'day').format('YYYY-MM-DD')] as [string, string]
 
 /** 查询统计数据 */
 const queryStats = async () => {
   const dates = dateRange.value || defaultDates()
   const [begin_date, end_date] = dates
+
+  // 微信数据立方体API限制校验
+  const today = dayjs().format('YYYY-MM-DD')
+  const yesterday = dayjs().subtract(1, 'day').format('YYYY-MM-DD')
+  
+  if (end_date > yesterday) {
+    ElMessage.warning('微信统计数据的结束日期不能超过昨天')
+    return
+  }
+
+  const daysDiff = dayjs(end_date).diff(dayjs(begin_date), 'day')
+  if (daysDiff > 7) {
+    ElMessage.warning('微信统计数据的时间范围不能超过7天')
+    return
+  }
 
   requireWechatApi(async () => {
     loading.value = true
