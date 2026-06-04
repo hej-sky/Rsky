@@ -12,7 +12,10 @@
     "MassSendList": "mass-send",
     "MassSend": "mass-send",
     "ApiRuleList": "api-rules",
-    "CustomApiRuleList": "list"
+    "CustomApiRuleList": "list",
+    "WechatDraftList": "drafts",
+    "WechatPublishList": "publishes",
+    "WechatTagList": "tags"
   },
   "shared_components": {
     "ModuleConfig": "config-base"

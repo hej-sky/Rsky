@@ -16,14 +16,10 @@ import router from './router'
 import pinia from './stores'
 // 修复 P1-16: 使用预编译 CSS（已预处理的 chunk CSS），按需组件的 CSS 由构建工具自动注入
 import 'element-plus/theme-chalk/index.css'
-// 修复 P1-16: 中文语言包（按需引入模式下需要显式 provide）
-import zhCn from 'element-plus/es/locale/lang/zh-cn'
+// 中文语言包：在 App.vue 中通过 el-config-provider 全局配置
 
 const app = createApp(App)
 
-// 修复 P1-16: 仅注册语言包（按需模式下无需 app.use(ElementPlus)）
-app.provide('locale', zhCn)
-// 修复 P1-16: ElementPlus 提供的 useLocale 工具用于组件 i18n
 app.use(router)
 app.use(pinia)
 app.mount('#app')

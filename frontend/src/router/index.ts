@@ -20,9 +20,6 @@ import type { RouteRecordRaw } from 'vue-router'
 import { generateAutoRoutes, getAvailableRoutes } from './auto-routes'
 import { initRouteDebugger } from './debug'
 import { accessGuard } from '@/utils/accessGuard'
-import { useWechatShare } from '@/composables/useWechatShare'
-
-const { onRouteChange } = useWechatShare()
 
 const enableRouteLog = import.meta.env.VITE_ENABLE_ROUTE_LOG === 'true'
 
@@ -223,7 +220,16 @@ router.afterEach((to, from) => {
     }
   }
 
-  onRouteChange()
+  // 延迟调用 useWechatShare 避免循环依赖（router → request → router）
+  void (async () => {
+    try {
+      const { useWechatShare } = await import('@/composables/useWechatShare')
+      const { onRouteChange } = useWechatShare()
+      onRouteChange()
+    } catch (e) {
+      // 静默忽略加载失败
+    }
+  })()
   
   // 路由匹配诊断信息
   if (import.meta.env.DEV) {

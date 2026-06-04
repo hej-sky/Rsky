@@ -441,8 +441,8 @@ class WechatCustomController extends \app\BaseController
 
             $query = Db::name('wechat_message');
 
-            // 筛选已接收的消息（msgtype=1表示用户发送的消息）
-            $query->where('msgtype', 1);
+            // 注意：wechat_message 表无 msgtype/direction 字段区分消息方向
+            // 如需区分用户消息/客服回复，需添加方向字段
 
             if ($openid) {
                 $query->where('from_username', $openid);
