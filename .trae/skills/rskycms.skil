@@ -1,358 +1,144 @@
-# RskyCMS 项目开发 Skill 配置
+---
+name: rskycms-quick
+description: "RskyCMS 项目的精简快速参考（Quick Reference）。Use this skill when you need a fast lookup of routes, file paths, modules, or commands for the RskyCMS project. For full conventions, see rskycms-skill.md."
+---
 
-## 项目概述
-这是一个基于 PHP ThinkPHP 8 + Vue 3 + Element Plus 的内容管理系统，采用前后端分离架构，支持插件化扩展和自动路由系统。
+# RskyCMS 快速参考
+
+> 本文件是速查表，**完整规范请看 `rskycms-skill.md`**。
 
 ## 技术栈
-- 后端: **PHP 8.2+**（强制要求，不再支持 PHP 8.0/8.1）, ThinkPHP 8.x, MySQL 5.7+
-- 后台前端: Vue 3, TypeScript, Element Plus, Pinia, Vite（自动路由系统）
-- 前台前端: Vue 3, TypeScript, Element Plus, Vite（自动路由系统）
-- 前台静态页面: Vue CDN 版、jQuery 版、H5 移动端
 
-> **PHP 8.2 兼容约束**：
-> - 控制器属性必须显式声明（避免动态属性警告）
-> - 优先使用联合类型（`int|string`）和 readonly 修饰符
-> - 避免三元表达式两分支返回相同值
-> - composer.json 已锁定 `>=8.2.0`，PHP 8.0/8.1 上 `composer install` 会被拒绝
-> - 运行 `phpunit tests/PhpVersionTest.php` 可验证当前环境是否满足要求
+- 后端：**PHP 8.2+** · ThinkPHP 8.x · MySQL 5.7+
+- 前端：Vue 3 · TypeScript · Element Plus · Pinia · Vite
+- 静态页：Vue CDN 版（`public/page/`）· jQuery 版（`public/page-jquery/`）· H5（`public/h5/`）
 
-## 目录结构
-```
-d:\gitee\rsky-cms\
-├── backend/                    # 后端项目（ThinkPHP 8.x）
-│   ├── app/
-│   │   ├── controller/         # 控制器（admin/、index/ 子目录）
-│   │   ├── model/              # 模型
-│   │   ├── middleware/         # 中间件（Auth、Cors、ModuleCheck）
-│   │   ├── service/            # 服务层（ModuleService、ModuleLoader、AutoRouteService）
-│   │   ├── library/            # 助手类（RouteHelper）
-│   │   └── BaseController.php
-│   ├── config/                 # 配置文件（含 route-prefix.php、cors.php）
-│   ├── route/                  # 路由（app.php，混合模式：手动+自动）
-│   ├── modules/                # 插件模块（7个）
-│   ├── sql/                    # 数据库脚本
-│   └── public/                 # 入口目录
-│       ├── admin/              # admin 构建产物部署目录
-│       ├── app/                # 前台构建产物部署目录
-│       ├── page/               # 前台页面（Vue CDN 版）
-│       ├── page-jquery/        # 前台页面（jQuery 版）
-│       ├── h5/                 # 移动端 H5 页面
-│       └── admin-cdn/          # CDN 版管理后台
-├── admin/                      # 后台管理前端（Vue 3 + Vite + 自动路由）
-│   └── src/
-│       ├── views/
-│       │   └── modules/        # 模块页面（自动生成路由）
-│       ├── router/
-│       │   ├── auto-routes.ts  # 自动路由生成器
-│       │   └── index.ts        # 路由配置入口
-│       ├── stores/
-│       ├── config/
-│       ├── composables/
-│       └── utils/
-├── frontend/                   # 前台展示前端（Vue 3 + Vite + 自动路由）
-│   └── src/
-│       ├── views/
-│       │   └── modules/        # 模块页面（自动生成路由）
-│       ├── router/
-│       │   ├── auto-routes.ts  # 自动路由生成器
-│       │   └── index.ts        # 路由配置入口
-│       ├── stores/
-│       ├── config/
-│       └── utils/
-└── backend/sql/cms_rsky_cn.sql # 数据库初始化脚本
-```
+## 内置模块（9 个）
 
-## 自动路由系统
+`codegen` · `wechat` · `content` · `page` · `tag` · `advert` · `friendlink` · `guestbook` · `customapi`
 
-项目采用**混合路由模式**：手动路由 + 自动路由。
+## 自动路由
 
-### 前端自动路由
-- **工作原理**：基于 Vite `import.meta.glob` 扫描 `.vue` 文件，按命名约定自动生成路由
-- **admin 后台**：扫描 `admin/src/views/modules/`，命名 `{模块名Pascal}{功能}.vue`，生成 `/module/{模块代码}/{功能路径}`
-- **frontend 前台**：扫描 `frontend/src/views/modules/`，命名规则同 admin
-- **特殊映射**：不符合命名规范的组件在 `auto-routes.ts` 的 `SPECIAL_ROUTE_MAPPINGS` 中配置
-- **共享组件**：放在根目录的共享组件（如 `ModuleConfig.vue`）需手动注册路由
+**前端**（`{PascalName}{Func}.vue` → `/module/{code}/{func}`）：
 
-### 后端自动路由
-- **工作原理**：基于 PHP ReflectionClass 反射机制扫描控制器方法，按方法命名自动生成路由
-- **方法命名规范**：
-  - `list()` -> GET `/{模块}/list`
-  - `detail($id)` -> GET `/{模块}/detail/:id`
-  - `add()` -> POST `/{模块}/add`
-  - `edit($id)` -> POST `/{模块}/edit/:id`
-  - `delete($id)` -> POST `/{模块}/delete/:id`
-  - `getConfig()` -> GET `/{模块}/getConfig`
-  - `saveConfig()` -> POST `/{模块}/saveConfig`
-- **路由缓存**：生产环境缓存24小时，开发环境可关闭
-- **文件位置**：`backend/app/service/AutoRouteService.php`
+| 文件 | 路由 |
+|------|------|
+| `ContentList.vue` | `/module/content/list` |
+| `ContentDetail.vue` | `/module/content/detail/:id` |
+| `AdvertPositionList.vue` | `/module/advert/position/list` |
+| `WechatGroupList.vue` | `/module/wechat/groups`（走 `routeMappings.json`） |
 
-## 内容管理插件 - 自定义接口输出
+**后端**（`AutoRouteService` 反射扫描）：
 
-内容管理插件（content）提供自定义接口输出功能，通过后台配置规则灵活输出数据库字段数据。
-
-### 核心文件
-- **规则模型**：`backend/modules/content/backend/model/ApiOutputRule.php`
-- **前台接口**：`backend/modules/content/backend/controller/ApiOutputController.php`
-- **后台管理**：`backend/modules/content/backend/controller/ApiOutputRuleController.php`
-- **管理页面**：`admin/src/views/modules/content/ApiRuleList.vue` + `ApiRuleForm.vue`
-- **编辑器组件**：`admin/src/views/modules/content/components/FieldConfigEditor.vue` + `FilterConfigEditor.vue`
-- **前端API**：`frontend/src/api/content/output.ts`
-
-### 接口路由
-- **前台（无需鉴权）**：`GET /api/v1/content/output/{rule_key}`
-- **后台（需鉴权）**：`GET/POST /api/admin/v1/content/api-rules/*`（8个管理接口）
-
-### 敏感字段黑名单
-`password, secret, token, api_key, salt` 永远不输出。
-
-### 相关文档
-- [实施记录](../documents/内容管理插件-自定义接口输出功能实施记录.md)
-- [Postman集合](../documents/内容管理插件-自定义接口输出-Postman集合.json)
-
-## 开发规范
-
-### 后端开发规范
-1. 所有控制器继承 app\controller\BaseController
-2. 使用 BaseController 的 success() 和 error() 返回统一格式
-3. 使用 listQuery() 方法处理列表查询
-4. 路由定义在 backend/route/app.php（混合模式：手动路由 + 自动路由）
-5. 需要认证的路由使用 Auth 中间件分组
-6. 路由前缀：前台 api/v1，后台 api/admin/v1（通过 route-prefix.php 配置）
-7. 模块路由自动注册（基于控制器方法命名）
-8. 每个模块应实现 getConfig() 和 saveConfig() 方法用于模块配置
-9. 通用模块配置接口：
-   - `GET  api/admin/v1/module/config/:code` - 读取 modules/{code}/module.json
-   - `POST api/admin/v1/module/config/:code` - 写入 modules/{code}/module.json
-
-### 前端开发规范（admin/frontend）
-1. 使用 <script setup lang="ts"> 语法
-2. 使用 @/utils/request.ts 进行 API 请求
-3. 使用 Pinia 进行状态管理
-4. 路径别名 @ 指向 src 目录
-5. 模块页面放在 views/modules/{模块代码}/ 目录下
-6. 遵循命名规范：{模块名Pascal}{功能}.vue
-7. 路由自动生成，无需手动配置
-8. 共享组件路由（如 ModuleConfig.vue）需手动注册
-9. API 路径：后台以 /api/admin/v1 开头，前台以 /api/v1 开头
-
-### 前台静态页面规范
-1. Vue CDN 版页面在 backend/public/page/，配置在 js/config.js
-2. jQuery 版页面在 backend/public/page-jquery/，配置在 js/config.js
-3. H5 移动端页面在 backend/public/h5/
-4. CDN 版管理后台在 backend/public/admin-cdn/，配置在 js/config.js
-5. 前台 API 路径以 /api/v1 开头
-
-### 后台页面规范
-1. 列表页面使用 .page 容器
-2. 查询区域使用 .query-area 类
-3. 分页区域使用 .pagination-area 类
-4. 弹窗使用 el-dialog，宽度 500px，带 destroy-on-close
-5. 表单验证使用 FormRules
-6. 所有颜色使用 CSS 变量（`--rs-*` 前缀），禁止硬编码
-7. 移动端隐藏文字标签使用 `.hide-on-mobile` 类
-8. 新增页面需考虑响应式适配（参考断点：768px / 992px / 1200px）
-
-### 主题系统规范
-1. 主题核心文件：`admin/src/theme/index.ts`
-2. 偏好设置 Store：`admin/src/stores/settings.ts`
-3. CSS 变量前缀统一使用 `--rs-`（如 `--rs-primary`、`--rs-sidebar-bg`）
-4. 暗黑模式通过 `html.dark` 类名切换
-5. 用户偏好自动持久化到 localStorage（键名 `rskycms_settings`）
-6. 新增主题色需在 `themePresets` 数组中添加预设配置
-7. Element Plus 组件颜色通过覆盖 `--el-*` 变量实现主题适配
-
-### 响应式设计规范
-1. 移动端检测：`window.innerWidth < 768`（在 Layout 中通过 `isMobile` ref 管理）
-2. 侧边栏移动端采用抽屉式弹出（`position: fixed` + `transform`）
-3. 断点参考：≥1200px 桌面 / 992-1199px 中屏 / 768-991px 平板 / <768px 移动端
-4. 对话框移动端宽度：92%（768px以下）/ 96%（480px以下）
-5. 表格在移动端建议使用卡片式布局
-
-### 全局功能组件
-| 组件 | 路径 | 说明 |
+| 方法 | HTTP | 路由 |
 |------|------|------|
-| ThemeSwitcher | components/ThemeSwitcher.vue | 明暗模式 + 主题色切换 |
-| GlobalSearch | components/GlobalSearch.vue | Ctrl+K 全局搜索 |
-| NotificationCenter | components/NotificationCenter.vue | 通知中心 + 未读标记 |
-| FullscreenToggle | components/FullscreenToggle.vue | 全屏切换 |
-| Tabs | components/Tabs.vue | 多标签页管理 |
-| ErrorPage | views/ErrorPage.vue | 404/500 错误页 |
+| `list()` | GET | `/{模块}/list` |
+| `detail($id)` | GET | `/{模块}/detail/:id` |
+| `add()` | POST | `/{模块}/add` |
+| `edit($id)` | POST | `/{模块}/edit/:id` |
+| `delete($id)` | POST | `/{模块}/delete/:id` |
+| `getConfig()` | GET | `/{模块}/getConfig` |
+| `saveConfig()` | POST | `/{模块}/saveConfig` |
 
-### 数据库规范
-1. 表名和字段名使用小写加下划线
-2. 主键使用 id（自增 INT）
-3. 时间字段使用 create_time, update_time（DATETIME）
-4. 状态字段使用 status（TINYINT，1启用/0禁用）
-5. 字符集 utf8mb4，基于 cms_rsky_cn.sql
+## 路由前缀
 
-## 中间件
-| 中间件 | 位置 | 说明 |
-|--------|------|------|
-| Auth | app/middleware/Auth.php | JWT 认证中间件 |
-| Cors | app/middleware/Cors.php | 跨域处理中间件 |
-| ModuleCheck | app/middleware/ModuleCheck.php | 模块启用检查中间件 |
-| WechatApiCheck | modules/wechat/middleware/WechatApiCheck.php | 微信 API 配置检查中间件 |
+- 前台：`api/v1`（env `ROUTE_PREFIX_FRONTEND`）
+- 后台：`api/admin/v1`（env `ROUTE_PREFIX_ADMIN`）
+- 通用模块配置：`GET/POST api/admin/v1/module/config/:code`
 
-## 服务层
-| 服务 | 位置 | 说明 |
+## 常用路径
+
+| 用途 | 路径 |
+|------|------|
+| 后端控制器 | `backend/app/controller/{admin,index}/` |
+| 后端模型 | `backend/app/model/` |
+| 后端中间件 | `backend/app/middleware/` |
+| 后端服务 | `backend/app/service/` |
+| 后端路由 | `backend/route/app.php` |
+| 后端自动路由 | `backend/app/service/AutoRouteService.php` |
+| 后端路由助手 | `backend/app/library/RouteHelper.php` |
+| 模块目录 | `backend/modules/{code}/` |
+| 后台前端 | `admin/src/views/modules/{code}/` |
+| 后台路由 | `admin/src/router/auto-routes.ts` · `index.ts` |
+| 前台前端 | `frontend/src/views/modules/{code}/` |
+| 前台路由 | `frontend/src/router/auto-routes.ts` · `index.ts` |
+| 主题系统 | `admin/src/theme/index.ts` |
+| 主题设置 Store | `admin/src/stores/settings.ts` |
+| 路由映射配置 | `admin/src/config/routeMappings.json` |
+| 数据库脚本 | `backend/sql/cms_rsky_cn.sql` |
+
+## 常用命令
+
+```bash
+# 后端
+cd backend
+php think run                              # 启动开发服务
+composer install                            # 安装依赖
+composer update --no-interaction           # 更新依赖
+php think clear                             # 清除缓存
+php think route:list                        # 查看路由
+./vendor/bin/phpunit --version              # PHPUnit 版本（期望 11.5.x）
+./vendor/bin/phpunit tests/PhpVersionTest.php  # PHP 8.2 兼容性测试
+./vendor/bin/phpunit --testdox              # 运行完整测试套件
+
+# 后台
+cd admin
+npm install
+npm run dev                                 # http://localhost:5173
+npm run build
+
+# 前台
+cd frontend
+npm install
+npm run dev                                 # http://localhost:5174
+```
+
+## 硬性约束速记
+
+- **PHP 8.2+**：所有控制器属性**显式声明**类型；命名空间下用 `use \AllowDynamicProperties;`（带前导反斜杠）
+- **路由前缀**：前台 `api/v1`、后台 `api/admin/v1`；`CORS_ORIGINS=*` 不能与 `CORS_ALLOW_CREDENTIALS=true` 同用
+- **菜单路径**：前端 `module.json` 的 `path` 必须与路由生成的最终路径**完全一致**
+- **跳转链接**：前端插件 Demo 跳转用 `<router-link>`，不要 `<a>`
+- **视图**：`/site/*` 走 Think 模板（`public/site/*.html`）；`config/view.php` 必须 `type=Think` + `view_suffix=html`
+- **模块 SQL**：用 `Db::execute()`，**不要** PDO 原生事务
+- **注释**：中文强制；类 / 方法 / 行内 / 测试都需注释；**严禁移除**已有注释
+- **分页**：后台统一用 Element Plus **中文模式**
+- **颜色**：CSS 变量 `--rs-*` 前缀，**禁止硬编码**
+- **图标**：Element Plus 图标**按需 import**，不全局注册
+- **菜单缓存**：`sessionStorage:rskycms_menu_tree`（退出登录时清除）
+- **路由注册**：具体在前 / 通用在后；带参路由必须 `$` 结尾精确匹配
+
+## 主题预设（8 套）
+
+| name | 标签 | mode | 主色 |
+|------|------|------|------|
+| `default` | 默认蓝紫 | light | #667eea |
+| `tech-blue` | 科技蓝 | light | #409eff |
+| `fresh-green` | 清新绿 | light | #67c23a |
+| `warm-orange` | 活力橙 | light | #e6a23c |
+| `elegant-red` | 中国红 | light | #f56c6c |
+| `dark` | 暗黑模式 | dark | #667eea |
+| `dark-blue` | 深蓝暗黑 | dark | #409eff |
+| `dark-green` | 深绿暗黑 | dark | #67c23a |
+
+暗黑模式通过 `html.dark` 类名切换；用户偏好持久化键：`localStorage:rskycms_settings`。
+
+## 响应式断点
+
+| 断点 | 宽度 | 策略 |
 |------|------|------|
-| ModuleService | app/service/ModuleService.php | 模块管理服务 |
-| ModuleLoader | app/service/ModuleLoader.php | 模块加载服务 |
-| AutoRouteService | app/service/AutoRouteService.php | 自动路由服务 |
+| 桌面 | ≥1200px | 完整布局，常驻侧边栏 |
+| 中屏 | 992-1199px | 缩小间距，常驻侧边栏 |
+| 平板 | 768-991px | 侧边栏折叠，隐藏文字 |
+| 移动端 | <768px | 抽屉式侧边栏，隐藏面包屑 |
 
-## 内置模块（8个）
-| 模块代码 | 模块名称 | 说明 |
-|---------|---------|------|
-| codegen | 代码生成器 | 可视化配置自动生成CRUD代码和页面，零侵入安装卸载 |
-| wechat | 微信管理 | 微信公众号管理（自动回复、粉丝、群发、素材、菜单、场景） |
-| advert | 广告管理 | 广告位管理、广告投放 |
-| content | 内容管理 | 分类管理、内容管理 |
-| page | 单页管理 | 单页创建、内容管理 |
-| tag | 标签管理 | 内容标签关联、标签地图 |
-| friendlink | 友情链接 | 分类管理、链接管理 |
-| guestbook | 留言管理 | 前台留言提交、后台审核回复 |
+## 相关文档
 
-## 插件模块开发规范
-
-### 模块目录结构
-```
-modules/{code}/
-├── backend/
-│   ├── controller/          # 控制器
-│   ├── model/               # 模型
-│   ├── service/             # 服务层（可选）
-│   ├── middleware/          # 中间件（可选）
-│   ├── command/             # 命令行（可选）
-│   └── sql/
-│       ├── install.sql      # 安装SQL
-│       └── uninstall.sql    # 卸载SQL
-├── sql/                     # 模块注册SQL（可选）
-│   └── register.sql         # 菜单注册、权限初始化
-├── module.json              # 模块配置
-└── README.md                # 模块说明
-```
-
-### 新增模块步骤
-**后端**：
-1. 在 backend/modules/ 创建模块目录
-2. 编写 module.json
-3. 创建 install.sql、uninstall.sql
-4. 实现 controller、model
-5. 控制器添加 getConfig() 和 saveConfig() 方法
-6. 路由自动注册（无需手动添加）
-
-**前端**：
-1. 在 admin/src/views/modules/ 创建模块文件夹
-2. 新建 .vue 页面，遵循 {模块名Pascal}{功能}.vue 命名
-3. 路由自动生成
-
-### module.json 配置示例
-```json
-{
-  "code": "{code}",
-  "name": "{模块名称}",
-  "description": "{模块描述}",
-  "version": "1.0.0",
-  "author": "RskyCMS",
-  "icon": "{Element Plus图标名}",
-  "is_system": false,
-  "sort": 10,
-  "dependencies": [],
-  "menus": [
-    {
-      "name": "模块配置",
-      "path": "/module/{code}/config-base",
-      "component": "ModuleConfig"
-    },
-    {
-      "name": "列表管理",
-      "path": "/module/{code}/list",
-      "component": "{Code}List",
-      "sort": 1
-    }
-  ]
-}
-```
-
-## 常用文件路径参考
-- 后端控制器: backend/modules/{code}/backend/controller/
-- 后端模型: backend/modules/{code}/backend/model/
-- 后端中间件: backend/app/middleware/ 或 backend/modules/{code}/backend/middleware/
-- 后端服务: backend/app/service/
-- 后端路由: backend/route/app.php
-- 自动路由服务: backend/app/service/AutoRouteService.php
-- 路由助手: backend/app/library/RouteHelper.php
-- 后台页面: admin/src/views/modules/{code}/
-- 后台路由: admin/src/router/auto-routes.ts
-- 前台页面: frontend/src/views/modules/{code}/
-- 前台路由: frontend/src/router/auto-routes.ts
-- 前台页面(Vue CDN): backend/public/page/
-- 前台页面(jQuery): backend/public/page-jquery/
-- H5页面: backend/public/h5/
-- CDN版管理后台: backend/public/admin-cdn/
-- 前端配置: admin/src/config/index.ts
-- 数据库脚本: backend/sql/cms_rsky_cn.sql
-
-## 关键命令
-- 后端: cd backend && php think run
-- 后台: cd admin && npm run dev
-- 前台: cd frontend && npm run dev
-- 清除缓存: cd backend && php think clear
-- 查看路由: cd backend && php think route:list
-- **依赖安装**: cd backend && composer install
-- **更新依赖**: cd backend && composer update --no-interaction
-- **PHPUnit 版本检查**: cd backend && ./vendor/bin/phpunit --version （期望 11.5.x）
-- **PHP 8.2 兼容性测试**: cd backend && ./vendor/bin/phpunit tests/PhpVersionTest.php
-- **运行完整测试套件**: cd backend && ./vendor/bin/phpunit --testdox （期望 113 tests / 0 failures）
-
-## 注意事项
-1. 安全第一：不要在代码中泄露敏感信息（密码、密钥等）
-2. 开发时遵循主题色 CSS 变量（`--rs-primary` 等），禁止硬编码颜色值
-3. 使用 Element Plus 组件保持界面一致性
-4. Token 存储在 localStorage 中
-5. CORS_ORIGINS 不能设为 * 同时 CORS_ALLOW_CREDENTIALS=true，浏览器会拒绝
-6. 路由前缀：前台 api/v1，后台 api/admin/v1
-7. 路由缓存：生产环境缓存24小时，部署后需清除缓存
-8. 命名规范：前端组件和后端方法严格遵循命名规范，确保自动路由正确生成
-9. 查看 .trae/skills/rskycms-skill.md 和 .trae/documents/ 目录获取更详细的规范
-10. 新增页面必须使用 CSS 变量而非硬编码颜色，确保主题切换正常
-11. 菜单数据使用 sessionStorage 缓存（键名 `rskycms_menu_tree`），退出登录时清除
-12. 图标采用按需 import，不要全局注册所有 Element Plus 图标
-
-## 代码生成器（Codegen）
-
-### 概述
-代码生成器是 RskyCMS 的核心开发工具，通过可视化配置自动生成完整的 CRUD 代码和页面，支持零侵入安装与卸载。
-
-### 生成目标位置
-以 `news` 模块为例：
-- 后端：`backend/modules/news/`（Controller + Model + SQL + module.json）
-- 后台页面：`admin/src/views/modules/news/`（List.vue + Add.vue）
-- 前台页面：`frontend/src/views/modules/news/`（NewsList.vue + NewsDetail.vue）
-
-### API 接口（前缀 /api/admin/v1/codegen/）
-| 接口 | 方法 | 说明 |
-|------|------|------|
-| /list | GET | 配置列表 |
-| /detail/:id | GET | 配置详情 |
-| /add | POST | 新增配置 |
-| /edit/:id | POST | 编辑配置 |
-| /delete/:id | POST | 删除配置 |
-| /generate/:id | POST | 执行代码生成 |
-| /uninstall/:id | POST | 卸载模块 |
-| /preview/:id | GET | 预览将生成的代码 |
-| /cleanup/:id | POST | 清理模块目录 |
-| /backup-list/:id | GET | 获取备份文件列表 |
-
-### 字段表单类型
-text / textarea / number / date / datetime / select / radio / checkbox / image / file / other
-
-### 零侵入设计
-- 后端路由：AutoRouteService 自动扫描注册，无需修改路由文件
-- 前端路由：import.meta.glob 自动扫描，文件创建即注册
-- 卸载：删除文件后路由自动消失，无需手动清理
-- 备份：通过 codegen_injection 表追踪所有生成文件
-
-### 详细文档
-- 完整文档：`.trae/documents/代码生成插件详细文档.md`
-- 模块 README：`backend/modules/codegen/README.md`
+| 主题 | 路径 |
+|------|------|
+| 完整规范 | `.trae/skills/rskycms-skill.md` |
+| 结构化配置 | `.trae/skills/rskycms-config.json` |
+| 后台 UI 现代化 | `.trae/documents/后台UI现代化改造文档.md` |
+| 代码生成器 | `.trae/documents/代码生成插件详细文档.md` |
+| 自动路由 | `.trae/documents/自动路由系统使用指南.md` |
+| 插件开发标准 | `.trae/documents/CMS插件模块开发标准规范.md` |
