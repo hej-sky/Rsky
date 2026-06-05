@@ -9,6 +9,8 @@
 | [rskycms-skill.md](./rskycms-skill.md) | 详细规范 | 完整的开发规范文档（含硬性约束、自动路由、主题系统、UI 架构等） | 开发新功能 / 修改模块 / 排查规范问题 |
 | [rskycms.skil](./rskycms.skil) | 快速参考 | 精简速查表（路由、路径、命令、约束速记） | 快速查找路径、命令、约定 |
 | [rskycms-config.json](./rskycms-config.json) | 结构化配置 | 机器可读的项目元数据（技术栈、模块、主题、命令等） | 工具自动读取、配置生成、上下文注入 |
+| [architecture-mindmap.md](./architecture-mindmap.md) | 可视化 | 项目架构思维导图（Mermaid / Graph / 文本） | 理解整体架构、新人 onboarding |
+| [architecture-mindmap.mmd](./architecture-mindmap.mmd) | 源文件 | Mermaid mindmap 源文件 | 用 mermaid-cli 导出图片 |
 
 ## 三者关系
 
