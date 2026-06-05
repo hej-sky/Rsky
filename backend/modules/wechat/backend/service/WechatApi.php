@@ -931,14 +931,93 @@ class WechatApi
     }
 
     /**
-     * 图文统计
+     * 图文统计（迁移到微信新接口 /cgi-bin/freepublish/getarticle）
+     *
+     * 原 /datacube/getarticlesummary 接口已被微信下线（errcode 提示 "this api is offline, please use the new api"），
+     * 本方法改用 /cgi-bin/freepublish/getarticle，按日循环拉取并合并所有已发布文章记录。
+     * 返回结构保持 {errcode, errmsg, data: {list: [...]}}，方便上层 controller 沿用。
      */
     public function getArticleSummary(string $beginDate, string $endDate): array
     {
-        return $this->request('/datacube/getarticlesummary', 'POST', [
-            'begin_date' => $beginDate,
-            'end_date' => $endDate,
-        ]);
+        return $this->fetchFreepublishArticles($beginDate, $endDate);
+    }
+
+    /**
+     * 分享转发数据（迁移到微信新接口 /cgi-bin/freepublish/getarticle）
+     *
+     * 原 /datacube/getsharecount 接口已被微信下线（errcode 提示 "invalid url"），
+     * 微信新接口无独立"分享转发"接口，分享数据需从已发布文章列表中的 share_count 字段聚合。
+     */
+    public function getShareSummary(string $beginDate, string $endDate): array
+    {
+        return $this->fetchFreepublishArticles($beginDate, $endDate);
+    }
+
+    /**
+     * 按日+按页循环拉取已发布文章统计
+     *
+     * 微信 /cgi-bin/freepublish/getarticle 接口对单次请求的 begin_date~end_date 跨度
+     * 与返回数据量均有上限（单日分页），因此按日循环并对每天逐页拉取直至 total_count 取完。
+     *
+     * @return array {errcode, errmsg, data: {list: [...]}}
+     */
+    protected function fetchFreepublishArticles(string $beginDate, string $endDate): array
+    {
+        $cursor = strtotime($beginDate);
+        $end = strtotime($endDate);
+
+        if ($cursor === false || $end === false) {
+            return ['errcode' => -1, 'errmsg' => '日期格式不合法', 'data' => null];
+        }
+        if ($cursor > $end) {
+            return ['errcode' => -1, 'errmsg' => '开始日期不能晚于结束日期', 'data' => null];
+        }
+
+        $merged = [];
+        $pageSize = 50;
+
+        while ($cursor <= $end) {
+            $day = date('Y-m-d', $cursor);
+            $page = 0;
+            $totalCount = null;
+
+            // 当天按页拉取，直到累计条数 >= total_count 或当页为空
+            while (true) {
+                $resp = $this->request('/cgi-bin/freepublish/getarticle', 'POST', [
+                    'begin_date' => $day,
+                    'end_date' => $day,
+                    'page' => $page,
+                    'page_size' => $pageSize,
+                ]);
+
+                if (($resp['errcode'] ?? -1) !== 0) {
+                    return $resp;
+                }
+
+                $list = $resp['data']['list'] ?? [];
+                if (!empty($list)) {
+                    $merged = array_merge($merged, $list);
+                }
+
+                if ($totalCount === null) {
+                    $totalCount = (int)($resp['data']['total_count'] ?? 0);
+                }
+
+                // 当页为空或已累计到 total_count 时停止翻页
+                if (empty($list) || count($merged) >= $totalCount) {
+                    break;
+                }
+                $page++;
+            }
+
+            $cursor = strtotime('+1 day', $cursor);
+        }
+
+        return [
+            'errcode' => 0,
+            'errmsg' => 'ok',
+            'data' => ['list' => $merged],
+        ];
     }
 
     /**

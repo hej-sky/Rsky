@@ -82,7 +82,8 @@ class WechatStatsController extends \app\BaseController
      * 图文群发统计
      *
      * 接收参数: begin_date(YYYY-MM-DD), end_date(YYYY-MM-DD)
-     * 返回图文送达/阅读/分享/收藏数据。
+     * 调用 WechatApi::getArticleSummary()，内部已迁移到 /cgi-bin/freepublish/getarticle 新接口。
+     * 返回已发布文章列表（含每篇文章的阅读/分享/收藏等数据）。
      */
     public function getArticleSummary()
     {
@@ -294,8 +295,8 @@ class WechatStatsController extends \app\BaseController
      * 分享转发数据
      *
      * 接收参数: begin_date(YYYY-MM-DD), end_date(YYYY-MM-DD)
-     * 调用API /datacube/getsharecount
-     * 返回分享转发次数和人数。
+     * 调用 WechatApi::getShareSummary()，内部已迁移到 /cgi-bin/freepublish/getarticle 新接口。
+     * 返回分享次数和人数（来自每条已发布文章记录的 share_count/share_user_count）。
      */
     public function getShareSummary()
     {
@@ -308,12 +309,7 @@ class WechatStatsController extends \app\BaseController
             }
 
             $wechatApi = WechatApi::getInstance();
-
-            // WechatApi中未直接封装此方法，使用request直接调用
-            $result = $wechatApi->request('/datacube/getsharecount', 'POST', [
-                'begin_date' => $beginDate,
-                'end_date' => $endDate,
-            ]);
+            $result = $wechatApi->getShareSummary($beginDate, $endDate);
 
             if ($result['errcode'] !== 0) {
                 return $this->error('获取分享转发数据失败: ' . $result['errmsg']);

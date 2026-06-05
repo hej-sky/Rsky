@@ -39,12 +39,18 @@
         <!-- 图文统计 -->
         <el-tab-pane label="图文统计" name="articleSummary">
           <el-table :data="statsData" v-loading="loading" stripe>
-            <el-table-column prop="ref_date" label="日期" width="120" />
-            <el-table-column prop="target_user" label="送达人数" width="100" />
-            <el-table-column prop="int_page_read_user" label="图文页阅读" width="120" />
-            <el-table-column prop="ori_page_read_user" label="原文页阅读" width="120" />
-            <el-table-column prop="share_user" label="分享人数" width="100" />
-            <el-table-column prop="add_to_fav_user" label="收藏人数" width="100" />
+            <el-table-column prop="title" label="文章标题" min-width="220" show-overflow-tooltip />
+            <el-table-column label="发布时间" width="170">
+              <template #default="{ row }">
+                {{ formatPublishTime(row.publish_time) }}
+              </template>
+            </el-table-column>
+            <el-table-column prop="read_count" label="阅读次数" width="100" />
+            <el-table-column prop="read_user_count" label="阅读人数" width="100" />
+            <el-table-column prop="share_count" label="分享次数" width="100" />
+            <el-table-column prop="share_user_count" label="分享人数" width="100" />
+            <el-table-column prop="favorite_count" label="收藏次数" width="100" />
+            <el-table-column prop="comment_count" label="评论次数" width="100" />
           </el-table>
         </el-tab-pane>
 
@@ -71,10 +77,15 @@
         <!-- 分享统计 -->
         <el-tab-pane label="分享统计" name="shareSummary">
           <el-table :data="statsData" v-loading="loading" stripe>
-            <el-table-column prop="ref_date" label="日期" width="120" />
-            <el-table-column prop="share_user" label="分享人数" width="100" />
+            <el-table-column prop="title" label="文章标题" min-width="220" show-overflow-tooltip />
+            <el-table-column label="发布时间" width="170">
+              <template #default="{ row }">
+                {{ formatPublishTime(row.publish_time) }}
+              </template>
+            </el-table-column>
+            <el-table-column prop="share_user_count" label="分享人数" width="100" />
             <el-table-column prop="share_count" label="分享次数" width="100" />
-            <el-table-column prop="read_user" label="阅读人数" width="100" />
+            <el-table-column prop="read_user_count" label="阅读人数" width="100" />
             <el-table-column prop="read_count" label="阅读次数" width="100" />
           </el-table>
         </el-tab-pane>
@@ -107,6 +118,15 @@ const dateShortcuts = [
     value: () => [dayjs().subtract(14, 'day').format('YYYY-MM-DD'), dayjs().subtract(1, 'day').format('YYYY-MM-DD')]
   }
 ]
+
+/** 格式化微信返回的发布时间戳（秒） */
+const formatPublishTime = (ts: number | string | undefined): string => {
+  if (!ts) return '-'
+  const num = Number(ts)
+  if (Number.isNaN(num) || num <= 0) return '-'
+  // 微信返回的是秒级时间戳，dayjs 默认按毫秒解析，需要 * 1000
+  return dayjs(num * 1000).format('YYYY-MM-DD HH:mm')
+}
 
 // Tab切换
 const activeTab = ref('userSummary')
