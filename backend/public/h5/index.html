@@ -3,10 +3,49 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RskyCMS</title>
+
+  <!-- 微信分享配置（meta 驱动，wechat-share-init.js 自动读取） -->
+  <meta name="wechat-share-title" content="RskyCMS 微信分享测试">
+  <meta name="wechat-share-desc" content="点击右上角 ··· 即可测试分享给朋友、朋友圈">
+  <meta name="wechat-share-link" content="">
+  <meta name="wechat-share-img" content="">
+
+  <title>微信分享测试</title>
+
+  <!-- 微信 JSSDK 必须在 wechat.js 之前加载，避免 wechat.js loadJssdk 中 wx 还未定义的 bug -->
+  <script src="https://res.wx.qq.com/open/js/jweixin-1.6.0.js"></script>
+  <script src="/static/lib/wechat/wechat.js"></script>
+  <script src="/static/lib/wechat/wechat-share-init.js"></script>
+  <script>
+    // 自定义微信分享配置
+    (function () {
+      // 等待 wechat.js / wechat-share-init.js 加载完成
+      document.addEventListener('DOMContentLoaded', function () {
+        if (!window.RskyWechatShare) {
+          console.error('[share-test] RskyWechatShare 未加载');
+          return;
+        }
+
+        // 1. 初始化：开启 debug（看微信返回的详细错误）
+        window.RskyWechatShare.init({
+          apiBase: '/api/v1',     // 后台接口前缀
+          debug: true             // true = 打开 wx.config 调试
+        });
+
+        // 2. 设置分享数据（会覆盖 meta 标签的值）
+        window.RskyWechatShare.setData({
+          title: 'RskyCMS 微信分享测试',
+          desc: '点击右上角 ··· 分享给朋友 / 朋友圈',
+          link: window.location.href,
+          imgUrl: window.location.origin + '/static/images/share-default.png'
+        });
+
+        console.log('[share-test] 分享配置已就绪，请在微信中打开并点击右上角 ··· 测试');
+      });
+    })();
+  </script>
 </head>
 <body>
-  
-  
+  <!-- 内容留空，仅用于测试分享 -->
 </body>
 </html>
