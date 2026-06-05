@@ -162,10 +162,15 @@ Route::get('manage', function () {
 // ============================================================================
 
 // ========== 微信相关接口(放在路由组外面,微信公众平台可以直接访问)==========
+// 微信消息回调 — 限流保护（配置项：rate_limit.wechat_handle，默认30次/60秒）
+$wechatHandleLimit = Config::get('rate_limit.wechat_handle.limit', 30);
+$wechatHandleWindow = Config::get('rate_limit.wechat_handle.window', 60);
+Route::get('wechat/handle', '\\app\\modules\\wechat\\backend\\controller\\WechatMessageController/index')
+    ->middleware(\app\middleware\RateLimit::class, (string)$wechatHandleLimit, (string)$wechatHandleWindow);
+Route::post('wechat/handle', '\\app\\modules\\wechat\\backend\\controller\\WechatMessageController/index')
+    ->middleware(\app\middleware\RateLimit::class, (string)$wechatHandleLimit, (string)$wechatHandleWindow);
 Route::get('wechat/authorize', '\\app\\modules\\wechat\\backend\\controller\\WechatController/authorize');
 Route::get('wechat/callback', '\\app\\modules\\wechat\\backend\\controller\\WechatController/callback');
-Route::get('wechat/handle', '\\app\\modules\\wechat\\backend\\controller\\WechatMessageController/index');
-Route::post('wechat/handle', '\\app\\modules\\wechat\\backend\\controller\\WechatMessageController/index');
 Route::get('wechat/config', '\\app\\modules\\wechat\\backend\\controller\\WechatController/getConfig');
 
 // ============================================================================
@@ -430,8 +435,16 @@ Route::group($frontendPrefix, function () {
 // ============================================================================
 Route::group($adminPrefix, function () {
     // 公开接口
-    Route::post('auth/login', '\\app\\controller\\admin\\Auth/login');
-    Route::get('captcha', '\\app\\controller\\admin\\CaptchaController/generate');
+    // 加固: 登录接口单独限流（防爆破），配置项 rate_limit.login（默认10次/60秒）
+    Route::post('auth/login', '\\app\\controller\\admin\\Auth/login')
+        ->middleware(\app\middleware\RateLimit::class,
+            (string)Config::get('rate_limit.login.limit', 10),
+            (string)Config::get('rate_limit.login.window', 60));
+    // 加固: 验证码接口限流（防刷图形验证码消耗服务器资源），默认30次/60秒
+    Route::get('captcha', '\\app\\controller\\admin\\CaptchaController/generate')
+        ->middleware(\app\middleware\RateLimit::class,
+            (string)Config::get('rate_limit.captcha.limit', 30),
+            (string)Config::get('rate_limit.captcha.window', 60));
     Route::get('config/all', '\\app\\controller\\admin\\ConfigController/all');
     Route::get('config/getValue', '\\app\\controller\\admin\\ConfigController/getValue');
 
@@ -439,6 +452,21 @@ Route::group($adminPrefix, function () {
     Route::group(function () {
         Route::post('auth/logout', '\\app\\controller\\admin\\Auth/logout');
         Route::get('auth/info', '\\app\\controller\\admin\\Auth/info');
+
+        // CSRF Token 获取接口（登录后调用，获取 CSRF Token 用于写操作校验）
+        Route::get('csrf-token', function (\think\Request $request) {
+            $authHeader = $request->header('Authorization', '');
+            $identity = 'ip:' . $request->ip();
+            if (str_starts_with($authHeader, 'Bearer ')) {
+                $identity = 'jwt:' . md5(substr($authHeader, 7));
+            }
+            $token = \app\middleware\Csrf::getToken($identity);
+            return json([
+                'code' => 200,
+                'message' => 'success',
+                'data' => ['token' => $token],
+            ]);
+        });
         Route::get('dashboard/stats', '\\app\\controller\\admin\\Dashboard/stats');
 
         // 文件上传
@@ -716,21 +744,49 @@ Route::group($adminPrefix, function () {
         Route::post('masssend/delete/:id', function ($id) {
             return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\MassSendController', 'delete', $id);
         });
-        Route::post('masssend/send', '\\app\\modules\\wechat\\backend\\controller\\MassSendController/send')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
+        Route::post('masssend/send', '\\app\\modules\\wechat\\backend\\controller\\MassSendController/send')
+            ->middleware(\app\modules\wechat\middleware\WechatApiCheck::class)
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.mass_send.limit', 5),
+                (string)Config::get('rate_limit.mass_send.window', 60));
 
-        // 微信客服消息
-        Route::post('wechat/custom/send', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendMessage');
-        Route::post('wechat/custom/sendText', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendText');
-        Route::post('wechat/custom/sendImage', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendImage');
-        Route::post('wechat/custom/sendVoice', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendVoice');
-        Route::post('wechat/custom/sendVideo', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendVideo');
-        Route::post('wechat/custom/sendNews', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendNews');
-        Route::post('wechat/custom/sendTyping', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendTyping');
+        // 微信客服消息（限流配置：rate_limit.custom_message，默认20次/60秒）
+        Route::post('wechat/custom/send', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendMessage')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.custom_message.limit', 20),
+                (string)Config::get('rate_limit.custom_message.window', 60));
+        Route::post('wechat/custom/sendText', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendText')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.custom_message.limit', 20),
+                (string)Config::get('rate_limit.custom_message.window', 60));
+        Route::post('wechat/custom/sendImage', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendImage')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.custom_message.limit', 20),
+                (string)Config::get('rate_limit.custom_message.window', 60));
+        Route::post('wechat/custom/sendVoice', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendVoice')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.custom_message.limit', 20),
+                (string)Config::get('rate_limit.custom_message.window', 60));
+        Route::post('wechat/custom/sendVideo', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendVideo')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.custom_message.limit', 20),
+                (string)Config::get('rate_limit.custom_message.window', 60));
+        Route::post('wechat/custom/sendNews', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendNews')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.custom_message.limit', 20),
+                (string)Config::get('rate_limit.custom_message.window', 60));
+        Route::post('wechat/custom/sendTyping', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendTyping')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.custom_message.limit', 20),
+                (string)Config::get('rate_limit.custom_message.window', 60));
         Route::get('wechat/custom/messages', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/getMessageList');
 
-        // 微信模板消息
+        // 微信模板消息（限流配置：rate_limit.template_send，默认10次/60秒）
         Route::get('wechat/template/list', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/list');
-        Route::post('wechat/template/send', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/send');
+        Route::post('wechat/template/send', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/send')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.template_send.limit', 10),
+                (string)Config::get('rate_limit.template_send.window', 60));
         Route::get('wechat/template/sendLog', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/sendLog');
         Route::post('wechat/template/add', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/add');
         Route::post('wechat/template/edit', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/edit');
@@ -769,13 +825,31 @@ Route::group($adminPrefix, function () {
         Route::get('wechat/material/plus/count', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/getCount');
         Route::get('wechat/material/plus/download', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/download');
 
-        // 微信高级群发
-        Route::post('wechat/mass/sendByTag', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendByTag');
-        Route::post('wechat/mass/sendByOpenid', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendByOpenid');
-        Route::post('wechat/mass/sendNews', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendNews');
-        Route::post('wechat/mass/sendVideo', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendVideo');
-        Route::post('wechat/mass/sendVoice', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendVoice');
-        Route::post('wechat/mass/preview', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/preview');
+        // 微信高级群发（限流配置：rate_limit.mass_send_plus，默认10次/60秒）
+        Route::post('wechat/mass/sendByTag', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendByTag')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.mass_send_plus.limit', 10),
+                (string)Config::get('rate_limit.mass_send_plus.window', 60));
+        Route::post('wechat/mass/sendByOpenid', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendByOpenid')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.mass_send_plus.limit', 10),
+                (string)Config::get('rate_limit.mass_send_plus.window', 60));
+        Route::post('wechat/mass/sendNews', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendNews')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.mass_send_plus.limit', 10),
+                (string)Config::get('rate_limit.mass_send_plus.window', 60));
+        Route::post('wechat/mass/sendVideo', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendVideo')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.mass_send_plus.limit', 10),
+                (string)Config::get('rate_limit.mass_send_plus.window', 60));
+        Route::post('wechat/mass/sendVoice', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendVoice')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.mass_send_plus.limit', 10),
+                (string)Config::get('rate_limit.mass_send_plus.window', 60));
+        Route::post('wechat/mass/preview', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/preview')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.mass_send_plus.limit', 10),
+                (string)Config::get('rate_limit.mass_send_plus.window', 60));
         Route::get('wechat/mass/status', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/getStatus');
         Route::post('wechat/mass/cancel', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/cancel');
 
@@ -1085,7 +1159,12 @@ Route::group($adminPrefix, function () {
             return checkModule('content', '\\app\\modules\\content\\backend\\controller\\ApiOutputRuleController', 'getTableFields');
         });
         
-    })->middleware([\app\middleware\Auth::class, \app\middleware\PermissionCheck::class]);
+    })->middleware([
+        \app\middleware\RateLimit::class,  // 限流：默认 60次/60秒
+        \app\middleware\Auth::class,
+        \app\middleware\Csrf::class,       // CSRF 防护：写操作校验 X-CSRF-Token
+        \app\middleware\PermissionCheck::class,
+    ]);
 });
 
 // ============================================================================

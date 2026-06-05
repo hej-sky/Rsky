@@ -10,6 +10,12 @@ import { HttpStatus, ErrorType, REQUEST_TIMEOUT } from './errorCode'
 
 const request = axios.create({ baseURL: config.api.baseURL, timeout: REQUEST_TIMEOUT })
 
+/**
+ * CSRF Token 缓存（用于双重提交模式）
+ * 从后端响应头 X-CSRF-Token 读取，由响应拦截器更新
+ */
+let csrfTokenCache: string | null = null
+
 request.interceptors.request.use(
   (config) => {
     const userStore = useUserStore()
@@ -17,7 +23,8 @@ request.interceptors.request.use(
     // 修复 P1-22: 写操作（POST/PUT/DELETE/PATCH）携带 CSRF Token
     const method = (config.method || 'get').toLowerCase()
     if (['post', 'put', 'delete', 'patch'].includes(method)) {
-      const csrfToken = getCookie('csrf_token')
+      // 优先使用缓存的 Token（双重提交模式），否则从 Cookie 读取（cookie_only 模式）
+      const csrfToken = csrfTokenCache || getCookie('csrf_token')
       if (csrfToken) {
         config.headers['X-CSRF-Token'] = csrfToken
       }
@@ -33,6 +40,26 @@ request.interceptors.request.use(
 function getCookie(name: string): string | null {
   const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'))
   return match ? decodeURIComponent(match[2]) : null
+}
+
+/**
+ * 刷新 CSRF Token（419 时自动调用）
+ * 调用后端 /csrf-token 接口获取新 Token，后端会同时设置 Cookie
+ */
+async function refreshCsrfToken(): Promise<void> {
+  try {
+    const userStore = useUserStore()
+    const baseURL = config.api.baseURL
+    await fetch(`${baseURL}/csrf-token`, {
+      method: 'GET',
+      headers: {
+        Authorization: userStore.token ? `Bearer ${userStore.token}` : '',
+      },
+      credentials: 'include',
+    })
+  } catch {
+    // 刷新失败不影响主流程，用户可手动刷新页面
+  }
 }
 
 /**
@@ -56,6 +83,11 @@ function logRequestError(url: string | undefined, details: Record<string, any>):
 
 request.interceptors.response.use(
   (response) => {
+    // 双重提交模式：从响应头 X-CSRF-Token 缓存 Token
+    const csrfHeader = response.headers['x-csrf-token'] || response.headers['X-CSRF-Token']
+    if (csrfHeader) {
+      csrfTokenCache = csrfHeader
+    }
     const res = response.data as any
     if (typeof res !== 'object' || res === null) {
       logRequestError(response.config?.url, { message: '服务器返回了无效的数据格式' })
@@ -85,6 +117,10 @@ request.interceptors.response.use(
       // 修复 P1-11: 403 表示无权限，不应清空登录态
       // 修复 P1-6: 错误信息不暴露后端原始内容
       ElMessage.error(data?.message || '您没有访问该资源的权限')
+    } else if (status === 419) {
+      // CSRF Token 过期或缺失，自动刷新 Token 并提示用户重试
+      refreshCsrfToken()
+      ElMessage.warning('页面已过期，请重试操作')
     } else if (status === HttpStatus.UNAUTHORIZED) {
       const userStore = useUserStore()
       userStore.logout()

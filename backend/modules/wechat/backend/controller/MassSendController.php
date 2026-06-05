@@ -6,9 +6,20 @@ use app\model\Config as ConfigModel;
 use think\facade\Db;
 class MassSendController extends \app\BaseController
 {
-    protected $appid;
-    protected $appsecret;
-    protected $token;
+    /**
+     * 微信公众号 AppID
+     */
+    protected string $appid;
+
+    /**
+     * 微信公众号 AppSecret
+     */
+    protected string $appsecret;
+
+    /**
+     * 微信公众号 Token
+     */
+    protected string $token;
 
     public function __construct()
     {
@@ -98,6 +109,16 @@ class MassSendController extends \app\BaseController
             return $this->error('发送内容不能为空');
         }
 
+        // 加固: 业务层单次群发上限校验，防止单次群发过大
+        // 配置项: rate_limit.mass_send_max_recipients（默认 100000）
+        $maxRecipients = (int) \think\facade\Config::get('rate_limit.mass_send_max_recipients', 100000);
+
+        // 统计预计接收用户数（按 tag 群发时使用 tag 人数，全员群发时取关注用户总数）
+        $estimatedRecipients = $this->estimateRecipients($msgType);
+        if ($estimatedRecipients > $maxRecipients) {
+            return $this->error("单次群发接收用户数 {$estimatedRecipients} 超过系统限制 {$maxRecipients}，请缩小群发范围或分批发送");
+        }
+
         if ($msgType === 'text') {
             return $this->sendTextMessage($content);
         } elseif ($msgType === 'image') {
@@ -106,6 +127,36 @@ class MassSendController extends \app\BaseController
         }
 
         return $this->error('不支持的消息类型');
+    }
+
+    /**
+     * 估算群发接收用户数
+     *
+     * - 按 tag 群发：使用 tag 下的用户数
+     * - 全员群发：使用关注用户总数
+     * - 估算失败时返回 0（不阻断发送，由后续限流兜底）
+     *
+     * @param string $msgType 消息类型
+     * @return int 预计接收用户数
+     */
+    protected function estimateRecipients(string $msgType): int
+    {
+        try {
+            $tagId = request()->post('tag_id', '');
+            if (!empty($tagId)) {
+                // 按 tag 群发：统计 tag 下用户数
+                return (int) Db::name('wechat_tag_user')
+                    ->where('tag_id', $tagId)
+                    ->count();
+            }
+            // 全员群发：取关注用户总数
+            return (int) Db::name('wechat_user')
+                ->where('subscribe', 1)
+                ->count();
+        } catch (\Exception $e) {
+            // 估算失败时返回 0（不阻断），由中间件限流兜底
+            return 0;
+        }
     }
 
     protected function sendTextMessage(string $content): array
