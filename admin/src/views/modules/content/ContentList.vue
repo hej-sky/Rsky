@@ -603,8 +603,8 @@ const handleEdit = async (row: any) => {
       } else if (res.data.access_type === 'user') {
         form.access_user_ids = Array.isArray(accessValue) ? accessValue.join(',') : (accessValue || '')
       }
-      form.allow_guest_preview = res.data.allow_guest_preview ?? true
-      form.preview_length = res.data.preview_length ?? 200
+      form.allow_guest_preview = Boolean(res.data.allow_guest_preview ?? true)
+      form.preview_length = Number(res.data.preview_length) || 200
     }
   } catch (error) {
     console.log('加载权限配置失败，使用默认值', error)
@@ -814,15 +814,17 @@ const handleSubmit = async () => {
           await request.post('/content/add', form)
         }
         
-        if (form.id && form.access_type) {
+        // 无论 access_type 是什么，都要保存/更新权限配置
+        // free 类型也要写入数据库，确保明确标记为公开
+        if (form.id) {
           await request.post('/content-access/save', {
             content_type: 'content',
             target_id: form.id,
             target_type: 'content',
-            access_type: form.access_type,
+            access_type: form.access_type || 'free',
             access_value: form.access_type === 'group' ? form.access_group_ids : (form.access_type === 'user' ? (form.access_user_ids || '').split(',').map((id: string) => parseInt(id.trim())).filter((id: number) => !isNaN(id)) : []),
-            allow_guest_preview: form.allow_guest_preview,
-            preview_length: form.preview_length
+            allow_guest_preview: form.access_type !== 'free' ? form.allow_guest_preview : false,
+            preview_length: form.access_type !== 'free' ? form.preview_length : 0
           })
         }
         

@@ -304,7 +304,10 @@ function shouldRequireAuth(componentName: string, filePath: string): boolean {
  * 修复 P0-12: 根据组件命名约定判断是否需要会员权限
  */
 function shouldRequireMembership(componentName: string, filePath: string): boolean {
-  if (/ContentDetail|PageDetail|ContentList|AdvertList/.test(componentName)) return true
+  // 修复：ContentDetail/PageDetail 的权限由后端 check-access 接口动态判断，
+  // 不应在路由层强制要求会员身份（否则未登录用户永远无法访问公开内容）
+  // 这里只对真正需要会员身份才能访问的页面（如会员中心）返回 true
+  if (/Membership/.test(componentName)) return true
   return false
 }
 

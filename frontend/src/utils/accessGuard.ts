@@ -30,7 +30,7 @@ const accessCache = new Map<string, any>()
  * @param ttl 缓存时间（毫秒），默认5分钟
  * @returns 缓存结果或null
  */
-function getCachedAccess(key: string, ttl: number = 300000): any | null {
+function getCachedAccess(key: string, ttl: number = 30000): any | null {
   const cached = accessCache.get(key)
   if (cached && Date.now() - cached.timestamp < ttl) {
     return cached.data

@@ -311,8 +311,8 @@ const handleEdit = async (row: any) => {
       } else if (res.data.access_type === 'user') {
         form.access_user_ids = Array.isArray(accessValue) ? accessValue.join(',') : (accessValue || '')
       }
-      form.allow_guest_preview = res.data.allow_guest_preview ?? true
-      form.preview_length = res.data.preview_length ?? 200
+      form.allow_guest_preview = Boolean(res.data.allow_guest_preview ?? true)
+      form.preview_length = Number(res.data.preview_length) || 200
     }
   } catch (error) {
     console.log('加载权限配置失败，使用默认值', error)
