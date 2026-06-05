@@ -176,6 +176,7 @@ function createWechatBrowserFixture({
             this.onMenuShareQQCalls = [];
             this.onMenuShareQZoneCalls = [];
             this.checkJsApiCalls = [];
+            this.readyCallCount = 0;
         }
     };
 
@@ -478,23 +479,13 @@ test('wechat-share-init.js: 读取 meta 标签 wechat-share-*', async () => {
     assert.ok(RskyWechatShare, 'RskyWechatShare 应被定义');
     assert.equal(typeof RskyWechatShare.setData, 'function');
 
-    // [DEBUG] 打印 autoInit 之后的 trace
+    // 等待 autoInit 完成
     await tick(50);
-    console.log('[debug-A] loadJssdkTrace=', JSON.stringify(dom.window.__rskyLoadJssdkTrace || []));
-    console.log('[debug-A] shareTrace=', JSON.stringify(dom.window.__rskyShareTrace || []));
-    console.log('[debug-A] readyCount=', dom.window.wx.readyCallCount);
-    console.log('[debug-A] updateCalls (autoInit 阶段) =', dom.window.wx.updateAppMessageShareDataCalls.length);
 
-    // init 应已自动调用（因 readyState !== loading），自动应用了 meta 数据
-    // 此处重置 wxMock，专门验证显式 setData() 调用对 meta 的读取行为
+    // 重置 wxMock 调用记录，专门验证显式 setData() 调用
     dom.window.wx.reset();
-    console.log('[debug-B] 调用 setData() 之前 shareTrace=', JSON.stringify(dom.window.__rskyShareTrace || []));
     RskyWechatShare.setData();
-    console.log('[debug-C] 调用 setData() 之后 shareTrace=', JSON.stringify(dom.window.__rskyShareTrace || []));
     await tick(20);
-    console.log('[debug-D] tick(20) 之后 shareTrace=', JSON.stringify(dom.window.__rskyShareTrace || []));
-    console.log('[debug-D] loadJssdkTrace=', JSON.stringify(dom.window.__rskyLoadJssdkTrace || []));
-    console.log('[debug-D] readyCount=', dom.window.wx.readyCallCount);
 
     // 通过检查 wx.update* 被调用来验证 meta 被正确读取
     const wxMock = dom.window.wx;
@@ -518,6 +509,9 @@ test('wechat-share-init.js: setData 合并默认值 + meta + 运行时（运行�
     });
     loadWechatLib(dom);
     const RskyWechatShare = loadWechatShareInit(dom);
+
+    // 等待 autoInit 完成（JSSDK 就绪 + 分享配置完成）
+    await tick(50);
 
     // 重置 wxMock，忽略 auto-init 的自动应用
     dom.window.wx.reset();
@@ -548,6 +542,9 @@ test('wechat-share-init.js: 运行时参数优先级高于 meta', async () => {
     loadWechatLib(dom);
     const RskyWechatShare = loadWechatShareInit(dom);
 
+    // 等待 autoInit 完成
+    await tick(50);
+
     // 重置 wxMock，忽略 auto-init 的自动应用
     dom.window.wx.reset();
     RskyWechatShare.setData({
@@ -569,9 +566,12 @@ test('wechat-share-init.js: 缺省时使用默认值（document.title + location
     dom.window.document.title = '页面默认标题';
     loadWechatLib(dom);
     const RskyWechatShare = loadWechatShareInit(dom);
+
+    // 等待 autoInit 完成（JSSDK 就绪）
+    await tick(50);
+
     RskyWechatShare.setData();
     await tick(50);
-    console.log('[debug10] readyCount=', dom.window.wx.readyCallCount, 'loadJssdkTrace=', JSON.stringify(dom.window.__rskyLoadJssdkTrace || []));
 
     const wxMock = dom.window.wx;
     const appCall = wxMock.updateAppMessageShareDataCalls[0];
@@ -605,7 +605,10 @@ test('综合场景：完整分享链路 - 从 init 到 share 的端到端', asyn
     const Wechat = loadWechatLib(dom);
     const RskyWechatShare = loadWechatShareInit(dom);
 
-    // 模拟 Vue 组件挂载后调用 RskyWechatShare.init + setData
+    // 等待 autoInit 完成（JSSDK 就绪）
+    await tick(50);
+
+    // 模拟 Vue 组件挂载后调用 RskyWechatShare.setData
     RskyWechatShare.setData({
         title: 'Vue 文章标题',
         desc: 'Vue 文章描述',

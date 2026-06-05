@@ -57,7 +57,8 @@ var Wechat = (function() {
         buttonCreated: false,         // 登录按钮是否已创建
         buttonElement: null,          // 登录按钮DOM元素
         isWechatBrowser: false,       // 是否微信浏览器
-        entryUrl: ''                  // 入口 URL（首次进入页面时记录，用于 JSSDK 签名）
+        entryUrl: '',                 // 入口 URL（首次进入页面时记录，用于 JSSDK 签名）
+        jssdkLoading: false           // JSSDK 是否正在加载中
     };
 
     /**
@@ -323,18 +324,33 @@ var Wechat = (function() {
     
     /**
      * 加载微信JSSDK
+     * 支持多个回调：如果正在加载中，后续调用的回调会被暂存，等加载完成后统一执行。
      */
     function loadJssdk(callback) {
         // [DEBUG] trace
         window.__rskyLoadJssdkTrace = (window.__rskyLoadJssdkTrace || []);
-        window.__rskyLoadJssdkTrace.push({event: 'loadJssdk-called', hasCallback: !!callback, isReady: state.isReady});
+        window.__rskyLoadJssdkTrace.push({event: 'loadJssdk-called', hasCallback: !!callback, isReady: state.isReady, jssdkLoading: state.jssdkLoading});
 
-        // 如果已加载，直接返回
+        // 如果已就绪，直接执行回调
         if (window.wx && state.isReady) {
             if (callback) callback();
             return;
         }
-        
+
+        // 如果正在加载中，把回调暂存
+        if (state.jssdkLoading) {
+            if (callback) {
+                // 注册 wx.ready 回调，当 JSSDK 就绪时自动执行 callback
+                wx.ready(function() {
+                    if (callback) callback();
+                });
+            }
+            return;
+        }
+
+        // 标记正在加载
+        state.jssdkLoading = true;
+
         // 动态加载JSSDK
         var script = document.createElement('script');
         script.src = 'https://res.wx.qq.com/open/js/jweixin-1.6.0.js';
@@ -348,6 +364,7 @@ var Wechat = (function() {
         };
         script.onerror = function() {
             console.error('微信JSSDK加载失败');
+            state.jssdkLoading = false;
             if (config.debug) {
                 alert('微信JSSDK加载失败，请检查网络连接');
             }
