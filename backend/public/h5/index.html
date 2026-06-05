@@ -12,6 +12,8 @@
 
   <title>微信分享测试</title>
 
+  <!-- jQuery 优先加载：让 wechat.js 走 $.ajax 而非 fetch（微信 X5 内核对 fetch 兼容性差） -->
+  <script src="/static/lib/jQuery/3.7.1/jquery.min.js"></script>
   <!-- 微信 JSSDK 必须在 wechat.js 之前加载，避免 wechat.js loadJssdk 中 wx 还未定义的 bug -->
   <script src="https://res.wx.qq.com/open/js/jweixin-1.6.0.js"></script>
   <script src="/static/lib/wechat/wechat.js"></script>
@@ -33,13 +35,14 @@
         });
 
         // 2. 设置分享数据（会覆盖 meta 标签的值）
-        window.RskyWechatShare.setData({
+        const wechatShareConfig = {
           title: 'RskyCMS 微信分享测试',
           desc: '点击右上角 ··· 分享给朋友 / 朋友圈',
           link: window.location.href,
           imgUrl: window.location.origin + '/static/images/share-default.png'
-        });
-
+        }
+        console.log(wechatShareConfig);
+        window.RskyWechatShare.setData(wechatShareConfig);
         console.log('[share-test] 分享配置已就绪，请在微信中打开并点击右上角 ··· 测试');
       });
     })();
