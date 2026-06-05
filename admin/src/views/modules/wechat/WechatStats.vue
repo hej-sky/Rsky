@@ -20,73 +20,73 @@
       <el-tabs v-model="activeTab" @tab-change="queryStats">
         <!-- 用户增长 -->
         <el-tab-pane label="用户增长" name="userSummary">
-          <el-table :data="statsData" v-loading="loading" stripe>
-            <el-table-column prop="ref_date" label="日期" width="120" />
-            <el-table-column prop="new_user" label="新增关注" width="120" />
-            <el-table-column prop="cancel_user" label="取消关注" width="120" />
-            <el-table-column prop="net_increase" label="净增" width="100" />
+          <el-table :data="statsData" v-loading="loading" stripe style="width: 100%">
+            <el-table-column prop="ref_date" label="日期" min-width="160" />
+            <el-table-column prop="new_user" label="新增关注" min-width="160" />
+            <el-table-column prop="cancel_user" label="取消关注" min-width="160" />
+            <el-table-column prop="net_increase" label="净增" min-width="120" />
           </el-table>
         </el-tab-pane>
 
         <!-- 用户累积 -->
         <el-tab-pane label="用户累积" name="userCumulate">
-          <el-table :data="statsData" v-loading="loading" stripe>
-            <el-table-column prop="ref_date" label="日期" width="120" />
-            <el-table-column prop="cumulate_user" label="累积用户" width="120" />
+          <el-table :data="statsData" v-loading="loading" stripe style="width: 100%">
+            <el-table-column prop="ref_date" label="日期" min-width="200" />
+            <el-table-column prop="cumulate_user" label="累积用户" min-width="200" />
           </el-table>
         </el-tab-pane>
 
         <!-- 图文统计 -->
         <el-tab-pane label="图文统计" name="articleSummary">
-          <el-table :data="statsData" v-loading="loading" stripe>
+          <el-table :data="statsData" v-loading="loading" stripe style="width: 100%">
             <el-table-column prop="title" label="文章标题" min-width="220" show-overflow-tooltip />
-            <el-table-column label="发布时间" width="170">
+            <el-table-column label="发布时间" min-width="170">
               <template #default="{ row }">
                 {{ formatPublishTime(row.publish_time) }}
               </template>
             </el-table-column>
-            <el-table-column prop="read_count" label="阅读次数" width="100" />
-            <el-table-column prop="read_user_count" label="阅读人数" width="100" />
-            <el-table-column prop="share_count" label="分享次数" width="100" />
-            <el-table-column prop="share_user_count" label="分享人数" width="100" />
-            <el-table-column prop="favorite_count" label="收藏次数" width="100" />
-            <el-table-column prop="comment_count" label="评论次数" width="100" />
+            <el-table-column prop="read_count" label="阅读次数" min-width="100" />
+            <el-table-column prop="read_user_count" label="阅读人数" min-width="100" />
+            <el-table-column prop="share_count" label="分享次数" min-width="100" />
+            <el-table-column prop="share_user_count" label="分享人数" min-width="100" />
+            <el-table-column prop="favorite_count" label="收藏次数" min-width="100" />
+            <el-table-column prop="comment_count" label="评论次数" min-width="100" />
           </el-table>
         </el-tab-pane>
 
         <!-- 消息概况 -->
         <el-tab-pane label="消息概况" name="upstreamMsg">
-          <el-table :data="statsData" v-loading="loading" stripe>
-            <el-table-column prop="ref_date" label="日期" width="120" />
-            <el-table-column prop="message_count" label="消息人数" width="120" />
-            <el-table-column prop="message_total" label="消息条数" width="120" />
+          <el-table :data="statsData" v-loading="loading" stripe style="width: 100%">
+            <el-table-column prop="ref_date" label="日期" min-width="200" />
+            <el-table-column prop="message_count" label="消息人数" min-width="200" />
+            <el-table-column prop="message_total" label="消息条数" min-width="200" />
           </el-table>
         </el-tab-pane>
 
         <!-- 接口分析 -->
         <el-tab-pane label="接口分析" name="interfaceSummary">
-          <el-table :data="statsData" v-loading="loading" stripe>
-            <el-table-column prop="ref_date" label="日期" width="120" />
-            <el-table-column prop="callback_count" label="调用次数" width="100" />
-            <el-table-column prop="fail_count" label="失败次数" width="100" />
-            <el-table-column prop="total_time_cost" label="总耗时(ms)" width="120" />
-            <el-table-column prop="max_time_cost" label="最大耗时(ms)" width="120" />
+          <el-table :data="statsData" v-loading="loading" stripe style="width: 100%">
+            <el-table-column prop="ref_date" label="日期" min-width="160" />
+            <el-table-column prop="callback_count" label="调用次数" min-width="120" />
+            <el-table-column prop="fail_count" label="失败次数" min-width="120" />
+            <el-table-column prop="total_time_cost" label="总耗时(ms)" min-width="140" />
+            <el-table-column prop="max_time_cost" label="最大耗时(ms)" min-width="140" />
           </el-table>
         </el-tab-pane>
 
         <!-- 分享统计 -->
         <el-tab-pane label="分享统计" name="shareSummary">
-          <el-table :data="statsData" v-loading="loading" stripe>
+          <el-table :data="statsData" v-loading="loading" stripe style="width: 100%">
             <el-table-column prop="title" label="文章标题" min-width="220" show-overflow-tooltip />
-            <el-table-column label="发布时间" width="170">
+            <el-table-column label="发布时间" min-width="170">
               <template #default="{ row }">
                 {{ formatPublishTime(row.publish_time) }}
               </template>
             </el-table-column>
-            <el-table-column prop="share_user_count" label="分享人数" width="100" />
-            <el-table-column prop="share_count" label="分享次数" width="100" />
-            <el-table-column prop="read_user_count" label="阅读人数" width="100" />
-            <el-table-column prop="read_count" label="阅读次数" width="100" />
+            <el-table-column prop="share_user_count" label="分享人数" min-width="100" />
+            <el-table-column prop="share_count" label="分享次数" min-width="100" />
+            <el-table-column prop="read_user_count" label="阅读人数" min-width="100" />
+            <el-table-column prop="read_count" label="阅读次数" min-width="100" />
           </el-table>
         </el-tab-pane>
       </el-tabs>
@@ -185,11 +185,17 @@ const queryStats = async () => {
       }
       statsData.value = res.data?.list || res.data || []
     } catch (error: any) {
-      ElMessage.error(error.message || '查询失败')
-    } finally {
-      loading.value = false
+    const msg = error?.message || '查询失败'
+    // 微信 API 配额超限的友好提示
+    if (/quota|daily.*limit|reach.*max/i.test(msg)) {
+      ElMessage.warning('今日微信接口调用次数已达上限，请明天再试或联系公众号管理员调整配额')
+    } else {
+      ElMessage.error(msg)
     }
-  })
+  } finally {
+    loading.value = false
+  }
+})
 }
 
 // 初始化日期

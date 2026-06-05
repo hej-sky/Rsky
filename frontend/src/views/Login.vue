@@ -1,34 +1,36 @@
 <template>
-  <div class="login-page">
-    <div class="login-container">
-      <el-card class="login-card">
-        <template #header>
-          <div class="card-header">
-            <span>用户登录</span>
-            <el-button link type="primary" @click="goRegister">没有账号？去注册</el-button>
+  <AppLayout>
+    <div class="login-page">
+      <div class="login-container">
+        <el-card class="login-card">
+          <template #header>
+            <div class="card-header">
+              <span>用户登录</span>
+              <el-button link type="primary" @click="goRegister">没有账号？去注册</el-button>
+            </div>
+          </template>
+          <el-form :model="form" :rules="rules" ref="formRef" label-width="80px">
+            <el-form-item label="账号" prop="username">
+              <el-input v-model="form.username" placeholder="请输入用户名/邮箱/手机号" />
+            </el-form-item>
+            <el-form-item label="密码" prop="password">
+              <el-input v-model="form.password" type="password" placeholder="请输入密码" show-password @keyup.enter="handleSubmit" />
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" :loading="loading" @click="handleSubmit" style="width: 100%">登录</el-button>
+            </el-form-item>
+          </el-form>
+          <div class="wechat-login" v-if="isWechat && wechatEnabled && wechatLoginEnabled">
+            <el-divider content-position="center">其他登录方式</el-divider>
+            <el-button type="success" style="width: 100%" @click="handleWechatLogin">
+              <el-icon><ChatDotRound /></el-icon>
+              微信快捷登录
+            </el-button>
           </div>
-        </template>
-        <el-form :model="form" :rules="rules" ref="formRef" label-width="80px">
-          <el-form-item label="账号" prop="username">
-            <el-input v-model="form.username" placeholder="请输入用户名/邮箱/手机号" />
-          </el-form-item>
-          <el-form-item label="密码" prop="password">
-            <el-input v-model="form.password" type="password" placeholder="请输入密码" show-password @keyup.enter="handleSubmit" />
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" :loading="loading" @click="handleSubmit" style="width: 100%">登录</el-button>
-          </el-form-item>
-        </el-form>
-        <div class="wechat-login" v-if="isWechat && wechatEnabled && wechatLoginEnabled">
-          <el-divider content-position="center">其他登录方式</el-divider>
-          <el-button type="success" style="width: 100%" @click="handleWechatLogin">
-            <el-icon><ChatDotRound /></el-icon>
-            微信快捷登录
-          </el-button>
-        </div>
-      </el-card>
+        </el-card>
+      </div>
     </div>
-  </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
@@ -38,6 +40,7 @@ import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { ChatDotRound } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import request from '@/utils/request'
+import AppLayout from '@/components/AppLayout.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -176,20 +179,21 @@ onMounted(async () => {
 
 <style scoped>
 .login-page {
-  min-height: 100vh;
+  min-height: 60vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 .login-container {
   width: 100%;
   max-width: 450px;
-  padding: 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 4px;
+  border-radius: 14px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
 }
 .login-card {
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  border-radius: 10px;
 }
 .card-header {
   display: flex;

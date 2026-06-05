@@ -82,7 +82,7 @@ class WechatStatsController extends \app\BaseController
      * 图文群发统计
      *
      * 接收参数: begin_date(YYYY-MM-DD), end_date(YYYY-MM-DD)
-     * 调用 WechatApi::getArticleSummary()，内部已迁移到 /cgi-bin/freepublish/getarticle 新接口。
+     * 调用 WechatApi::getArticleSummary()，内部已迁移到 /cgi-bin/freepublish/batchget 新接口。
      * 返回已发布文章列表（含每篇文章的阅读/分享/收藏等数据）。
      */
     public function getArticleSummary()
@@ -295,7 +295,7 @@ class WechatStatsController extends \app\BaseController
      * 分享转发数据
      *
      * 接收参数: begin_date(YYYY-MM-DD), end_date(YYYY-MM-DD)
-     * 调用 WechatApi::getShareSummary()，内部已迁移到 /cgi-bin/freepublish/getarticle 新接口。
+     * 调用 WechatApi::getShareSummary()，内部已迁移到 /cgi-bin/freepublish/batchget 新接口。
      * 返回分享次数和人数（来自每条已发布文章记录的 share_count/share_user_count）。
      */
     public function getShareSummary()

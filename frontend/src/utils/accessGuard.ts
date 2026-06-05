@@ -143,31 +143,28 @@ export async function accessGuard(
   // ==========================================
   if (to.path.startsWith('/module/content/content-detail/')) {
     const contentId = to.params.id as string
-    
+
     if (contentId) {
       const result = await checkContentAccess(contentId, userId)
-      
-      // 无权限且无预览，拦截
+
+      // 无权限且无预览：提示用户，但不跳转，保留 URL 让组件展示无权限状态
       if (!result.allowed && !result.preview?.allowed) {
-        ElMessage.warning({
-          message: result.reason || '无权限访问此内容',
-          duration: 3000
-        })
-        next({
-          path: '/module/content/content-list',
-          query: { redirect: to.fullPath }
-        })
-        return
+        const reason = result.reason || '无权限访问此内容'
+        if (!userStore.isLoggedIn) {
+          ElMessage.warning({ message: `${reason}，请登录后访问`, duration: 3000 })
+        } else {
+          ElMessage.warning({ message: reason, duration: 3000 })
+        }
       }
-      
-      // 无权限但有预览且非游客预览，提示用户
+
+      // 无权限但有预览（且非游客预览），提示用户
       if (!result.allowed && result.preview?.allowed && !result.preview?.is_guest) {
         ElMessage.info({
           message: `您可以预览此内容，登录后即可查看完整内容（${result.preview.length}字符）`,
           duration: 3000
         })
       }
-      
+
       // 将权限信息保存到路由元数据，供组件使用
       to.meta.accessInfo = result
     }
@@ -178,31 +175,28 @@ export async function accessGuard(
   // ==========================================
   if (to.path.startsWith('/module/page/page-detail/') || to.path.startsWith('/page/show/')) {
     const pageId = to.params.id as string
-    
+
     if (pageId) {
       const result = await checkPageAccess(pageId, userId)
-      
-      // 无权限且无预览，拦截
+
+      // 无权限且无预览：提示用户，但不跳转，保留 URL 让组件展示无权限状态
       if (!result.allowed && !result.preview?.allowed) {
-        ElMessage.warning({
-          message: result.reason || '无权限访问此页面',
-          duration: 3000
-        })
-        next({
-          path: '/',
-          query: { redirect: to.fullPath }
-        })
-        return
+        const reason = result.reason || '无权限访问此页面'
+        if (!userStore.isLoggedIn) {
+          ElMessage.warning({ message: `${reason}，请登录后访问`, duration: 3000 })
+        } else {
+          ElMessage.warning({ message: reason, duration: 3000 })
+        }
       }
-      
-      // 无权限但有预览且非游客预览，提示用户
+
+      // 无权限但有预览（且非游客预览），提示用户
       if (!result.allowed && result.preview?.allowed && !result.preview?.is_guest) {
         ElMessage.info({
           message: `您可以预览此页面，登录后即可查看完整内容（${result.preview.length}字符）`,
           duration: 3000
         })
       }
-      
+
       // 将权限信息保存到路由元数据
       to.meta.accessInfo = result
     }

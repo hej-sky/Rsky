@@ -991,10 +991,10 @@ class WechatApi
     }
 
     /**
-     * 图文统计（迁移到微信新接口 /cgi-bin/freepublish/getarticle）
+     * 图文统计（迁移到微信新接口 /cgi-bin/freepublish/batchget）
      *
      * 原 /datacube/getarticlesummary 接口已被微信下线（errcode 提示 "this api is offline, please use the new api"），
-     * 本方法改用 /cgi-bin/freepublish/getarticle，按日循环拉取并合并所有已发布文章记录。
+     * 本方法改用 /cgi-bin/freepublish/batchget，按日循环拉取并合并所有已发布文章记录。
      * 返回结构保持 {errcode, errmsg, data: {list: [...]}}，方便上层 controller 沿用。
      */
     public function getArticleSummary(string $beginDate, string $endDate): array
@@ -1003,10 +1003,10 @@ class WechatApi
     }
 
     /**
-     * 分享转发数据（迁移到微信新接口 /cgi-bin/freepublish/getarticle）
+     * 分享转发数据（迁移到微信新接口 /cgi-bin/freepublish/batchget）
      *
      * 原 /datacube/getsharecount 接口已被微信下线（errcode 提示 "invalid url"），
-     * 微信新接口无独立"分享转发"接口，分享数据需从已发布文章列表中的 share_count 字段聚合。
+     * 微信新接口无独立"分享转发"接口，分享数据从已发布文章列表的 share_count 字段聚合。
      */
     public function getShareSummary(string $beginDate, string $endDate): array
     {
@@ -1016,8 +1016,12 @@ class WechatApi
     /**
      * 按日+按页循环拉取已发布文章统计
      *
-     * 微信 /cgi-bin/freepublish/getarticle 接口对单次请求的 begin_date~end_date 跨度
-     * 与返回数据量均有上限（单日分页），因此按日循环并对每天逐页拉取直至 total_count 取完。
+     * 微信 /cgi-bin/freepublish/batchget 接口用于获取已发布文章列表，参数为
+     * offset/count/begin_date/end_date（最多 7 天跨度，单次最多 20 条）；
+     * 因此按日循环并对每天逐页拉取直至 total_count 取完。
+     *
+     * 注意：原代码误用 /cgi-bin/freepublish/getarticle（该接口需要 article_id），
+     * 导致微信返回 "Article ID 无效" 错误。
      *
      * @return array {errcode, errmsg, data: {list: [...]}}
      */
@@ -1034,20 +1038,21 @@ class WechatApi
         }
 
         $merged = [];
-        $pageSize = 50;
+        $pageSize = 20; // 微信 batchget 接口单次最多 20 条
 
         while ($cursor <= $end) {
             $day = date('Y-m-d', $cursor);
-            $page = 0;
+            $offset = 0;
             $totalCount = null;
 
             // 当天按页拉取，直到累计条数 >= total_count 或当页为空
             while (true) {
-                $resp = $this->request('/cgi-bin/freepublish/getarticle', 'POST', [
+                $resp = $this->request('/cgi-bin/freepublish/batchget', 'POST', [
                     'begin_date' => $day,
                     'end_date' => $day,
-                    'page' => $page,
-                    'page_size' => $pageSize,
+                    'offset' => $offset,
+                    'count' => $pageSize,
+                    'no_content' => 0,
                 ]);
 
                 if (($resp['errcode'] ?? -1) !== 0) {
@@ -1067,7 +1072,7 @@ class WechatApi
                 if (empty($list) || count($merged) >= $totalCount) {
                     break;
                 }
-                $page++;
+                $offset += count($list);
             }
 
             $cursor = strtotime('+1 day', $cursor);
