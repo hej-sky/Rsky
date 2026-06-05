@@ -56,8 +56,23 @@ var Wechat = (function() {
         jssdkConfig: null,            // JSSDK配置
         buttonCreated: false,         // 登录按钮是否已创建
         buttonElement: null,          // 登录按钮DOM元素
-        isWechatBrowser: false        // 是否微信浏览器
+        isWechatBrowser: false,       // 是否微信浏览器
+        entryUrl: ''                  // 入口 URL（首次进入页面时记录，用于 JSSDK 签名）
     };
+
+    /**
+     * 记录入口 URL。
+     *
+     * 微信 JSSDK 签名校验时使用的是用户首次进入页面时的真实 URL，
+     * SPA 内部 history.pushState 切路由不会更新微信记录的 URL，
+     * 因此签名 URL 必须始终用 entryUrl（不能用 window.location.href）。
+     *
+     * 与 frontend/src/composables/useWechatShare.ts 中 recordEntryUrl() 行为一致。
+     */
+    function recordEntryUrl() {
+        if (state.entryUrl) return;
+        state.entryUrl = window.location.href.split('#')[0];
+    }
     
     /**
      * 判断是否在微信浏览器
@@ -103,14 +118,17 @@ var Wechat = (function() {
             createLoginButton();
         }
         
-        // 如果提供了就绪回调，立即执行
-        if (options && options.onReady && typeof options.onReady === 'function') {
-            // 异步加载JSSDK
-            loadJssdk(function() {
-                if (state.isReady) {
-                    options.onReady();
+        // 在微信浏览器中总是加载 JSSDK，便于后续 share() / 其它接口直接可用
+        // onReady 回调仅在用户显式传入时附加，避免在纯 JS 驱动场景下产生多余回调链
+        if (state.isWechatBrowser) {
+            var readyCallback = (options && typeof options.onReady === 'function')
+                ? function() {
+                    if (state.isReady) {
+                        options.onReady();
+                    }
                 }
-            });
+                : undefined;
+            loadJssdk(readyCallback);
         }
     }
     
@@ -307,6 +325,10 @@ var Wechat = (function() {
      * 加载微信JSSDK
      */
     function loadJssdk(callback) {
+        // [DEBUG] trace
+        window.__rskyLoadJssdkTrace = (window.__rskyLoadJssdkTrace || []);
+        window.__rskyLoadJssdkTrace.push({event: 'loadJssdk-called', hasCallback: !!callback, isReady: state.isReady});
+
         // 如果已加载，直接返回
         if (window.wx && state.isReady) {
             if (callback) callback();
@@ -338,7 +360,10 @@ var Wechat = (function() {
      * @param {function} callback 回调函数
      */
     function getJssdkConfig(callback) {
-        var url = window.location.href.split('#')[0];
+        // 修复：使用 entryUrl 而非 window.location.href，
+        // 避免 SPA 切路由后签名 URL 与微信记录不一致导致 invalid signature。
+        recordEntryUrl();
+        var url = state.entryUrl;
         
         // 使用jQuery
         if (window.$) {
@@ -371,12 +396,18 @@ var Wechat = (function() {
         if (res.code === 0 || res.code === 200) {
             var cfg = res.data;
             cfg.debug = config.debug;
-            
+
+            window.__rskyLoadJssdkTrace = (window.__rskyLoadJssdkTrace || []);
+            window.__rskyLoadJssdkTrace.push({event: 'handleJssdkConfigSuccess', hasCallback: !!callback, resCode: res.code});
+
             wx.config(cfg);
-            
+
+            window.__rskyLoadJssdkTrace.push({event: 'about-to-call-wx-ready'});
+
             wx.ready(function() {
                 state.isReady = true;
                 state.jssdkConfig = cfg;
+                window.__rskyLoadJssdkTrace.push({event: 'wx.ready-fire', hasCallback: !!callback});
                 if (callback) callback(true);
             });
             
@@ -565,6 +596,17 @@ var Wechat = (function() {
      * @param {function} shareConfig.cancel 取消回调
      */
     function share(shareConfig) {
+        // 非微信浏览器中直接返回，避免无意义的 JSSDK 加载与 wx.update* 调用
+        if (!state.isWechatBrowser) {
+            window.__rskyShareTrace = (window.__rskyShareTrace || []);
+            window.__rskyShareTrace.push({event: 'guard-non-wechat', shareConfig});
+            return;
+        }
+
+        // [DEBUG] 跟踪 share 调用
+        window.__rskyShareTrace = (window.__rskyShareTrace || []);
+        window.__rskyShareTrace.push({event: 'share-called', isReady: state.isReady, shareConfig: shareConfig ? {title: shareConfig.title, imgUrl: shareConfig.imgUrl} : null});
+
         // 如果JSSDK未就绪，先加载
         if (!state.isReady) {
             loadJssdk(function() {

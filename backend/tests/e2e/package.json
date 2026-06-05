@@ -1,0 +1,14 @@
+{
+  "name": "rskycms-e2e-tests",
+  "version": "1.0.0",
+  "description": "rsky-cms 端到端测试，使用 jsdom 模拟微信浏览器环境，验证微信分享功能。",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test wechat-share.test.mjs",
+    "test:verbose": "node --test --test-reporter=spec wechat-share.test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^27.0.0"
+  }
+}

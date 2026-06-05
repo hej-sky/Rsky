@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{block name="title"}{$site.name}{/block}</title>
+    {block name="wechat_meta"}{/block}
     <!-- Bootstrap 5.3.3 CSS（本地静态资源） -->
     <link href="/static/lib/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
     <style>
@@ -21,5 +22,9 @@
     {include file="_partial/footer" /}
     <!-- Bootstrap 5.3.3 JS（本地静态资源） -->
     <script src="/static/lib/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+    <!-- 微信 JSSDK：基础站点分享，子页面可通过 <meta name="wechat-share-*"> 标签覆盖 -->
+    <script src="/static/lib/wechat/wechat.js"></script>
+    <script src="/static/lib/wechat/wechat-share-init.js"></script>
+    {block name="wechat_share"}{/block}
 </body>
 </html>

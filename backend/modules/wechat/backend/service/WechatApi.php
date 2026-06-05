@@ -77,14 +77,25 @@ class WechatApi
 
     /**
      * 获取access_token（使用stable_token接口，带缓存，提前200秒过期）
+     *
+     * 修复 P0 #1：新增 $forceRefresh 参数。
+     * 当外部检测到 access_token 已失效（errcode 40001/40014/42001/41001）时，
+     * 可传 true 跳过缓存、强制调用微信接口刷新，避免缓存期内 token 已失效的问题。
+     *
+     * @param bool $forceRefresh 是否强制刷新（跳过缓存）
      */
-    public function getAccessToken(): ?string
+    public function getAccessToken(bool $forceRefresh = false): ?string
     {
         $cacheKey = 'wechat_access_token_v2_' . $this->appid;
-        $accessToken = Cache::get($cacheKey);
 
-        if ($accessToken) {
-            return $accessToken;
+        if (!$forceRefresh) {
+            $accessToken = Cache::get($cacheKey);
+            if ($accessToken) {
+                return $accessToken;
+            }
+        } else {
+            // 强制刷新时先清缓存，确保走真实的接口调用
+            $this->clearAccessTokenCache();
         }
 
         $url = sprintf('%s/cgi-bin/stable_token', self::BASE_URL);
@@ -100,7 +111,12 @@ class WechatApi
         }
 
         $accessToken = $result['access_token'];
-        $expiresIn = $result['expires_in'] - 200;
+        $expiresIn = ($result['expires_in'] ?? 7200) - 200;
+
+        // 防御：避免 expires_in 异常导致 TTL 出现负数或零值，使缓存立即失效
+        if ($expiresIn <= 0) {
+            $expiresIn = 7000;
+        }
 
         Cache::set($cacheKey, $accessToken, $expiresIn);
 
@@ -251,6 +267,10 @@ class WechatApi
     /**
      * 统一请求入口，自动拼接access_token
      *
+     * 修复 P0 #1：检测到 access_token 失效错误码（40001/40014/42001/41001）时，
+     * 自动清空缓存并强制刷新一次 token 后重试，避免缓存期内 appsecret 重置或
+     * 微信强制刷新 token 后所有 API 调用持续失败（最长 2 小时）的问题。
+     *
      * @param string $api API路径，如 /cgi-bin/message/custom/send
      * @param string $method 请求方法 GET/POST/UPLOAD
      * @param array|string $data 请求数据
@@ -264,6 +284,26 @@ class WechatApi
             return ['errcode' => -1, 'errmsg' => 'access_token获取失败', 'data' => null];
         }
 
+        $result = $this->doRequest($api, $method, $data, $accessToken);
+
+        // 修复 P0 #1：access_token 失效/过期时清缓存、刷新 token 后重试一次
+        if ($this->isAccessTokenInvalid($result['errcode'] ?? 0)) {
+            Log::warning('检测到 access_token 失效 (errcode=' . ($result['errcode'] ?? 0) . ')，清空缓存后强制刷新并重试一次: api=' . $api);
+            $this->clearAccessTokenCache();
+            $newToken = $this->getAccessToken(true);
+            if ($newToken) {
+                $result = $this->doRequest($api, $method, $data, $newToken);
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * 实际发起一次 HTTP 请求并返回标准化结果（不含重试逻辑）
+     */
+    protected function doRequest(string $api, string $method, array|string $data, string $accessToken): array
+    {
         $url = sprintf('%s%s?access_token=%s', self::BASE_URL, $api, $accessToken);
 
         $result = match (strtoupper($method)) {
@@ -289,6 +329,26 @@ class WechatApi
             'errmsg' => $errmsg,
             'data' => $result,
         ];
+    }
+
+    /**
+     * 判断 errcode 是否属于 access_token 失效/过期类错误
+     * 40001: 获取access_token时AppSecret错误，或者access_token无效
+     * 40014: 不合法的access_token
+     * 42001: access_token超时
+     * 41001: access_token缺失
+     */
+    protected function isAccessTokenInvalid(int $errcode): bool
+    {
+        return in_array($errcode, [40001, 40014, 42001, 41001], true);
+    }
+
+    /**
+     * 清空 access_token 缓存
+     */
+    protected function clearAccessTokenCache(): void
+    {
+        Cache::delete('wechat_access_token_v2_' . $this->appid);
     }
 
     // ======================== 客服消息 ========================

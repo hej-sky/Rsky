@@ -35,6 +35,9 @@
   <script src="js/config.js"></script>
   <script src="js/ajax.js"></script>
   <script src="js/common.js"></script>
+  <!-- 微信 JSSDK：内容加载完成后通过 RskyWechatShare.setData 注入 -->
+  <script src="/static/lib/wechat/wechat.js"></script>
+  <script src="/static/lib/wechat/wechat-share-init.js"></script>
   <script>
   $(function() {
     var ajax = RskyCMS.ajax;
@@ -46,6 +49,9 @@
       siteConfig = cfg;
       common.renderHeader($('#siteHeader'), siteConfig.siteName, 'content');
       common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
+      if (window.RskyWechatShare) {
+        window.RskyWechatShare.init({ apiBase: RskyCMS.config.apiBaseURL });
+      }
     });
 
     if (!slug) {
@@ -60,6 +66,16 @@
         var detail = res.data || {};
         document.title = (detail.title || '内容详情') + ' - ' + siteConfig.siteName;
         $('#breadcrumbTitle').text(detail.title || '详情');
+
+        // 微信分享：使用内容详情数据
+        if (window.RskyWechatShare) {
+          window.RskyWechatShare.setData({
+            title: detail.title || document.title,
+            desc: detail.description || detail.subtitle || ('阅读完整内容请访问 ' + siteConfig.siteName),
+            link: window.location.href,
+            imgUrl: detail.thumb || detail.cover || (window.location.origin + '/static/images/share-default.png')
+          });
+        }
 
         var html = '<div class="card-body">';
         html += '<h1 class="detail-title">' + (detail.title || '') + '</h1>';

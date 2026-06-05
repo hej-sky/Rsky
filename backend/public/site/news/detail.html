@@ -2,6 +2,16 @@
 
 {block name="title"}{if $news}{$news.title}{else/}新闻详情{/if} - {$site.name}{/block}
 
+{block name="wechat_meta"}
+{if $news}
+<!-- 微信分享 meta：wechat-share-init.js 会读取这些标签 -->
+<meta name="wechat-share-title" content="{$news.title} - {$site.name}">
+<meta name="wechat-share-desc" content="{$news.description|default='点击查看完整新闻内容'}">
+<meta name="wechat-share-link" content="{$site.current_url|default=''}">
+<meta name="wechat-share-img" content="{$news.thumb|default=''}">
+{/if}
+{/block}
+
 {block name="content"}
 <div class="container py-5">
     {if $errorParam}

@@ -47,6 +47,9 @@
   <script src="js/api.js"></script>
   <script src="js/store.js"></script>
   <script src="js/layout.js"></script>
+  <!-- 微信 JSSDK：站点配置加载完成后通过 RskyWechatShare.setData 注入 -->
+  <script src="/static/lib/wechat/wechat.js"></script>
+  <script src="/static/lib/wechat/wechat-share-init.js"></script>
   <script>
     var { createApp, ref, computed, onMounted } = Vue;
 
@@ -119,6 +122,16 @@
             siteDescription.value = config.siteDescription;
             siteCopyright.value = config.siteCopyright;
             document.title = config.siteName + ' - 首页';
+            // 微信分享：使用站点基础信息
+            if (window.RskyWechatShare) {
+              window.RskyWechatShare.init({ apiBase: RskyCMS.config.apiBaseURL });
+              window.RskyWechatShare.setData({
+                title: siteName.value,
+                desc: siteDescription.value || ('欢迎访问 ' + siteName.value),
+                link: window.location.href,
+                imgUrl: (config.siteLogo || (window.location.origin + '/static/images/share-default.png'))
+              });
+            }
           });
         }
 
