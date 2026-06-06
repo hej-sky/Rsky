@@ -360,6 +360,10 @@ Route::group($frontendPrefix, function () {
     // ==========================================================================
     Route::get('advert/getConfig', '\\app\\modules\\advert\\backend\\controller\\AdvertController/getConfig');
     Route::post('advert/saveConfig', '\\app\\modules\\advert\\backend\\controller\\AdvertController/saveConfig');
+    // 前台公开接口：拉取所有已启用广告，用于首页"精选推荐"区块展示
+    Route::get('advert/all', function () {
+        return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertController', 'all');
+    });
     Route::get('advert/detail/:id', function ($id) {
         return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertController', 'detail', $id);
     });

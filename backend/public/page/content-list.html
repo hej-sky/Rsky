@@ -14,7 +14,9 @@
       <div class="rsky-breadcrumb-bar">
         <el-breadcrumb separator="/">
           <el-breadcrumb-item><a href="index.html">首页</a></el-breadcrumb-item>
-          <el-breadcrumb-item>{{ currentCatName || '内容列表' }}</el-breadcrumb-item>
+          <!-- 当存在标签筛选时，面包屑展示"标签：xxx" -->
+          <el-breadcrumb-item v-if="currentTag">标签：{{ currentTag }}</el-breadcrumb-item>
+          <el-breadcrumb-item v-else>{{ currentCatName || '内容列表' }}</el-breadcrumb-item>
         </el-breadcrumb>
       </div>
       <div v-loading="loading">
@@ -27,7 +29,10 @@
           <el-row :gutter="24">
             <el-col :xs="24" :sm="18">
               <div class="rsky-list-header">
-                <h2>{{ currentCatName || '内容列表' }}</h2>
+                <h2>
+                  <span v-if="currentTag">标签：{{ currentTag }}</span>
+                  <span v-else>{{ currentCatName || '内容列表' }}</span>
+                </h2>
                 <el-select v-model="selectedCatId" placeholder="选择分类" clearable @change="handleCatChange" style="width: 180px;">
                   <el-option v-for="cat in categories" :key="cat.id" :label="cat.name" :value="cat.id" />
                 </el-select>
@@ -100,6 +105,9 @@
           return found ? found.name : '';
         });
 
+        // 当前筛选标签（从 URL ?tag= 读取），用于在标题/面包屑中展示
+        var currentTag = ref('');
+
         function formatTime(timestamp) {
           if (!timestamp) return '';
           if (typeof timestamp === 'number') return new Date(timestamp * 1000).toLocaleDateString();
@@ -135,14 +143,18 @@
           return RskyCMS.layout.loadConfig().then(function (config) {
             siteName.value = config.siteName;
             siteCopyright.value = config.siteCopyright;
-            document.title = '内容列表 - ' + config.siteName;
+            // 当存在标签筛选时，标题显示为"标签：xxx"，让用户清楚当前正在按标签筛选
+            document.title = (currentTag.value ? ('标签：' + currentTag.value + ' - ') : '内容列表 - ') + config.siteName;
           });
         }
 
         onMounted(function () {
+          // 解析 URL 参数：catid（分类筛选）、tag（标签筛选）
           var urlParams = new URLSearchParams(window.location.search);
           var catid = urlParams.get('catid');
           if (catid) selectedCatId.value = Number(catid);
+          var tag = urlParams.get('tag');
+          if (tag) currentTag.value = decodeURIComponent(tag);
 
           loadConfig();
           RskyCMS.layout.loadNavTree().then(function (tree) { navTree.value = tree; });
@@ -152,7 +164,8 @@
 
         return { contentList: contentList, categories: categories, loading: loading, total: total,
           currentPage: currentPage, pageSize: pageSize, selectedCatId: selectedCatId,
-          currentCatName: currentCatName, siteName: siteName, siteCopyright: siteCopyright,
+          currentCatName: currentCatName, currentTag: currentTag,
+          siteName: siteName, siteCopyright: siteCopyright,
           navTree: navTree, isLoggedIn: isLoggedIn, moduleUninstalled: moduleUninstalled,
           formatTime: formatTime, loadContent: loadContent,
           handleCatChange: handleCatChange, handleCatClick: handleCatClick, window: window };
