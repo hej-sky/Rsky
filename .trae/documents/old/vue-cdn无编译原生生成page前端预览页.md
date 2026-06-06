@@ -12,7 +12,7 @@
 
 | 库                  | 本地路径                                        |
 | ------------------ | ------------------------------------------- |
-| Vue 3              | `libs/vue.global.prod.js`                   |
+| Vue 3              | `/static/libs/vue/3.5.34/vue.global.prod.js`                   |
 | Element Plus JS    | `libs/element-plus/index.full.js`           |
 | Element Plus CSS   | `libs/element-plus/index.css`               |
 | Element Plus Icons | `libs/element-plus-icons/index.iife.min.js` |
@@ -141,7 +141,7 @@ page/
     <div id="footer-placeholder"></div>
   </div>
 
-  <script src="libs/vue.global.prod.js"></script>
+  <script src="/static/libs/vue/3.5.34/vue.global.prod.js"></script>
   <script src="libs/element-plus/index.full.js"></script>
   <script src="libs/element-plus-icons/index.iife.min.js"></script>
   <script src="js/config.js"></script>

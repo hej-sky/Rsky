@@ -17,7 +17,7 @@
   * `js/layout.js` — 头部/底部 Vue 组件、菜单树加载
 
 * **公共 UI 库**（已有）：
-  * `libs/vue.global.prod.js`、`libs/element-plus/index.full.js`、`libs/element-plus-icons/index.iife.min.js`、`libs/element-plus/index.css`
+  * `/static/libs/vue/3.5.34/vue.global.prod.js`、`libs/element-plus/index.full.js`、`libs/element-plus-icons/index.iife.min.js`、`libs/element-plus/index.css`
 
 * **缺失页面**（frontend 已有、page 项目缺失）：
   1. `tag-list.html` — 标签云（按 frontend TagList.vue 复刻）
