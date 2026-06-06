@@ -24,6 +24,7 @@
       <el-menu
         :default-active="activeMenu"
         :collapse="!isMobile && settingsStore.sidebarCollapsed"
+        :collapse-transition="false"
         router
         :unique-opened="true"
         background-color="transparent"
@@ -84,6 +85,10 @@
         </div>
         <!-- 顶部右侧：全局搜索、全屏切换、通知中心、主题切换、清除缓存、用户下拉 -->
         <div class="header-right">
+          <a href="/app/" class="frontend-link-btn" target="_blank">
+            <el-icon><HomeFilled /></el-icon>
+            <span class="hide-on-mobile">前端首页</span>
+          </a>
           <GlobalSearch />
           <FullscreenToggle />
           <NotificationCenter />
@@ -138,7 +143,7 @@ import { useRouter, useRoute } from 'vue-router'
 // Element Plus 消息提示组件
 import { ElMessage, ElMessageBox } from 'element-plus'
 // Element Plus 内置图标
-import { Fold, Expand, ArrowDown, User, SwitchButton, Document, Refresh } from '@element-plus/icons-vue'
+import { Fold, Expand, ArrowDown, User, SwitchButton, Document, Refresh, HomeFilled } from '@element-plus/icons-vue'
 // Element Plus 图标全集，用于动态图标解析
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 // 用户状态管理
@@ -305,11 +310,12 @@ onUnmounted(() => {
   height: 100%;
 }
 
-/* 侧边栏：主题感知背景色 + 过渡动画 */
+/* 侧边栏：主题感知背景色 + 过渡动画优化（启用GPU加速，避免重排卡顿） */
 .layout-aside {
   background: var(--rs-sidebar-bg, #1a1a2e);
   color: #fff;
-  transition: width 0.2s ease-out, transform 0.2s ease-out;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: width;
   overflow-x: hidden;
   overflow-y: auto;
   flex-shrink: 0;
@@ -380,20 +386,23 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 
-/* Logo完整文字：展开时显示 */
+/* Logo完整文字：展开时显示（延迟淡入避免与宽度过渡竞争） */
 .logo-text {
   font-size: 20px;
   font-weight: 700;
   color: #fff;
   letter-spacing: 1px;
-  transition: opacity 0.3s;
+  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1) 0.15s;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
-/* Logo缩略文字：折叠时显示首字母 */
+/* Logo缩略文字：折叠时显示首字母（延迟淡入避免与宽度过渡竞争） */
 .logo-text-mini {
   font-size: 20px;
   font-weight: 700;
   color: #fff;
+  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1) 0.15s;
 }
 
 /* 侧边栏菜单：去除默认右边框 */
@@ -472,6 +481,28 @@ onUnmounted(() => {
   gap: 16px;
   flex: 1;
   min-width: 0;
+}
+
+/* 前端首页按钮 */
+.frontend-link-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--rs-header-text, #606266);
+  transition: color 0.3s, background-color 0.3s;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* 前端首页按钮悬停效果 */
+.frontend-link-btn:hover {
+  color: var(--rs-primary, #667eea);
+  background-color: var(--rs-primary-light, rgba(102, 126, 234, 0.08));
 }
 
 /* 侧边栏折叠/展开按钮 */
