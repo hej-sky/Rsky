@@ -8,6 +8,16 @@ use app\model\Config as ConfigModel;
 
 class WechatMenuController extends \app\BaseController
 {
+    /**
+     * 微信支持的菜单类型白名单（10 种）
+     */
+    protected static $allowedTypes = [
+        'click', 'view',
+        'scancode_push', 'scancode_waitmsg',
+        'pic_sysphoto', 'pic_photo_or_album', 'pic_weixin',
+        'location_select',
+        'miniprogram', 'view_limited',
+    ];
     public function list()
     {
         try {
@@ -46,12 +56,17 @@ class WechatMenuController extends \app\BaseController
         try {
             $data = request()->post();
             
-            $allowedFields = ['parent_id', 'name', 'type', 'key', 'url', 'sort', 'status'];
+            $allowedFields = ['parent_id', 'name', 'type', 'key', 'url', 'media_id', 'appid', 'pagepath', 'sort', 'status'];
             $insertData = [];
             foreach ($allowedFields as $field) {
                 if (isset($data[$field])) {
                     $insertData[$field] = $data[$field];
                 }
+            }
+
+            // 类型白名单校验
+            if (isset($insertData['type']) && !in_array($insertData['type'], self::$allowedTypes, true)) {
+                $insertData['type'] = 'click';
             }
             
             $insertData['create_time'] = date('Y-m-d H:i:s');
@@ -69,15 +84,18 @@ class WechatMenuController extends \app\BaseController
         try {
             $data = request()->post();
             
-            $allowedFields = ['parent_id', 'name', 'type', 'key', 'url', 'sort', 'status'];
+            $allowedFields = ['parent_id', 'name', 'type', 'key', 'url', 'media_id', 'appid', 'pagepath', 'sort', 'status'];
             $updateData = [];
             foreach ($allowedFields as $field) {
                 if (isset($data[$field])) {
                     $updateData[$field] = $data[$field];
                 }
             }
-            
+
             if (!empty($updateData)) {
+                if (isset($updateData['type']) && !in_array($updateData['type'], self::$allowedTypes, true)) {
+                    $updateData['type'] = 'click';
+                }
                 $updateData['update_time'] = date('Y-m-d H:i:s');
                 Db::name('wechat_menu')->where('id', $id)->update($updateData);
             }
@@ -134,10 +152,10 @@ class WechatMenuController extends \app\BaseController
     protected function buildMenuData(): array
     {
         $buttons = [];
-        $parentMenus = Db::name('wechat_menu')->where('parent_id', 0)->order('sort', 'asc')->select();
+        $parentMenus = Db::name('wechat_menu')->where('parent_id', 0)->where('status', 1)->order('sort', 'asc')->select();
 
         foreach ($parentMenus as $parent) {
-            $childMenus = Db::name('wechat_menu')->where('parent_id', $parent['id'])->order('sort', 'asc')->select();
+            $childMenus = Db::name('wechat_menu')->where('parent_id', $parent['id'])->where('status', 1)->order('sort', 'asc')->select();
             
             $childCount = $childMenus ? count($childMenus) : 0;
 
@@ -165,21 +183,49 @@ class WechatMenuController extends \app\BaseController
         ];
 
         $type = strtolower(trim($menu['type'] ?? ''));
-        
-        $basicTypes = ['click', 'view'];
-
-        if (empty($type) || !in_array($type, $basicTypes)) {
+        // 不在白名单的类型回退为 click
+        if (empty($type) || !in_array($type, self::$allowedTypes, true)) {
             $type = 'click';
+        }
+
+        // view_limited 缺少 media_id 时回退为 click
+        if ($type === 'view_limited') {
+            $mediaId = trim($menu['media_id'] ?? '');
+            if ($mediaId === '') {
+                $type = 'click';
+            }
+        }
+
+        // miniprogram 缺少 appid 时回退为 view
+        if ($type === 'miniprogram') {
+            $appid = trim($menu['appid'] ?? '');
+            if ($appid === '') {
+                $type = 'view';
+            }
         }
 
         $item['type'] = $type;
 
         switch ($type) {
             case 'click':
+            case 'scancode_push':
+            case 'scancode_waitmsg':
+            case 'pic_sysphoto':
+            case 'pic_photo_or_album':
+            case 'pic_weixin':
+            case 'location_select':
                 $item['key'] = trim($menu['key'] ?? '') ?: 'default_key';
                 break;
             case 'view':
                 $item['url'] = trim($menu['url'] ?? '') ?: '#';
+                break;
+            case 'miniprogram':
+                $item['url'] = trim($menu['url'] ?? '') ?: '#';
+                $item['appid'] = trim($menu['appid'] ?? '');
+                $item['pagepath'] = trim($menu['pagepath'] ?? '');
+                break;
+            case 'view_limited':
+                $item['media_id'] = trim($menu['media_id'] ?? '');
                 break;
         }
 

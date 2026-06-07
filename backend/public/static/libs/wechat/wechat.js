@@ -584,8 +584,8 @@ var Wechat = (function() {
             $.ajax({
                 url: config.apiBase + config.authorizeUrl,
                 type: 'GET',
-                data: { 
-                    redirect_uri: encodeURIComponent(window.location.href),
+                data: {
+                    redirect_uri: window.location.href,
                     scope: config.authScope,
                     purpose: 'login'
                 },

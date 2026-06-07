@@ -99,3 +99,8 @@ ALTER TABLE `wechat_user` ADD COLUMN `qr_scene_str` varchar(100) NOT NULL DEFAUL
 -- 9. 在 wechat_scene 表添加字段
 ALTER TABLE `wechat_scene` ADD COLUMN `is_permanent` tinyint NOT NULL DEFAULT 0 COMMENT '是否永久二维码 0临时 1永久' AFTER `status`;
 ALTER TABLE `wechat_scene` ADD COLUMN `scene_str` varchar(100) NOT NULL DEFAULT '' COMMENT '场景字符串' AFTER `scene_id`;
+
+-- 10. 在 wechat_menu 表添加字段（支持 view_limited/miniprogram 类型）
+ALTER TABLE `wechat_menu` ADD COLUMN `media_id` varchar(100) NOT NULL DEFAULT '' COMMENT '素材media_id（view_limited类型）' AFTER `url`;
+ALTER TABLE `wechat_menu` ADD COLUMN `appid` varchar(100) NOT NULL DEFAULT '' COMMENT '小程序appid（miniprogram类型）' AFTER `media_id`;
+ALTER TABLE `wechat_menu` ADD COLUMN `pagepath` varchar(200) NOT NULL DEFAULT '' COMMENT '小程序页面路径（miniprogram类型）' AFTER `appid`;

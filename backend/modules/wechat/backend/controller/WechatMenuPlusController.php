@@ -247,6 +247,9 @@ class WechatMenuPlusController extends \app\BaseController
         $type = $button['type'] ?? 'click';
         $key = $button['key'] ?? '';
         $url = $button['value'] ?? $button['url'] ?? '';
+        $mediaId = $button['media_id'] ?? '';
+        $appid = $button['appid'] ?? '';
+        $pagepath = $button['pagepath'] ?? '';
 
         // 子菜单没有 type 和 key/url
         if (isset($button['sub_button']) && is_array($button['sub_button'])) {
@@ -256,6 +259,9 @@ class WechatMenuPlusController extends \app\BaseController
                 'type' => '',
                 'key' => '',
                 'url' => '',
+                'media_id' => '',
+                'appid' => '',
+                'pagepath' => '',
                 'sort' => $sort,
                 'status' => 1,
                 'create_time' => date('Y-m-d H:i:s'),
@@ -275,6 +281,9 @@ class WechatMenuPlusController extends \app\BaseController
                 'type' => $type,
                 'key' => $key,
                 'url' => $url,
+                'media_id' => $mediaId,
+                'appid' => $appid,
+                'pagepath' => $pagepath,
                 'sort' => $sort,
                 'status' => 1,
                 'create_time' => date('Y-m-d H:i:s'),
@@ -310,6 +319,22 @@ class WechatMenuPlusController extends \app\BaseController
                 $type = 'click';
             }
 
+            // view_limited 缺少 media_id 时回退为 click
+            if ($type === 'view_limited') {
+                $mediaId = $button['media_id'] ?? '';
+                if ($mediaId === '') {
+                    $type = 'click';
+                }
+            }
+
+            // miniprogram 缺少 appid 时回退为 view
+            if ($type === 'miniprogram') {
+                $appid = $button['appid'] ?? '';
+                if ($appid === '') {
+                    $type = 'view';
+                }
+            }
+
             $item = ['name' => $button['name'] ?? '菜单', 'type' => $type];
 
             switch ($type) {
@@ -343,7 +368,8 @@ class WechatMenuPlusController extends \app\BaseController
 
             // 处理子菜单
             if (isset($button['sub_button']) && is_array($button['sub_button'])) {
-                unset($item['type'], $item['key'], $item['url']);
+                // 父级菜单有 sub_button 时，去掉所有类型相关字段（微信要求）
+                unset($item['type'], $item['key'], $item['url'], $item['media_id'], $item['appid'], $item['pagepath']);
                 $item['sub_button'] = $this->buildMenuButtons($button['sub_button']);
             }
 
