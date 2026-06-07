@@ -111,6 +111,7 @@
                 :src="selectedMaterial?.url || selectedMaterial?.thumb_url"
                 style="width: 80px; height: 80px; border-radius: 4px"
                 fit="cover"
+                referrerpolicy="no-referrer"
               />
               <div>
                 <div style="font-size: 13px">{{ selectedMaterial?.title || '已选图片' }}</div>
@@ -210,6 +211,7 @@
               :src="item.url || item.thumb_url"
               style="width: 100%; height: 120px"
               fit="cover"
+              referrerpolicy="no-referrer"
             />
             <div style="padding: 6px; font-size: 12px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">
               {{ item.title || '未命名' }}

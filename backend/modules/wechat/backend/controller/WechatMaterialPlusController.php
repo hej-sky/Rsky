@@ -115,9 +115,13 @@ class WechatMaterialPlusController extends \app\BaseController
 
             // 验证文件大小
             $maxSize = $this->sizeLimits[$type] ?? 10 * 1024 * 1024;
-            if ($file->getSize() > $maxSize) {
+            $fileSize = $file->getSize();
+            if ($fileSize > $maxSize) {
                 return $this->error('文件大小超过限制，' . $type . ' 类型最大 ' . ($maxSize / 1024 / 1024) . 'MB');
             }
+
+            // move 前先保存文件信息（move 后原临时文件被移走，getSize/getOriginalName 会失败）
+            $originalName = $file->getOriginalName();
 
             // 保存到临时目录
             $tempDir = app()->getRootPath() . 'runtime/wechat_material/';
@@ -145,12 +149,12 @@ class WechatMaterialPlusController extends \app\BaseController
 
             // 保存到本地 wechat_material 表
             Db::name('wechat_material')->insert([
-                'title' => $title ?: $file->getOriginalName(),
+                'title' => $title ?: $originalName,
                 'type' => $type,
                 'url' => $url,
                 'media_id' => $mediaId,
                 'thumb_url' => $url,
-                'file_size' => $file->getSize(),
+                'file_size' => $fileSize,
                 'create_time' => date('Y-m-d H:i:s'),
                 'update_time' => date('Y-m-d H:i:s'),
             ]);
@@ -192,9 +196,11 @@ class WechatMaterialPlusController extends \app\BaseController
             if ($videoExt !== 'mp4') {
                 return $this->error('视频文件仅支持 mp4 格式');
             }
-            if ($videoFile->getSize() > $this->sizeLimits['video']) {
+            $videoSize = $videoFile->getSize();
+            if ($videoSize > $this->sizeLimits['video']) {
                 return $this->error('视频文件大小不能超过 10MB');
             }
+            $videoOriginalName = $videoFile->getOriginalName();
 
             // 验证缩略图文件
             $thumbExt = strtolower($thumbFile->extension());
@@ -238,12 +244,12 @@ class WechatMaterialPlusController extends \app\BaseController
 
             // 保存到本地
             Db::name('wechat_material')->insert([
-                'title' => $title ?: $videoFile->getOriginalName(),
+                'title' => $title ?: $videoOriginalName,
                 'type' => 'video',
                 'url' => $url,
                 'media_id' => $mediaId,
                 'thumb_url' => '',
-                'file_size' => $videoFile->getSize(),
+                'file_size' => $videoSize,
                 'create_time' => date('Y-m-d H:i:s'),
                 'update_time' => date('Y-m-d H:i:s'),
             ]);
@@ -280,9 +286,13 @@ class WechatMaterialPlusController extends \app\BaseController
             }
 
             // 验证文件大小
-            if ($file->getSize() > $this->sizeLimits['voice']) {
+            $fileSize = $file->getSize();
+            if ($fileSize > $this->sizeLimits['voice']) {
                 return $this->error('语音文件大小不能超过 2MB');
             }
+
+            // move 前先保存文件信息
+            $originalName = $file->getOriginalName();
 
             // 保存到临时目录
             $tempDir = app()->getRootPath() . 'runtime/wechat_material/';
@@ -310,12 +320,12 @@ class WechatMaterialPlusController extends \app\BaseController
 
             // 保存到本地
             Db::name('wechat_material')->insert([
-                'title' => $file->getOriginalName(),
+                'title' => $originalName,
                 'type' => 'voice',
                 'url' => $url,
                 'media_id' => $mediaId,
                 'thumb_url' => '',
-                'file_size' => $file->getSize(),
+                'file_size' => $fileSize,
                 'create_time' => date('Y-m-d H:i:s'),
                 'update_time' => date('Y-m-d H:i:s'),
             ]);

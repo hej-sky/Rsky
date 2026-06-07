@@ -56,8 +56,13 @@ class WechatMaterialController extends \app\BaseController
                 return $this->error('不支持的文件类型，仅支持 jpg/png/gif/bmp');
             }
 
+            // move 前先保存文件信息（move 后原临时文件被移走，getSize/getOriginalName 会失败）
+            $originalName = $file->getOriginalName();
+            $fileSize = $file->getSize();
+            $type = request()->post('type', 'image');
+
             // 验证文件大小（微信限制 10MB）
-            if ($file->getSize() > 10 * 1024 * 1024) {
+            if ($fileSize > 10 * 1024 * 1024) {
                 return $this->error('文件大小不能超过 10MB');
             }
 
@@ -69,8 +74,8 @@ class WechatMaterialController extends \app\BaseController
             $localPath = $tempDir . $file->hash('sha256') . '.' . $ext;
             $file->move(dirname($localPath), basename($localPath));
 
-            // 上传到微信素材库
-            $result = $this->uploadToWechat($localPath, $ext);
+            // 上传到微信永久素材库（永久素材会返回 url，可预览）
+            $result = $this->uploadToWechatPermanent($localPath, $type);
 
             // 清理临时文件
             if (file_exists($localPath)) {
@@ -83,12 +88,12 @@ class WechatMaterialController extends \app\BaseController
 
             // 保存到素材表
             Db::name('wechat_material')->insert([
-                'title' => $file->getOriginalName(),
-                'type' => 'image',
+                'title' => $originalName,
+                'type' => $type,
                 'url' => $result['url'] ?? '',
                 'media_id' => $result['media_id'] ?? '',
                 'thumb_url' => $result['url'] ?? '',
-                'file_size' => $file->getSize(),
+                'file_size' => $fileSize,
                 'create_time' => date('Y-m-d H:i:s'),
                 'update_time' => date('Y-m-d H:i:s'),
             ]);
@@ -125,7 +130,70 @@ class WechatMaterialController extends \app\BaseController
                 return $this->error('获取微信access_token失败，请检查配置');
             }
 
-            return $this->success(null, '同步成功');
+            $types = ['image', 'voice', 'video'];
+            $totalCount = 0;
+
+            foreach ($types as $type) {
+                $offset = 0;
+                $count = 20;
+                $hasMore = true;
+
+                while ($hasMore) {
+                    $url = "https://api.weixin.qq.com/cgi-bin/material/batchget_material?access_token={$accessToken}";
+                    $postData = json_encode([
+                        'type' => $type,
+                        'offset' => $offset,
+                        'count' => $count,
+                    ]);
+
+                    $response = $this->httpPost($url, $postData);
+                    $data = json_decode($response, true);
+
+                    if (isset($data['errcode']) && $data['errcode'] !== 0) {
+                        break;
+                    }
+
+                    $items = $data['item'] ?? [];
+                    $itemCount = count($items);
+
+                    foreach ($items as $item) {
+                        $exists = Db::name('wechat_material')
+                            ->where('media_id', $item['media_id'])
+                            ->find();
+
+                        if (!$exists) {
+                            $content = $item['content'] ?? [];
+                            Db::name('wechat_material')->insert([
+                                'title' => $content['title'] ?? $item['name'] ?? '未命名素材',
+                                'type' => $type,
+                                'url' => $content['url'] ?? ($item['url'] ?? ''),
+                                'media_id' => $item['media_id'] ?? '',
+                                'thumb_url' => $content['url'] ?? ($item['url'] ?? ''),
+                                'create_time' => date('Y-m-d H:i:s'),
+                                'update_time' => date('Y-m-d H:i:s'),
+                            ]);
+                            $totalCount++;
+                        } else {
+                            // 更新已有记录的 url（微信图片 url 会过期，需刷新）
+                            $newUrl = $content['url'] ?? ($item['url'] ?? '');
+                            if (!empty($newUrl) && $newUrl !== $exists['url']) {
+                                Db::name('wechat_material')
+                                    ->where('media_id', $item['media_id'])
+                                    ->update([
+                                        'url' => $newUrl,
+                                        'thumb_url' => $newUrl,
+                                        'update_time' => date('Y-m-d H:i:s'),
+                                    ]);
+                            }
+                        }
+                    }
+
+                    $offset += $itemCount;
+                    $hasMore = $itemCount >= $count;
+                }
+            }
+
+            return $this->success(['synced' => $totalCount], "同步成功，新增 {$totalCount} 条素材");
         } catch (\Exception $e) {
             return $this->error('同步失败: ' . $e->getMessage());
         }
@@ -235,6 +303,32 @@ class WechatMaterialController extends \app\BaseController
         }
 
         $url = "https://api.weixin.qq.com/cgi-bin/media/upload?access_token={$accessToken}&type=image";
+
+        $response = $this->httpUpload($url, $filePath);
+        $data = json_decode($response, true);
+
+        if (isset($data['media_id']) && $data['media_id']) {
+            return [
+                'media_id' => $data['media_id'],
+                'url' => $data['url'] ?? '',
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * 上传素材到微信永久素材库
+     */
+    protected function uploadToWechatPermanent(string $filePath, string $type = 'image'): ?array
+    {
+        $config = $this->getWechatConfig();
+        $accessToken = $this->getAccessToken($config);
+        if (!$accessToken) {
+            return null;
+        }
+
+        $url = "https://api.weixin.qq.com/cgi-bin/material/add_material?access_token={$accessToken}&type={$type}";
 
         $response = $this->httpUpload($url, $filePath);
         $data = json_decode($response, true);

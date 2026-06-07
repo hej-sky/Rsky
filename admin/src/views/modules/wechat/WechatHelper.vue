@@ -185,7 +185,14 @@ const handleCheckHealth = async () => {
     healthLoading.value = true
     try {
       const res = await wechatApi.helper.checkHealth()
-      healthResult.value = res.data || {}
+      const data = res.data || {}
+      const checks = data.checks || {}
+      healthResult.value = {
+        success: data.status === 'healthy',
+        configOk: checks.config?.status === 'ok',
+        tokenOk: checks.access_token?.status === 'ok',
+        quotaOk: checks.quota?.status === 'ok',
+      }
       if (healthResult.value.success) {
         ElMessage.success('微信API健康检查通过')
       } else {

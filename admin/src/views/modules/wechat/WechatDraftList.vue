@@ -31,6 +31,7 @@
               fit="cover"
               style="width: 60px; height: 60px; border-radius: 4px"
               :preview-src-list="[row.thumb_url]"
+              referrerpolicy="no-referrer"
             />
             <span v-else>-</span>
           </template>
@@ -140,6 +141,7 @@
               fit="cover"
               style="width: 100px; height: 100px; border-radius: 4px"
               :preview-src-list="[detailRow.thumb_url]"
+              referrerpolicy="no-referrer"
             />
             <span v-else>-</span>
           </span>
