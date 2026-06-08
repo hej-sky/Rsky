@@ -34,7 +34,6 @@ class AdminController extends BaseController
             'icon' => 'Document',
             'sort' => 20,
             'config' => [
-                'frontend_domain' => 'http://localhost',
                 'detail_path' => '/page/show/'
             ]
         ];

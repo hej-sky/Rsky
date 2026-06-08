@@ -40,7 +40,6 @@ class AdminController extends BaseController
             'icon' => 'Document',
             'sort' => 10,
             'config' => [
-                'frontend_domain' => 'http://localhost',
                 'detail_path' => '/content/show/',
                 'list_path' => '/content/list/'
             ]

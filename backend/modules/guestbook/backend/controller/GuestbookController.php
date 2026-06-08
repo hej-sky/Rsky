@@ -35,7 +35,6 @@ class GuestbookController extends \app\BaseController
             'icon' => 'ChatDotRound',
             'sort' => 70,
             'config' => [
-                'frontend_domain' => 'http://localhost',
                 'list_path' => '/guestbook/'
             ]
         ];

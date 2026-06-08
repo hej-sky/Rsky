@@ -4,6 +4,7 @@ declare (strict_types = 1);
 namespace app\controller\admin;
 
 use app\BaseController as Base;
+use app\library\FrontendDomain;
 
 /**
  * 内容分享链接控制器（后台）
@@ -14,8 +15,11 @@ use app\BaseController as Base;
  * URL 生成规则：
  * - 单页：{frontend_domain}/page/{slug}
  * - 内容：{frontend_domain}/content/{slug}
- * 其中 frontend_domain 优先从模块 module.json 的 config.frontend_domain 读取；
- * 读取失败时回退到系统配置 site.frontend_domain，再否则使用 request()->host()。
+ * 其中 frontend_domain 解析委托 app\library\FrontendDomain：
+ * 1. 模块 module.json 的 config.frontend_domain（非空）
+ * 2. 全局配置 cms.frontend_domain（管理员在「系统配置」中设置）
+ * 3. 请求头 Origin / Referer 推断（本地开发兜底）
+ * 4. 当前请求 host（最后兜底）
  *
  * 前台路由别名说明：
  * - /page/{slug}      已在 frontend/src/router/index.ts 注册为单页详情别名
@@ -65,7 +69,7 @@ class ShareUrlController extends Base
             return $this->error('该记录缺少 slug 标识，无法生成分享链接');
         }
 
-        $frontendDomain = $this->resolveFrontendDomain($type);
+        $frontendDomain = FrontendDomain::resolve($type);
         $sharePath = $type === 'page' ? '/page/' : '/content/';
         $url = rtrim($frontendDomain, '/') . $sharePath . $slug;
 
@@ -78,37 +82,5 @@ class ShareUrlController extends Base
         ]);
     }
 
-    /**
-     * 解析前台域名
-     *
-     * 读取优先级：
-     * 1. 模块 module.json 中 config.frontend_domain
-     * 2. 系统配置（config/site.php）中 frontend_domain
-     * 3. 当前请求的 host（带协议），用于本地开发兜底
-     *
-     * @param string $type 模块类型
-     * @return string 完整的前台域名（包含协议，不含尾部斜杠）
-     */
-    protected function resolveFrontendDomain(string $type): string
-    {
-        $moduleJsonPath = root_path() . 'modules/' . $type . '/module.json';
-        if (file_exists($moduleJsonPath)) {
-            $moduleData = json_decode((string) file_get_contents($moduleJsonPath), true);
-            $domain = $moduleData['config']['frontend_domain'] ?? '';
-            if (is_string($domain) && $domain !== '') {
-                return $domain;
-            }
-        }
-
-        $siteDomain = config('site.frontend_domain', '');
-        if (is_string($siteDomain) && $siteDomain !== '') {
-            return $siteDomain;
-        }
-
-        // 本地兜底：基于当前请求的 host 拼接协议
-        $host = request()->host();
-        $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-        $protocol = $isHttps ? 'https://' : 'http://';
-        return $protocol . $host;
-    }
+    // 前台域名解析已统一封装在 app\library\FrontendDomain，本控制器不再单独实现。
 }

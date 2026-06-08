@@ -119,7 +119,7 @@
         }
     ],
     "config": {
-        "frontend_domain": "http:\/\/localhost:5174",
+        "frontend_domain": "",
         "detail_path": "\/"
     }
 }
