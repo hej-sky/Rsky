@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand-vue'
 import request from '@/utils/request'
+import { clearAccessCacheByPrefix } from '@/utils/accessGuard'
 import type { UserGroup } from '@/types/access'
 
 /**
@@ -164,10 +165,10 @@ export const useUserStore = create<UserState>((set, get) => ({
    */
   logout: () => {
     // 修复 P1-27: 清理路由权限缓存，按前缀分别清空 content/page
-    import('@/utils/accessGuard').then(({ clearAccessCacheByPrefix }) => {
-      clearAccessCacheByPrefix('content_')
-      clearAccessCacheByPrefix('page_')
-    })
+    // 改为同步调用：clearAccessCacheByPrefix 已被 router/index.ts 静态加载，
+    // 此处再用 import() 反而无法分块（Vite 警告），无任何收益
+    clearAccessCacheByPrefix('content_')
+    clearAccessCacheByPrefix('page_')
     localStorage.removeItem('user_token')
     localStorage.removeItem('user_info')
     localStorage.removeItem('wechat_user_info')

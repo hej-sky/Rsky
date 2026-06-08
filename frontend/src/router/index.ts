@@ -20,6 +20,7 @@ import type { RouteRecordRaw } from 'vue-router'
 import { generateAutoRoutes, getAvailableRoutes } from './auto-routes'
 import { initRouteDebugger } from './debug'
 import { accessGuard } from '@/utils/accessGuard'
+import { useWechatShare } from '@/composables/useWechatShare'
 
 const enableRouteLog = import.meta.env.VITE_ENABLE_ROUTE_LOG === 'true'
 
@@ -220,16 +221,17 @@ router.afterEach((to, from) => {
     }
   }
 
-  // 延迟调用 useWechatShare 避免循环依赖（router → request → router）
-  void (async () => {
+  // 延迟调用 useWechatShare 避免阻塞路由导航（用 queueMicrotask 让 afterEach 立即返回）
+  // 改为静态导入：useWechatShare 已被 App.vue/Home.vue 静态加载，动态 import() 无法分块
+  // （Vite 警告），且 ES 模块系统能正确处理 router ↔ request ↔ router 的循环引用
+  queueMicrotask(() => {
     try {
-      const { useWechatShare } = await import('@/composables/useWechatShare')
       const { onRouteChange } = useWechatShare()
       onRouteChange()
     } catch (e) {
       // 静默忽略加载失败
     }
-  })()
+  })
   
   // 路由匹配诊断信息
   if (import.meta.env.DEV) {
