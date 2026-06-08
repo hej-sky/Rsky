@@ -66,6 +66,7 @@ declare module 'vue' {
     NotificationCenter: typeof import('./components/NotificationCenter.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    ShareQrcodeDialog: typeof import('./components/ShareQrcodeDialog.vue')['default']
     Tabs: typeof import('./components/Tabs.vue')['default']
     ThemeSwitcher: typeof import('./components/ThemeSwitcher.vue')['default']
     UploadFile: typeof import('./components/UploadFile.vue')['default']

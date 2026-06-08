@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <title>H5 调试工具</title>
+    <!-- 自身也是 H5 页面，引用 devtools-loader（关闭时是 noop，开启时自动注入 vConsole） -->
+    <script src="/static/plugin/devtools/devtools-loader.js"></script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+            background: #f4f6f8;
+            color: #2c3e50;
+            line-height: 1.5;
+            padding: 16px;
+            min-height: 100vh;
+        }
+
+        /* 顶部标题 */
+        .header {
+            text-align: center;
+            padding: 24px 16px;
+            background: linear-gradient(135deg, #4196b5 0%, #2c7589 100%);
+            color: #fff;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(65, 150, 181, 0.25);
+        }
+        .header h1 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+        .header .sub { font-size: 12px; opacity: 0.85; }
+
+        /* 状态条 */
+        .status-bar {
+            background: #fff;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .status-bar .label { font-size: 14px; color: #5a6c7d; }
+        .status-bar .value {
+            font-size: 13px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+        .status-bar .value.on  { background: #e6f7ed; color: #2ea44f; }
+        .status-bar .value.off { background: #fde8e8; color: #d33; }
+
+        /* 卡片 */
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin: 0 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .card-title .count {
+            font-size: 12px;
+            color: #999;
+            font-weight: 400;
+        }
+
+        /* 大开关 */
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0;
+        }
+        .toggle-info { flex: 1; padding-right: 16px; }
+        .toggle-info .t { font-size: 15px; font-weight: 500; }
+        .toggle-info .d { font-size: 12px; color: #888; margin-top: 2px; }
+
+        .switch {
+            position: relative;
+            width: 56px;
+            height: 30px;
+            background: #ddd;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.25s;
+            flex-shrink: 0;
+        }
+        .switch::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 24px;
+            height: 24px;
+            background: #fff;
+            border-radius: 50%;
+            transition: transform 0.25s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        .switch.on { background: #2ea44f; }
+        .switch.on::after { transform: translateX(26px); }
+
+        /* 按钮 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        .btn-primary { background: #4196b5; color: #fff; }
+        .btn-primary:hover { background: #357a96; }
+        .btn-danger { background: #e74c3c; color: #fff; }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-default { background: #ecf0f1; color: #5a6c7d; }
+        .btn-default:hover { background: #d6dde1; }
+        .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        /* 输入框 */
+        .input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+            transition: border 0.2s;
+        }
+        .input:focus { border-color: #4196b5; }
+
+        /* 列表 */
+        .kv-list {
+            max-height: 280px;
+            overflow-y: auto;
+            border: 1px solid #f0f0f0;
+            border-radius: 6px;
+            background: #fafbfc;
+        }
+        .kv-item {
+            padding: 8px 12px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 12px;
+        }
+        .kv-item:last-child { border-bottom: none; }
+        .kv-item .k {
+            font-weight: 600;
+            color: #2c3e50;
+            word-break: break-all;
+        }
+        .kv-item .v {
+            color: #5a6c7d;
+            word-break: break-all;
+            margin-top: 2px;
+            max-height: 60px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .kv-empty {
+            padding: 20px;
+            text-align: center;
+            color: #999;
+            font-size: 13px;
+        }
+
+        /* 提示 */
+        .tip {
+            background: #fff8e1;
+            border-left: 3px solid #ffc107;
+            padding: 10px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #5d4e00;
+            margin-bottom: 12px;
+        }
+        .tip.danger { background: #fde8e8; border-color: #e74c3c; color: #a0291b; }
+        .tip.success { background: #e6f7ed; border-color: #2ea44f; color: #1d6f3a; }
+
+        /* 跳转链接 */
+        .nav-links {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        .nav-link {
+            display: block;
+            padding: 12px;
+            text-align: center;
+            background: #f4f6f8;
+            border-radius: 6px;
+            text-decoration: none;
+            color: #4196b5;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .nav-link:hover { background: #e8eef2; }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: rgba(0,0,0,0.8);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 13px;
+            z-index: 99999;
+            opacity: 0;
+            transition: all 0.3s;
+            pointer-events: none;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            body { background: #1a1d22; color: #e0e6eb; }
+            .card, .status-bar { background: #2a2e34; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+            .card-title, .toggle-info .t, .kv-item .k { color: #e0e6eb; }
+            .kv-list { background: #1e2126; border-color: #3a3e45; }
+            .kv-item { border-color: #3a3e45; }
+            .btn-default { background: #3a3e45; color: #e0e6eb; }
+            .input { background: #1e2126; border-color: #3a3e45; color: #e0e6eb; }
+            .nav-link { background: #2a2e34; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>H5 调试工具</h1>
+        <div class="sub">青枣CMS 前端调试面板</div>
+    </div>
+
+    <div class="status-bar">
+        <span class="label">当前状态</span>
+        <span id="statusValue" class="value off">未启用</span>
+    </div>
+
+    <!-- 调试开关 -->
+    <div class="card">
+        <h2 class="card-title">
+            <span>vConsole 调试</span>
+            <span class="count" id="vconsoleHint">默认关闭</span>
+        </h2>
+        <div class="toggle-row">
+            <div class="toggle-info">
+                <div class="t">启用 vConsole 调试</div>
+                <div class="d">开启后 4 个 H5 页面右下角出现 vConsole 面板，可看 console / network / storage 等日志</div>
+            </div>
+            <div id="toggleSwitch" class="switch" role="switch" aria-checked="false" tabindex="0"></div>
+        </div>
+    </div>
+
+    <!-- localStorage -->
+    <div class="card">
+        <h2 class="card-title">
+            <span>localStorage</span>
+            <span class="count" id="lsCount">0 项</span>
+        </h2>
+        <div class="tip">
+            ⚠️ 清除会丢失登录态（<code>wechat_openid</code>）和问卷提交记录等数据，请谨慎操作
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-default btn-sm" onclick="refreshLocalStorage()">刷新</button>
+            <button class="btn btn-danger btn-sm" onclick="clearLocalStorageAll()">清空全部</button>
+        </div>
+        <div style="margin-top: 12px;">
+            <input id="lsPrefixInput" class="input" placeholder="按前缀过滤清除（如：wechat_）" />
+            <div class="btn-row">
+                <button class="btn btn-primary btn-sm" onclick="clearLocalStorageByPrefix()">按前缀清除</button>
+            </div>
+        </div>
+        <div style="margin-top: 12px;">
+            <div id="lsList" class="kv-list"><div class="kv-empty">加载中…</div></div>
+        </div>
+    </div>
+
+    <!-- Cookie -->
+    <div class="card">
+        <h2 class="card-title">
+            <span>Cookie</span>
+            <span class="count" id="cookieCount">0 项</span>
+        </h2>
+        <div class="tip">
+            ⚠️ 浏览器无法直接枚举被 <code>HttpOnly</code> 标记的 cookie。清除时会尝试常见 path/domain 组合
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-default btn-sm" onclick="refreshCookies()">刷新</button>
+            <button class="btn btn-danger btn-sm" onclick="clearAllCookies()">清空全部</button>
+        </div>
+        <div style="margin-top: 12px;">
+            <div id="cookieList" class="kv-list"><div class="kv-empty">加载中…</div></div>
+        </div>
+    </div>
+
+    <!-- 快捷导航 -->
+    <div class="card">
+        <h2 class="card-title">快捷跳转</h2>
+        <div class="nav-links">
+            <a class="nav-link" href="/h5/survey/">📋 课前须知</a>
+            <a class="nav-link" href="/h5/feedback/">💬 信息反馈</a>
+            <a class="nav-link" href="/h5/leveltest/">📊 阶段测评</a>
+            <a class="nav-link" href="/h5/index.html">🏠 H5 首页</a>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // ============== 工具方法 ==============
+        function $(id) { return document.getElementById(id); }
+
+        function showToast(msg, duration) {
+            var t = $('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(function () { t.classList.remove('show'); }, duration || 1800);
+        }
+
+        function setStatus(enabled) {
+            var sv = $('statusValue');
+            var sw = $('toggleSwitch');
+            var hint = $('vconsoleHint');
+            if (enabled) {
+                sv.textContent = '已启用 ✓';
+                sv.className = 'value on';
+                sw.className = 'switch on';
+                sw.setAttribute('aria-checked', 'true');
+                hint.textContent = '已开启';
+            } else {
+                sv.textContent = '未启用';
+                sv.className = 'value off';
+                sw.className = 'switch';
+                sw.setAttribute('aria-checked', 'false');
+                hint.textContent = '默认关闭';
+            }
+        }
+
+        // ============== 开关 ==============
+        function bindSwitch() {
+            var sw = $('toggleSwitch');
+            function toggle() {
+                if (!window.H5DevTools) {
+                    showToast('H5DevTools 未加载', 2200);
+                    return;
+                }
+                var enabled = window.H5DevTools.toggle();
+                setStatus(enabled);
+                showToast(enabled ? '调试已启用，刷新其他 H5 页面生效' : '调试已停用');
+                // 同步刷新 storage 视图（开关变更不影响 storage，但能确认）
+                refreshLocalStorage();
+                refreshCookies();
+            }
+            sw.addEventListener('click', toggle);
+            sw.addEventListener('keydown', function (e) {
+                if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); }
+            });
+        }
+
+        // ============== localStorage ==============
+        window.refreshLocalStorage = function () {
+            if (!window.H5DevTools) return;
+            var list = window.H5DevTools.listLocalStorage();
+            $('lsCount').textContent = list.length + ' 项';
+            var box = $('lsList');
+            if (!list.length) {
+                box.innerHTML = '<div class="kv-empty">暂无 localStorage 数据</div>';
+                return;
+            }
+            // 按 key 排序
+            list.sort(function (a, b) { return a.key < b.key ? -1 : 1; });
+            var html = '';
+            list.forEach(function (it) {
+                var displayVal = it.value.length > 200 ? it.value.slice(0, 200) + '…' : it.value;
+                html += '<div class="kv-item">';
+                html += '<div class="k">' + escapeHtml(it.key) + ' <span style="color:#999;font-weight:400;">(' + it.bytes + 'B)</span></div>';
+                html += '<div class="v">' + escapeHtml(displayVal) + '</div>';
+                html += '</div>';
+            });
+            box.innerHTML = html;
+        };
+
+        window.clearLocalStorageAll = function () {
+            if (!window.H5DevTools) return;
+            if (!confirm('确认清空所有 localStorage？\n这会清除登录态、问卷记录等所有浏览器数据')) return;
+            var result = window.H5DevTools.clearLocalStorage();
+            showToast('已清除 ' + result.removed + ' 项');
+            refreshLocalStorage();
+        };
+
+        window.clearLocalStorageByPrefix = function () {
+            if (!window.H5DevTools) return;
+            var prefix = $('lsPrefixInput').value.trim();
+            if (!prefix) {
+                showToast('请输入前缀', 1500);
+                return;
+            }
+            if (!confirm('确认清除所有以 "' + prefix + '" 开头的 localStorage 项？')) return;
+            var result = window.H5DevTools.clearLocalStorage(prefix);
+            showToast('已清除 ' + result.removed + ' 项（' + prefix + '*)');
+            $('lsPrefixInput').value = '';
+            refreshLocalStorage();
+        };
+
+        // ============== Cookie ==============
+        window.refreshCookies = function () {
+            if (!window.H5DevTools) return;
+            var list = window.H5DevTools.listCookies();
+            $('cookieCount').textContent = list.length + ' 项';
+            var box = $('cookieList');
+            if (!list.length) {
+                box.innerHTML = '<div class="kv-empty">暂无 Cookie 数据（HttpOnly 项不可见）</div>';
+                return;
+            }
+            list.sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+            var html = '';
+            list.forEach(function (it) {
+                html += '<div class="kv-item">';
+                html += '<div class="k">' + escapeHtml(it.name) + '</div>';
+                html += '<div class="v">' + escapeHtml(it.value) + '</div>';
+                html += '</div>';
+            });
+            box.innerHTML = html;
+        };
+
+        window.clearAllCookies = function () {
+            if (!window.H5DevTools) return;
+            if (!confirm('确认清空所有可见 Cookie？\n注意：HttpOnly / 跨域 cookie 可能清不掉')) return;
+            var result = window.H5DevTools.clearCookies();
+            showToast('已清除 ' + result.removed + ' 项');
+            refreshCookies();
+        };
+
+        // ============== 辅助 ==============
+        function escapeHtml(s) {
+            return String(s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // ============== 初始化 ==============
+        function init() {
+            if (!window.H5DevTools) {
+                showToast('H5DevTools 未加载，请检查 devtools-loader.js 是否引入', 3000);
+                return;
+            }
+            setStatus(window.H5DevTools.isEnabled());
+            bindSwitch();
+            refreshLocalStorage();
+            refreshCookies();
+
+            // 跨标签页同步
+            window.addEventListener('storage', function (e) {
+                if (e.key === window.H5DevTools.STORAGE_KEY) {
+                    setStatus(window.H5DevTools.isEnabled());
+                }
+            });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    })();
+    </script>
+</body>
+</html>

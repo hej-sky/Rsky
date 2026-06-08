@@ -34,9 +34,11 @@
             {{ formatTimestamp(row.updatetime) }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="160" align="center" fixed="right">
+        <el-table-column label="操作" width="200" align="center" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-divider direction="vertical" />
+            <el-button type="warning" size="small" link @click="handleShare(row)">分享</el-button>
             <el-divider direction="vertical" />
             <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
           </template>
@@ -90,6 +92,14 @@
         <el-button type="primary" @click="handleSubmit">确定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 分享二维码弹窗：单页分享链接通过后端 /share-url/page/{id} 动态生成 -->
+    <ShareQrcodeDialog
+      v-model="shareDialogVisible"
+      :url="shareInfo.url"
+      :title="shareInfo.title"
+      type="page"
+    />
   </div>
 </template>
 
@@ -100,6 +110,7 @@ import { Plus } from '@element-plus/icons-vue'
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import request from '@/utils/request'
+import ShareQrcodeDialog from '@/components/ShareQrcodeDialog.vue'
 
 const tableData = ref<any[]>([])
 const total = ref(0)
@@ -111,6 +122,13 @@ const queryForm = reactive({
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增页面')
 const formRef = ref<FormInstance>()
+
+// 分享弹窗相关状态
+const shareDialogVisible = ref(false)
+const shareInfo = reactive({
+  url: '',
+  title: ''
+})
 
 const form = reactive({
   catid: 0,
@@ -203,6 +221,29 @@ const handleEdit = (row: any) => {
   dialogTitle.value = '编辑页面'
   Object.assign(form, row)
   dialogVisible.value = true
+}
+
+/**
+ * 打开分享二维码弹窗
+ *
+ * 调用后端 /share-url/page/{id} 获取完整的前台访问链接（域名从模块配置读取），
+ * 拿到 URL 后传递给 ShareQrcodeDialog 渲染二维码。
+ */
+const handleShare = async (row: any) => {
+  try {
+    const res = await request.get(`/share-url/page/${row.catid}`)
+    const url = res.data?.url
+    if (!url) {
+      ElMessage.error('未获取到分享链接，请稍后重试')
+      return
+    }
+    shareInfo.url = url
+    shareInfo.title = row.title || '未命名页面'
+    shareDialogVisible.value = true
+  } catch (error) {
+    console.error('[PageList] 获取分享链接失败:', error)
+    ElMessage.error('生成分享链接失败，请重试')
+  }
 }
 
 const handleDelete = async (row: any) => {

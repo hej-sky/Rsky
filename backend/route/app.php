@@ -1129,6 +1129,12 @@ Route::group($adminPrefix, function () {
         Route::post('system/clearCache', '\\app\\controller\\admin\\SystemController/clearCache');
 
         // ==========================================================================
+        // 【share-url】- 内容分享链接生成(供后台"分享二维码"功能调用)
+        // 支持 type=page|content,id 接受主键或 slug
+        // ==========================================================================
+        Route::get('share-url/:type/:id', '\\app\\controller\\admin\\ShareUrlController/index');
+
+        // ==========================================================================
         // 自动注册模块路由(后台)
         // 以下模块接口通过 AutoRouteService 自动扫描控制器并注册
         // ==========================================================================
