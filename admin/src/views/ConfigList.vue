@@ -13,6 +13,7 @@
         </div>
       </template>
       <el-tabs v-model="activeTab" type="border-card">
+        <!-- ============== 基本设置 ============== -->
         <el-tab-pane label="基本设置" name="basic">
           <el-form :model="form" label-width="140px" class="config-form">
             <el-form-item label="站点名称">
@@ -35,23 +36,179 @@
             </el-form-item>
           </el-form>
         </el-tab-pane>
+
+        <!-- ============== 上传设置 ============== -->
         <el-tab-pane label="上传设置" name="upload">
-          <el-form :model="form" label-width="140px" class="config-form">
-            <el-form-item label="上传方式">
+          <el-form :model="form" label-width="160px" class="config-form">
+            <!-- 通用：存储驱动选择 -->
+            <el-form-item label="存储驱动" prop="upload_type">
               <el-radio-group v-model="form.upload_type">
                 <el-radio value="local">本地存储</el-radio>
-                <el-radio value="oss">阿里云OSS</el-radio>
-                <el-radio value="cos">腾讯云COS</el-radio>
+                <el-radio value="oss">阿里云 OSS</el-radio>
+                <el-radio value="cos">腾讯云 COS</el-radio>
+                <el-radio value="qiniu">七牛云</el-radio>
+                <el-radio value="s3">标准 S3 / 飞牛</el-radio>
               </el-radio-group>
+              <div class="form-tip">
+                <el-text size="small" type="info">
+                  切换驱动后，**保存配置**才会生效。保存前上传接口会继续走当前驱动。
+                </el-text>
+              </div>
             </el-form-item>
+
+            <!-- 通用：大小/类型限制 -->
             <el-form-item label="最大文件大小(MB)">
               <el-input-number v-model="form.upload_max_size" :min="1" :max="100" style="width: 200px" />
             </el-form-item>
             <el-form-item label="允许的文件类型">
-              <el-input v-model="form.upload_allow_ext" placeholder="如：jpg,png,gif,pdf,doc" />
+              <el-input v-model="form.upload_allow_ext" placeholder="如：jpg,jpeg,png,gif,bmp,webp" />
             </el-form-item>
+
+            <!-- ============== S3 协议面板（OSS / COS / S3）============== -->
+            <template v-if="showS3Panel">
+              <el-divider content-position="left">
+                {{ s3PanelTitle }}
+              </el-divider>
+
+              <el-form-item label="AccessKey">
+                <el-input v-model="form.storage_access_key" placeholder="访问密钥 ID" clearable />
+              </el-form-item>
+
+              <el-form-item label="SecretKey">
+                <el-input
+                  v-model="form.storage_secret_key"
+                  :type="showS3Secret ? 'text' : 'password'"
+                  placeholder="访问密钥 Secret"
+                  clearable
+                >
+                  <template #append>
+                    <el-button @click="showS3Secret = !showS3Secret">
+                      {{ showS3Secret ? '隐藏' : '显示' }}
+                    </el-button>
+                  </template>
+                </el-input>
+              </el-form-item>
+
+              <el-form-item label="Endpoint">
+                <el-input
+                  v-model="form.storage_endpoint"
+                  placeholder="如 https://oss-cn-hangzhou.aliyuncs.com"
+                  clearable
+                />
+                <div class="form-tip">
+                  <el-text size="small" type="info">
+                    阿里/腾讯/飞牛 必填，标准 AWS S3 留空（SDK 会自动按 region 解析）。
+                  </el-text>
+                </div>
+              </el-form-item>
+
+              <el-form-item label="Region">
+                <el-input v-model="form.storage_region" placeholder="如 cn-hangzhou（标准 AWS 必填）" clearable />
+              </el-form-item>
+
+              <el-form-item label="Bucket" prop="storage_bucket">
+                <el-input v-model="form.storage_bucket" placeholder="存储桶名称" clearable />
+              </el-form-item>
+
+              <el-form-item label="访问域名(CDN)">
+                <el-input
+                  v-model="form.storage_cdn_domain"
+                  placeholder="选填，如 https://cdn.example.com"
+                  clearable
+                />
+                <div class="form-tip">
+                  <el-text size="small" type="info">
+                    配置后，URL 优先使用此域名；留空时用 endpoint + bucket + key 拼出。
+                  </el-text>
+                </div>
+              </el-form-item>
+
+              <el-form-item label="路径前缀">
+                <el-input
+                  v-model="form.storage_prefix"
+                  placeholder="如 images/，留空默认 images/"
+                  clearable
+                />
+              </el-form-item>
+            </template>
+
+            <!-- ============== 七牛云面板 ============== -->
+            <template v-if="showQiniuPanel">
+              <el-divider content-position="left">七牛云</el-divider>
+
+              <el-form-item label="AccessKey">
+                <el-input v-model="form.qiniu_access_key" placeholder="七牛 AccessKey" clearable />
+              </el-form-item>
+
+              <el-form-item label="SecretKey">
+                <el-input
+                  v-model="form.qiniu_secret_key"
+                  :type="showQiniuSecret ? 'text' : 'password'"
+                  placeholder="七牛 SecretKey"
+                  clearable
+                >
+                  <template #append>
+                    <el-button @click="showQiniuSecret = !showQiniuSecret">
+                      {{ showQiniuSecret ? '隐藏' : '显示' }}
+                    </el-button>
+                  </template>
+                </el-input>
+              </el-form-item>
+
+              <el-form-item label="存储桶" prop="qiniu_bucket">
+                <el-input v-model="form.qiniu_bucket" placeholder="七牛存储桶名称" clearable />
+              </el-form-item>
+
+              <el-form-item label="存储区域" prop="qiniu_region">
+                <el-select v-model="form.qiniu_region" placeholder="请选择区域" style="width: 320px">
+                  <el-option
+                    v-for="opt in qiniuRegionOptions"
+                    :key="opt.value"
+                    :label="opt.label"
+                    :value="opt.value"
+                  />
+                </el-select>
+                <div class="form-tip">
+                  <el-text size="small" type="info">
+                    区域对应七牛上传入口域名，错了会 401。
+                  </el-text>
+                </div>
+              </el-form-item>
+
+              <el-form-item label="访问域名(CDN)" prop="qiniu_cdn_domain">
+                <el-input
+                  v-model="form.qiniu_cdn_domain"
+                  placeholder="必填，如 http://cdn.example.com（七牛空间绑定的加速域名）"
+                  clearable
+                />
+                <div class="form-tip">
+                  <el-text size="small" type="warning">
+                    七牛**必须**配置 CDN 域名，否则无法生成可访问的 URL。
+                  </el-text>
+                </div>
+              </el-form-item>
+
+              <el-form-item label="路径前缀">
+                <el-input
+                  v-model="form.qiniu_prefix"
+                  placeholder="如 images/，留空默认 images/"
+                  clearable
+                />
+              </el-form-item>
+            </template>
+
+            <!-- ============== 本地面板提示 ============== -->
+            <template v-if="form.upload_type === 'local'">
+              <el-divider content-position="left">本地存储</el-divider>
+              <el-alert
+                type="info"
+                :closable="false"
+                title="本地存储无需额外配置，文件写入 public/storage 目录，通过 /storage/xxx 访问"
+              />
+            </template>
           </el-form>
         </el-tab-pane>
+
         <!--
           前端访问设置 tab
           存放全局 frontend_domain，模块配置页「前端域名」输入框留空时会自动使用此值。
@@ -108,10 +265,14 @@
  *
  * 提供 3 个 tab：
  * 1. 基本设置：站点名称/描述/关键词/邮箱/备案号/版权
- * 2. 上传设置：上传方式、最大文件大小、允许的文件类型
+ * 2. 上传设置：存储驱动 + 大小/类型限制 + 各驱动独立配置面板
+ *    - 本地：占位提示
+ *    - 阿里 OSS / 腾讯 COS / 标准 S3：共用 S3 协议面板
+ *    - 七牛云：独立面板（含区域下拉、CDN 域名必填）
  * 3. 前端访问：全局 frontend_domain，模块配置页留空时使用
  *
  * 所有配置项统一通过 /config/save 写入（group=cms），通过 /config/list 加载。
+ * 后端密钥字段以明文存储（仅依赖管理后台登录鉴权），前端可点击「显示」按钮查看。
  */
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -133,15 +294,58 @@ const form = reactive({
   upload_type: 'local',
   upload_max_size: 10,
   upload_allow_ext: '',
+  // S3 协议（OSS / COS / 标准 S3 共用）
+  storage_access_key: '',
+  storage_secret_key: '',
+  storage_endpoint: '',
+  storage_region: '',
+  storage_bucket: '',
+  storage_cdn_domain: '',
+  storage_prefix: 'images/',
+  // 七牛云
+  qiniu_access_key: '',
+  qiniu_secret_key: '',
+  qiniu_bucket: '',
+  qiniu_region: 'z0',
+  qiniu_cdn_domain: '',
+  qiniu_prefix: 'images/',
   // 前端访问
   frontend_domain: ''
 })
 
+// 是否显示各驱动配置面板
+const showS3Panel = computed(() =>
+  form.upload_type === 'oss' ||
+  form.upload_type === 'cos' ||
+  form.upload_type === 's3'
+)
+
+const showQiniuPanel = computed(() => form.upload_type === 'qiniu')
+
+// S3 协议面板标题（根据 driver 动态变化）
+const s3PanelTitle = computed(() => {
+  switch (form.upload_type) {
+    case 'oss': return '阿里云 OSS（S3 协议）'
+    case 'cos': return '腾讯云 COS（S3 协议）'
+    case 's3':  return '标准 S3 / 飞牛 fnOS'
+    default:    return ''
+  }
+})
+
+// 敏感字段显示/隐藏开关（默认隐藏）
+const showS3Secret = ref(false)
+const showQiniuSecret = ref(false)
+
+// 七牛区域选项（5 个区域，完整列出方便配置时选择）
+const qiniuRegionOptions = [
+  { label: '华东 (z0)',          value: 'z0'  },
+  { label: '华北 (z1)',          value: 'z1'  },
+  { label: '华南 (z2)',          value: 'z2'  },
+  { label: '北美 (na0)',         value: 'na0' },
+  { label: '东南亚 (as0)',       value: 'as0' },
+]
+
 // 从当前浏览器请求推断的前端域名（仅用于预览，不持久化）
-// 实现思路：发送一次无意义的请求，让后端从 Origin 头解析并通过 response 返回；
-// 但当前后端没有专门提供该接口，这里用一个轻量探针：分享链接接口的兜底行为是
-// 透传当前 host，因此可以用 /share-url 触发一次请求来观察后端实际取到的 host。
-// 简单起见，我们直接读取 window.location.origin 作为「本地推断值」展示。
 const autoDetectedDomain = computed(() => {
   if (typeof window === 'undefined') return ''
   return window.location.origin
@@ -221,7 +425,7 @@ onMounted(() => {
 }
 
 .config-form {
-  max-width: 700px;
+  max-width: 800px;
   padding: 20px 0;
 }
 

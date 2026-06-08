@@ -30,7 +30,9 @@
         "vlucas/phpdotenv": "^5.6",
         "predis/predis": "^3.4",
         "topthink/think-template": "^3.0",
-        "topthink/think-view": "^2.0"
+        "topthink/think-view": "^2.0",
+        "aws/aws-sdk-php": "^3.300",
+        "qiniu/php-sdk": "^7.0"
     },
     "require-dev": {
         "topthink/think-dumper": "^1.0",
@@ -112,7 +114,10 @@
     }
   },
     "config": {
-        "preferred-install": "dist"
+        "preferred-install": "dist",
+        "audit": {
+            "abandoned": "ignore"
+        }
     },
     "scripts": {
         "post-autoload-dump": [

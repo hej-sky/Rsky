@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace app\controller\admin;
 
-use think\facade\Filesystem;
+use app\library\Storage\StorageException;
+use app\library\Storage\StorageFactory;
 use think\facade\Log;
 
 /**
@@ -12,6 +15,10 @@ use think\facade\Log;
  * 修复 P0-2: 禁止 SVG 上传（SVG 可包含 XSS payload，难以完全净化）
  * 修复 P2: 使用 random_bytes 生成文件名，避免 microtime 可预测
  * 修复: 完善错误日志记录
+ *
+ * 重构：上传落盘改为通过 StorageFactory 统一抽象，支持 local/oss/cos/qiniu/s3。
+ *       文件安全校验（白名单 MIME、扩展名校验、getimagesize 真实图片探测、SVG 黑名单）
+ *       完整保留在控制器层，驱动层只负责搬运文件，不参与安全决策。
  */
 class Upload extends BaseController
 {
@@ -31,14 +38,17 @@ class Upload extends BaseController
      * 扩展名到 MIME 的映射
      */
     protected array $extToMime = [
-        'jpg' => 'image/jpeg',
+        'jpg'  => 'image/jpeg',
         'jpeg' => 'image/jpeg',
-        'png' => 'image/png',
-        'gif' => 'image/gif',
-        'bmp' => 'image/bmp',
+        'png'  => 'image/png',
+        'gif'  => 'image/gif',
+        'bmp'  => 'image/bmp',
         'webp' => 'image/webp',
     ];
 
+    /**
+     * 单张图片上传
+     */
     public function image()
     {
         $file = request()->file('file');
@@ -49,109 +59,53 @@ class Upload extends BaseController
             return $this->error('请选择要上传的图片');
         }
 
-        $maxSize = (int) env('UPLOAD_MAX_SIZE', 10485760);
-        $allowTypes = array_map('trim', explode(',', env('UPLOAD_ALLOW_TYPES', 'jpg,jpeg,png,gif,bmp,webp')));
-
-        // 修复 P0-2: 禁止 SVG 上传（SVG 可包含 XSS payload 形成 WebShell 风险）
-        if (in_array('svg', $allowTypes, true)) {
-            $allowTypes = array_filter($allowTypes, fn($t) => $t !== 'svg');
-            Log::warning('Upload: SVG 上传已被禁用（安全风险）');
+        // 安全校验（白名单 + 真实 MIME + 真实图片 + SVG 黑名单）
+        $check = $this->validateImageFile($file);
+        if ($check !== true) {
+            return $this->error($check);
         }
 
-        // 修复：先检查上传临时文件是否可访问。
-        // 现象：SplFileInfo::getSize() 抛 "stat failed" 通常是文件被提前清理、
-        //       upload_max_filesize 限制、或 PHP 临时目录被回收导致。
-        $tmpPath = $file->getPathname();
-        if (!is_file($tmpPath) || !is_readable($tmpPath)) {
-            Log::error('Upload: 临时文件不可访问', [
-                'tmp_path' => $tmpPath,
-                'upload_tmp_dir' => ini_get('upload_tmp_dir'),
-                'upload_max_filesize' => ini_get('upload_max_filesize'),
-                'post_max_size' => ini_get('post_max_size'),
-                'max_file_uploads' => ini_get('max_file_uploads'),
-                'filename' => $file->getOriginalName(),
-                'error' => $file->getError(),
-            ]);
-            $hint = $this->explainUploadError($file->getError());
-            return $this->error($hint ?: '上传的临时文件丢失，请重试或检查 PHP 上传配置（upload_tmp_dir/upload_max_filesize）');
-        }
-
-        $fileSize = @filesize($tmpPath);
-        if ($fileSize === false) {
-            Log::error('Upload: 获取文件大小失败', ['tmp_path' => $tmpPath]);
-            return $this->error('获取文件大小失败，请重试');
-        }
-        if ($fileSize > $maxSize) {
-            return $this->error('文件大小超过限制，最大允许 ' . round($maxSize / 1048576, 2) . ' MB');
-        }
-
-        $ext = strtolower($file->getOriginalExtension());
-        if (!in_array($ext, $allowTypes, true)) {
-            return $this->error('不支持的文件类型，仅允许: ' . implode(', ', $allowTypes));
-        }
-
-        // 修复 P0-2: 使用 finfo 真实探测 MIME（不信任客户端声明）
-        $realMime = $this->detectRealMime($tmpPath);
-        if (!in_array($realMime, $this->allowedRealMimes, true)) {
-            Log::warning('Upload: 文件实际 MIME 类型不被允许', [
-                'claimed_ext' => $ext,
-                'real_mime' => $realMime,
-                'filename' => $file->getOriginalName(),
-            ]);
-            return $this->error('文件实际类型不被允许，仅支持图片文件');
-        }
-
-        // 验证声明的扩展名与真实 MIME 是否一致
-        if (isset($this->extToMime[$ext]) && $this->extToMime[$ext] !== $realMime) {
-            return $this->error('文件扩展名与实际内容不匹配');
-        }
-
-        // 进一步验证：使用 getimagesize 确认是真实图片
-        $imageInfo = @getimagesize($tmpPath);
-        if ($imageInfo === false) {
-            return $this->error('文件不是有效的图片');
-        }
+        $ext        = strtolower($file->getOriginalExtension());
+        $tmpPath    = $file->getPathname();
+        $key        = $this->generateKey($ext);
 
         try {
-            // 修复 P2: 使用 random_bytes 生成不可预测的文件名
-            $randomName = bin2hex(random_bytes(16));
-            $savePath = Filesystem::disk('public')->putFile('images', $file, function () use ($randomName) {
-                return date('Ymd') . '/' . $randomName;
-            });
-
-            $url = Filesystem::getDiskConfig('public', 'url') . '/' . $savePath;
+            $driver = StorageFactory::create();
+            $result = $driver->put($tmpPath, $key);
 
             return $this->success([
-                'url' => $url,
-                'path' => $savePath,
+                'url'      => $result['url'],
+                'path'     => $result['key'],
                 'filename' => $file->getOriginalName(),
-                'size' => $file->getSize(),
-                'ext' => $ext,
+                'size'     => $file->getSize(),
+                'ext'      => $ext,
+                'driver'   => StorageFactory::detectType(),
             ], '上传成功');
+        } catch (StorageException $e) {
+            Log::error('Upload: 存储后端失败', [
+                'driver' => StorageFactory::detectType(),
+                'error'  => $e->getMessage(),
+                'key'    => $key,
+            ]);
+            return $this->error('上传失败：' . $e->getMessage());
         } catch (\Exception $e) {
             Log::error('Upload: 上传失败', ['error' => $e->getMessage()]);
             return $this->error('上传失败，请稍后重试');
         }
     }
 
+    /**
+     * 批量图片上传
+     */
     public function images()
     {
         $files = request()->file('files');
-
         if (empty($files) || !is_array($files)) {
             return $this->error('请选择要上传的图片');
         }
 
-        $maxSize = (int) env('UPLOAD_MAX_SIZE', 10485760);
-        $allowTypes = array_map('trim', explode(',', env('UPLOAD_ALLOW_TYPES', 'jpg,jpeg,png,gif,bmp,webp')));
-
-        // 修复 P0-2: 禁止 SVG 上传
-        if (in_array('svg', $allowTypes, true)) {
-            $allowTypes = array_filter($allowTypes, fn($t) => $t !== 'svg');
-        }
-
         $results = [];
-        $errors = [];
+        $errors  = [];
 
         foreach ($files as $key => $file) {
             if (!$file || !$file->isValid()) {
@@ -159,66 +113,35 @@ class Upload extends BaseController
                 continue;
             }
 
+            $check = $this->validateImageFile($file, $key);
+            if ($check !== true) {
+                $errors[] = $check;
+                continue;
+            }
+
+            $ext     = strtolower($file->getOriginalExtension());
             $tmpPath = $file->getPathname();
-            if (!is_file($tmpPath) || !is_readable($tmpPath)) {
-                $hint = $this->explainUploadError($file->getError());
-                $errors[] = "第 " . ($key + 1) . " 个文件" . ($hint ?: '临时文件丢失，请重试');
-                continue;
-            }
-
-            $fileSize = @filesize($tmpPath);
-            if ($fileSize === false) {
-                $errors[] = "第 " . ($key + 1) . " 个文件读取失败";
-                continue;
-            }
-            if ($fileSize > $maxSize) {
-                $errors[] = "第 " . ($key + 1) . " 个文件大小超过限制";
-                continue;
-            }
-
-            $ext = strtolower($file->getOriginalExtension());
-            if (!in_array($ext, $allowTypes, true)) {
-                $errors[] = "第 " . ($key + 1) . " 个文件类型不支持";
-                continue;
-            }
-
-            // 修复 P0-2: 使用 finfo 真实探测 MIME
-            $realMime = $this->detectRealMime($tmpPath);
-            if (!in_array($realMime, $this->allowedRealMimes, true)) {
-                $errors[] = "第 " . ($key + 1) . " 个文件实际类型不被允许";
-                continue;
-            }
-
-            if (isset($this->extToMime[$ext]) && $this->extToMime[$ext] !== $realMime) {
-                $errors[] = "第 " . ($key + 1) . " 个文件扩展名与实际内容不匹配";
-                continue;
-            }
-
-            // 进一步验证：是真实图片
-            $imageInfo = @getimagesize($tmpPath);
-            if ($imageInfo === false) {
-                $errors[] = "第 " . ($key + 1) . " 个文件不是有效的图片";
-                continue;
-            }
+            $objectKey = $this->generateKey($ext);
 
             try {
-                // 修复 P2: 使用 random_bytes 生成不可预测的文件名
-                $randomName = bin2hex(random_bytes(16));
-                $savePath = Filesystem::disk('public')->putFile('images', $file, function () use ($randomName) {
-                    return date('Ymd') . '/' . $randomName;
-                });
-
-                $url = Filesystem::getDiskConfig('public', 'url') . '/' . $savePath;
-
+                $driver = StorageFactory::create();
+                $result = $driver->put($tmpPath, $objectKey);
                 $results[] = [
-                    'url' => $url,
-                    'path' => $savePath,
+                    'url'      => $result['url'],
+                    'path'     => $result['key'],
                     'filename' => $file->getOriginalName(),
-                    'size' => $fileSize,
-                    'ext' => $ext,
+                    'size'     => @filesize($tmpPath) ?: 0,
+                    'ext'      => $ext,
                 ];
+            } catch (StorageException $e) {
+                Log::error('Upload: 批量上传存储失败', [
+                    'index'  => $key,
+                    'driver' => StorageFactory::detectType(),
+                    'error'  => $e->getMessage(),
+                ]);
+                $errors[] = "第 " . ($key + 1) . " 个文件上传失败：" . $e->getMessage();
             } catch (\Exception $e) {
-                Log::error('Upload: 批量上传失败', ['error' => $e->getMessage()]);
+                Log::error('Upload: 批量上传失败', ['index' => $key, 'error' => $e->getMessage()]);
                 $errors[] = "第 " . ($key + 1) . " 个文件上传失败";
             }
         }
@@ -229,26 +152,112 @@ class Upload extends BaseController
 
         return $this->success([
             'success' => $results,
-            'errors' => $errors,
-            'total' => count($results),
-            'failed' => count($errors),
+            'errors'  => $errors,
+            'total'   => count($results),
+            'failed'  => count($errors),
+            'driver'  => StorageFactory::detectType(),
         ], '上传完成');
+    }
+
+    /**
+     * 对一个上传文件做完整的安全校验
+     *
+     * 返回 true 表示通过；返回 string 表示错误信息（直接给前端展示）。
+     * 校验项：临时文件可读、文件大小、扩展名白名单、finfo 真实 MIME、
+     *        扩展名与 MIME 一致、getimagesize 真实图片、SVG 黑名单。
+     *
+     * @param mixed $file ThinkPHP UploadedFile
+     * @param int   $index 批量场景下文件序号，错误信息中携带
+     */
+    protected function validateImageFile($file, int $index = -1): bool|string
+    {
+        $prefix = $index >= 0 ? "第 " . ($index + 1) . " 个文件" : "文件";
+
+        $tmpPath = $file->getPathname();
+        if (!is_file($tmpPath) || !is_readable($tmpPath)) {
+            Log::error('Upload: 临时文件不可访问', [
+                'tmp_path' => $tmpPath,
+                'upload_tmp_dir' => ini_get('upload_tmp_dir'),
+                'upload_max_filesize' => ini_get('upload_max_filesize'),
+                'post_max_size' => ini_get('post_max_size'),
+                'filename' => $file->getOriginalName(),
+                'error' => $file->getError(),
+            ]);
+            $hint = $this->explainUploadError($file->getError());
+            return $prefix . ($hint ?: '临时文件丢失，请重试或检查 PHP 上传配置（upload_tmp_dir/upload_max_filesize）');
+        }
+
+        $maxSize = (int) env('UPLOAD_MAX_SIZE', 10485760);
+        $allowTypes = array_map('trim', explode(',', env('UPLOAD_ALLOW_TYPES', 'jpg,jpeg,png,gif,bmp,webp')));
+
+        // 修复 P0-2: 禁止 SVG 上传
+        if (in_array('svg', $allowTypes, true)) {
+            $allowTypes = array_filter($allowTypes, fn($t) => $t !== 'svg');
+            if ($index < 0) {
+                Log::warning('Upload: SVG 上传已被禁用（安全风险）');
+            }
+        }
+
+        $fileSize = @filesize($tmpPath);
+        if ($fileSize === false) {
+            Log::error('Upload: 获取文件大小失败', ['tmp_path' => $tmpPath]);
+            return $prefix . '获取文件大小失败，请重试';
+        }
+        if ($fileSize > $maxSize) {
+            return $prefix . '大小超过限制，最大允许 ' . round($maxSize / 1048576, 2) . ' MB';
+        }
+
+        $ext = strtolower($file->getOriginalExtension());
+        if (!in_array($ext, $allowTypes, true)) {
+            return $prefix . '类型不支持，仅允许: ' . implode(', ', $allowTypes);
+        }
+
+        // 修复 P0-2: 真实 MIME 探测（不信任客户端声明）
+        $realMime = $this->detectRealMime($tmpPath);
+        if (!in_array($realMime, $this->allowedRealMimes, true)) {
+            Log::warning('Upload: 文件实际 MIME 类型不被允许', [
+                'claimed_ext' => $ext,
+                'real_mime'    => $realMime,
+                'filename'     => $file->getOriginalName(),
+            ]);
+            return $prefix . '实际类型不被允许，仅支持图片文件';
+        }
+
+        // 扩展名与真实 MIME 必须一致
+        if (isset($this->extToMime[$ext]) && $this->extToMime[$ext] !== $realMime) {
+            return $prefix . '扩展名与实际内容不匹配';
+        }
+
+        // getimagesize 确认是真实图片
+        $imageInfo = @getimagesize($tmpPath);
+        if ($imageInfo === false) {
+            return $prefix . '不是有效的图片';
+        }
+
+        return true;
+    }
+
+    /**
+     * 生成远端 key：{prefix}{date}/{random}.{ext}
+     * - prefix 来自 StorageFactory::getPrefix()（cms 配置中可改）
+     * - date 格式 Ymd，按天分目录，便于 CDN 缓存预热 / 备份
+     * - random 16 hex chars（random_bytes），不可预测
+     */
+    protected function generateKey(string $ext): string
+    {
+        $randomName = bin2hex(random_bytes(16));
+        return StorageFactory::getPrefix() . date('Ymd') . '/' . $randomName . '.' . $ext;
     }
 
     /**
      * 使用 finfo 真实探测文件的 MIME 类型
      * 修复 P0-2: 不依赖客户端声明的 MIME，而是从文件内容真实读取
-     *
-     * @param string $filePath 临时文件路径
-     * @return string 实际 MIME 类型
      */
     protected function detectRealMime(string $filePath): string
     {
         if (!is_file($filePath) || !is_readable($filePath)) {
             return 'unknown';
         }
-
-        // 优先使用 finfo（PHP 内置，最可靠）
         if (function_exists('finfo_open')) {
             $finfo = finfo_open(FILEINFO_MIME_TYPE);
             $mime = finfo_file($finfo, $filePath);
@@ -257,15 +266,12 @@ class Upload extends BaseController
                 return $mime;
             }
         }
-
-        // 降级到 mime_content_type
         if (function_exists('mime_content_type')) {
             $mime = mime_content_type($filePath);
             if ($mime !== false) {
                 return $mime;
             }
         }
-
         return 'unknown';
     }
 
@@ -285,13 +291,13 @@ class Upload extends BaseController
     protected function explainUploadError(int $code): string
     {
         return match ($code) {
-            UPLOAD_ERR_INI_SIZE => '文件超过 PHP upload_max_filesize 限制（当前: ' . ini_get('upload_max_filesize') . '）',
-            UPLOAD_ERR_FORM_SIZE => '文件超过表单 MAX_FILE_SIZE 限制',
-            UPLOAD_ERR_PARTIAL => '文件只上传了一部分，请重试',
-            UPLOAD_ERR_NO_FILE => '没有文件被上传',
+            UPLOAD_ERR_INI_SIZE   => '文件超过 PHP upload_max_filesize 限制（当前: ' . ini_get('upload_max_filesize') . '）',
+            UPLOAD_ERR_FORM_SIZE  => '文件超过表单 MAX_FILE_SIZE 限制',
+            UPLOAD_ERR_PARTIAL    => '文件只上传了一部分，请重试',
+            UPLOAD_ERR_NO_FILE    => '没有文件被上传',
             UPLOAD_ERR_NO_TMP_DIR => 'PHP 缺少临时文件夹（请检查 upload_tmp_dir 配置）',
             UPLOAD_ERR_CANT_WRITE => '文件写入磁盘失败（请检查目录权限）',
-            UPLOAD_ERR_EXTENSION => 'PHP 扩展终止了上传',
+            UPLOAD_ERR_EXTENSION  => 'PHP 扩展终止了上传',
             default => '',
         };
     }
