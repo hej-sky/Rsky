@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+  <!-- H5 调试工具：默认关闭（访问 /h5/dev-tools.html 开启），开启后自动注入 vConsole + 提供 localStorage/Cookie 清理 API -->
+  <script src="/static/libs/devtools/devtools-loader.js"></script>
   <!-- 微信分享配置（meta 驱动，wechat-share-init.js 自动读取） -->
   <meta name="wechat-share-title" content="RskyCMS 微信分享测试">
   <meta name="wechat-share-desc" content="点击右上角 ··· 即可测试分享给朋友、朋友圈">
@@ -13,11 +14,11 @@
   <title>微信分享测试</title>
 
   <!-- jQuery 优先加载：让 wechat.js 走 $.ajax 而非 fetch（微信 X5 内核对 fetch 兼容性差） -->
-  <script src="/static/lib/jQuery/3.7.1/jquery.min.js"></script>
+  <script src="/static/libs/jQuery/3.7.1/jquery.min.js"></script>
   <!-- 微信 JSSDK 必须在 wechat.js 之前加载，避免 wechat.js loadJssdk 中 wx 还未定义的 bug -->
   <script src="https://res.wx.qq.com/open/js/jweixin-1.6.0.js"></script>
-  <script src="/static/lib/wechat/wechat.js"></script>
-  <script src="/static/lib/wechat/wechat-share-init.js"></script>
+  <script src="/static/libs/wechat/wechat.js"></script>
+  <script src="/static/libs/wechat/wechat-share-init.js"></script>
   <script>
     // 自定义微信分享配置
     (function () {
