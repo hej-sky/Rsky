@@ -100,13 +100,15 @@
             {{ formatTimestamp(row.inputtime) }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="260" align="center" fixed="right">
+        <el-table-column label="操作" width="320" align="center" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
             <el-divider direction="vertical" />
             <el-button type="success" size="small" link @click="handlePreview(row)">预览</el-button>
             <el-divider direction="vertical" />
             <el-button type="warning" size="small" link @click="handleCopyLink(row)">复制链接</el-button>
+            <el-divider direction="vertical" />
+            <el-button type="info" size="small" link @click="handleShare(row)">分享</el-button>
             <el-divider direction="vertical" />
             <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
           </template>
@@ -372,6 +374,14 @@
         <el-button type="primary" @click="handleBatchSetAccess" :loading="batchLoading">确定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 分享二维码弹窗：内容分享链接通过后端 /share-url/content/{id} 动态生成 -->
+    <ShareQrcodeDialog
+      v-model="shareDialogVisible"
+      :url="shareInfo.url"
+      :title="shareInfo.title"
+      type="content"
+    />
   </div>
 </template>
 
@@ -382,6 +392,7 @@ import { Plus, View, CopyDocument } from '@element-plus/icons-vue'
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import request from '@/utils/request'
+import ShareQrcodeDialog from '@/components/ShareQrcodeDialog.vue'
 
 const tableData = ref<any[]>([])
 const total = ref(0)
@@ -407,8 +418,14 @@ const batchLoading = ref(false)
 const moveCategoryDialogVisible = ref(false)
 const addFlagDialogVisible = ref(false)
 const removeFlagDialogVisible = ref(false)
-const accessDialogVisible = ref(false)
 const submitting = ref(false)
+
+// 分享弹窗相关状态
+const shareDialogVisible = ref(false)
+const shareInfo = reactive({
+  url: '',
+  title: ''
+})
 
 const batchForm = reactive({
   ids: [] as number[],
@@ -923,6 +940,29 @@ const handleCopyLink = async (row: any) => {
     document.execCommand('copy')
     document.body.removeChild(textarea)
     ElMessage.success('链接已复制到剪贴板')
+  }
+}
+
+/**
+ * 打开分享二维码弹窗
+ *
+ * 调用后端 /share-url/content/{id} 获取完整的前台访问链接（域名从模块配置读取），
+ * 拿到 URL 后传递给 ShareQrcodeDialog 渲染二维码。
+ */
+const handleShare = async (row: any) => {
+  try {
+    const res = await request.get(`/share-url/content/${row.id}`)
+    const url = res.data?.url
+    if (!url) {
+      ElMessage.error('未获取到分享链接，请稍后重试')
+      return
+    }
+    shareInfo.url = url
+    shareInfo.title = row.title || '未命名内容'
+    shareDialogVisible.value = true
+  } catch (error) {
+    console.error('[ContentList] 获取分享链接失败:', error)
+    ElMessage.error('生成分享链接失败，请重试')
   }
 }
 

@@ -40,7 +40,7 @@
       <!-- 链接区 -->
       <div class="url-box">
         <el-input
-          v-model="url"
+          :model-value="url"
           readonly
           size="default"
           class="url-input"
