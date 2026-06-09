@@ -22,7 +22,10 @@ onHide(() => {
 })
 </script>
 
-<style>
+<style lang="scss">
+/* 引入 uView Pro 基础样式 */
+@import "uview-pro/index.scss";
+
 /* 全局样式 */
 page {
   background-color: #f5f5f5;
