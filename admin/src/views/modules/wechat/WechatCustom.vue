@@ -317,6 +317,8 @@ const typeMap: Record<string, string> = {
 
 const getTypeName = (type: string) => typeMap[type] || type
 
+// 修复 el-tag type 校验：未匹配的消息类型必须返回合法默认值
+// （不能返回空字符串 ''，否则触发 Element Plus "Invalid prop: type" 警告）
 const getTypeTagType = (type: string) => {
   const map: Record<string, string> = {
     text: 'success',
@@ -325,7 +327,7 @@ const getTypeTagType = (type: string) => {
     video: 'primary',
     news: 'info'
   }
-  return map[type] || ''
+  return map[type] || 'info'
 }
 
 onMounted(() => {
