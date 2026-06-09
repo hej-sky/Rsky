@@ -15,7 +15,9 @@
     "CustomApiRuleList": "list",
     "WechatDraftList": "drafts",
     "WechatPublishList": "publishes",
-    "WechatTagList": "tags"
+    "WechatTagList": "tags",
+    "MiniappConfig": "config",
+    "MiniappPageList": "pages"
   },
   "shared_components": {
     "ModuleConfig": "config-base"
