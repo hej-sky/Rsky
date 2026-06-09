@@ -2,6 +2,7 @@
 
 namespace app\modules\wechat\backend\controller;
 
+use app\modules\wechat\backend\service\WechatApi;
 use think\facade\Db;
 
 /**
@@ -38,6 +39,14 @@ use think\facade\Db;
  */
 class WechatSceneController extends \app\BaseController
 {
+    /**
+     * 获取 WechatApi 服务实例
+     */
+    protected function getWechatApi(): WechatApi
+    {
+        return WechatApi::getInstance();
+    }
+
     /**
      * 获取场景列表（分页）
      *
@@ -178,43 +187,29 @@ class WechatSceneController extends \app\BaseController
                 return $this->error('请先配置微信公众号参数');
             }
 
-            $accessToken = $this->getAccessToken($config);
-            if (!$accessToken) {
-                return $this->error('获取微信access_token失败，请检查配置');
-            }
-
             $scene = Db::name('wechat_scene')->find($id);
             if (!$scene) {
                 return $this->error('场景不存在');
             }
 
-            $url = sprintf(
-                'https://api.weixin.qq.com/cgi-bin/qrcode/create?access_token=%s',
-                $accessToken
+            // 复用 WechatApi 服务的 request 方法，
+            // 内部已处理 access_token 拼接、统一错误返回和 token 失效重试
+            $result = $this->getWechatApi()->request(
+                '/cgi-bin/qrcode/create',
+                'POST',
+                [
+                    'action_name'    => 'QR_SCENE',
+                    'expire_seconds' => 604800,
+                    'action_info'    => [
+                        'scene' => ['scene_id' => $scene['scene_id']],
+                    ],
+                ]
             );
 
-            $postData = json_encode([
-                'action_name' => 'QR_SCENE',
-                'expire_seconds' => 604800,
-                'action_info' => [
-                    'scene' => ['scene_id' => $scene['scene_id']]
-                ]
-            ]);
-
-            $ch = curl_init();
-            curl_setopt($ch, CURLOPT_URL, $url);
-            curl_setopt($ch, CURLOPT_POST, true);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, $postData);
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
-            $response = curl_exec($ch);
-            curl_close($ch);
-
-            $result = json_decode($response ?: '', true);
-            if (isset($result['ticket'])) {
+            $data = $result['data'] ?? [];
+            if (!empty($data['ticket'])) {
                 // 通过ticket拼接二维码图片URL
-                $qrCodeUrl = 'https://mp.weixin.qq.com/cgi-bin/showqrcode?ticket=' . urlencode($result['ticket']);
+                $qrCodeUrl = 'https://mp.weixin.qq.com/cgi-bin/showqrcode?ticket=' . urlencode($data['ticket']);
                 // 自动保存二维码URL到场景记录
                 Db::name('wechat_scene')->where('id', $id)->update(['qr_code' => $qrCodeUrl]);
                 return $this->success(['qr_code' => $qrCodeUrl], '二维码生成成功');
@@ -229,6 +224,9 @@ class WechatSceneController extends \app\BaseController
     /**
      * 获取微信公众号配置
      *
+     * 注意：access_token 已统一由 WechatApi 服务管理，
+     * 本方法仅返回公众号基础配置，用于运行前的配置完整性校验。
+     *
      * @return array ['appid' => string, 'appsecret' => string, 'token' => string]
      */
     protected function getWechatConfig(): array
@@ -238,58 +236,5 @@ class WechatSceneController extends \app\BaseController
             'appsecret' => \app\model\Config::getValue('wechat_appsecret', ''),
             'token' => \app\model\Config::getValue('wechat_token', ''),
         ];
-    }
-
-    /**
-     * 获取微信Access Token
-     *
-     * 优先从缓存获取，缓存未命中则调用微信API获取并缓存。
-     * 缓存时间为 expires_in - 300 秒（提前5分钟过期，避免边界问题）。
-     *
-     * 微信API：
-     * POST https://api.weixin.qq.com/cgi-bin/stable_token
-     *
-     * @param array $config 微信公众号配置（含appid、appsecret）
-     * @return string|null Access Token，获取失败返回null
-     */
-    protected function getAccessToken(array $config): ?string
-    {
-        $cacheKey = 'wechat_access_token_stable';
-        $token = \think\facade\Cache::get($cacheKey);
-
-        if ($token) {
-            return $token;
-        }
-
-        $url = 'https://api.weixin.qq.com/cgi-bin/stable_token';
-
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
-            'grant_type' => 'client_credential',
-            'appid' => $config['appid'],
-            'secret' => $config['appsecret'],
-        ], JSON_UNESCAPED_UNICODE));
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json; charset=utf-8']);
-        $response = curl_exec($ch);
-        curl_close($ch);
-
-        if (!$response) {
-            return null;
-        }
-
-        $data = json_decode($response, true);
-        if (isset($data['access_token'])) {
-            $token = $data['access_token'];
-            $expiresIn = $data['expires_in'] ?? 7200;
-            \think\facade\Cache::set($cacheKey, $token, $expiresIn - 300);
-            return $token;
-        }
-
-        return null;
     }
 }

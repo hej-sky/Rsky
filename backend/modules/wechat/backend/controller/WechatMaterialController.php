@@ -2,12 +2,20 @@
 
 namespace app\modules\wechat\backend\controller;
 
-use think\facade\Db;
-use think\facade\Cache;
 use app\model\Config as ConfigModel;
+use app\modules\wechat\backend\service\WechatApi;
+use think\facade\Db;
 
 class WechatMaterialController extends \app\BaseController
 {
+    /**
+     * 获取 WechatApi 服务实例
+     */
+    protected function getWechatApi(): WechatApi
+    {
+        return WechatApi::getInstance();
+    }
+
     public function list()
     {
         try {
@@ -125,10 +133,7 @@ class WechatMaterialController extends \app\BaseController
                 return $this->error('请先配置微信公众号参数');
             }
 
-            $accessToken = $this->getAccessToken($config);
-            if (!$accessToken) {
-                return $this->error('获取微信access_token失败，请检查配置');
-            }
+            $wechatApi = $this->getWechatApi();
 
             $types = ['image', 'voice', 'video'];
             $totalCount = 0;
@@ -139,20 +144,23 @@ class WechatMaterialController extends \app\BaseController
                 $hasMore = true;
 
                 while ($hasMore) {
-                    $url = "https://api.weixin.qq.com/cgi-bin/material/batchget_material?access_token={$accessToken}";
-                    $postData = json_encode([
-                        'type' => $type,
-                        'offset' => $offset,
-                        'count' => $count,
-                    ]);
+                    // 复用 WechatApi 服务的 request 方法，
+                    // 内部已处理 access_token 拼接、统一错误返回和 token 失效重试
+                    $result = $wechatApi->request(
+                        '/cgi-bin/material/batchget_material',
+                        'POST',
+                        [
+                            'type'   => $type,
+                            'offset' => $offset,
+                            'count'  => $count,
+                        ]
+                    );
 
-                    $response = $this->httpPost($url, $postData);
-                    $data = json_decode($response, true);
-
-                    if (isset($data['errcode']) && $data['errcode'] !== 0) {
+                    if ($result['errcode'] !== 0) {
                         break;
                     }
 
+                    $data = $result['data'] ?? [];
                     $items = $data['item'] ?? [];
                     $itemCount = count($items);
 
@@ -243,25 +251,22 @@ class WechatMaterialController extends \app\BaseController
                 return $this->error('请先配置微信公众号参数');
             }
 
-            $accessToken = $this->getAccessToken($config);
-            if (!$accessToken) {
-                return $this->error('获取微信access_token失败');
+            // 复用 WechatApi 服务，规避重复的 access_token / curl 逻辑
+            $result = $this->getWechatApi()->request(
+                '/cgi-bin/material/batchget_material',
+                'POST',
+                [
+                    'type'   => 'image',
+                    'offset' => 0,
+                    'count'  => 20,
+                ]
+            );
+
+            if ($result['errcode'] !== 0) {
+                return $this->error('获取微信素材失败: ' . ($result['errmsg'] ?? '未知错误'));
             }
 
-            $url = "https://api.weixin.qq.com/cgi-bin/material/batchget_material?access_token={$accessToken}";
-            $postData = json_encode([
-                'type' => 'image',
-                'offset' => 0,
-                'count' => 20,
-            ]);
-
-            $response = $this->httpPost($url, $postData);
-            $data = json_decode($response, true);
-
-            if (isset($data['errcode']) && $data['errcode'] !== 0) {
-                return $this->error('获取微信素材失败: ' . ($data['errmsg'] ?? '未知错误'));
-            }
-
+            $data = $result['data'] ?? [];
             $count = 0;
             if (!empty($data['item'])) {
                 foreach ($data['item'] as $item) {
@@ -296,21 +301,18 @@ class WechatMaterialController extends \app\BaseController
      */
     protected function uploadToWechat(string $filePath, string $ext): ?array
     {
-        $config = $this->getWechatConfig();
-        $accessToken = $this->getAccessToken($config);
-        if (!$accessToken) {
-            return null;
-        }
+        $wechatApi = $this->getWechatApi();
+        $api = '/cgi-bin/media/upload?type=image';
 
-        $url = "https://api.weixin.qq.com/cgi-bin/media/upload?access_token={$accessToken}&type=image";
+        $result = $wechatApi->request($api, 'UPLOAD', $filePath);
 
-        $response = $this->httpUpload($url, $filePath);
-        $data = json_decode($response, true);
-
-        if (isset($data['media_id']) && $data['media_id']) {
+        if (($result['errcode'] ?? -1) === 0
+            && isset($result['data']['media_id'])
+            && $result['data']['media_id']
+        ) {
             return [
-                'media_id' => $data['media_id'],
-                'url' => $data['url'] ?? '',
+                'media_id' => $result['data']['media_id'],
+                'url'      => $result['data']['url'] ?? '',
             ];
         }
 
@@ -322,21 +324,18 @@ class WechatMaterialController extends \app\BaseController
      */
     protected function uploadToWechatPermanent(string $filePath, string $type = 'image'): ?array
     {
-        $config = $this->getWechatConfig();
-        $accessToken = $this->getAccessToken($config);
-        if (!$accessToken) {
-            return null;
-        }
+        $wechatApi = $this->getWechatApi();
+        $api = '/cgi-bin/material/add_material?type=' . $type;
 
-        $url = "https://api.weixin.qq.com/cgi-bin/material/add_material?access_token={$accessToken}&type={$type}";
+        $result = $wechatApi->request($api, 'UPLOAD', $filePath);
 
-        $response = $this->httpUpload($url, $filePath);
-        $data = json_decode($response, true);
-
-        if (isset($data['media_id']) && $data['media_id']) {
+        if (($result['errcode'] ?? -1) === 0
+            && isset($result['data']['media_id'])
+            && $result['data']['media_id']
+        ) {
             return [
-                'media_id' => $data['media_id'],
-                'url' => $data['url'] ?? '',
+                'media_id' => $result['data']['media_id'],
+                'url'      => $result['data']['url'] ?? '',
             ];
         }
 
@@ -344,43 +343,11 @@ class WechatMaterialController extends \app\BaseController
     }
 
     /**
-     * 发送 HTTP POST 请求
+     * 获取微信配置（appid / appsecret / token）
+     *
+     * 注意：access_token 已统一由 WechatApi 服务管理，
+     * 本方法仅返回公众号基础配置，用于运行前的配置完整性校验。
      */
-    protected function httpPost(string $url, string $data): string
-    {
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
-        $response = curl_exec($ch);
-        curl_close($ch);
-        return $response ?: '';
-    }
-
-    /**
-     * 发送文件上传请求
-     */
-    protected function httpUpload(string $url, string $filePath): string
-    {
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-
-        $file = new \CURLFile($filePath);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, ['media' => $file]);
-
-        $response = curl_exec($ch);
-        curl_close($ch);
-        return $response ?: '';
-    }
-
     protected function getWechatConfig(): array
     {
         return [
@@ -388,46 +355,5 @@ class WechatMaterialController extends \app\BaseController
             'appsecret' => ConfigModel::getValue('wechat_appsecret', ''),
             'token' => ConfigModel::getValue('wechat_token', ''),
         ];
-    }
-
-    protected function getAccessToken(array $config): ?string
-    {
-        $cacheKey = 'wechat_access_token_stable';
-        $token = Cache::get($cacheKey);
-
-        if ($token) {
-            return $token;
-        }
-
-        $url = 'https://api.weixin.qq.com/cgi-bin/stable_token';
-
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
-            'grant_type' => 'client_credential',
-            'appid' => $config['appid'],
-            'secret' => $config['appsecret'],
-        ], JSON_UNESCAPED_UNICODE));
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json; charset=utf-8']);
-        $response = curl_exec($ch);
-        curl_close($ch);
-
-        if (!$response) {
-            return null;
-        }
-
-        $data = json_decode($response, true);
-        if (isset($data['access_token'])) {
-            $token = $data['access_token'];
-            $expiresIn = $data['expires_in'] ?? 7200;
-            Cache::set($cacheKey, $token, $expiresIn - 300);
-            return $token;
-        }
-
-        return null;
     }
 }

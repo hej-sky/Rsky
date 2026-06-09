@@ -2,9 +2,10 @@
 
 namespace app\modules\wechat\backend\controller;
 
+use app\model\Config as ConfigModel;
+use app\modules\wechat\backend\service\WechatApi;
 use think\facade\Db;
 use think\facade\Log;
-use app\model\Config as ConfigModel;
 
 class WechatMenuController extends \app\BaseController
 {
@@ -18,6 +19,14 @@ class WechatMenuController extends \app\BaseController
         'location_select',
         'miniprogram', 'view_limited',
     ];
+
+    /**
+     * 获取 WechatApi 服务实例
+     */
+    protected function getWechatApi(): WechatApi
+    {
+        return WechatApi::getInstance();
+    }
     public function list()
     {
         try {
@@ -124,11 +133,6 @@ class WechatMenuController extends \app\BaseController
                 return $this->error('请先配置微信公众号参数');
             }
 
-            $accessToken = $this->getAccessToken($config);
-            if (!$accessToken) {
-                return $this->error('获取微信access_token失败，请检查配置');
-            }
-
             $menuData = $this->buildMenuData();
             if (empty($menuData['button'])) {
                 return $this->error('请先在后台添加菜单');
@@ -137,7 +141,9 @@ class WechatMenuController extends \app\BaseController
             $menuJson = json_encode($menuData, JSON_UNESCAPED_UNICODE);
             Log::info('Menu Data to Sync: ' . $menuJson);
 
-            $result = $this->createMenu($accessToken, $menuData);
+            // 复用 WechatApi 服务中的 createMenu 方法，
+            // 自动处理 access_token 获取、缓存、刷新和统一错误处理
+            $result = $this->getWechatApi()->createMenu($menuData);
             if ($result['errcode'] != 0) {
                 Log::error('Menu Create Failed: ' . json_encode($result) . ', Menu Data: ' . $menuJson);
                 return $this->error('菜单创建失败: ' . $result['errmsg'] . ' (详细信息已记录)');
@@ -232,71 +238,18 @@ class WechatMenuController extends \app\BaseController
         return $item;
     }
 
-    protected function createMenu(string $accessToken, array $menuData): array
-    {
-        $url = "https://api.weixin.qq.com/cgi-bin/menu/create?access_token={$accessToken}";
-        
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($menuData, JSON_UNESCAPED_UNICODE));
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-        
-        $response = curl_exec($ch);
-        curl_close($ch);
-        
-        return json_decode($response, true) ?: ['errcode' => -1, 'errmsg' => '请求失败'];
-    }
-
+    /**
+     * 获取微信配置（appid / appsecret / token）
+     *
+     * 注意：access_token 已统一由 WechatApi 服务管理，
+     * 本方法仅返回公众号基础配置，用于运行前的配置完整性校验。
+     */
     protected function getWechatConfig(): array
     {
         return [
-            'appid' => \app\model\Config::getValue('wechat_appid', ''),
-            'appsecret' => \app\model\Config::getValue('wechat_appsecret', ''),
-            'token' => \app\model\Config::getValue('wechat_token', ''),
+            'appid' => ConfigModel::getValue('wechat_appid', ''),
+            'appsecret' => ConfigModel::getValue('wechat_appsecret', ''),
+            'token' => ConfigModel::getValue('wechat_token', ''),
         ];
-    }
-
-    protected function getAccessToken(array $config): ?string
-    {
-        $cacheKey = 'wechat_access_token_stable';
-        $token = \think\facade\Cache::get($cacheKey);
-
-        if ($token) {
-            return $token;
-        }
-
-        $url = 'https://api.weixin.qq.com/cgi-bin/stable_token';
-
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
-            'grant_type' => 'client_credential',
-            'appid' => $config['appid'],
-            'secret' => $config['appsecret'],
-        ], JSON_UNESCAPED_UNICODE));
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json; charset=utf-8']);
-        $response = curl_exec($ch);
-        curl_close($ch);
-
-        if (!$response) {
-            return null;
-        }
-
-        $data = json_decode($response, true);
-        if (isset($data['access_token'])) {
-            $token = $data['access_token'];
-            $expiresIn = $data['expires_in'] ?? 7200;
-            \think\facade\Cache::set($cacheKey, $token, $expiresIn - 300);
-            return $token;
-        }
-
-        return null;
     }
 }

@@ -2,30 +2,17 @@
 
 namespace app\modules\wechat\backend\controller;
 
-use app\model\Config as ConfigModel;
+use app\modules\wechat\backend\service\WechatApi;
 use think\facade\Db;
+
 class MassSendController extends \app\BaseController
 {
     /**
-     * 微信公众号 AppID
+     * 获取 WechatApi 服务实例
      */
-    protected string $appid;
-
-    /**
-     * 微信公众号 AppSecret
-     */
-    protected string $appsecret;
-
-    /**
-     * 微信公众号 Token
-     */
-    protected string $token;
-
-    public function __construct()
+    protected function getWechatApi(): WechatApi
     {
-        $this->appid = ConfigModel::getValue('wechat_appid', '');
-        $this->appsecret = ConfigModel::getValue('wechat_appsecret', '');
-        $this->token = ConfigModel::getValue('wechat_token', '');
+        return WechatApi::getInstance();
     }
 
     public function list()
@@ -161,36 +148,25 @@ class MassSendController extends \app\BaseController
 
     protected function sendTextMessage(string $content): array
     {
-        $accessToken = $this->getAccessToken();
-        if (!$accessToken) {
-            return $this->error('获取access_token失败');
-        }
-
-        $url = sprintf(
-            'https://api.weixin.qq.com/cgi-bin/message/mass/sendall?access_token=%s',
-            $accessToken
+        $wechatApi = $this->getWechatApi();
+        $result = $wechatApi->request(
+            '/cgi-bin/message/mass/sendall',
+            'POST',
+            [
+                'filter'  => ['is_to_all' => true],
+                'text'    => ['content' => $content],
+                'msgtype' => 'text',
+            ]
         );
 
-        $postData = [
-            'filter' => [
-                'is_to_all' => true
-            ],
-            'text' => [
-                'content' => $content
-            ],
-            'msgtype' => 'text'
-        ];
-
-        $response = $this->httpPost($url, json_encode($postData));
-        $result = json_decode($response, true);
-
-        if (isset($result['errcode']) && $result['errcode'] !== 0) {
+        if (($result['errcode'] ?? -1) !== 0) {
             return $this->error('发送失败: ' . ($result['errmsg'] ?? '未知错误'));
         }
 
+        $data = $result['data'] ?? [];
         return $this->success([
-            'msg_id' => $result['msg_id'] ?? 0,
-            'msg_status' => $result['msg_status'] ?? ''
+            'msg_id'     => $data['msg_id'] ?? 0,
+            'msg_status' => $data['msg_status'] ?? '',
         ], '发送成功');
     }
 
@@ -200,96 +176,25 @@ class MassSendController extends \app\BaseController
             return $this->error('media_id不能为空');
         }
 
-        $accessToken = $this->getAccessToken();
-        if (!$accessToken) {
-            return $this->error('获取access_token失败');
-        }
-
-        $url = sprintf(
-            'https://api.weixin.qq.com/cgi-bin/message/mass/sendall?access_token=%s',
-            $accessToken
+        $wechatApi = $this->getWechatApi();
+        $result = $wechatApi->request(
+            '/cgi-bin/message/mass/sendall',
+            'POST',
+            [
+                'filter'  => ['is_to_all' => true],
+                'image'   => ['media_id' => $mediaId],
+                'msgtype' => 'image',
+            ]
         );
 
-        $postData = [
-            'filter' => [
-                'is_to_all' => true
-            ],
-            'image' => [
-                'media_id' => $mediaId
-            ],
-            'msgtype' => 'image'
-        ];
-
-        $response = $this->httpPost($url, json_encode($postData));
-        $result = json_decode($response, true);
-
-        if (isset($result['errcode']) && $result['errcode'] !== 0) {
+        if (($result['errcode'] ?? -1) !== 0) {
             return $this->error('发送失败: ' . ($result['errmsg'] ?? '未知错误'));
         }
 
+        $data = $result['data'] ?? [];
         return $this->success([
-            'msg_id' => $result['msg_id'] ?? 0,
-            'msg_status' => $result['msg_status'] ?? ''
+            'msg_id'     => $data['msg_id'] ?? 0,
+            'msg_status' => $data['msg_status'] ?? '',
         ], '发送成功');
-    }
-
-    protected function getAccessToken(): ?string
-    {
-        $cacheKey = 'wechat_access_token_stable';
-        $token = \think\facade\Cache::get($cacheKey);
-
-        if ($token) {
-            return $token;
-        }
-
-        $url = 'https://api.weixin.qq.com/cgi-bin/stable_token';
-
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
-            'grant_type' => 'client_credential',
-            'appid' => $this->appid,
-            'secret' => $this->appsecret,
-        ], JSON_UNESCAPED_UNICODE));
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json; charset=utf-8']);
-        $response = curl_exec($ch);
-        curl_close($ch);
-
-        if (!$response) {
-            return null;
-        }
-
-        $data = json_decode($response, true);
-        if (isset($data['access_token'])) {
-            $token = $data['access_token'];
-            $expiresIn = $data['expires_in'] ?? 7200;
-            \think\facade\Cache::set($cacheKey, $token, $expiresIn - 300);
-            return $token;
-        }
-
-        return null;
-    }
-
-    protected function httpPost(string $url, string $data): string
-    {
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            'Content-Type: application/json'
-        ]);
-
-        $response = curl_exec($ch);
-        curl_close($ch);
-
-        return $response ?: '';
     }
 }
