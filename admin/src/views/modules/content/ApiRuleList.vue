@@ -21,7 +21,7 @@
               v-model="queryForm.keyword"
               placeholder="搜索规则名称/规则标识"
               clearable
-              prefix-icon="Search"
+              :prefix-icon="Search"
               style="width: 240px"
               @keyup.enter="loadData"
             />
@@ -104,7 +104,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, Search } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import ApiRuleForm from './ApiRuleForm.vue'
 

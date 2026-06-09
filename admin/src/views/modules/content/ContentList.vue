@@ -20,7 +20,7 @@
             </el-select>
           </el-form-item>
           <el-form-item>
-            <el-input v-model="queryForm.keyword" placeholder="搜索标题、SEO标题或关键词" clearable prefix-icon="Search" style="width: 240px" />
+            <el-input v-model="queryForm.keyword" placeholder="搜索标题、SEO标题或关键词" clearable :prefix-icon="Search" style="width: 240px" />
           </el-form-item>
           <el-form-item>
             <el-select v-model="queryForm.status" placeholder="状态" clearable style="width: 110px">
@@ -388,7 +388,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted, watch } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus, View, CopyDocument } from '@element-plus/icons-vue'
+import { Plus, View, CopyDocument, Search } from '@element-plus/icons-vue'
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import request from '@/utils/request'
@@ -413,11 +413,14 @@ const formRef = ref<FormInstance>()
 const submitLoading = ref(false)
 const uploadProgress = ref(0)
 
+// 批量操作相关弹窗显示状态
 const selectedRows = ref<any[]>([])
 const batchLoading = ref(false)
 const moveCategoryDialogVisible = ref(false)
 const addFlagDialogVisible = ref(false)
 const removeFlagDialogVisible = ref(false)
+// 设置访问权限弹窗显示状态
+const accessDialogVisible = ref(false)
 const submitting = ref(false)
 
 // 分享弹窗相关状态

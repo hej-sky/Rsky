@@ -10,11 +10,13 @@
             </div>
           </template>
           <el-form :model="form" :rules="rules" ref="formRef" label-width="80px">
+            <!-- 账号输入：使用 User 图标标识用户名字段 -->
             <el-form-item label="账号" prop="username">
-              <el-input v-model="form.username" placeholder="请输入用户名/邮箱/手机号" />
+              <el-input v-model="form.username" placeholder="请输入用户名/邮箱/手机号" :prefix-icon="User" />
             </el-form-item>
+            <!-- 密码输入：使用 Lock 图标标识密码字段 -->
             <el-form-item label="密码" prop="password">
-              <el-input v-model="form.password" type="password" placeholder="请输入密码" show-password @keyup.enter="handleSubmit" />
+              <el-input v-model="form.password" type="password" placeholder="请输入密码" show-password :prefix-icon="Lock" @keyup.enter="handleSubmit" />
             </el-form-item>
             <el-form-item>
               <el-button type="primary" :loading="loading" @click="handleSubmit" style="width: 100%">登录</el-button>
@@ -37,7 +39,8 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import { ChatDotRound } from '@element-plus/icons-vue'
+// 引入 Element Plus 图标：User（用户）、Lock（密码锁）用于登录表单输入框前缀
+import { ChatDotRound, User, Lock } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import request from '@/utils/request'
 import AppLayout from '@/components/AppLayout.vue'

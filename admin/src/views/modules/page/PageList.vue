@@ -15,7 +15,7 @@
       <div class="query-area">
         <el-form :inline="true" :model="queryForm" class="query-form">
           <el-form-item>
-            <el-input v-model="queryForm.keyword" placeholder="搜索标题、目录或关键词" clearable prefix-icon="Search" style="width: 240px" />
+            <el-input v-model="queryForm.keyword" placeholder="搜索标题、目录或关键词" clearable :prefix-icon="Search" style="width: 240px" />
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="loadData">搜索</el-button>
@@ -186,7 +186,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus, View, CopyDocument } from '@element-plus/icons-vue'
+import { Plus, View, CopyDocument, Search } from '@element-plus/icons-vue'
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import request from '@/utils/request'

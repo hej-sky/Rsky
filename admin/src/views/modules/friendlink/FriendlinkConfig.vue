@@ -82,7 +82,7 @@ import { FormInstance, ElMessage } from 'element-plus'
 import request from '@/utils/request'
 import { useGlobalFrontendDomain } from '@/composables/useGlobalFrontendDomain'
 
-const { globalFrontendDomain, loadGlobalFrontendFrontend } = useGlobalFrontendDomain()
+const { globalFrontendDomain, loadGlobalFrontendDomain } = useGlobalFrontendDomain()
 
 const formRef = ref<FormInstance>()
 

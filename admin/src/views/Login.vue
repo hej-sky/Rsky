@@ -65,7 +65,7 @@
             <el-input
               v-model="loginForm.username"
               placeholder="请输入用户名/邮箱/手机号"
-              prefix-icon="User"
+              :prefix-icon="User"
               size="large"
               class="login-input"
             />
@@ -76,7 +76,7 @@
               v-model="loginForm.password"
               type="password"
               placeholder="请输入密码"
-              prefix-icon="Lock"
+              :prefix-icon="Lock"
               show-password
               size="large"
               class="login-input"
@@ -89,7 +89,7 @@
               <el-input
                 v-model="loginForm.captcha"
                 placeholder="请输入验证码"
-                prefix-icon="Key"
+                :prefix-icon="Key"
                 size="large"
                 class="login-input"
                 @keyup.enter="handleLogin"
@@ -130,7 +130,12 @@
 import { reactive, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Refresh } from '@element-plus/icons-vue'
+// 引入 Element Plus 图标：
+// - User / Lock / Key：登录表单输入框前缀图标
+// - Refresh：验证码刷新遮罩图标
+// 注意：必须显式 import 后以组件引用方式传入 :prefix-icon，
+// 因为项目用 unplugin-vue-components 按需引入，prefix-icon 字符串不会触发图标自动注册
+import { Refresh, User, Lock, Key } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import request from '@/utils/request'
 import type { FormInstance, FormRules } from 'element-plus'

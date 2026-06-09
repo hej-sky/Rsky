@@ -17,7 +17,7 @@
       <div class="query-area">
         <el-form :inline="true" :model="queryForm" class="query-form">
           <el-form-item>
-            <el-input v-model="queryForm.keyword" placeholder="搜索昵称或OpenID" clearable prefix-icon="Search" style="width: 200px" />
+            <el-input v-model="queryForm.keyword" placeholder="搜索昵称或OpenID" clearable :prefix-icon="Search" style="width: 200px" />
           </el-form-item>
           <el-form-item>
             <el-select v-model="queryForm.status" placeholder="关注状态" clearable style="width: 120px">
@@ -157,7 +157,7 @@
           placeholder="搜索用户名/昵称/邮箱/手机号"
           clearable
           @input="handleSearchUsers"
-          prefix-icon="Search"
+          :prefix-icon="Search"
         />
         <el-table
           :data="searchUserResults"
@@ -191,7 +191,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Refresh, Link } from '@element-plus/icons-vue'
+import { Refresh, Link, Search } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const tableData = ref<any[]>([])

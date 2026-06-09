@@ -12,7 +12,7 @@
       <div class="query-area">
         <el-form :inline="true" :model="queryForm" class="query-form">
           <el-form-item>
-            <el-input v-model="queryForm.keyword" placeholder="搜索标题、姓名或手机号" clearable prefix-icon="Search" style="width: 240px" />
+            <el-input v-model="queryForm.keyword" placeholder="搜索标题、姓名或手机号" clearable :prefix-icon="Search" style="width: 240px" />
           </el-form-item>
           <el-form-item>
             <el-select v-model="queryForm.ischeck" placeholder="审核状态" clearable style="width: 110px">
@@ -172,6 +172,8 @@
  */
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+// 引入 Search 图标作为搜索框前缀图标（按需引入模式必须显式 import）
+import { Search } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import { useListPage } from '@/composables/useListPage'
 
