@@ -1,4 +1,4 @@
-<script>
+<script setup>
 /**
  * App.vue - 小程序根组件
  *
