@@ -1,10 +1,10 @@
 <?php
 
-namespace app\modules\miniapp\backend\controller;
+namespace app\modules\miniapp\controller;
 
-use app\modules\miniapp\backend\model\MiniappPage;
-use app\modules\miniapp\backend\model\MiniappUser;
-use app\modules\miniapp\backend\service\MiniappApi;
+use app\modules\miniapp\model\MiniappPage;
+use app\modules\miniapp\model\MiniappUser;
+use app\modules\miniapp\service\MiniappApi;
 use app\model\Module;
 use app\controller\index\BaseController;
 use app\library\ModuleConfigTrait;
@@ -29,17 +29,20 @@ class IndexController extends BaseController
 {
     use ModuleConfigTrait;
 
-    protected string $moduleCode = 'miniapp';
-
-    protected array $defaultConfig = [
-        'config' => [
-            'miniapp_appid'     => '',
-            'miniapp_appsecret' => '',
-            'miniapp_name'      => '',
-            'use_wujie'         => false,
-            'frontend_domain'   => '',
-        ]
-    ];
+    public function __construct(\think\App $app)
+    {
+        parent::__construct($app);
+        $this->moduleCode = 'miniapp';
+        $this->defaultConfig = [
+            'config' => [
+                'miniapp_appid'     => '',
+                'miniapp_appsecret' => '',
+                'miniapp_name'      => '',
+                'use_wujie'         => false,
+                'frontend_domain'   => '',
+            ]
+        ];
+    }
 
     /**
      * 检查模块是否安装

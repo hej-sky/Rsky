@@ -174,7 +174,7 @@ function handleSaved() {
 // 状态切换
 async function handleUpdateStatus(row: any, val: boolean) {
   try {
-    await api.post(`/miniapppage/updateStatus/${row.id}`, { status: val ? 1 : 0 })
+    await request.post(`/miniapppage/updateStatus/${row.id}`, { status: val ? 1 : 0 })
     ElMessage.success('状态更新成功')
     loadData()
   } catch (e) {

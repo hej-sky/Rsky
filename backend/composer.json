@@ -103,7 +103,7 @@
       "app\\modules\\customapi\\model\\": "modules/customapi/backend/model/",
       "app\\modules\\customapi\\service\\": "modules/customapi/backend/service/",
       "app\\modules\\customapi\\library\\": "modules/customapi/backend/library/",
-      "app\\modules\\miniapp\\backend\\controller\\": "modules/miniapp/backend/controller/",
+      "app\\modules\\miniapp\\controller\\": "modules/miniapp/backend/controller/",
       "app\\modules\\miniapp\\backend\\model\\": "modules/miniapp/backend/model/",
       "app\\modules\\miniapp\\backend\\service\\": "modules/miniapp/backend/service/",
       "app\\modules\\miniapp\\model\\": "modules/miniapp/backend/model/",

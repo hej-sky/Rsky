@@ -1,6 +1,6 @@
 <?php
 
-namespace app\modules\miniapp\backend\model;
+namespace app\modules\miniapp\model;
 
 use think\Model;
 

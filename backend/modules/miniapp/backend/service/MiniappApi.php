@@ -1,6 +1,6 @@
 <?php
 
-namespace app\modules\miniapp\backend\service;
+namespace app\modules\miniapp\service;
 
 use think\facade\Log;
 

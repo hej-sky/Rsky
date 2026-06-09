@@ -1,8 +1,8 @@
 <?php
 
-namespace app\modules\miniapp\backend\controller;
+namespace app\modules\miniapp\controller;
 
-use app\modules\miniapp\backend\model\MiniappPage;
+use app\modules\miniapp\model\MiniappPage;
 use app\controller\index\BaseController;
 
 /**

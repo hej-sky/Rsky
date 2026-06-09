@@ -1,8 +1,8 @@
 <?php
 
-namespace app\modules\miniapp\backend\controller;
+namespace app\modules\miniapp\controller;
 
-use app\modules\miniapp\backend\model\MiniappPage;
+use app\modules\miniapp\model\MiniappPage;
 use app\controller\index\BaseController;
 use app\library\ModuleConfigTrait;
 
@@ -20,13 +20,16 @@ class MiniappWebviewController extends BaseController
 {
     use ModuleConfigTrait;
 
-    protected string $moduleCode = 'miniapp';
-
-    protected array $defaultConfig = [
-        'config' => [
-            'use_wujie' => false,
-        ]
-    ];
+    public function __construct(\think\App $app)
+    {
+        parent::__construct($app);
+        $this->moduleCode = 'miniapp';
+        $this->defaultConfig = [
+            'config' => [
+                'use_wujie' => false,
+            ]
+        ];
+    }
 
     /**
      * 动态解析 webview URL

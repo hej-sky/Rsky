@@ -1,10 +1,10 @@
 <?php
 
-namespace app\modules\miniapp\backend\controller;
+namespace app\modules\miniapp\controller;
 
-use app\modules\miniapp\backend\model\MiniappUser;
-use app\modules\miniapp\backend\model\MiniappPage;
-use app\modules\miniapp\backend\service\MiniappApi;
+use app\modules\miniapp\model\MiniappUser;
+use app\modules\miniapp\model\MiniappPage;
+use app\modules\miniapp\service\MiniappApi;
 use app\controller\admin\BaseController;
 use app\controller\index\BaseController as IndexBaseController;
 use app\library\ModuleConfigTrait;
@@ -31,18 +31,17 @@ class MiniappUserController extends BaseController
 
     protected string $modelName = MiniappUser::class;
     protected string $notFoundMessage = '用户不存在';
-    protected string $moduleCode = 'miniapp';
-
-    protected array $defaultConfig = [
-        'config' => [
-            'miniapp_appid'     => '',
-            'miniapp_appsecret' => '',
-        ]
-    ];
 
     public function __construct(\think\App $app)
     {
         parent::__construct($app);
+        $this->moduleCode = 'miniapp';
+        $this->defaultConfig = [
+            'config' => [
+                'miniapp_appid'     => '',
+                'miniapp_appsecret' => '',
+            ]
+        ];
     }
 
     // ======================== 后台管理接口 ========================

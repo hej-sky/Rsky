@@ -426,6 +426,31 @@ Route::group($frontendPrefix, function () {
     });
 
     // ==========================================================================
+    // 【miniapp】- 微信小程序模块(前台)
+    // ==========================================================================
+    Route::get('miniapp/public-config', function () {
+        return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\IndexController', 'publicConfig');
+    });
+    Route::get('miniapp/pages', function () {
+        return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\IndexController', 'pages');
+    });
+    Route::get('miniapp/page/:id', function ($id) {
+        return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\IndexController', 'page', $id);
+    });
+    Route::post('miniapp/login', function () {
+        return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\IndexController', 'login');
+    });
+    Route::post('miniapp/update', function () {
+        return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\IndexController', 'update');
+    });
+    Route::get('miniapp/share-config', function () {
+        return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\IndexController', 'shareConfig');
+    });
+    Route::get('miniapp/webview-resolve', function () {
+        return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\IndexController', 'webviewResolve');
+    });
+
+    // ==========================================================================
     // 自动注册模块路由(前台)
     // 以下模块接口通过 AutoRouteService 自动扫描控制器并注册
     // ==========================================================================
@@ -1133,6 +1158,48 @@ Route::group($adminPrefix, function () {
         // 支持 type=page|content,id 接受主键或 slug
         // ==========================================================================
         Route::get('share-url/:type/:id', '\\app\\controller\\admin\\ShareUrlController/index');
+
+        // ==========================================================================
+        // 【miniapp】- 微信小程序模块(后台)
+        // ==========================================================================
+        // 模块配置
+        Route::get('miniappconfig/getConfig', '\\app\\modules\\miniapp\\controller\\MiniappConfigController/getConfig');
+        Route::post('miniappconfig/saveConfig', '\\app\\modules\\miniapp\\controller\\MiniappConfigController/saveConfig');
+        // 页面管理
+        Route::get('miniapppage/list', function () {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappPageController', 'list');
+        });
+        Route::get('miniapppage/detail/:id', function ($id) {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappPageController', 'detail', $id);
+        });
+        Route::post('miniapppage/add', function () {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappPageController', 'add');
+        });
+        Route::post('miniapppage/edit/:id', function ($id) {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappPageController', 'edit', $id);
+        });
+        Route::post('miniapppage/delete/:id', function ($id) {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappPageController', 'delete', $id);
+        });
+        Route::post('miniapppage/batchDelete', function () {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappPageController', 'batchDelete');
+        });
+        Route::post('miniapppage/updateStatus/:id', function ($id) {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappPageController', 'updateStatus', $id);
+        });
+        // 小程序用户管理
+        Route::get('miniappuser/list', function () {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappUserController', 'list');
+        });
+        Route::get('miniappuser/detail/:id', function ($id) {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappUserController', 'detail', $id);
+        });
+        Route::post('miniappuser/updateStatus/:id', function ($id) {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappUserController', 'updateStatus', $id);
+        });
+        Route::post('miniappuser/delete/:id', function ($id) {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappUserController', 'delete', $id);
+        });
 
         // ==========================================================================
         // 自动注册模块路由(后台)
