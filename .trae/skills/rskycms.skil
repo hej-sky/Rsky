@@ -137,8 +137,8 @@ npm run dev                                 # http://localhost:5174
 | 主题 | 路径 |
 |------|------|
 | 完整规范 | `.trae/skills/rskycms-skill.md` |
-| 结构化配置 | `.trae/skills/rskycms-config.json` |
-| 后台 UI 现代化 | `.trae/documents/后台UI现代化改造文档.md` |
-| 代码生成器 | `.trae/documents/代码生成插件详细文档.md` |
-| 自动路由 | `.trae/documents/自动路由系统使用指南.md` |
-| 插件开发标准 | `.trae/documents/CMS插件模块开发标准规范.md` |
+| Code Wiki（完整技术文档） | `code-wiki/` |
+| 系统架构 | `code-wiki/docs/02-系统架构设计.md` |
+| 后端核心模块 | `code-wiki/docs/03-后端核心模块.md` |
+| 前端架构 | `code-wiki/docs/04-前端架构.md` |
+| 插件系统（含代码生成器+微信JSSDK） | `code-wiki/docs/05-插件系统.md` |

@@ -392,15 +392,17 @@ backend/modules/{code}/
 
 ## 9. 详细文档索引
 
-> 本文件是项目规范的**总览与速查**。涉及具体实现的细节请参考 `.trae/documents/` 下的专项文档。
+> 本文件是项目规范的**总览与速查**。涉及具体实现的细节请参考 `code-wiki/` 下的完整技术文档。
 
 | 主题 | 文档 |
 |------|------|
-| 后台 UI 现代化（主题 / 响应式 / 全局组件） | `.trae/documents/后台UI现代化改造文档.md` |
-| 代码生成器 | `.trae/documents/代码生成插件详细文档.md` |
-| 自动路由系统 | `.trae/documents/自动路由系统使用指南.md` |
-| 插件模块开发标准 | `.trae/documents/CMS插件模块开发标准规范.md` |
-| 内容管理 - 自定义接口输出 | `.trae/documents/内容管理插件-自定义接口输出功能实施记录.md` |
-| 模块路由配置检查 | `.trae/documents/模块路由配置检查报告.md` |
-| 微信 JSSDK 与前端共通库 | `.trae/documents/微信JSSDK与前端共通库文档.md` |
-| 修复变更日志 | `.trae/documents/修复变更日志-2026-06-04.md` |
+| 项目总览与导航 | `code-wiki/README.md` |
+| 系统架构设计 | `code-wiki/docs/02-系统架构设计.md` |
+| 后端核心模块 | `code-wiki/docs/03-后端核心模块.md` |
+| 前端架构 | `code-wiki/docs/04-前端架构.md` |
+| 插件系统（含代码生成器+微信JSSDK） | `code-wiki/docs/05-插件系统.md` |
+| 数据库设计 | `code-wiki/docs/06-数据库设计.md` |
+| API 接口参考 | `code-wiki/docs/07-API接口参考.md` |
+| 安全机制 | `code-wiki/docs/08-安全机制.md` |
+| 部署与运行 | `code-wiki/docs/09-部署与运行.md` |
+| 关键类与函数速查 | `code-wiki/docs/10-关键类与函数速查.md` |
