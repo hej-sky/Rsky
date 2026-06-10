@@ -289,7 +289,7 @@ chore:    构建/工具链调整
 
 - 项目 README：[README.md](../README.md)
 - 部署文档：[DEPLOY.md](../DEPLOY.md)
-- 开发文档：`.trae/documents/` 目录下包含详细开发规范
+- 开发文档：`code-wiki/` 目录下包含完整技术文档
 
 ---
 
