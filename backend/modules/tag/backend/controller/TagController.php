@@ -52,7 +52,6 @@ class TagController extends \app\BaseController
             'icon'        => 'PriceTag',
             'sort'        => 30,
             'config'      => [
-                'frontend_domain' => 'http://localhost',
                 'list_path'       => '/tag/list/'
             ]
         ];

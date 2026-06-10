@@ -240,6 +240,22 @@ CREATE TABLE `role`  (
 INSERT INTO `role` VALUES (1, '超级管理员', '拥有所有权限', '*', 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
 
 -- ----------------------------
+-- Table structure for module_permission
+-- ----------------------------
+DROP TABLE IF EXISTS `module_permission`;
+CREATE TABLE `module_permission`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `role_id` int(11) NOT NULL COMMENT '角色ID',
+  `module_code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '模块代码',
+  `can_install` tinyint(1) NOT NULL DEFAULT 0 COMMENT '允许安装 1是 0否',
+  `can_uninstall` tinyint(1) NOT NULL DEFAULT 0 COMMENT '允许卸载 1是 0否',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `role_module`(`role_id`, `module_code`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '模块操作权限表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
 -- Table structure for user
 -- ----------------------------
 DROP TABLE IF EXISTS `user`;
@@ -277,8 +293,8 @@ CREATE TABLE `user`  (
   `status` tinyint(1) NULL DEFAULT 1 COMMENT '状态 1正常 0禁用',
   `last_login_time` datetime NULL DEFAULT NULL COMMENT '最后登录时间',
   `last_login_ip` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '最后登录IP',
-  `create_time` timestamp NULL DEFAULT NULL COMMENT '创建时间',
-  `update_time` timestamp NULL DEFAULT NULL COMMENT '更新时间',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `mobile`(`mobile`) USING BTREE,
   UNIQUE INDEX `email`(`email`) USING BTREE,

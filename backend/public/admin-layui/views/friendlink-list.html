@@ -1,0 +1,306 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>友情链接 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <div class="page-container">
+    <!-- 搜索区域：支持按关键词筛选友情链接 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="searchForm">
+          <div class="layui-form-item">
+            <div class="layui-inline">
+              <label class="layui-form-label">关键词</label>
+              <div class="layui-input-inline" style="width: 200px;">
+                <input type="text" name="keyword" placeholder="请输入链接标题" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
+              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 友情链接数据表格 -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-body">
+        <table id="friendlinkTable" lay-filter="friendlinkTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格顶部工具栏：新增友情链接按钮 -->
+  <script type="text/html" id="toolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增链接</button>
+    </div>
+  </script>
+
+  <!-- 状态列模板：启用显示绿色徽章，禁用显示灰色徽章 -->
+  <script type="text/html" id="statusTpl">
+    {{# if(d.status === 1){ }}
+      <span class="layui-badge layui-bg-green">启用</span>
+    {{# } else { }}
+      <span class="layui-badge layui-bg-gray">禁用</span>
+    {{# } }}
+  </script>
+
+  <!-- Logo 列模板：缩略图展示 -->
+  <script type="text/html" id="logoTpl">
+    {{# if(d.logo){ }}
+      <img src="{{ d.logo }}" style="max-height: 30px; max-width: 60px; cursor: pointer;" onclick="layui.layer.photos({ photos: { data: [{ alt: 'Logo', src: '{{ d.logo }}' }] }, anim: 5 });">
+    {{# } else { }}
+      <span style="color: #999;">无</span>
+    {{# } }}
+  </script>
+
+  <!-- 操作列模板：编辑和删除按钮 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  </script>
+
+  <!-- 新增/编辑友情链接表单弹窗内容 -->
+  <script type="text/html" id="formTpl">
+    <form class="layui-form" lay-filter="friendlinkForm" style="padding: 20px;">
+      <!-- 隐藏字段：编辑时存储链接ID -->
+      <input type="hidden" name="id">
+      <div class="layui-form-item">
+        <label class="layui-form-label">链接标题<span style="color: red;">*</span></label>
+        <div class="layui-input-block">
+          <input type="text" name="title" lay-verify="required" placeholder="请输入链接标题" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">链接地址<span style="color: red;">*</span></label>
+        <div class="layui-input-block">
+          <input type="text" name="url" lay-verify="required" placeholder="请输入URL，如 https://example.com" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">Logo</label>
+        <div class="layui-input-block">
+          <input type="text" name="logo" placeholder="请输入Logo图片URL" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">所属分类</label>
+        <div class="layui-input-block">
+          <!-- 分类下拉列表，数据从 /friendlinkcategory/all 接口动态加载 -->
+          <select name="category_id" lay-filter="categorySelect">
+            <option value="">请选择分类</option>
+          </select>
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">排序</label>
+        <div class="layui-input-block">
+          <!-- 排序值越小越靠前，默认为0 -->
+          <input type="number" name="sort" value="0" placeholder="数值越小越靠前" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">状态</label>
+        <div class="layui-input-block">
+          <!-- 开关控件：启用/禁用友情链接 -->
+          <input type="checkbox" name="status" lay-skin="switch" lay-text="启用|禁用" value="1" checked>
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
+          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+      </div>
+    </form>
+  </script>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 缓存友链分类列表数据，用于表单下拉框渲染
+       * @type {Array}
+       */
+      let categoryList = [];
+
+      /**
+       * 渲染友情链接数据表格
+       * 接口：GET /friendlink/list
+       * 参数：page, pageSize, keyword
+       */
+      const tableIns = table.render({
+        elem: '#friendlinkTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/friendlink/list',
+        headers: {
+          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
+        },
+        toolbar: '#toolbarTpl',
+        defaultToolbar: ['filter', 'exports', 'print'],
+        page: true,
+        limit: 10,
+        limits: [10, 20, 50, 100],
+        /* 解析后端返回数据，适配 layui table 格式 */
+        parseData: function(res) {
+          return {
+            code: res.code === 0 ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
+        cols: [[
+          { type: 'checkbox', fixed: 'left' },
+          { field: 'id', title: 'ID', width: 80, sort: true },
+          { field: 'title', title: '链接标题', minWidth: 180 },
+          { field: 'url', title: '链接地址', width: 220 },
+          { field: 'logo', title: 'Logo', width: 100, templet: '#logoTpl' },
+          { field: 'sort', title: '排序', width: 80, sort: true },
+          { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
+          { title: '操作', width: 150, fixed: 'right', toolbar: '#operateTpl' }
+        ]]
+      });
+
+      /* 搜索表单提交：将搜索条件作为表格查询参数重新加载 */
+      let searchParams = {};
+      form.on('submit(searchSubmit)', function(data) {
+        searchParams = data.field;
+        tableIns.reload({
+          page: { curr: 1 },
+          where: searchParams
+        });
+        return false;
+      });
+
+      /* 工具栏事件：新增友情链接 */
+      table.on('toolbar(friendlinkTable)', function(obj) {
+        if (obj.event === 'add') {
+          openForm('新增友情链接');
+        }
+      });
+
+      /* 行操作事件：编辑、删除 */
+      table.on('tool(friendlinkTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'edit') {
+          openForm('编辑友情链接', data);
+        } else if (obj.event === 'del') {
+          layer.confirm('确定要删除该友情链接吗？', { icon: 3, title: '提示' }, function(index) {
+            /* 接口：POST /friendlink/delete/:id */
+            request.post('/friendlink/delete/' + data.id).then(function(res) {
+              layer.msg('删除成功', { icon: 1 });
+              obj.del();
+            }).catch(function(err) {
+              layer.msg(err.message || '删除失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        }
+      });
+
+      /**
+       * 加载友链分类列表数据
+       * 接口：GET /friendlinkcategory/all
+       * 返回所有分类，用于表单中的下拉选择
+       */
+      function loadCategories() {
+        return request.get('/friendlinkcategory/all').then(function(res) {
+          categoryList = res.data || [];
+        }).catch(function() {
+          categoryList = [];
+        });
+      }
+
+      /**
+       * 打开新增/编辑友情链接弹窗
+       * @param {string} title - 弹窗标题
+       * @param {object} data - 编辑时传入的行数据，新增时为空
+       */
+      let formIndex = null;
+      function openForm(title, data) {
+        formIndex = layer.open({
+          type: 1,
+          title: title,
+          content: $('#formTpl').html(),
+          area: ['600px', '500px'],
+          success: function(layero, index) {
+            form.render(null, 'friendlinkForm');
+
+            /* 填充分类下拉列表 */
+            loadCategories().then(function() {
+              const selectEl = layero.find('select[name="category_id"]');
+              selectEl.empty().append('<option value="">请选择分类</option>');
+              categoryList.forEach(function(item) {
+                selectEl.append('<option value="' + item.id + '">' + item.name + '</option>');
+              });
+              /* 编辑模式下回充分类选中值 */
+              if (data && data.category_id) {
+                selectEl.val(data.category_id);
+              }
+              form.render('select', 'friendlinkForm');
+            });
+
+            /* 编辑模式：回填表单数据 */
+            if (data) {
+              form.val('friendlinkForm', {
+                id: data.id,
+                title: data.title,
+                url: data.url,
+                logo: data.logo,
+                sort: data.sort,
+                status: data.status === 1 ? true : false
+              });
+            }
+          }
+        });
+      }
+
+      /**
+       * 表单提交事件
+       * 新增接口：POST /friendlink/add
+       * 编辑接口：POST /friendlink/edit/:id
+       */
+      form.on('submit(formSubmit)', function(data) {
+        const field = data.field;
+        /* switch 控件值转换：on -> 1, 空 -> 0 */
+        field.status = field.status === 'on' ? 1 : 0;
+
+        let apiPromise;
+        if (field.id) {
+          /* 编辑模式：调用编辑接口 */
+          apiPromise = request.post('/friendlink/edit/' + field.id, field);
+        } else {
+          /* 新增模式：调用新增接口 */
+          apiPromise = request.post('/friendlink/add', field);
+        }
+
+        apiPromise.then(function(res) {
+          layer.msg('保存成功', { icon: 1 });
+          layer.close(formIndex);
+          tableIns.reload();
+        }).catch(function(err) {
+          layer.msg(err.message || '保存失败', { icon: 2 });
+        });
+        return false;
+      });
+    });
+  </script>
+</body>
+</html>

@@ -15,7 +15,7 @@
       <div class="query-area">
         <el-form :inline="true" :model="queryForm" class="query-form">
           <el-form-item>
-            <el-input v-model="queryForm.keyword" placeholder="搜索会员组名称或描述" clearable prefix-icon="Search" style="width: 240px" />
+            <el-input v-model="queryForm.keyword" placeholder="搜索会员组名称或描述" clearable :prefix-icon="Search" style="width: 240px" />
           </el-form-item>
           <el-form-item>
             <el-select v-model="queryForm.status" placeholder="状态" clearable style="width: 110px">
@@ -145,7 +145,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, Search } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const tableData = ref<any[]>([])
@@ -182,9 +182,11 @@ const rules: FormRules = {
 /**
  * 获取等级标签类型
  */
+// 修复 el-tag type 校验：level 在 1-9 时必须返回合法默认值
+// （不能返回空字符串 ''，否则触发 Element Plus "Invalid prop: type" 警告）
 const getLevelTagType = (level: number) => {
   if (level === 0) return 'info'
-  if (level < 10) return ''
+  if (level < 10) return 'info'
   if (level < 20) return 'primary'
   if (level < 30) return 'success'
   return 'warning'

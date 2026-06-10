@@ -20,16 +20,21 @@
         <span class="logo-text" v-show="!settingsStore.sidebarCollapsed">RskyCMS</span>
         <span class="logo-text-mini" v-show="settingsStore.sidebarCollapsed">R</span>
       </div>
-      <!-- 侧边栏导航菜单：支持多级菜单、路由跳转、折叠模式 -->
+      <!-- 侧边栏导航菜单：支持多级菜单、路由跳转、折叠模式
+           说明：Element Plus 2.10 的 el-menu-item 实际渲染 <li>（不是 <a>），
+           所以"整页刷新"问题不在 el-menu 本身。闪屏根因是下方 router-view 的
+           transition mode="out-in" 会让旧组件先完全 leave 再 enter 新组件，
+           造成 0.6s 串行白屏。已通过移除 out-in + 缩短 transition 时长修复。 -->
       <el-menu
         :default-active="activeMenu"
         :collapse="!isMobile && settingsStore.sidebarCollapsed"
-        router
+        :collapse-transition="false"
         :unique-opened="true"
         background-color="transparent"
         :text-color="settingsStore.currentTheme.colors.sidebarText"
         :active-text-color="settingsStore.currentTheme.colors.sidebarActiveText"
         class="side-menu"
+        @select="handleMenuSelect"
       >
         <!-- 一级菜单遍历：无子菜单渲染为菜单项，有子菜单渲染为子菜单组 -->
         <template v-for="item in menuList" :key="item.id">
@@ -52,8 +57,8 @@
                   <el-icon v-if="child.icon"><component :is="getIcon(child.icon)" /></el-icon>
                   <span>{{ child.name }}</span>
                 </template>
-                <!-- 三级菜单项：最深层级的叶子节点 -->
-                <el-menu-item v-for="grandchild in child.children" :key="grandchild.id" :index="grandchild.path || '#'">
+                <!-- 三级菜单项：最深层级的叶子节点；path 为空时不渲染（避免 hash 锚点导致整页刷新） -->
+                <el-menu-item v-for="grandchild in child.children" :key="grandchild.id" v-if="grandchild.path" :index="grandchild.path">
                   <span>{{ grandchild.name }}</span>
                 </el-menu-item>
               </el-sub-menu>
@@ -84,6 +89,10 @@
         </div>
         <!-- 顶部右侧：全局搜索、全屏切换、通知中心、主题切换、清除缓存、用户下拉 -->
         <div class="header-right">
+          <a href="/app/" class="frontend-link-btn" target="_blank">
+            <el-icon><HomeFilled /></el-icon>
+            <span class="hide-on-mobile">前端首页</span>
+          </a>
           <GlobalSearch />
           <FullscreenToggle />
           <NotificationCenter />
@@ -118,10 +127,14 @@
       </el-header>
       <!-- 标签页导航：多标签页切换 -->
       <Tabs v-if="settingsStore.showTagsView" />
-      <!-- 页面主内容区：路由视图 + 过渡动画 -->
+      <!-- 页面主内容区：路由视图 + 过渡动画
+           修复"闪屏白屏"：移除 mode="out-in"，让新旧组件同时切换，避免 0.6s 串行白屏。
+           transition 时长从 0.3s 缩短到 0.15s。
+           原来的 mode="out-in" 会让旧组件先 leave（白屏 0.3s），再让新组件 enter（白屏 0.3s），
+           总计 0.6s 的串行白屏被用户解读为"整页刷新"。改成同时切换后视觉上几乎无感。 -->
       <el-main class="layout-content">
         <router-view v-slot="{ Component }">
-          <transition name="fade" mode="out-in">
+          <transition name="fade" mode="">
             <component :is="Component" />
           </transition>
         </router-view>
@@ -138,7 +151,7 @@ import { useRouter, useRoute } from 'vue-router'
 // Element Plus 消息提示组件
 import { ElMessage, ElMessageBox } from 'element-plus'
 // Element Plus 内置图标
-import { Fold, Expand, ArrowDown, User, SwitchButton, Document, Refresh } from '@element-plus/icons-vue'
+import { Fold, Expand, ArrowDown, User, SwitchButton, Document, Refresh, HomeFilled } from '@element-plus/icons-vue'
 // Element Plus 图标全集，用于动态图标解析
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 // 用户状态管理
@@ -206,6 +219,21 @@ const getMenuNameByPath = (path: string, menus: any[]): string => {
     }
   }
   return ''
+}
+
+// 菜单选中事件处理：区分外部链接与内部路由
+// Element Plus 2.10 的 el-menu-item 实际渲染为 <li>（不是 <a>），点击触发
+// rootMenu.handleMenuItemClick → emit('select') → 此处接管导航。
+// 外部链接（http/https/mailto 等带协议的 URL）使用新窗口打开；
+// 内部路径走 SPA 路由跳转。
+const handleMenuSelect = (index: string | number) => {
+  const path = String(index || '').trim()
+  if (!path) return
+  if (/^(https?:|mailto:|tel:)/i.test(path)) {
+    window.open(path, '_blank', 'noopener,noreferrer')
+    return
+  }
+  router.push(path)
 }
 
 // 当前菜单名称：用于面包屑导航显示
@@ -305,11 +333,12 @@ onUnmounted(() => {
   height: 100%;
 }
 
-/* 侧边栏：主题感知背景色 + 过渡动画 */
+/* 侧边栏：主题感知背景色 + 过渡动画优化（启用GPU加速，避免重排卡顿） */
 .layout-aside {
   background: var(--rs-sidebar-bg, #1a1a2e);
   color: #fff;
-  transition: width 0.2s ease-out, transform 0.2s ease-out;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: width;
   overflow-x: hidden;
   overflow-y: auto;
   flex-shrink: 0;
@@ -380,20 +409,23 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 
-/* Logo完整文字：展开时显示 */
+/* Logo完整文字：展开时显示（延迟淡入避免与宽度过渡竞争） */
 .logo-text {
   font-size: 20px;
   font-weight: 700;
   color: #fff;
   letter-spacing: 1px;
-  transition: opacity 0.3s;
+  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1) 0.15s;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
-/* Logo缩略文字：折叠时显示首字母 */
+/* Logo缩略文字：折叠时显示首字母（延迟淡入避免与宽度过渡竞争） */
 .logo-text-mini {
   font-size: 20px;
   font-weight: 700;
   color: #fff;
+  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1) 0.15s;
 }
 
 /* 侧边栏菜单：去除默认右边框 */
@@ -472,6 +504,28 @@ onUnmounted(() => {
   gap: 16px;
   flex: 1;
   min-width: 0;
+}
+
+/* 前端首页按钮 */
+.frontend-link-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--rs-header-text, #606266);
+  transition: color 0.3s, background-color 0.3s;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* 前端首页按钮悬停效果 */
+.frontend-link-btn:hover {
+  color: var(--rs-primary, #667eea);
+  background-color: var(--rs-primary-light, rgba(102, 126, 234, 0.08));
 }
 
 /* 侧边栏折叠/展开按钮 */
@@ -597,5 +651,18 @@ onUnmounted(() => {
   .layout-content {
     padding: 8px;
   }
+}
+
+/* 路由切换过渡动画：fade 淡入淡出
+   修复"闪屏白屏"：原来使用 mode="out-in" 会让旧组件先完全 leave（0.3s 白屏），
+   再让新组件 enter（0.3s 白屏），总计 0.6s 串行白屏被用户解读为"整页刷新"。
+   现在已改为 mode=""（同时切换），并把动画时长缩短到 0.15s，视觉上几乎无感 */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.15s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 </style>

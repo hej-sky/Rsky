@@ -158,7 +158,7 @@ class ModuleService
         return true;
     }
 
-    public static function uninstall(string $code, bool $keepData = false): bool
+    public static function uninstall(string $code, bool $keepData = false, bool $backup = false): bool
     {
         $module = ModuleModel::getByCode($code);
         if (!$module) {
@@ -181,18 +181,31 @@ class ModuleService
 
             if (!$keepData) {
                 ModuleLoader::init();
-                
-                $backupResult = ModuleLoader::backupModuleTables($code);
-                
-                if (!$backupResult['success']) {
-                    Log::error("Failed to backup tables for module: {$code}, errors: " . implode(', ', $backupResult['errors']));
-                    return false;
+
+                if ($backup) {
+                    $backupResult = ModuleLoader::backupModuleTables($code);
+
+                    if (!$backupResult['success']) {
+                        $errorDetail = implode('；', $backupResult['errors']);
+                        Log::error("Failed to backup tables for module: {$code}, errors: {$errorDetail}");
+                        throw new \RuntimeException("数据库备份失败，已中止卸载：{$errorDetail}");
+                    }
+
+                    if (!empty($backupResult['skipped_tables'])) {
+                        $skippedDetail = implode('、', $backupResult['skipped_tables']);
+                        Log::error("Tables not found for module: {$code}, skipped: {$skippedDetail}");
+                        throw new \RuntimeException("数据库备份失败：以下表未找到（{$skippedDetail}），已中止卸载");
+                    }
+
+                    if (empty($backupResult['backup_tables']) && !empty($backupResult['tables'])) {
+                        throw new \RuntimeException('数据库备份失败：所有表均未成功备份，已中止卸载');
+                    }
+
+                    if (!empty($backupResult['backup_tables'])) {
+                        Log::info("Tables backed up for module {$code}: " . implode(', ', $backupResult['backup_tables']));
+                    }
                 }
-                
-                if (!empty($backupResult['backup_tables'])) {
-                    Log::info("Tables backed up for module {$code}: " . implode(', ', $backupResult['backup_tables']));
-                }
-                
+
                 if (!ModuleLoader::executeSql($code, 'uninstall')) {
                     Log::warning("Failed to execute uninstall SQL for module: {$code}");
                 }
@@ -221,9 +234,11 @@ class ModuleService
                 return false;
             }
 
-            Log::info("Module uninstalled: {$code}, keepData: " . ($keepData ? 'yes' : 'no'));
+            Log::info("Module uninstalled: {$code}, keepData: " . ($keepData ? 'yes' : 'no') . ", backup: " . ($backup ? 'yes' : 'no'));
             ModuleCheck::clearCache();
             return true;
+        } catch (\RuntimeException $e) {
+            throw $e;
         } catch (\Exception $e) {
             Log::error("Failed to uninstall module {$code}: " . $e->getMessage());
             return false;

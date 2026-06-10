@@ -1,0 +1,348 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>场景二维码 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <!--
+    页面说明：微信场景二维码管理页面
+    功能描述：管理微信公众号的场景二维码，支持创建、编辑、删除场景二维码，
+             以及生成二维码图片。每个场景二维码包含场景值、有效期、扫描次数等信息。
+    所属模块：微信管理 - 场景二维码
+    业务场景：管理员创建场景二维码用于不同推广渠道（如线下活动、海报、宣传单等），
+             通过统计每个二维码的扫描次数来评估推广效果。
+    场景类型说明：
+      - 临时二维码：有过期时间，最长30天（2592000秒），适合短期活动
+      - 永久二维码：无过期时间，数量有限（目前最多10万个），适合长期推广
+  -->
+  <div class="page-container">
+
+    <!-- 搜索栏区域：支持按关键词搜索场景二维码 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="searchForm">
+          <div class="layui-form-item">
+            <div class="layui-inline">
+              <label class="layui-form-label">关键词</label>
+              <div class="layui-input-inline" style="width: 200px;">
+                <input type="text" name="keyword" placeholder="请输入场景名称或场景值" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
+              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 场景二维码数据表格 -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-body">
+        <table id="sceneTable" lay-filter="sceneTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工具栏模板：新增场景二维码按钮 -->
+  <script type="text/html" id="toolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增场景</button>
+    </div>
+  </script>
+
+  <!-- 状态列模板：启用/禁用状态徽章 -->
+  <script type="text/html" id="statusTpl">
+    {{# if(d.status === 1){ }}
+      <span class="layui-badge layui-bg-green">启用</span>
+    {{# } else { }}
+      <span class="layui-badge">禁用</span>
+    {{# } }}
+  </script>
+
+  <!-- 操作列模板：生成二维码、编辑、删除 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="generate"><i class="layui-icon layui-icon-picture"></i> 生成</button>
+    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  </script>
+
+  <!-- 新增/编辑场景二维码表单弹窗模板 -->
+  <script type="text/html" id="formTpl">
+    <form class="layui-form" lay-filter="sceneForm" style="padding: 20px;">
+      <!-- 隐藏字段：编辑时存放场景ID -->
+      <input type="hidden" name="id">
+
+      <!-- 场景名称：用于标识场景二维码的用途 -->
+      <div class="layui-form-item">
+        <label class="layui-form-label">场景名称<span style="color: red;">*</span></label>
+        <div class="layui-input-block">
+          <input type="text" name="name" lay-verify="required" placeholder="请输入场景名称，如：线下活动A" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+
+      <!-- 场景值：二维码的场景标识，用户扫码后服务器通过此值识别来源 -->
+      <div class="layui-form-item">
+        <label class="layui-form-label">场景值<span style="color: red;">*</span></label>
+        <div class="layui-input-block">
+          <input type="text" name="scene_str" lay-verify="required" placeholder="请输入场景字符串，如：activity_001" autocomplete="off" class="layui-input">
+          <div class="layui-form-mid layui-word-aux" style="margin-left: 0; padding-top: 5px;">用户扫码后服务器通过此值识别来源渠道</div>
+        </div>
+      </div>
+
+      <!-- 有效期：二维码过期时间（秒），0表示永久有效 -->
+      <div class="layui-form-item">
+        <label class="layui-form-label">有效期(秒)</label>
+        <div class="layui-input-block">
+          <input type="number" name="expire_seconds" value="0" placeholder="0表示永久有效，临时二维码最长2592000秒(30天)" autocomplete="off" class="layui-input">
+          <div class="layui-form-mid layui-word-aux" style="margin-left: 0; padding-top: 5px;">0=永久二维码，大于0为临时二维码（最长30天）</div>
+        </div>
+      </div>
+
+      <!-- 提交按钮 -->
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
+          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+      </div>
+    </form>
+  </script>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 当前操作模式标记
+       * 'add' 表示新增场景，'edit' 表示编辑场景
+       */
+      let currentMode = 'add';
+
+      /**
+       * 渲染场景二维码数据表格
+       * API接口：GET /wechat/scene/list
+       * 请求参数：page（页码）、pageSize（每页条数）、keyword（搜索关键词）
+       * 返回数据结构：{ code, data: { total, list } }
+       */
+      const tableIns = table.render({
+        elem: '#sceneTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/wechat/scene/list',
+        headers: {
+          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
+        },
+        toolbar: '#toolbarTpl',
+        defaultToolbar: ['filter', 'exports', 'print'],
+        page: true,
+        limit: 10,
+        limits: [10, 20, 50, 100],
+        /* 解析后端返回数据，适配 layui table 格式 */
+        parseData: function(res) {
+          return {
+            code: res.code === 0 ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
+        cols: [[
+          { type: 'checkbox', fixed: 'left' },
+          { field: 'id', title: 'ID', width: 80, sort: true },
+          { field: 'name', title: '场景名称', width: 160 },
+          { field: 'scene_str', title: '场景值', width: 150 },
+          { field: 'ticket', title: 'Ticket', minWidth: 200 },
+          { field: 'expire_seconds', title: '有效期(秒)', width: 110, align: 'center', templet: function(d) {
+            return d.expire_seconds === 0 ? '<span style="color: #5FB878;">永久</span>' : d.expire_seconds;
+          }},
+          { field: 'scan_count', title: '扫描次数', width: 100, align: 'center' },
+          { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
+          { title: '操作', width: 220, fixed: 'right', toolbar: '#operateTpl' }
+        ]]
+      });
+
+      /**
+       * 搜索表单提交事件
+       * 将搜索条件（keyword）作为参数传递给表格重新加载
+       */
+      let searchParams = {};
+      form.on('submit(searchSubmit)', function(data) {
+        searchParams = data.field;
+        tableIns.reload({
+          page: { curr: 1 },
+          where: searchParams
+        });
+        return false;
+      });
+
+      /**
+       * 工具栏事件监听
+       * 支持操作：新增场景二维码
+       */
+      table.on('toolbar(sceneTable)', function(obj) {
+        if (obj.event === 'add') {
+          currentMode = 'add';
+          openForm('新增场景二维码');
+        }
+      });
+
+      /**
+       * 表格行操作事件监听
+       * 支持操作：生成二维码、编辑、删除
+       */
+      table.on('tool(sceneTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'generate') {
+          /**
+           * 生成场景二维码
+           * API接口：POST /wechat/scene/generate/:id
+           * 路径参数：id（场景ID）
+           * 功能说明：调用微信接口生成二维码，返回二维码图片URL
+           */
+          const loadIndex = layer.load(1, { shade: [0.3, '#000'] });
+          request.post('/wechat/scene/generate/' + data.id).then(function(res) {
+            layer.close(loadIndex);
+            const result = res.data || {};
+
+            /* 展示生成的二维码图片 */
+            let html = '<div style="text-align: center; padding: 20px;">';
+            if (result.qrcode_url) {
+              html += '<img src="' + result.qrcode_url + '" style="max-width: 300px; border: 1px solid #e0e0e0; border-radius: 4px;">';
+            } else if (result.ticket) {
+              /* 如果没有直接返回图片URL，使用微信ticket拼接二维码展示地址 */
+              html += '<img src="https://mp.weixin.qq.com/cgi-bin/showqrcode?ticket=' + encodeURIComponent(result.ticket) + '" style="max-width: 300px; border: 1px solid #e0e0e0; border-radius: 4px;">';
+            } else {
+              html += '<p style="color: #999;">二维码生成成功，但未返回图片地址</p>';
+            }
+            html += '<div style="margin-top: 15px; color: #666; font-size: 13px;">场景名称：' + (data.name || '') + '</div>';
+            html += '<div style="color: #666; font-size: 13px;">场景值：' + (data.scene_str || '') + '</div>';
+            html += '</div>';
+
+            layer.open({
+              type: 1,
+              title: '场景二维码',
+              content: html,
+              area: ['400px', '420px']
+            });
+
+            /* 刷新列表更新ticket等信息 */
+            tableIns.reload();
+          }).catch(function(err) {
+            layer.close(loadIndex);
+            layer.msg(err.message || '生成二维码失败', { icon: 2 });
+          });
+        } else if (obj.event === 'edit') {
+          currentMode = 'edit';
+          /**
+           * 编辑场景二维码：先通过详情接口获取完整数据
+           * API接口：GET /wechat/scene/detail/:id
+           * 路径参数：id（场景ID）
+           * 返回数据结构：{ code, data: { id, name, scene_str, expire_seconds, ticket, status } }
+           */
+          request.get('/wechat/scene/detail/' + data.id).then(function(res) {
+            openForm('编辑场景二维码', res.data);
+          }).catch(function(err) {
+            layer.msg(err.message || '获取详情失败', { icon: 2 });
+          });
+        } else if (obj.event === 'del') {
+          /* 删除场景二维码，需二次确认 */
+          layer.confirm('确定要删除该场景二维码吗？此操作不可恢复！', { icon: 3, title: '提示' }, function(index) {
+            /**
+             * 删除场景二维码
+             * API接口：POST /wechat/scene/delete/:id
+             * 路径参数：id（场景ID）
+             */
+            request.post('/wechat/scene/delete/' + data.id).then(function(res) {
+              layer.msg('删除成功', { icon: 1 });
+              obj.del();
+            }).catch(function(err) {
+              layer.msg(err.message || '删除失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        }
+      });
+
+      /**
+       * 当前弹窗索引，用于关闭弹窗
+       */
+      let formIndex = null;
+
+      /**
+       * 打开新增/编辑场景二维码表单弹窗
+       * @param {string} title - 弹窗标题
+       * @param {object} data - 编辑时传入的场景数据，新增时为空
+       */
+      function openForm(title, data) {
+        formIndex = layer.open({
+          type: 1,
+          title: title,
+          content: $('#formTpl').html(),
+          area: ['600px', '400px'],
+          success: function(layero, index) {
+            /* 渲染表单组件 */
+            form.render(null, 'sceneForm');
+
+            /* 编辑模式：回填表单数据 */
+            if (data) {
+              form.val('sceneForm', {
+                id: data.id,
+                name: data.name || '',
+                scene_str: data.scene_str || '',
+                expire_seconds: data.expire_seconds || 0
+              });
+            }
+          }
+        });
+      }
+
+      /**
+       * 表单提交事件
+       * 根据 currentMode 判断是新增还是编辑操作
+       * 新增 API：POST /wechat/scene/add
+       *   提交字段：name, scene_str, expire_seconds
+       * 编辑 API：POST /wechat/scene/edit/:id
+       *   提交字段：name, scene_str, expire_seconds
+       */
+      form.on('submit(formSubmit)', function(data) {
+        const field = data.field;
+
+        if (currentMode === 'add') {
+          /* 新增模式 */
+          request.post('/wechat/scene/add', field).then(function(res) {
+            layer.msg('新增成功', { icon: 1 });
+            layer.close(formIndex);
+            tableIns.reload();
+          }).catch(function(err) {
+            layer.msg(err.message || '新增失败', { icon: 2 });
+          });
+        } else {
+          /* 编辑模式 */
+          const id = field.id;
+          delete field.id;
+          request.post('/wechat/scene/edit/' + id, field).then(function(res) {
+            layer.msg('编辑成功', { icon: 1 });
+            layer.close(formIndex);
+            tableIns.reload();
+          }).catch(function(err) {
+            layer.msg(err.message || '编辑失败', { icon: 2 });
+          });
+        }
+        return false;
+      });
+    });
+  </script>
+</body>
+</html>

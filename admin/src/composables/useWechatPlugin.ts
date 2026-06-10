@@ -1,10 +1,25 @@
 /**
  * 微信插件状态检查 Composable
- * 
+ *
  * 用于检查微信插件是否已安装、是否启用、接口是否可用
+ *
+ * 修复 P1-12: 之前嵌套 try/catch 全部静默吞错，排查问题时无法定位
+ * 改为单层 try/catch + 显式日志记录（开发模式 console，生产模式可对接 Sentry）
  */
 import { ref } from 'vue'
 import request from '@/utils/request'
+
+// 简单的日志记录器（避免直接 console.log 散落各处）
+const logger = {
+  warn(msg: string, err?: unknown): void {
+    // 修复 P1-20: 仅在开发环境打印，避免生产 console 噪音
+    if (import.meta.env.DEV) {
+      // eslint-disable-next-line no-console
+      console.warn(`[useWechatPlugin] ${msg}`, err)
+    }
+    // 实际生产环境可在此接入 Sentry / 自建日志服务
+  }
+}
 
 // 状态缓存
 const wechatPluginStatus = ref<{
@@ -16,7 +31,7 @@ const wechatPluginStatus = ref<{
 export function useWechatPlugin() {
   /**
    * 检查微信插件完整状态
-   * 
+   *
    * @returns Promise<{ installed: boolean, enabled: boolean, apiAvailable: boolean }>
    */
   const checkWechatPlugin = async (): Promise<{
@@ -24,69 +39,59 @@ export function useWechatPlugin() {
     enabled: boolean
     apiAvailable: boolean
   }> => {
+    // 修复 P1-12: 单一 try/catch 顶层，明确错误处理逻辑
     try {
-      // 首先检查插件是否已安装
+      // 1. 通过 module/list 检查是否安装
+      let installed = false
       try {
         const moduleRes = await request.get('/module/list')
         const installedModules = moduleRes.data?.list || moduleRes.data || []
-        const wechatModule = installedModules.find((m: any) => m.code === 'wechat')
-        const installed = !!wechatModule
-
-        if (!installed) {
-          wechatPluginStatus.value = {
-            installed: false,
-            enabled: false,
-            apiAvailable: false
-          }
-          return wechatPluginStatus.value
-        }
-      } catch {
-        // 如果模块列表接口不存在，尝试直接访问微信配置接口
+        const wechatModule = installedModules.find((m: { code: string }) => m.code === 'wechat')
+        installed = !!wechatModule
+      } catch (err) {
+        // 修复 P1-12: 不再静默吞错，记录到日志
+        logger.warn('检查模块列表失败，回退到 wechat/config 接口探测', err)
+        // 失败时尝试 /wechat/config 接口做兜底探测
         try {
           await request.get('/wechat/config')
-        } catch {
-          wechatPluginStatus.value = {
-            installed: false,
-            enabled: false,
-            apiAvailable: false
-          }
-          return wechatPluginStatus.value
+          installed = true
+        } catch (err2) {
+          logger.warn('微信插件未安装或不可访问', err2)
         }
       }
 
-      // 检查微信接口是否可用
+      if (!installed) {
+        wechatPluginStatus.value = { installed: false, enabled: false, apiAvailable: false }
+        return wechatPluginStatus.value
+      }
+
+      // 2. 通过 wechat/config 检查是否启用 + 接口可用
       try {
         const wechatConfigRes = await request.get('/wechat/config')
-        const apiAvailable = wechatConfigRes.data?.wechat_service_enabled
-        const enabled = wechatConfigRes.data?.wechat_service_enabled
-
+        const serviceEnabled = wechatConfigRes.data?.wechat_service_enabled
         wechatPluginStatus.value = {
           installed: true,
-          enabled: !!enabled,
-          apiAvailable: !!apiAvailable
+          enabled: !!serviceEnabled,
+          apiAvailable: !!serviceEnabled
         }
         return wechatPluginStatus.value
-      } catch {
-        wechatPluginStatus.value = {
-          installed: true,
-          enabled: true,
-          apiAvailable: false
-        }
+      } catch (err) {
+        logger.warn('获取微信配置失败', err)
+        // 接口不可用但插件已安装
+        wechatPluginStatus.value = { installed: true, enabled: true, apiAvailable: false }
         return wechatPluginStatus.value
       }
-    } catch {
-      wechatPluginStatus.value = {
-        installed: false,
-        enabled: false,
-        apiAvailable: false
-      }
+    } catch (err) {
+      // 修复 P1-12: 顶层兜底，记录但返回稳定状态
+      logger.warn('checkWechatPlugin 顶层异常', err)
+      wechatPluginStatus.value = { installed: false, enabled: false, apiAvailable: false }
       return wechatPluginStatus.value
     }
   }
 
   /**
    * 检查是否可以显示微信相关功能按钮
-   * 
+   *
    * @returns boolean - 是否显示
    */
   const shouldShowWechatFeatures = async (): Promise<boolean> => {
@@ -96,7 +101,7 @@ export function useWechatPlugin() {
 
   /**
    * 获取完整的插件状态描述
-   * 
+   *
    * @returns string - 状态描述
    */
   const getWechatPluginStatusMessage = async (): Promise<string> => {

@@ -1,0 +1,276 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>代码生成器列表 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <div class="page-container">
+    <!-- 代码生成器列表页面：管理代码生成任务，支持生成、卸载、清理、预览、删除 -->
+
+    <!-- 搜索区域 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="searchForm">
+          <div class="layui-form-item">
+            <div class="layui-inline">
+              <label class="layui-form-label">关键词</label>
+              <div class="layui-input-inline" style="width: 200px;">
+                <input type="text" name="keyword" placeholder="模块名称/表名" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
+              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 数据表格区域 -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-body">
+        <table id="codegenTable" lay-filter="codegenTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格顶部工具栏模板 -->
+  <script type="text/html" id="toolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增模块</button>
+    </div>
+  </script>
+
+  <!-- 生成状态列模板：0=未生成(橙色), 1=已生成(绿色), 2=已卸载(灰色) -->
+  <script type="text/html" id="statusTpl">
+    {{# if(d.status === 0){ }}
+      <span class="layui-badge layui-bg-orange">未生成</span>
+    {{# } else if(d.status === 1){ }}
+      <span class="layui-badge layui-bg-green">已生成</span>
+    {{# } else if(d.status === 2){ }}
+      <span class="layui-badge layui-bg-gray">已卸载</span>
+    {{# } }}
+  </script>
+
+  <!-- 操作列模板：根据不同状态显示不同操作按钮 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs" lay-event="preview"><i class="layui-icon layui-icon-read"></i> 预览</button>
+    {{# if(d.status === 0){ }}
+      <!-- 未生成状态：可生成代码 -->
+      <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="generate"><i class="layui-icon layui-icon-release"></i> 生成</button>
+    {{# } }}
+    {{# if(d.status === 1){ }}
+      <!-- 已生成状态：可卸载代码 -->
+      <button class="layui-btn layui-btn-xs layui-btn-warm" lay-event="uninstall"><i class="layui-icon layui-icon-close"></i> 卸载</button>
+    {{# } }}
+    {{# if(d.status === 2){ }}
+      <!-- 已卸载状态：可清理残留文件 -->
+      <button class="layui-btn layui-btn-xs layui-btn-primary" lay-event="cleanup"><i class="layui-icon layui-icon-delete"></i> 清理</button>
+    {{# } }}
+    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  </script>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 渲染代码生成器数据表格
+       * API: GET /codegen/list
+       * 参数: page, pageSize, keyword
+       */
+      const tableIns = table.render({
+        elem: '#codegenTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/codegen/list',
+        headers: {
+          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
+        },
+        toolbar: '#toolbarTpl',
+        defaultToolbar: ['filter', 'exports', 'print'],
+        page: true,
+        limit: 10,
+        limits: [10, 20, 50, 100],
+        /* 解析后端返回数据，适配layui表格格式 */
+        parseData: function(res) {
+          return {
+            code: res.code === 0 ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
+        cols: [[
+          { field: 'id', title: 'ID', width: 80, sort: true },
+          { field: 'name_zh', title: '中文名称', width: 140 },
+          { field: 'name_en', title: '英文名称', width: 140 },
+          { field: 'table_name', title: '数据表名', width: 160 },
+          { field: 'table_comment', title: '表注释', minWidth: 150 },
+          { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
+          { field: 'generate_time', title: '生成时间', width: 180 },
+          { title: '操作', width: 360, fixed: 'right', toolbar: '#operateTpl' }
+        ]]
+      });
+
+      /* 搜索表单提交，重载表格到第一页 */
+      let searchParams = {};
+      form.on('submit(searchSubmit)', function(data) {
+        searchParams = data.field;
+        tableIns.reload({
+          page: { curr: 1 },
+          where: searchParams
+        });
+        return false;
+      });
+
+      /* 工具栏事件：新增模块（在新标签页中打开添加页） */
+      table.on('toolbar(codegenTable)', function(obj) {
+        if (obj.event === 'add') {
+          parent.layui.admin.openTab('新增代码模块', 'views/codegen-add.html', '/codegen/add');
+        }
+      });
+
+      /* 行操作事件处理 */
+      table.on('tool(codegenTable)', function(obj) {
+        const data = obj.data;
+
+        switch (obj.event) {
+          case 'preview':
+            /**
+             * 预览生成的代码
+             * API: GET /codegen/preview/:id
+             * 返回: 代码内容对象 { files: [{ name, content, language }] }
+             */
+            request.get('/codegen/preview/' + data.id).then(function(res) {
+              const files = res.data?.files || [];
+              if (files.length === 0) {
+                layer.msg('暂无可预览的代码', { icon: 0 });
+                return;
+              }
+
+              // 构建代码预览HTML
+              let previewHtml = '<div style="padding: 15px;">';
+              files.forEach(function(file) {
+                previewHtml += '<div style="margin-bottom: 15px;">' +
+                  '<div style="background: #f5f7fa; padding: 8px 12px; border-radius: 4px 4px 0 0; font-weight: bold; font-size: 13px; color: #333;">' +
+                  '<i class="layui-icon layui-icon-file" style="margin-right: 5px;"></i>' + file.name +
+                  '</div>' +
+                  '<pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; margin: 0; border-radius: 0 0 4px 4px; overflow-x: auto; max-height: 400px; font-size: 13px; line-height: 1.6;">' +
+                  escapeHtml(file.content || '') +
+                  '</pre>' +
+                  '</div>';
+              });
+              previewHtml += '</div>';
+
+              layer.open({
+                type: 1,
+                title: '代码预览 - ' + data.name_zh,
+                content: previewHtml,
+                area: ['800px', '600px'],
+                scrollbar: false
+              });
+            }).catch(function(err) {
+              layer.msg(err.message || '预览失败', { icon: 2 });
+            });
+            break;
+
+          case 'generate':
+            /**
+             * 生成代码
+             * API: POST /codegen/generate/:id
+             */
+            layer.confirm('确定要生成【' + data.name_zh + '】模块的代码吗？生成后将创建对应的控制器、模型和视图文件。', { icon: 3, title: '确认生成' }, function(index) {
+              request.post('/codegen/generate/' + data.id).then(function(res) {
+                layer.msg('代码生成成功', { icon: 1 });
+                tableIns.reload();
+              }).catch(function(err) {
+                layer.msg(err.message || '生成失败', { icon: 2 });
+              });
+              layer.close(index);
+            });
+            break;
+
+          case 'uninstall':
+            /**
+             * 卸载已生成的代码
+             * API: POST /codegen/uninstall/:id
+             */
+            layer.confirm('确定要卸载【' + data.name_zh + '】模块的代码吗？卸载后将移除生成的文件，但保留数据库表。', { icon: 3, title: '确认卸载' }, function(index) {
+              request.post('/codegen/uninstall/' + data.id).then(function(res) {
+                layer.msg('卸载成功', { icon: 1 });
+                tableIns.reload();
+              }).catch(function(err) {
+                layer.msg(err.message || '卸载失败', { icon: 2 });
+              });
+              layer.close(index);
+            });
+            break;
+
+          case 'cleanup':
+            /**
+             * 清理卸载后的残留文件
+             * API: POST /codegen/cleanup/:id
+             */
+            layer.confirm('确定要清理【' + data.name_zh + '】模块的残留文件吗？此操作不可恢复！', { icon: 3, title: '确认清理' }, function(index) {
+              request.post('/codegen/cleanup/' + data.id).then(function(res) {
+                layer.msg('清理成功', { icon: 1 });
+                tableIns.reload();
+              }).catch(function(err) {
+                layer.msg(err.message || '清理失败', { icon: 2 });
+              });
+              layer.close(index);
+            });
+            break;
+
+          case 'edit':
+            // 编辑：在新标签页中打开编辑页
+            parent.layui.admin.openTab('编辑代码模块', 'views/codegen-add.html?id=' + data.id, '/codegen/edit/' + data.id);
+            break;
+
+          case 'del':
+            /**
+             * 删除代码生成记录
+             * API: POST /codegen/delete/:id
+             */
+            layer.confirm('确定要删除【' + data.name_zh + '】模块记录吗？删除后不可恢复！', { icon: 3, title: '确认删除' }, function(index) {
+              request.post('/codegen/delete/' + data.id).then(function(res) {
+                layer.msg('删除成功', { icon: 1 });
+                obj.del();
+              }).catch(function(err) {
+                layer.msg(err.message || '删除失败', { icon: 2 });
+              });
+              layer.close(index);
+            });
+            break;
+        }
+      });
+
+      /**
+       * HTML转义函数，防止代码预览中的XSS
+       * @param {string} str - 需要转义的字符串
+       * @returns {string} 转义后的安全字符串
+       */
+      function escapeHtml(str) {
+        return str.replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+    });
+  </script>
+</body>
+</html>

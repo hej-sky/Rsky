@@ -1,0 +1,31 @@
+{
+  "code": "miniapp",
+  "name": "微信小程序",
+  "description": "微信小程序模块，提供页面配置、用户管理、分享功能，支持 uni-app + Vue3 + uView Pro + 无界微前端",
+  "version": "1.0.0",
+  "author": "RskyCMS",
+  "icon": "Cellphone",
+  "is_system": false,
+  "sort": 50,
+  "config": {
+    "miniapp_appid": "",
+    "miniapp_appsecret": "",
+    "miniapp_name": "",
+    "use_wujie": false,
+    "frontend_domain": ""
+  },
+  "menus": [
+    {
+      "name": "模块配置",
+      "path": "/module/miniapp/config",
+      "component": "MiniappConfig",
+      "sort": 0
+    },
+    {
+      "name": "页面列表",
+      "path": "/module/miniapp/pages",
+      "component": "MiniappPageList",
+      "sort": 1
+    }
+  ]
+}

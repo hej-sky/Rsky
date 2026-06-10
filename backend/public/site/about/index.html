@@ -1,0 +1,46 @@
+{extend name="_layout/layout" /}
+
+{block name="title"}关于我们 - {$site.name}{/block}
+
+{block name="content"}
+<div class="container py-5">
+    <section class="about-header text-center mb-5">
+        <h1 class="display-5 fw-bold">关于我们</h1>
+        <p class="lead text-muted">了解 {$site.name} 的发展历程与使命</p>
+    </section>
+    <section class="about-content mb-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-5">
+                        <h2 class="h4 mb-4">我们的使命</h2>
+                        <p class="text-muted mb-4">
+                            {$site.name} 是一款基于 ThinkPHP 8 的现代化内容管理系统，致力于为企业提供简单、高效、易扩展的数字化解决方案。
+                        </p>
+                        <p class="text-muted">
+                            我们采用模块化架构设计，每个功能都可以独立安装、启用、卸载，让系统保持轻量灵活。
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="milestones">
+        <h2 class="h3 text-center mb-4">发展历程</h2>
+        {foreach $milestones as $milestone}
+        <div class="row mb-4 justify-content-center">
+            <div class="col-lg-8">
+                <div class="card border-start border-primary border-3">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-primary me-3">{$milestone.year}</span>
+                            <span class="text-muted">{$milestone.event}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {/foreach}
+    </section>
+</div>
+{/block}

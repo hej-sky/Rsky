@@ -36,7 +36,7 @@ class ContentAccessController extends BaseController
 
     public function get($contentType, $targetId, $targetType = 'content')
     {
-        $control = $this->accessService->getAccess($contentType, $targetId, $targetType);
+        $control = $this->accessService->getAccess($contentType, (int)$targetId, $targetType);
         if (!$control) {
             return $this->success(['content_type' => $contentType, 'target_id' => $targetId, 'target_type' => $targetType, 'access_type' => 'free', 'access_value' => [], 'allow_guest_preview' => 0, 'preview_length' => 0, 'is_configured' => false]);
         }
@@ -61,7 +61,7 @@ class ContentAccessController extends BaseController
 
     public function delete($contentType, $targetId, $targetType = 'content')
     {
-        return $this->accessService->removeAccess($contentType, $targetId, $targetType)
+        return $this->accessService->removeAccess($contentType, (int)$targetId, $targetType)
             ? $this->success(null, '权限配置已删除，内容恢复为公开状态')
             : $this->error('权限配置不存在');
     }

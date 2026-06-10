@@ -52,7 +52,7 @@
           <el-input v-model="form.name" placeholder="请输入菜单名称" />
         </el-form-item>
         <el-form-item label="菜单类型" prop="type">
-          <el-select v-model="form.type" placeholder="请选择菜单类型">
+          <el-select v-model="form.type" placeholder="请选择菜单类型" @change="handleTypeChange">
             <el-option label="点击事件" :value="'click'" />
             <el-option label="跳转URL" :value="'view'" />
             <el-option label="扫码推事件" :value="'scancode_push'" />
@@ -61,15 +61,24 @@
             <el-option label="弹出拍照或者相册发图" :value="'pic_photo_or_album'" />
             <el-option label="弹出微信相册发图器" :value="'pic_weixin'" />
             <el-option label="弹出地理位置选择器" :value="'location_select'" />
-            <el-option label="下发消息（除文本消息）" :value="'media_id'" />
+            <el-option label="跳转小程序" :value="'miniprogram'" />
             <el-option label="跳转图文消息URL" :value="'view_limited'" />
           </el-select>
         </el-form-item>
-        <el-form-item label="菜单KEY" prop="key">
+        <el-form-item v-if="needField('key')" label="菜单KEY" prop="key">
           <el-input v-model="form.key" placeholder="请输入菜单KEY" />
         </el-form-item>
-        <el-form-item label="跳转链接" prop="url">
+        <el-form-item v-if="needField('url')" label="跳转链接" prop="url">
           <el-input v-model="form.url" placeholder="请输入跳转链接" />
+        </el-form-item>
+        <el-form-item v-if="needField('media_id')" label="素材ID" prop="media_id">
+          <el-input v-model="form.media_id" placeholder="请输入永久素材media_id" />
+        </el-form-item>
+        <el-form-item v-if="needField('appid')" label="小程序AppID" prop="appid">
+          <el-input v-model="form.appid" placeholder="请输入小程序AppID" />
+        </el-form-item>
+        <el-form-item v-if="needField('pagepath')" label="小程序页面路径" prop="pagepath">
+          <el-input v-model="form.pagepath" placeholder="请输入小程序页面路径" />
         </el-form-item>
         <el-form-item label="排序" prop="sort">
           <el-input-number v-model="form.sort" :min="0" :max="99" />
@@ -105,8 +114,39 @@ const form = reactive({
   type: 'click',
   key: '',
   url: '',
+  media_id: '',
+  appid: '',
+  pagepath: '',
   sort: 0
 })
+
+// 各菜单类型需要的字段映射
+const typeFieldMap: Record<string, string[]> = {
+  click: ['key'],
+  view: ['url'],
+  scancode_push: ['key'],
+  scancode_waitmsg: ['key'],
+  pic_sysphoto: ['key'],
+  pic_photo_or_album: ['key'],
+  pic_weixin: ['key'],
+  location_select: ['key'],
+  miniprogram: ['url', 'appid', 'pagepath'],
+  view_limited: ['media_id']
+}
+
+const needField = (field: string) => {
+  const fields = typeFieldMap[form.type] || []
+  return fields.includes(field)
+}
+
+const handleTypeChange = () => {
+  const keepFields = typeFieldMap[form.type] || []
+  if (!keepFields.includes('key')) form.key = ''
+  if (!keepFields.includes('url')) form.url = ''
+  if (!keepFields.includes('media_id')) form.media_id = ''
+  if (!keepFields.includes('appid')) form.appid = ''
+  if (!keepFields.includes('pagepath')) form.pagepath = ''
+}
 
 const rules: FormRules = {
   name: [{ required: true, message: '请输入菜单名称', trigger: 'blur' }],
@@ -124,7 +164,7 @@ const typeMap: Record<string, string> = {
   pic_photo_or_album: '弹出拍照或者相册发图',
   pic_weixin: '弹出微信相册发图器',
   location_select: '弹出地理位置选择器',
-  media_id: '下发消息',
+  miniprogram: '跳转小程序',
   view_limited: '跳转图文消息URL'
 }
 
@@ -148,7 +188,7 @@ const loadData = async () => {
 
 const handleAdd = () => {
   isEdit.value = false
-  Object.assign(form, { id: null, parent_id: 0, name: '', type: 'click', key: '', url: '', sort: 0 })
+  Object.assign(form, { id: null, parent_id: 0, name: '', type: 'click', key: '', url: '', media_id: '', appid: '', pagepath: '', sort: 0 })
   dialogVisible.value = true
 }
 

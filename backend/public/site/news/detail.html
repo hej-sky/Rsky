@@ -1,0 +1,53 @@
+{extend name="_layout/layout" /}
+
+{block name="title"}{if $news}{$news.title}{else/}新闻详情{/if} - {$site.name}{/block}
+
+{block name="wechat_meta"}
+{if $news}
+<!-- 微信分享 meta：wechat-share-init.js 会读取这些标签 -->
+<meta name="wechat-share-title" content="{$news.title} - {$site.name}">
+<meta name="wechat-share-desc" content="{$news.description|default='点击查看完整新闻内容'}">
+<meta name="wechat-share-link" content="{$site.current_url|default=''}">
+<meta name="wechat-share-img" content="{$news.thumb|default=''}">
+{/if}
+{/block}
+
+{block name="content"}
+<div class="container py-5">
+    {if $errorParam}
+    <div class="alert alert-danger text-center">
+        <h4>参数错误</h4>
+        <p>请提供有效的新闻 ID，如：<a href="/site/news/detail?id=1">/site/news/detail?id=1</a></p>
+    </div>
+    {elseif $notFound/}
+    <div class="alert alert-warning text-center">
+        <h4>新闻不存在</h4>
+        <p>ID 为 {$id} 的新闻未找到，请检查链接是否正确。</p>
+        <a href="/site/news/list" class="btn btn-outline-primary">返回新闻列表</a>
+    </div>
+    {elseif $news/}
+    <article class="news-detail">
+        <header class="mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                {if isset($news.catname)}<span class="badge bg-primary">{$news.catname}</span>{/if}
+                <span class="text-muted small">{$news.inputtime|default='未知时间'}</span>
+            </div>
+            <h1 class="display-6 fw-bold">{$news.title}</h1>
+            {if isset($news.description) && $news.description}<p class="lead text-muted">{$news.description}</p>{/if}
+        </header>
+        <div class="news-content card border-0 shadow-sm">
+            <div class="card-body p-5">
+                {if isset($news.content) && $news.content}<div class="content-body">{$news.content|raw}</div>{else/}<div class="content-body">{$bodyText|nl2br|raw}</div>{/if}
+            </div>
+        </div>
+        <nav class="mt-4" aria-label="新闻导航">
+            <div class="row">
+                <div class="col-md-6 mb-2">{if $prevId > 0 && $id > 1}<a href="/site/news/detail?id={$prevId}" class="btn btn-outline-secondary w-100">&larr; 上一篇 (ID:{$prevId})</a>{/if}</div>
+                <div class="col-md-6 mb-2"><a href="/site/news/detail?id={$nextId}" class="btn btn-outline-secondary w-100">下一篇 (ID:{$nextId}) &rarr;</a></div>
+            </div>
+        </nav>
+    </article>
+    {/if}
+    <div class="text-center mt-4"><a href="/site/news/list" class="btn btn-primary">返回新闻列表</a></div>
+</div>
+{/block}

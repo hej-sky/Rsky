@@ -1,0 +1,23 @@
+# =====================================================================
+# public/site/ 目录安全配置
+# ---------------------------------------------------------------------
+# 该目录下的 .php / .html 文件是 ThinkPHP 模板，
+# 必须由 /site/* 路由经控制器渲染后才能访问，
+# 禁止用户直接通过 URL 读取模板源码（含敏感业务逻辑、SQL 等）。
+#
+# 原理：
+#   - 父级 public/.htaccess 会把所有不存在的静态资源请求重写到 index.php
+#   - 本目录的 .htaccess 进一步拒绝所有 .php / .html 文件被直接访问（403）
+# =====================================================================
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # 拒绝任何直接访问的 .php 或 .html 文件（包括子目录中的）
+    RewriteRule \.(php|html)$ - [F,L]
+</IfModule>
+
+# 即便 rewrite 不可用，也用 Directory 指令兜底
+<FilesMatch "\.(php|html)$">
+    Require all denied
+</FilesMatch>

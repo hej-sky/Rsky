@@ -1,0 +1,215 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>广告位管理 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <div class="page-container">
+    <!-- 广告位数据表格 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <table id="positionTable" lay-filter="positionTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格顶部工具栏：新增广告位按钮 -->
+  <script type="text/html" id="toolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增广告位</button>
+    </div>
+  </script>
+
+  <!-- 操作列模板：编辑和删除按钮 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  </script>
+
+  <!-- 新增/编辑广告位表单弹窗内容 -->
+  <script type="text/html" id="formTpl">
+    <form class="layui-form" lay-filter="positionForm" style="padding: 20px;">
+      <!-- 隐藏字段：编辑时存储广告位ID -->
+      <input type="hidden" name="id">
+      <div class="layui-form-item">
+        <label class="layui-form-label">广告位名称<span style="color: red;">*</span></label>
+        <div class="layui-input-block">
+          <input type="text" name="name" lay-verify="required" placeholder="请输入广告位名称" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">广告位编码<span style="color: red;">*</span></label>
+        <div class="layui-input-block">
+          <!-- 编码用于程序中引用广告位，如 home_banner、sidebar_ad 等 -->
+          <input type="text" name="code" lay-verify="required" placeholder="请输入广告位编码，如 home_banner" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <div class="layui-inline">
+          <label class="layui-form-label">宽度</label>
+          <div class="layui-input-inline" style="width: 120px;">
+            <!-- 广告位推荐宽度，单位：像素 -->
+            <input type="number" name="width" value="0" placeholder="像素" autocomplete="off" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-inline">
+          <label class="layui-form-label">高度</label>
+          <div class="layui-input-inline" style="width: 120px;">
+            <!-- 广告位推荐高度，单位：像素 -->
+            <input type="number" name="height" value="0" placeholder="像素" autocomplete="off" class="layui-input">
+          </div>
+        </div>
+      </div>
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">描述</label>
+        <div class="layui-input-block">
+          <textarea name="description" placeholder="请输入广告位描述" class="layui-textarea"></textarea>
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
+          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+      </div>
+    </form>
+  </script>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 渲染广告位数据表格
+       * 接口：GET /advert/position/list
+       * 参数：page, pageSize
+       */
+      const tableIns = table.render({
+        elem: '#positionTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/advert/position/list',
+        headers: {
+          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
+        },
+        toolbar: '#toolbarTpl',
+        defaultToolbar: ['filter', 'exports', 'print'],
+        page: true,
+        limit: 10,
+        limits: [10, 20, 50, 100],
+        /* 解析后端返回数据，适配 layui table 格式 */
+        parseData: function(res) {
+          return {
+            code: res.code === 0 ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
+        cols: [[
+          { type: 'checkbox', fixed: 'left' },
+          { field: 'id', title: 'ID', width: 80, sort: true },
+          { field: 'name', title: '广告位名称', minWidth: 180 },
+          { field: 'code', title: '广告位编码', width: 160 },
+          { field: 'width', title: '宽度(px)', width: 100 },
+          { field: 'height', title: '高度(px)', width: 100 },
+          { field: 'description', title: '描述', minWidth: 200 },
+          { title: '操作', width: 150, fixed: 'right', toolbar: '#operateTpl' }
+        ]]
+      });
+
+      /* 工具栏事件：新增广告位 */
+      table.on('toolbar(positionTable)', function(obj) {
+        if (obj.event === 'add') {
+          openForm('新增广告位');
+        }
+      });
+
+      /* 行操作事件：编辑、删除 */
+      table.on('tool(positionTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'edit') {
+          openForm('编辑广告位', data);
+        } else if (obj.event === 'del') {
+          layer.confirm('确定要删除该广告位吗？删除后关联的广告将失去广告位归属。', { icon: 3, title: '提示' }, function(index) {
+            /* 接口：POST /advert/position/delete/:id */
+            request.post('/advert/position/delete/' + data.id).then(function(res) {
+              layer.msg('删除成功', { icon: 1 });
+              obj.del();
+            }).catch(function(err) {
+              layer.msg(err.message || '删除失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        }
+      });
+
+      /**
+       * 打开新增/编辑广告位弹窗
+       * @param {string} title - 弹窗标题
+       * @param {object} data - 编辑时传入的行数据，新增时为空
+       */
+      let formIndex = null;
+      function openForm(title, data) {
+        formIndex = layer.open({
+          type: 1,
+          title: title,
+          content: $('#formTpl').html(),
+          area: ['600px', '450px'],
+          success: function(layero, index) {
+            form.render(null, 'positionForm');
+            /* 编辑模式：回填表单数据 */
+            if (data) {
+              form.val('positionForm', {
+                id: data.id,
+                name: data.name,
+                code: data.code,
+                width: data.width,
+                height: data.height,
+                description: data.description
+              });
+            }
+          }
+        });
+      }
+
+      /**
+       * 表单提交事件
+       * 新增接口：POST /advert/position/add
+       * 编辑接口：POST /advert/position/edit/:id
+       */
+      form.on('submit(formSubmit)', function(data) {
+        const field = data.field;
+
+        let apiPromise;
+        if (field.id) {
+          /* 编辑模式：调用编辑接口 */
+          apiPromise = request.post('/advert/position/edit/' + field.id, field);
+        } else {
+          /* 新增模式：调用新增接口 */
+          apiPromise = request.post('/advert/position/add', field);
+        }
+
+        apiPromise.then(function(res) {
+          layer.msg('保存成功', { icon: 1 });
+          layer.close(formIndex);
+          tableIns.reload();
+        }).catch(function(err) {
+          layer.msg(err.message || '保存失败', { icon: 2 });
+        });
+        return false;
+      });
+    });
+  </script>
+</body>
+</html>

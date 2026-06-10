@@ -147,29 +147,59 @@ const router = createRouter({
   }
 })
 
-// Token验证结果缓存
-let authCheckResult: boolean | null = null
+// Token 验证结果缓存
+// 修复 P0-8: 增加 TTL，避免永久缓存导致后端吊销后用户仍可访问
+interface AuthCache {
+  valid: boolean
+  expireAt: number
+}
+let authCheckResult: AuthCache | null = null
+// 缓存有效期：5 分钟（修复 P0-8）
+const AUTH_CACHE_TTL = 5 * 60 * 1000
+
+// 跨标签页同步：监听 storage 事件，当其他标签页修改 token 时清理本标签页缓存
+// 修复 P0-8: 多标签页 token 状态保持一致
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'token') {
+      authCheckResult = null
+    }
+  })
+}
+
+/**
+ * 暴露清空缓存的函数给 stores/user.ts 的 logout() 调用
+ * 修复 P0-8: 用户主动登出时清理缓存
+ */
+export function clearAuthCache(): void {
+  authCheckResult = null
+}
 
 // 验证Token是否有效
 async function validateToken(): Promise<boolean> {
-  // 如果已有缓存结果，直接返回
-  if (authCheckResult !== null) return authCheckResult
+  // 修复 P0-8: 检查缓存是否在有效期内
+  if (authCheckResult && Date.now() < authCheckResult.expireAt) {
+    return authCheckResult.valid
+  }
+
   // 从本地存储获取Token
   const token = localStorage.getItem('token')
   if (!token) {
-    authCheckResult = false
+    authCheckResult = { valid: false, expireAt: Date.now() + AUTH_CACHE_TTL }
     return false
   }
+
   // 向后端发送请求验证Token有效性
   try {
     const response = await axios.get(config.api.baseURL + '/auth/info', {
       headers: { 'Authorization': `Bearer ${token}` }
     })
-    authCheckResult = !!(response.data && response.data.data)
-    return authCheckResult
+    const valid = !!(response.data && response.data.data)
+    authCheckResult = { valid, expireAt: Date.now() + AUTH_CACHE_TTL }
+    return valid
   } catch (error) {
     // 验证失败，清除Token并标记无效
-    authCheckResult = false
+    authCheckResult = { valid: false, expireAt: Date.now() + AUTH_CACHE_TTL }
     localStorage.removeItem('token')
     return false
   }
@@ -198,9 +228,13 @@ router.beforeEach(async (to, _from, next) => {
   if (_from.path === '/login') {
     authCheckResult = null
   }
+  // 修复 P0-8: 检查缓存有效期，过期则重置
+  if (authCheckResult && Date.now() >= authCheckResult.expireAt) {
+    authCheckResult = null
+  }
   // 有缓存结果时直接使用，避免重复请求
-  if (authCheckResult !== null) {
-    next(authCheckResult ? undefined : '/login')
+  if (authCheckResult) {
+    next(authCheckResult.valid ? undefined : '/login')
     return
   }
   // 无缓存时调用接口验证Token

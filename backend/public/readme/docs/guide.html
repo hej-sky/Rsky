@@ -27,32 +27,41 @@
 
     <div class="content-page">
       <div class="container">
-        <aside class="content-sidebar">
-          <h3>📚 文档导航</h3>
-          <ul>
-            <li><a href="backend.html">Backend 使用文档</a></li>
-            <li><a href="admin.html">Admin 使用文档</a></li>
-            <li><a href="frontend.html">Frontend 使用文档</a></li>
-            <li><a href="guide.html" class="active">综合使用文档</a></li>
-            <li><a href="tools.html">工具使用文档</a></li>
-          </ul>
-          <el-divider></el-divider>
-          <h3>📖 目录</h3>
-          <ul v-if="tocItems.length > 0">
-            <li v-for="item in tocItems" :key="item.id">
-              <a :href="'#' + item.id" :style="{ paddingLeft: (item.level - 2) * 16 + 'px' }">{{ item.text }}</a>
-            </li>
-          </ul>
-        </aside>
-        <main class="content-main markdown-body">
-          <div v-if="loading" style="text-align:center;padding:80px 0">
-            <p style="color:#909399">正在加载文档...</p>
-          </div>
-          <div v-else-if="error" style="text-align:center;padding:80px 0">
-            <el-alert :title="error" type="error" show-icon></el-alert>
-          </div>
-          <div v-else v-html="renderedContent"></div>
-        </main>
+        <div class="page-breadcrumb">
+          <el-breadcrumb separator="/">
+            <el-breadcrumb-item><a href="../index.html">首页</a></el-breadcrumb-item>
+            <el-breadcrumb-item><a href="guide.html">文档</a></el-breadcrumb-item>
+            <el-breadcrumb-item>综合使用指南</el-breadcrumb-item>
+          </el-breadcrumb>
+        </div>
+        <div class="docs-layout">
+          <aside class="content-sidebar">
+            <h3>📚 文档导航</h3>
+            <ul>
+              <li><a href="backend.html">Backend 使用文档</a></li>
+              <li><a href="admin.html">Admin 使用文档</a></li>
+              <li><a href="frontend.html">Frontend 使用文档</a></li>
+              <li><a href="guide.html" class="active">综合使用文档</a></li>
+              <li><a href="tools.html">工具使用文档</a></li>
+            </ul>
+            <el-divider></el-divider>
+            <h3>📖 目录</h3>
+            <ul v-if="tocItems.length > 0">
+              <li v-for="item in tocItems" :key="item.id">
+                <a :href="'#' + item.id" :style="{ paddingLeft: (item.level - 2) * 16 + 'px' }">{{ item.text }}</a>
+              </li>
+            </ul>
+          </aside>
+          <main class="content-main markdown-body">
+            <div v-if="loading" style="text-align:center;padding:80px 0">
+              <p style="color:#909399">正在加载文档...</p>
+            </div>
+            <div v-else-if="error" style="text-align:center;padding:80px 0">
+              <el-alert :title="error" type="error" show-icon></el-alert>
+            </div>
+            <div v-else v-html="renderedContent"></div>
+          </main>
+        </div>
       </div>
     </div>
 
@@ -71,15 +80,14 @@
 
   <script src="../assets/js/vue.global.js"></script>
   <script src="../assets/js/element-plus.full.js"></script>
+  <script src="../assets/js/icons-vue.js"></script>
   <script src="../assets/js/marked.min.js"></script>
   <script src="../assets/js/highlight.min.js"></script>
-  <script src="../assets/js/highlight-php.js"></script>
-  <script src="../assets/js/highlight-javascript.js"></script>
+  <script src="../assets/js/highlight-php.min.js"></script>
+  <script src="../assets/js/highlight-javascript.min.js"></script>
   <script src="../assets/js/highlight-bash.js"></script>
   <script src="../assets/js/highlight-json.js"></script>
-  <script src="../assets/js/highlight-sql.js"></script>
-  <script src="../assets/js/highlight-xml.js"></script>
-  <script src="../assets/js/highlight-css.js"></script>
+  <script src="../assets/js/highlight-yaml.min.js"></script>
   <script>
     const { createApp, ref, onMounted } = Vue;
     const app = createApp({
@@ -103,7 +111,7 @@
               breaks: true
             });
             renderedContent.value = marked.parse(md);
-            const regex = /<h([23])[^>]*id="([^"]+)"[^>]*>(.*?)<\/h[23]>/gi;
+            const regex = /<h([234])[^>]*id="([^"]+)"[^>]*>(.*?)<\/h[234]>/gi;
             let m;
             while ((m = regex.exec(renderedContent.value)) !== null) {
               tocItems.value.push({ level: parseInt(m[1]), id: m[2], text: m[3].replace(/<[^>]+>/g, '') });

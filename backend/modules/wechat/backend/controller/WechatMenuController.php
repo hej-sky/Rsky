@@ -2,12 +2,31 @@
 
 namespace app\modules\wechat\backend\controller;
 
+use app\model\Config as ConfigModel;
+use app\modules\wechat\backend\service\WechatApi;
 use think\facade\Db;
 use think\facade\Log;
-use app\model\Config as ConfigModel;
 
 class WechatMenuController extends \app\BaseController
 {
+    /**
+     * 微信支持的菜单类型白名单（10 种）
+     */
+    protected static $allowedTypes = [
+        'click', 'view',
+        'scancode_push', 'scancode_waitmsg',
+        'pic_sysphoto', 'pic_photo_or_album', 'pic_weixin',
+        'location_select',
+        'miniprogram', 'view_limited',
+    ];
+
+    /**
+     * 获取 WechatApi 服务实例
+     */
+    protected function getWechatApi(): WechatApi
+    {
+        return WechatApi::getInstance();
+    }
     public function list()
     {
         try {
@@ -46,12 +65,17 @@ class WechatMenuController extends \app\BaseController
         try {
             $data = request()->post();
             
-            $allowedFields = ['parent_id', 'name', 'type', 'key', 'url', 'sort', 'status'];
+            $allowedFields = ['parent_id', 'name', 'type', 'key', 'url', 'media_id', 'appid', 'pagepath', 'sort', 'status'];
             $insertData = [];
             foreach ($allowedFields as $field) {
                 if (isset($data[$field])) {
                     $insertData[$field] = $data[$field];
                 }
+            }
+
+            // 类型白名单校验
+            if (isset($insertData['type']) && !in_array($insertData['type'], self::$allowedTypes, true)) {
+                $insertData['type'] = 'click';
             }
             
             $insertData['create_time'] = date('Y-m-d H:i:s');
@@ -69,15 +93,18 @@ class WechatMenuController extends \app\BaseController
         try {
             $data = request()->post();
             
-            $allowedFields = ['parent_id', 'name', 'type', 'key', 'url', 'sort', 'status'];
+            $allowedFields = ['parent_id', 'name', 'type', 'key', 'url', 'media_id', 'appid', 'pagepath', 'sort', 'status'];
             $updateData = [];
             foreach ($allowedFields as $field) {
                 if (isset($data[$field])) {
                     $updateData[$field] = $data[$field];
                 }
             }
-            
+
             if (!empty($updateData)) {
+                if (isset($updateData['type']) && !in_array($updateData['type'], self::$allowedTypes, true)) {
+                    $updateData['type'] = 'click';
+                }
                 $updateData['update_time'] = date('Y-m-d H:i:s');
                 Db::name('wechat_menu')->where('id', $id)->update($updateData);
             }
@@ -106,11 +133,6 @@ class WechatMenuController extends \app\BaseController
                 return $this->error('请先配置微信公众号参数');
             }
 
-            $accessToken = $this->getAccessToken($config);
-            if (!$accessToken) {
-                return $this->error('获取微信access_token失败，请检查配置');
-            }
-
             $menuData = $this->buildMenuData();
             if (empty($menuData['button'])) {
                 return $this->error('请先在后台添加菜单');
@@ -119,7 +141,9 @@ class WechatMenuController extends \app\BaseController
             $menuJson = json_encode($menuData, JSON_UNESCAPED_UNICODE);
             Log::info('Menu Data to Sync: ' . $menuJson);
 
-            $result = $this->createMenu($accessToken, $menuData);
+            // 复用 WechatApi 服务中的 createMenu 方法，
+            // 自动处理 access_token 获取、缓存、刷新和统一错误处理
+            $result = $this->getWechatApi()->createMenu($menuData);
             if ($result['errcode'] != 0) {
                 Log::error('Menu Create Failed: ' . json_encode($result) . ', Menu Data: ' . $menuJson);
                 return $this->error('菜单创建失败: ' . $result['errmsg'] . ' (详细信息已记录)');
@@ -134,10 +158,10 @@ class WechatMenuController extends \app\BaseController
     protected function buildMenuData(): array
     {
         $buttons = [];
-        $parentMenus = Db::name('wechat_menu')->where('parent_id', 0)->order('sort', 'asc')->select();
+        $parentMenus = Db::name('wechat_menu')->where('parent_id', 0)->where('status', 1)->order('sort', 'asc')->select();
 
         foreach ($parentMenus as $parent) {
-            $childMenus = Db::name('wechat_menu')->where('parent_id', $parent['id'])->order('sort', 'asc')->select();
+            $childMenus = Db::name('wechat_menu')->where('parent_id', $parent['id'])->where('status', 1)->order('sort', 'asc')->select();
             
             $childCount = $childMenus ? count($childMenus) : 0;
 
@@ -165,82 +189,67 @@ class WechatMenuController extends \app\BaseController
         ];
 
         $type = strtolower(trim($menu['type'] ?? ''));
-        
-        $basicTypes = ['click', 'view'];
-
-        if (empty($type) || !in_array($type, $basicTypes)) {
+        // 不在白名单的类型回退为 click
+        if (empty($type) || !in_array($type, self::$allowedTypes, true)) {
             $type = 'click';
+        }
+
+        // view_limited 缺少 media_id 时回退为 click
+        if ($type === 'view_limited') {
+            $mediaId = trim($menu['media_id'] ?? '');
+            if ($mediaId === '') {
+                $type = 'click';
+            }
+        }
+
+        // miniprogram 缺少 appid 时回退为 view
+        if ($type === 'miniprogram') {
+            $appid = trim($menu['appid'] ?? '');
+            if ($appid === '') {
+                $type = 'view';
+            }
         }
 
         $item['type'] = $type;
 
         switch ($type) {
             case 'click':
+            case 'scancode_push':
+            case 'scancode_waitmsg':
+            case 'pic_sysphoto':
+            case 'pic_photo_or_album':
+            case 'pic_weixin':
+            case 'location_select':
                 $item['key'] = trim($menu['key'] ?? '') ?: 'default_key';
                 break;
             case 'view':
                 $item['url'] = trim($menu['url'] ?? '') ?: '#';
+                break;
+            case 'miniprogram':
+                $item['url'] = trim($menu['url'] ?? '') ?: '#';
+                $item['appid'] = trim($menu['appid'] ?? '');
+                $item['pagepath'] = trim($menu['pagepath'] ?? '');
+                break;
+            case 'view_limited':
+                $item['media_id'] = trim($menu['media_id'] ?? '');
                 break;
         }
 
         return $item;
     }
 
-    protected function createMenu(string $accessToken, array $menuData): array
-    {
-        $url = "https://api.weixin.qq.com/cgi-bin/menu/create?access_token={$accessToken}";
-        
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($menuData, JSON_UNESCAPED_UNICODE));
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-        
-        $response = curl_exec($ch);
-        curl_close($ch);
-        
-        return json_decode($response, true) ?: ['errcode' => -1, 'errmsg' => '请求失败'];
-    }
-
+    /**
+     * 获取微信配置（appid / appsecret / token）
+     *
+     * 注意：access_token 已统一由 WechatApi 服务管理，
+     * 本方法仅返回公众号基础配置，用于运行前的配置完整性校验。
+     */
     protected function getWechatConfig(): array
     {
         return [
-            'appid' => \app\model\Config::getValue('wechat_appid', ''),
-            'appsecret' => \app\model\Config::getValue('wechat_appsecret', ''),
-            'token' => \app\model\Config::getValue('wechat_token', ''),
+            'appid' => ConfigModel::getValue('wechat_appid', ''),
+            'appsecret' => ConfigModel::getValue('wechat_appsecret', ''),
+            'token' => ConfigModel::getValue('wechat_token', ''),
         ];
-    }
-
-    protected function getAccessToken(array $config): ?string
-    {
-        $cacheKey = 'wechat_access_token';
-        $token = \think\facade\Cache::get($cacheKey);
-
-        if ($token) {
-            return $token;
-        }
-
-        $url = sprintf(
-            'https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=%s&secret=%s',
-            $config['appid'],
-            $config['appsecret']
-        );
-
-        $response = @file_get_contents($url);
-        if (!$response) {
-            return null;
-        }
-
-        $data = json_decode($response, true);
-        if (isset($data['access_token'])) {
-            $token = $data['access_token'];
-            $expiresIn = $data['expires_in'] ?? 7200;
-            \think\facade\Cache::set($cacheKey, $token, $expiresIn - 300);
-            return $token;
-        }
-
-        return null;
     }
 }

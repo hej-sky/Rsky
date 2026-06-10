@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>单页列表 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!--
+    页面：单页列表页 (page-list.html)
+    用途：以列表形式展示所有的单页面（如关于我们、联系方式等独立单页内容）
+    接口：GET /api/v1/page/all
+    说明：点击单页项后跳转到 page-detail.html 并通过 slug 参数定位具体单页
+  -->
+  <div style="min-height:100vh;display:flex;flex-direction:column;">
+    <header class="header" id="siteHeader"></header>
+    <main class="main">
+      <!-- 面包屑导航：首页 / 单页列表 -->
+      <div class="breadcrumb-bar">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">首页</a></li>
+            <li class="breadcrumb-item active">单页列表</li>
+          </ol>
+        </nav>
+      </div>
+
+      <!-- 列表标题区域 -->
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 style="font-size:22px;font-weight:600;color:#303133;">单页列表</h2>
+        <span class="text-muted" id="pageCount"></span>
+      </div>
+
+      <!-- 单页列表容器：使用 row 配合 col-12 横向铺满 -->
+      <div id="pageList"></div>
+    </main>
+    <footer class="footer" id="siteFooter"></footer>
+  </div>
+
+  <script src="/static/libs/jQuery/3.7.1/jquery.min.js"></script>
+  <script src="/static/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ajax.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+  // DOM 就绪后执行业务逻辑
+  $(function() {
+    // 引入 ajax 与 common 工具模块
+    var ajax = RskyCMS.ajax;
+    var common = RskyCMS.common;
+    // 站点配置（用于渲染头部/底部标题与版权）
+    var siteConfig = { siteName: 'RskyCMS', siteDescription: '', siteCopyright: '' };
+
+    // 1. 加载站点配置并渲染头部/底部
+    common.loadSiteConfig(function(cfg) {
+      siteConfig = cfg;
+      // 动态设置浏览器标题
+      document.title = '单页列表 - ' + siteConfig.siteName;
+      // 调用公共方法渲染头部导航与底部版权
+      common.renderHeader($('#siteHeader'), siteConfig.siteName, '');
+      common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
+    });
+
+    // 2. 调用接口加载单页数据
+    // 接口路径：GET /api/v1/page/all
+    // 期望响应：res.data 为单页数组
+    common.showLoading($('#pageList'));
+    ajax.get('/page/all')
+      .done(function(res) {
+        // 后端约定 data 字段为列表
+        var list = res.data || [];
+        // 统计数量并显示在右上角
+        $('#pageCount').text('共 ' + list.length + ' 个单页');
+
+        if (list.length === 0) {
+          // 空数据时使用统一的空状态组件
+          common.showEmpty($('#pageList'), '暂无单页');
+          return;
+        }
+
+        // 拼接 HTML 渲染列表
+        var html = '';
+        list.forEach(function(item) {
+          // 每个单页以 col-12 占满一行，卡片式布局
+          html += '<div class="col-12">';
+          // 点击卡片跳转到详情页，slug 作为单页唯一标识
+          html += '<div class="card page-list-item" onclick="location.href=\'page-detail.html?slug=' + (item.slug || '') + '\'">';
+          html += '<div class="card-body">';
+          // 单页标题
+          html += '<h3 class="page-list-title">' + (item.title || '未命名页面') + '</h3>';
+          // 单页描述
+          html += '<p class="page-list-desc">' + (item.description || '暂无描述') + '</p>';
+          // 单页元信息：更新时间
+          html += '<div class="page-list-meta">';
+          html += '<span>🕐 ' + common.formatTime(item.updatetime || item.inputtime) + '</span>';
+          // 关键词（keywords 可能为逗号分隔字符串）
+          if (item.keywords) {
+            html += '<span class="ms-3">🏷 ' + item.keywords + '</span>';
+          }
+          html += '</div>';
+          html += '</div></div></div>';
+        });
+
+        // 一次性写入 DOM
+        $('#pageList').html(html);
+      })
+      .fail(function() {
+        // 接口失败时显示错误提示
+        common.showError($('#pageList'), '加载单页列表失败');
+      });
+  });
+  </script>
+</body>
+</html>

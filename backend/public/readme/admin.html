@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RskyCMS Admin - 基于 Vue 3 的现代化后台管理系统</title>
-  <meta name="description" content="RskyCMS Admin 是基于 Vue 3 + TypeScript + Element Plus 构建的后台管理系统，提供用户认证、系统配置、内容管理等完善的管理功能。">
+  <title>Admin - 三大后台管理方案 | RskyCMS</title>
+  <meta name="description" content="RskyCMS Admin 提供三套后台管理方案：Vue 3 + Vite + Element Plus 完整 SPA、Vue 3 CDN 无构建版、Layui 传统 iframe 版，覆盖从现代到传统项目的所有后台需求。">
   <link rel="stylesheet" href="assets/css/element-plus.css">
   <link rel="stylesheet" href="assets/css/highlight-github.min.css">
   <link rel="stylesheet" href="assets/css/style.css">
@@ -30,513 +30,330 @@
     <!-- Page Header -->
     <section class="page-header">
       <div class="container">
-        <h1>Admin</h1>
-        <p>Vue 3 后台管理系统</p>
+        <h1>Admin - 三大后台管理方案</h1>
+        <p>Vue 3 + Vite + Element Plus 现代化后台 / CDN 无构建版 / Layui 传统版</p>
       </div>
     </section>
 
-    <!-- Project Overview -->
+    <!-- 2. 项目概述 -->
     <section class="section">
       <div class="container">
-        <div class="content-page">
-          <div class="content-main">
-            <el-card shadow="hover">
-              <h2 class="section-title" style="margin-bottom:20px">项目概述</h2>
-              <p style="text-align:center;color:#606266;font-size:15px">
-                Admin 是 RskyCMS 的后台管理系统，基于 <strong>Vue 3 + TypeScript + Element Plus</strong> 构建的现代化内容管理系统管理界面。
-                采用自动路由生成机制，提供完善的用户认证、系统配置、内容管理等功能模块，
-                通过 JWT Token 认证与 Backend API 进行安全交互。
-              </p>
-            </el-card>
-          </div>
-        </div>
+        <el-card shadow="hover">
+          <template #header>
+            <div class="card-header">
+              <el-icon><component :is="'Setting'" /></el-icon>
+              <span>项目概述</span>
+            </div>
+          </template>
+          <p style="font-size:15px;color:#606266;line-height:1.9">
+            Admin 是 RskyCMS 的后台管理端，针对不同部署环境与团队习惯提供了 <strong style="color:#409eff">三套实现方案</strong>：
+            <el-tag type="primary" size="small" effect="plain">admin</el-tag>
+            基于 Vue 3 + Vite + TypeScript + Element Plus 构建的完整 SPA；
+            <el-tag type="success" size="small" effect="plain">admin-cdn</el-tag>
+            通过 Vue 3 全局构建 + Element Plus CDN 实现免构建部署；
+            <el-tag type="warning" size="small" effect="plain">admin-layui</el-tag>
+            基于 Layui 2.9 + jQuery 的传统 iframe 框架，兼容老旧项目。
+            三者共用 <code>/api/admin/v1/</code> 后端接口、JWT 鉴权与 RBAC 权限模型，功能完全等价。
+          </p>
+        </el-card>
       </div>
     </section>
 
-    <!-- Tech Stack -->
+    <!-- 3. 三种方案对比 -->
     <section class="section" style="background:#f5f7fa">
       <div class="container">
+        <h2 class="section-title">三种方案对比</h2>
+        <p class="section-subtitle">根据团队技术栈与部署环境选择最合适的实现</p>
+        <el-card shadow="hover">
+          <el-table :data="solutionTable" border stripe>
+            <el-table-column prop="name" label="方案" width="140"></el-table-column>
+            <el-table-column prop="stack" label="技术栈" width="320"></el-table-column>
+            <el-table-column prop="build" label="构建要求" width="140"></el-table-column>
+            <el-table-column prop="scene" label="适用场景"></el-table-column>
+          </el-table>
+
+          <el-divider></el-divider>
+          <el-row :gutter="20">
+            <el-col :xs="24" :md="8">
+              <el-card shadow="hover" class="feature-card" style="text-align:center">
+                <div class="feature-icon" style="color:#409eff">Vue</div>
+                <h3>admin</h3>
+                <p>完整 SPA，模块自动路由，需 <code>npm run build</code></p>
+                <el-tag type="primary" size="small" effect="dark">生产推荐</el-tag>
+              </el-card>
+            </el-col>
+            <el-col :xs="24" :md="8">
+              <el-card shadow="hover" class="feature-card" style="text-align:center">
+                <div class="feature-icon" style="color:#67c23a">CDN</div>
+                <h3>admin-cdn</h3>
+                <p>全局 Vue + CDN 组件库，HTML 直传，无需 Node 环境</p>
+                <el-tag type="success" size="small" effect="dark">共享虚拟主机</el-tag>
+              </el-card>
+            </el-col>
+            <el-col :xs="24" :md="8">
+              <el-card shadow="hover" class="feature-card" style="text-align:center">
+                <div class="feature-icon" style="color:#e6a23c">Layui</div>
+                <h3>admin-layui</h3>
+                <p>Layui 2.9 + jQuery，iframe 多标签框架</p>
+                <el-tag type="warning" size="small" effect="dark">传统项目迁移</el-tag>
+              </el-card>
+            </el-col>
+          </el-row>
+        </el-card>
+      </div>
+    </section>
+
+    <!-- 4. 技术栈 -->
+    <section class="section">
+      <div class="container">
         <h2 class="section-title">技术栈</h2>
-        <el-card shadow="hover" style="max-width:700px;margin:0 auto">
-          <el-table :data="techStackData" border stripe style="width:100%">
-            <el-table-column prop="name" label="依赖库" width="180"></el-table-column>
-            <el-table-column prop="version" label="版本"></el-table-column>
+        <p class="section-subtitle">以 admin (Vue 3 SPA) 为主，列出关键依赖</p>
+        <el-card shadow="hover" style="max-width:900px;margin:0 auto">
+          <el-table :data="techStack" border stripe>
+            <el-table-column prop="name" label="依赖" width="200"></el-table-column>
+            <el-table-column prop="version" label="版本" width="160"></el-table-column>
             <el-table-column prop="desc" label="说明"></el-table-column>
           </el-table>
         </el-card>
       </div>
     </section>
 
-    <!-- Core Features -->
-    <section class="section">
+    <!-- 5. 核心功能模块 -->
+    <section class="section" style="background:#f5f7fa">
       <div class="container">
-        <h2 class="section-title">核心功能</h2>
-        <div class="feature-grid">
-          <el-card shadow="hover" class="feature-card">
-            <div class="feature-icon">🔐</div>
-            <h3>用户认证管理</h3>
-            <p>登录/登出、JWT Token 刷新、权限校验、登录日志</p>
-          </el-card>
-          <el-card shadow="hover" class="feature-card">
-            <div class="feature-icon">⚙️</div>
-            <h3>系统配置管理</h3>
-            <p>菜单管理、角色管理、管理员管理、权限分配</p>
-          </el-card>
-          <el-card shadow="hover" class="feature-card">
-            <div class="feature-icon">📝</div>
-            <h3>内容管理</h3>
-            <p>文章发布、分类管理、单页面编辑与维护</p>
-          </el-card>
-          <el-card shadow="hover" class="feature-card">
-            <div class="feature-icon">📦</div>
-            <h3>业务模块</h3>
-            <p>广告管理、标签管理、友情连接、留言审核</p>
-          </el-card>
-          <el-card shadow="hover" class="feature-card">
-            <div class="feature-icon">💬</div>
-            <h3>微信管理</h3>
-            <p>微信配置、菜单管理、素材管理、消息回复</p>
-          </el-card>
-          <el-card shadow="hover" class="feature-card">
-            <div class="feature-icon">📊</div>
-            <h3>数据统计</h3>
-            <p>访问统计、用户分析、内容数据概览</p>
-          </el-card>
-        </div>
+        <h2 class="section-title">核心功能模块</h2>
+        <p class="section-subtitle">覆盖认证、内容、配置、微信、API 等完整业务体系</p>
+
+        <el-row :gutter="20">
+          <el-col :xs="24" :sm="12" :md="8" v-for="(item, idx) in featureCards" :key="idx" style="margin-bottom:20px">
+            <el-card shadow="hover" class="feature-card" style="text-align:left;height:100%">
+              <div class="feature-icon" :style="{ color: item.color }">{{ item.icon }}</div>
+              <h3>{{ item.title }}</h3>
+              <p>{{ item.desc }}</p>
+            </el-card>
+          </el-col>
+        </el-row>
+
+        <el-card shadow="hover" style="max-width:1100px;margin:24px auto 0">
+          <template #header>
+            <div class="card-header">
+              <el-icon><component :is="'Grid'" /></el-icon>
+              <span>完整功能模块清单</span>
+            </div>
+          </template>
+          <el-row :gutter="12">
+            <el-col :span="8" v-for="(m, i) in modules" :key="i" style="margin-bottom:8px">
+              <el-tag effect="plain" type="info" style="width:100%">
+                <el-icon style="vertical-align:middle"><component :is="'Check'" /></el-icon>
+                {{ m }}
+              </el-tag>
+            </el-col>
+          </el-row>
+        </el-card>
       </div>
     </section>
 
-    <!-- Auto Route System -->
-    <section class="section" style="background:#f5f7fa">
+    <!-- 6. 自动路由机制 -->
+    <section class="section">
       <div class="container">
-        <h2 class="section-title">自动路由系统</h2>
-        <el-card shadow="hover" style="max-width:900px;margin:0 auto">
+        <h2 class="section-title">自动路由生成</h2>
+        <p class="section-subtitle">基于 import.meta.glob 扫描 views/modules/ 目录，零配置生成路由</p>
+        <el-card shadow="hover" style="max-width:950px;margin:0 auto">
           <template #header>
             <div style="display:flex;align-items:center;gap:8px">
               <el-tag type="success">核心特性</el-tag>
-              <span style="font-weight:600">基于 import.meta.glob 的自动路由生成</span>
+              <span style="font-weight:600">混合路由：自动扫描 + 手动覆盖 + routeMappings.json</span>
             </div>
           </template>
-          <el-steps direction="vertical" :active="4" style="margin-bottom:24px">
-            <el-step title="扫描 views 目录" description="使用 import.meta.glob('./views/**/*.vue') 自动扫描所有 Vue 组件文件"></el-step>
-            <el-step title="解析文件路径" description="根据文件路径自动提取模块名、页面名，生成对应的路由 path 和 name"></el-step>
-            <el-step title="生成路由配置" description="自动构建路由对象，包含 component、meta 等属性，支持动态路由参数"></el-step>
-            <el-step title="混合路由模式" description="支持自动路由与手动路由混合使用，手动路由可覆盖自动生成的路由配置"></el-step>
-          </el-steps>
-          <el-divider></el-divider>
-          <h3 style="font-size:16px;margin-bottom:12px">路由配置示例</h3>
-          <pre><code class="language-javascript">// router/auto.ts - 自动路由生成核心逻辑
-import { createRouter, createWebHistory } from 'vue-router';
 
-// 自动扫描 views 目录下所有 .vue 文件
-const views = import.meta.glob('./views/**/*.vue');
+          <el-steps direction="vertical" :active="4" style="margin-bottom:24px">
+            <el-step title="扫描 views/modules/ 目录" description="通过 import.meta.glob('./views/modules/**/*.vue') 自动收集所有 .vue 文件"></el-step>
+            <el-step title="解析路径生成路由" description="将文件路径转换为 module-name 形式，生成 path/name/meta 等属性"></el-step>
+            <el-step title="routeMappings.json 映射" description="通过路由映射表对自动生成的 path 与菜单 API 路径进行对齐"></el-step>
+            <el-step title="混合模式合并" description="自动路由 + 手动路由合并；手动路由可覆盖自动路由的任意字段"></el-step>
+          </el-steps>
+
+          <el-divider></el-divider>
+          <h3 style="font-size:16px;margin-bottom:12px">自动路由核心实现</h3>
+          <pre><code class="language-javascript">// router/auto.ts
+const modules = import.meta.glob('../views/modules/**/*.vue');
 
 // 根据文件路径自动生成路由
-const autoRoutes = Object.keys(views).map(path => {
+const autoRoutes = Object.keys(modules).map(path => {
+  // views/modules/system/menu/index.vue -> system-menu
   const name = path
-    .replace('./views/', '')
+    .replace('../views/modules/', '')
+    .replace('/index.vue', '')
     .replace('.vue', '')
     .replace(/\//g, '-');
 
   return {
-    path: `/${name.replace(/-/g, '/')}`,
-    name: name,
-    component: views[path],
+    path: '/' + name.replace(/-/g, '/'),
+    name,
+    component: modules[path],
     meta: { title: name }
   };
 });
 
-// 混合路由：自动路由 + 手动路由
+// 混合路由：自动 + 手动
 const routes = [
-  { path: '/', redirect: '/login' },
-  { path: '/login', name: 'login', component: () => import('./views/Login.vue') },
+  { path: '/login', component: () => import('@/views/Login.vue') },
+  ...manualRoutes,
   ...autoRoutes
-];
+];</code></pre>
 
-const router = createRouter({
-  history: createWebHistory(),
-  routes
-});
-
-export default router;</code></pre>
+          <el-divider></el-divider>
+          <h3 style="font-size:16px;margin-bottom:12px">routeMappings.json 路径映射</h3>
+          <pre><code class="language-json">{
+  "system-menu": "/api/admin/v1/menu/list",
+  "system-role": "/api/admin/v1/role/list",
+  "system-admin": "/api/admin/v1/admin/list",
+  "content-article": "/api/admin/v1/content/list"
+}</code></pre>
         </el-card>
       </div>
     </section>
 
-    <!-- Directory Structure -->
-    <section class="section">
-      <div class="container">
-        <h2 class="section-title">目录结构</h2>
-        <el-card shadow="hover" style="max-width:900px;margin:0 auto">
-          <template #header>
-            <div style="display:flex;align-items:center;gap:8px">
-              <el-tag type="warning">src 目录</el-tag>
-              <span style="font-weight:600">Admin 前端项目目录结构说明</span>
-            </div>
-          </template>
-          <pre><code class="language-javascript">admin/
-├── src/
-│   ├── views/                  # 页面视图目录（自动路由扫描目录）
-│   │   ├── Login.vue           # 登录页面
-│   │   ├── Dashboard.vue       # 仪表盘首页
-│   │   ├── system/             # 系统管理模块
-│   │   │   ├── Menu.vue        # 菜单管理
-│   │   │   ├── Role.vue        # 角色管理
-│   │   │   └── Admin.vue       # 管理员管理
-│   │   ├── content/            # 内容管理模块
-│   │   │   ├── Article.vue     # 文章管理
-│   │   │   ├── Category.vue    # 分类管理
-│   │   │   └── Page.vue        # 单页面管理
-│   │   ├── business/           # 业务模块
-│   │   │   ├── Ad.vue          # 广告管理
-│   │   │   ├── Tag.vue         # 标签管理
-│   │   │   ├── FriendLink.vue  # 友情连接
-│   │   │   └── Feedback.vue    # 留言管理
-│   │   └── wechat/             # 微信管理模块
-│   │       ├── Config.vue      # 微信配置
-│   │       ├── Menu.vue        # 微信菜单
-│   │       └── Material.vue    # 素材管理
-│   ├── components/             # 公共组件
-│   │   ├── Layout.vue          # 布局组件（侧边栏+顶部导航）
-│   │   ├── Header.vue          # 顶部导航栏
-│   │   ├── Sidebar.vue         # 侧边栏菜单
-│   │   ├── Breadcrumb.vue      # 面包屑导航
-│   │   └── Pagination.vue      # 分页组件
-│   ├── router/                 # 路由配置
-│   │   ├── index.ts            # 路由入口
-│   │   └── auto.ts             # 自动路由生成逻辑
-│   ├── store/                  # Pinia 状态管理
-│   │   ├── modules/
-│   │   │   ├── user.ts         # 用户状态
-│   │   │   ├── menu.ts         # 菜单状态
-│   │   │   └── app.ts          # 应用全局状态
-│   │   └── index.ts            # Store 入口
-│   ├── api/                    # API 接口定义
-│   │   ├── auth.ts             # 认证相关接口
-│   │   ├── system.ts           # 系统管理接口
-│   │   ├── content.ts          # 内容管理接口
-│   │   ├── business.ts         # 业务模块接口
-│   │   └── wechat.ts           # 微信管理接口
-│   ├── utils/                  # 工具函数
-│   │   ├── request.ts          # Axios 请求封装
-│   │   ├── storage.ts          # 本地存储封装
-│   │   └── format.ts           # 格式化函数
-│   ├── types/                  # TypeScript 类型定义
-│   ├── App.vue                 # 根组件
-│   └── main.ts                 # 应用入口
-├── public/                     # 静态资源
-├── index.html                  # HTML 模板
-├── vite.config.ts              # Vite 配置
-├── tsconfig.json               # TypeScript 配置
-└── package.json                # 项目依赖</code></pre>
-        </el-card>
-      </div>
-    </section>
-
-    <!-- Quick Start -->
+    <!-- 7. 状态管理 -->
     <section class="section" style="background:#f5f7fa">
       <div class="container">
-        <h2 class="section-title">快速开始</h2>
-        <el-card shadow="hover" style="max-width:800px;margin:0 auto">
+        <h2 class="section-title">状态管理</h2>
+        <p class="section-subtitle">基于 Pinia 的轻量级 store，自动持久化到 localStorage</p>
+        <el-card shadow="hover" style="max-width:900px;margin:0 auto">
           <template #header>
-            <span style="font-weight:600">环境要求与启动步骤</span>
+            <div class="card-header">
+              <el-icon><component :is="'Files'" /></el-icon>
+              <span>Pinia Stores</span>
+            </div>
           </template>
+          <el-row :gutter="20">
+            <el-col :xs="24" :md="12">
+              <h3 style="font-size:16px;margin-bottom:12px">user store</h3>
+              <pre><code class="language-javascript">// store/modules/user.ts
+import { defineStore } from 'pinia';
 
-          <h3 style="font-size:18px;margin-bottom:16px">环境要求</h3>
-          <el-table :data="envData" border stripe style="margin-bottom:32px">
-            <el-table-column prop="name" label="组件" width="150"></el-table-column>
-            <el-table-column prop="min" label="最低版本" width="120"></el-table-column>
-            <el-table-column prop="rec" label="推荐版本"></el-table-column>
-          </el-table>
+export const useUserStore = defineStore('user', {
+  state: () => ({
+    token: localStorage.getItem('token') || '',
+    userInfo: null,
+    roles: [],
+    permissions: []
+  }),
+  actions: {
+    async login(form) {
+      const { token, user } = await api.login(form);
+      this.token = token;
+      this.userInfo = user;
+    },
+    logout() {
+      this.token = '';
+      this.userInfo = null;
+    }
+  }
+});</code></pre>
+            </el-col>
+            <el-col :xs="24" :md="12">
+              <h3 style="font-size:16px;margin-bottom:12px">settings store</h3>
+              <pre><code class="language-javascript">// store/modules/settings.ts
+export const useSettingsStore = defineStore('settings', {
+  state: () => ({
+    theme: 'light',       // light / dark / custom-*
+    sidebarCollapsed: false,
+    primaryColor: '#409eff',
+    showBreadcrumb: true
+  }),
+  actions: {
+    toggleTheme() {
+      this.theme = this.theme === 'light' ? 'dark' : 'light';
+      document.documentElement.classList.toggle('dark');
+    }
+  }
+});</code></pre>
+            </el-col>
+          </el-row>
 
-          <h3 style="font-size:18px;margin:24px 0 16px">安装依赖</h3>
-          <pre><code class="language-bash">cd admin
-npm install</code></pre>
-
-          <h3 style="font-size:18px;margin:24px 0 16px">开发模式</h3>
-          <pre><code class="language-bash">npm run dev</code></pre>
-          <el-alert title="开发模式启动后，默认访问 http://localhost:5173" type="info" show-icon style="margin-top:12px"></el-alert>
-
-          <h3 style="font-size:18px;margin:24px 0 16px">生产构建</h3>
-          <pre><code class="language-bash">npm run build</code></pre>
-          <p style="color:#909399;font-size:14px;margin-top:12px">构建产物将输出到 <code>dist/</code> 目录，可直接部署到 Nginx 等静态服务器。</p>
+          <el-divider></el-divider>
+          <el-alert
+            title="自动持久化：通过 Pinia 插件订阅 state 变更，写入 localStorage；刷新后自动恢复。"
+            type="info"
+            show-icon
+            :closable="false">
+          </el-alert>
         </el-card>
       </div>
     </section>
 
-    <!-- Backend Interaction -->
+    <!-- 8. 权限管理 -->
     <section class="section">
       <div class="container">
-        <h2 class="section-title">与 Backend 的交互方式</h2>
-        <el-card shadow="hover" style="max-width:900px;margin:0 auto">
+        <h2 class="section-title">权限管理</h2>
+        <p class="section-subtitle">RBAC 模型 + 菜单 API 路径映射 + 公开路由白名单</p>
+        <el-card shadow="hover" style="max-width:950px;margin:0 auto">
           <template #header>
-            <div style="display:flex;align-items:center;gap:8px">
-              <el-tag type="danger">API 接口</el-tag>
-              <span style="font-weight:600">通过 Axios 调用 /api/admin/v1/ 接口，JWT Token 认证</span>
+            <div class="card-header">
+              <el-icon><component :is="'Lock'" /></el-icon>
+              <span>RBAC 权限模型</span>
             </div>
           </template>
 
-          <el-steps direction="vertical" :active="3" style="margin-bottom:24px">
-            <el-step title="接口基础路径" description="所有 Admin 相关接口统一位于 /api/admin/v1/ 路径下"></el-step>
-            <el-step title="JWT Token 认证" description="登录后获取 Token，后续请求通过 Authorization: Bearer {token} 携带"></el-step>
-            <el-step title="统一响应格式" description="后端统一返回 {code, message, data} 格式，前端统一处理响应拦截"></el-step>
+          <el-steps :active="5" finish-status="success" align-center style="margin-bottom:24px">
+            <el-step title="管理员"></el-step>
+            <el-step title="角色"></el-step>
+            <el-step title="权限 (permission_ids)"></el-step>
+            <el-step title="菜单"></el-step>
+            <el-step title="API 路径"></el-step>
           </el-steps>
 
-          <el-divider></el-divider>
-          <h3 style="font-size:16px;margin-bottom:12px">Axios 请求封装</h3>
-          <pre><code class="language-javascript">// utils/request.ts
-import axios from 'axios';
-import { ElMessage } from 'element-plus';
-import { getToken, removeToken } from './storage';
-
-const request = axios.create({
-  baseURL: '/api/admin/v1',
-  timeout: 10000
-});
-
-// 请求拦截器 - 自动携带 Token
-request.interceptors.request.use(config => {
-  const token = getToken();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-
-// 响应拦截器 - 统一处理错误
-request.interceptors.response.use(
-  response => {
-    const { code, message, data } = response.data;
-    if (code === 0) {
-      return data;
-    }
-    ElMessage.error(message || '请求失败');
-    return Promise.reject(new Error(message));
-  },
-  error => {
-    if (error.response?.status === 401) {
-      removeToken();
-      window.location.href = '/login';
-    }
-    ElMessage.error(error.message || '网络错误');
-    return Promise.reject(error);
-  }
-);
-
-export default request;</code></pre>
+          <el-descriptions :column="2" border>
+            <el-descriptions-item label="超级管理员">ID=1，拥有全部权限，绕过 permission_ids 校验</el-descriptions-item>
+            <el-descriptions-item label="角色字段">role.permission_ids 关联多个权限节点</el-descriptions-item>
+            <el-descriptions-item label="菜单 API 映射">通过 routeMappings.json 将前端路由与后端菜单 API 路径对齐</el-descriptions-item>
+            <el-descriptions-item label="公开路由白名单">登录页、找回密码、公开 API 等不参与鉴权</el-descriptions-item>
+            <el-descriptions-item label="按钮级别权限">通过自定义 v-permission 指令控制按钮显示</el-descriptions-item>
+            <el-descriptions-item label="动态路由">登录后根据权限动态注入路由表</el-descriptions-item>
+          </el-descriptions>
 
           <el-divider></el-divider>
-          <h3 style="font-size:16px;margin-bottom:12px">接口调用示例</h3>
-          <pre><code class="language-javascript">// api/auth.ts
-import request from '@/utils/request';
+          <h3 style="font-size:16px;margin-bottom:12px">指令式权限控制</h3>
+          <pre><code class="language-javascript">// directives/permission.ts
+app.directive('permission', {
+  mounted(el, binding) {
+    const { value } = binding;
+    const userStore = useUserStore();
+    if (userStore.isSuper) return;
+    if (!userStore.permissions.includes(value)) {
+      el.parentNode && el.parentNode.removeChild(el);
+    }
+  }
+});
 
-// 管理员登录
-export function login(data: { username: string; password: string }) {
-  return request.post('/auth/login', data);
-}
-
-// 获取管理员信息
-export function getAdminInfo() {
-  return request.get('/auth/info');
-}
-
-// 刷新 Token
-export function refreshToken() {
-  return request.post('/auth/refresh');
-}</code></pre>
+// 使用
+&lt;el-button v-permission="'system:admin:create'"&gt;新增管理员&lt;/el-button&gt;</code></pre>
         </el-card>
       </div>
     </section>
 
-    <!-- Development Guide -->
+    <!-- 9. 演示截图区 -->
     <section class="section" style="background:#f5f7fa">
       <div class="container">
-        <h2 class="section-title">开发指南</h2>
-        <el-card shadow="hover" style="max-width:900px;margin:0 auto">
-          <template #header>
-            <span style="font-weight:600">组件开发规范、API 调用规范、路由添加方式</span>
-          </template>
-
-          <h3 style="font-size:18px;margin-bottom:16px">组件开发规范</h3>
-          <ul style="color:#606266;padding-left:20px;margin-bottom:24px">
-            <li>使用 <code>&lt;script setup lang="ts"&gt;</code> 语法</li>
-            <li>组件命名使用 PascalCase，文件名使用 kebab-case</li>
-            <li>Props 必须定义类型，使用 withDefaults 设置默认值</li>
-            <li>优先使用 Composition API，避免使用 Options API</li>
-            <li>公共组件注册到全局，页面级组件局部注册</li>
-          </ul>
-          <pre><code class="language-javascript">&lt;!-- components/UserTable.vue --&gt;
-&lt;script setup lang="ts"&gt;
-interface Props {
-  data: Array&lt;{ id: number; name: string }&gt;;
-  loading?: boolean;
-}
-
-const props = withDefaults(defineProps&lt;Props&gt;(), {
-  loading: false
-});
-
-const emit = defineEmits&lt;{
-  (e: 'delete', id: number): void;
-  (e: 'edit', item: Props['data'][number]): void;
-}&gt;();
-&lt;/script&gt;</code></pre>
-
-          <h3 style="font-size:18px;margin:24px 0 16px">API 调用规范</h3>
-          <ul style="color:#606266;padding-left:20px;margin-bottom:24px">
-            <li>所有接口定义放在 <code>src/api/</code> 目录下，按模块分类</li>
-            <li>使用统一的 request 实例，不直接使用 axios</li>
-            <li>接口函数命名使用动词开头，如 <code>getUserList</code>、<code>createUser</code></li>
-            <li>分页接口统一返回 <code>{ list, total }</code> 格式</li>
-          </ul>
-          <pre><code class="language-javascript">// api/system.ts
-import request from '@/utils/request';
-
-// 获取管理员列表（分页）
-export function getAdminList(params: { page: number; pageSize: number }) {
-  return request.get('/admin/list', { params });
-}
-
-// 创建管理员
-export function createAdmin(data: AdminForm) {
-  return request.post('/admin/create', data);
-}
-
-// 更新管理员
-export function updateAdmin(id: number, data: AdminForm) {
-  return request.put(`/admin/${id}`, data);
-}
-
-// 删除管理员
-export function deleteAdmin(id: number) {
-  return request.delete(`/admin/${id}`);
-}</code></pre>
-
-          <h3 style="font-size:18px;margin:24px 0 16px">路由添加方式</h3>
-          <ul style="color:#606266;padding-left:20px;margin-bottom:24px">
-            <li><strong>自动路由</strong>：在 <code>src/views/</code> 下新增 .vue 文件，自动识别为路由</li>
-            <li><strong>手动路由</strong>：在 <code>src/router/index.ts</code> 中手动添加路由配置</li>
-            <li>需要 meta 属性（如权限、标题）的路由建议使用手动方式</li>
-            <li>路由 path 规则：<code>views/system/Menu.vue</code> → <code>/system/menu</code></li>
-          </ul>
-          <pre><code class="language-javascript">// router/index.ts - 手动路由示例
-const manualRoutes = [
-  {
-    path: '/system/menu',
-    name: 'system-menu',
-    component: () => import('@/views/system/Menu.vue'),
-    meta: {
-      title: '菜单管理',
-      permission: 'system:menu:view'
-    }
-  }
-];</code></pre>
-        </el-card>
-      </div>
-    </section>
-
-    <!-- Feature Manual -->
-    <section class="section">
-      <div class="container">
-        <h2 class="section-title">功能使用手册</h2>
-
-        <el-card shadow="hover" style="max-width:900px;margin:0 auto;margin-bottom:24px">
-          <template #header>
-            <div style="display:flex;align-items:center;gap:8px">
-              <el-tag>管理员管理</el-tag>
-            </div>
-          </template>
-          <p style="color:#606266">提供管理员账号的增删改查功能，支持分配角色、重置密码、启用/禁用账号等操作。管理员账号登录后根据所分配角色获取对应的菜单权限和操作权限。</p>
-          <el-divider></el-divider>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <el-tag size="small" type="info">新增管理员</el-tag>
-            <el-tag size="small" type="info">编辑信息</el-tag>
-            <el-tag size="small" type="info">分配角色</el-tag>
-            <el-tag size="small" type="info">重置密码</el-tag>
-            <el-tag size="small" type="info">启用/禁用</el-tag>
-          </div>
-        </el-card>
-
-        <el-card shadow="hover" style="max-width:900px;margin:0 auto;margin-bottom:24px">
-          <template #header>
-            <div style="display:flex;align-items:center;gap:8px">
-              <el-tag type="success">角色管理</el-tag>
-            </div>
-          </template>
-          <p style="color:#606266">基于 RBAC 模型，支持创建角色、为角色分配菜单权限和操作权限。一个管理员可以拥有多个角色，权限取并集。支持角色启用/禁用，禁用后关联管理员立即生效。</p>
-          <el-divider></el-divider>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <el-tag size="small" type="success">创建角色</el-tag>
-            <el-tag size="small" type="success">分配菜单</el-tag>
-            <el-tag size="small" type="success">分配权限</el-tag>
-            <el-tag size="small" type="success">角色启用/禁用</el-tag>
-          </div>
-        </el-card>
-
-        <el-card shadow="hover" style="max-width:900px;margin:0 auto;margin-bottom:24px">
-          <template #header>
-            <div style="display:flex;align-items:center;gap:8px">
-              <el-tag type="warning">菜单管理</el-tag>
-            </div>
-          </template>
-          <p style="color:#606266">管理系统菜单结构，支持树形展示、拖拽排序。菜单类型包括目录、菜单、按钮三种，目录用于分组，菜单对应页面路由，按钮对应页面内的操作权限。</p>
-          <el-divider></el-divider>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <el-tag size="small" type="warning">树形展示</el-tag>
-            <el-tag size="small" type="warning">拖拽排序</el-tag>
-            <el-tag size="small" type="warning">目录/菜单/按钮</el-tag>
-            <el-tag size="small" type="warning">图标设置</el-tag>
-          </div>
-        </el-card>
-
-        <el-card shadow="hover" style="max-width:900px;margin:0 auto;margin-bottom:24px">
-          <template #header>
-            <div style="display:flex;align-items:center;gap:8px">
-              <el-tag type="primary">内容管理</el-tag>
-            </div>
-          </template>
-          <p style="color:#606266">管理网站内容，包括文章发布与编辑、栏目分类管理、单页面维护。支持富文本编辑器、图片上传、SEO 设置、置顶/推荐等常用功能。</p>
-          <el-divider></el-divider>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <el-tag size="small" type="primary">文章管理</el-tag>
-            <el-tag size="small" type="primary">分类管理</el-tag>
-            <el-tag size="small" type="primary">单页面</el-tag>
-            <el-tag size="small" type="primary">富文本编辑</el-tag>
-            <el-tag size="small" type="primary">SEO 设置</el-tag>
-          </div>
-        </el-card>
-
-        <el-card shadow="hover" style="max-width:900px;margin:0 auto;margin-bottom:24px">
-          <template #header>
-            <div style="display:flex;align-items:center;gap:8px">
-              <el-tag type="danger">业务模块</el-tag>
-            </div>
-          </template>
-          <p style="color:#606266">包含广告位管理、标签管理、友情连接管理、留言审核等辅助业务功能模块。各模块独立运行，按需启用。</p>
-          <el-divider></el-divider>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <el-tag size="small" type="danger">广告管理</el-tag>
-            <el-tag size="small" type="danger">标签管理</el-tag>
-            <el-tag size="small" type="danger">友情连接</el-tag>
-            <el-tag size="small" type="danger">留言审核</el-tag>
-          </div>
-        </el-card>
-
-        <el-card shadow="hover" style="max-width:900px;margin:0 auto">
-          <template #header>
-            <div style="display:flex;align-items:center;gap:8px">
-              <el-tag type="info">微信管理</el-tag>
-            </div>
-          </template>
-          <p style="color:#606266">管理微信公众号相关配置，包括 AppID/AppSecret 配置、自定义菜单设置、素材库管理、自动回复配置等。</p>
-          <el-divider></el-divider>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <el-tag size="small" type="info">微信配置</el-tag>
-            <el-tag size="small" type="info">菜单管理</el-tag>
-            <el-tag size="small" type="info">素材管理</el-tag>
-            <el-tag size="small" type="info">自动回复</el-tag>
-          </div>
-        </el-card>
+        <h2 class="section-title">界面预览</h2>
+        <p class="section-subtitle">关键页面的视觉结构与信息层级</p>
+        <el-row :gutter="20">
+          <el-col :xs="24" :sm="12" :md="8" v-for="(s, idx) in screenshots" :key="idx" style="margin-bottom:20px">
+            <el-card shadow="hover" style="height:100%">
+              <div class="screenshot-placeholder" :style="{ background: s.bg }">
+                <div class="screenshot-content">
+                  <el-icon style="font-size:48px;color:#fff;opacity:.8"><component :is="s.icon" /></el-icon>
+                  <div style="color:#fff;font-size:20px;font-weight:600;margin-top:12px">{{ s.title }}</div>
+                </div>
+              </div>
+              <div style="padding:16px">
+                <h3 style="font-size:16px;margin-bottom:8px;color:#303133">{{ s.title }}</h3>
+                <p style="color:#606266;font-size:14px;line-height:1.7">{{ s.desc }}</p>
+              </div>
+            </el-card>
+          </el-col>
+        </el-row>
       </div>
     </section>
 
@@ -544,7 +361,7 @@ const manualRoutes = [
     <footer class="site-footer">
       <div class="container">
         <p>RskyCMS - 基于 MIT 开源协议发布</p>
-        <p>Copyright © 2024 RskyCMS. All rights reserved.</p>
+        <p>Copyright &copy; 2026 RskyCMS. All rights reserved.</p>
         <div class="footer-links">
           <a href="https://github.com/" target="_blank">GitHub</a>
           <a href="https://gitee.com/" target="_blank">Gitee</a>
@@ -555,6 +372,12 @@ const manualRoutes = [
     </footer>
   </div>
 
+  <style>
+    .card-header { display: flex; align-items: center; gap: 8px; font-weight: 600; color: #303133; }
+    .screenshot-placeholder { height: 180px; display: flex; align-items: center; justify-content: center; border-radius: 8px 8px 0 0; }
+    .screenshot-content { text-align: center; }
+  </style>
+
   <script src="assets/js/vue.global.js"></script>
   <script src="assets/js/element-plus.full.js"></script>
   <script src="assets/js/icons-vue.js"></script>
@@ -562,36 +385,102 @@ const manualRoutes = [
   <script src="assets/js/highlight.min.js"></script>
   <script src="assets/js/highlight-javascript.js"></script>
   <script src="assets/js/highlight-bash.js"></script>
+  <script src="assets/js/highlight-json.js"></script>
   <script>
-    const { createApp, ref, onMounted } = Vue;
+    const { createApp, ref } = Vue;
     const app = createApp({
       setup() {
         const mobileMenuOpen = ref(false);
 
-        const techStackData = [
-          { name: 'Vue', version: '^3.4.0', desc: '渐进式 JavaScript 框架' },
-          { name: 'TypeScript', version: '^5.3.0', desc: 'JavaScript 的超集，提供类型支持' },
-          { name: 'Element Plus', version: '^2.14.0', desc: '基于 Vue 3 的组件库' },
-          { name: 'Pinia', version: '^2.1.0', desc: 'Vue 官方推荐的状态管理库' },
-          { name: 'Vue Router', version: '^4.2.0', desc: 'Vue 官方路由管理器' },
-          { name: 'Axios', version: '^1.6.0', desc: '基于 Promise 的 HTTP 客户端' },
-          { name: 'Vite', version: '^5.0.0', desc: '下一代前端构建工具' }
+        const solutionTable = [
+          {
+            name: 'admin',
+            stack: 'Vue 3 + Vite + Element Plus + TypeScript',
+            build: '需 npm run build',
+            scene: '生产环境推荐，完整模块化 SPA，类型安全'
+          },
+          {
+            name: 'admin-cdn',
+            stack: 'Vue 3 (全局构建) + Element Plus (CDN)',
+            build: '无需构建',
+            scene: '共享虚拟主机、低成本部署，无 Node 环境'
+          },
+          {
+            name: 'admin-layui',
+            stack: 'Layui 2.9 + jQuery',
+            build: '无需构建',
+            scene: '传统 PHP 项目迁移、iframe 多标签框架'
+          }
         ];
 
-        const envData = [
-          { name: 'Node.js', min: '18+', rec: '20+' },
-          { name: 'npm', min: '9+', rec: '10+' }
+        const techStack = [
+          { name: 'Vue', version: '3.4+', desc: 'Composition API 渐进式框架' },
+          { name: 'TypeScript', version: '5.x', desc: '静态类型检查' },
+          { name: 'Vite', version: '5.x', desc: '下一代构建工具，HMR 极速' },
+          { name: 'Element Plus', version: '2.14+', desc: '基于 Vue 3 的企业级组件库' },
+          { name: 'Pinia', version: '2.x', desc: 'Vue 官方推荐状态管理' },
+          { name: 'Vue Router', version: '4.x', desc: '官方路由管理器' },
+          { name: 'axios', version: '1.x', desc: 'HTTP 请求库，配合拦截器封装' },
+          { name: 'dayjs', version: 'latest', desc: '轻量日期库' },
+          { name: 'vue-quill', version: 'latest', desc: '富文本编辑器' },
+          { name: 'echarts', version: 'latest', desc: '数据可视化图表' }
         ];
 
-        onMounted(() => {
-          hljs.highlightAll();
-        });
+        const featureCards = [
+          { icon: '\u{1F510}', color: '#409eff', title: '用户认证', desc: '登录/登出、JWT 自动刷新、RBAC 权限校验' },
+          { icon: '\u{1F4CA}', color: '#67c23a', title: '控制台', desc: '统计卡片、快捷操作、系统信息' },
+          { icon: '\u{1F4C1}', color: '#e6a23c', title: '9 个插件管理', desc: 'admin 与 frontend 插件安装/卸载/同步' },
+          { icon: '\u{1F6E3}\uFE0F', color: '#f56c6c', title: '自动路由', desc: 'import.meta.glob 扫描 + 路径映射' },
+          { icon: '\u{1F3A8}', color: '#909399', title: '主题系统', desc: '多主题 + 暗黑模式，CSS 变量驱动' },
+          { icon: '\u{1F4F1}', color: '#409eff', title: '响应式设计', desc: 'PC/Pad/手机三端适配' },
+          { icon: '\u{1F512}', color: '#67c23a', title: '权限管理', desc: '角色/菜单/按钮三级权限粒度' },
+          { icon: '\u{1F30D}', color: '#e6a23c', title: '多语言支持', desc: 'vue-i18n 国际化，文案可热更新' }
+        ];
 
-        return { mobileMenuOpen, techStackData, envData };
+        const modules = [
+          '用户认证 (登录/登出/JWT)',
+          '控制台 (统计/快捷操作)',
+          '管理员管理 (CRUD/密码/状态)',
+          '角色管理 (CRUD/权限分配)',
+          '菜单管理 (树形/排序)',
+          '系统配置 (分组/类型)',
+          '模块管理 (安装/卸载/同步)',
+          '分类管理 (树形 CRUD)',
+          '导航管理 (树形 CRUD)',
+          '用户管理 (前台/会员/微信)',
+          '内容模块 (内容/分类/API)',
+          '单页模块 (CRUD/访问权限)',
+          '标签模块 (CRUD)',
+          '广告模块 (广告/广告位)',
+          '友链模块 (友链/分类)',
+          '留言模块 (审核机制)',
+          '微信模块 (10 个子功能)',
+          '代码生成器 (codegen)',
+          '万能 API (customapi)'
+        ];
+
+        const screenshots = [
+          { title: '登录页', icon: 'User', bg: 'linear-gradient(135deg, #409eff, #66b1ff)', desc: '居中卡片布局，支持账号密码登录，记住登录状态，验证码机制。' },
+          { title: '控制台', icon: 'DataLine', bg: 'linear-gradient(135deg, #67c23a, #85ce61)', desc: '顶部统计卡片、echarts 图表、快捷入口、系统信息面板。' },
+          { title: '内容管理', icon: 'Document', bg: 'linear-gradient(135deg, #e6a23c, #eebe77)', desc: '列表筛选、富文本编辑、字段配置、API 规则、访问权限。' },
+          { title: '模块管理', icon: 'Grid', bg: 'linear-gradient(135deg, #f56c6c, #fab6b6)', desc: '插件列表、安装/卸载/同步按钮，模块状态可视化展示。' },
+          { title: '微信模块', icon: 'ChatDotRound', bg: 'linear-gradient(135deg, #909399, #b1b3b8)', desc: '公众号配置、菜单管理、素材库、消息回复、粉丝管理。' },
+          { title: '权限管理', icon: 'Lock', bg: 'linear-gradient(135deg, #409eff, #79bbff)', desc: '角色绑定权限树，按钮级别 v-permission 指令，菜单动态生成。' }
+        ];
+
+        return { mobileMenuOpen, solutionTable, techStack, featureCards, modules, screenshots };
       }
     });
     app.use(ElementPlus);
+    for (const [key, comp] of Object.entries(ElementPlusIconsVue)) {
+      app.component(key, comp);
+    }
     app.mount('#app');
+
+    // 代码高亮
+    window.addEventListener('load', () => {
+      if (window.hljs) window.hljs.highlightAll();
+    });
   </script>
 </body>
 </html>

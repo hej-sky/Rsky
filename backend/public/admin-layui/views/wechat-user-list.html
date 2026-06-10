@@ -1,0 +1,229 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信用户管理 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <!--
+    页面说明：微信用户管理页面
+    功能描述：管理关注微信公众号的用户列表，支持按昵称关键词搜索、从微信服务器同步用户数据、
+             查看用户详细信息（头像、昵称、性别、地区、关注时间等）。
+    所属模块：微信管理 - 用户管理
+    业务场景：管理员可查看所有关注公众号的用户信息，了解用户画像，
+             并可通过同步功能保持本地数据与微信服务器一致。
+  -->
+  <div class="page-container">
+
+    <!-- 搜索栏区域：支持按昵称关键词搜索，以及同步用户按钮 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="searchForm">
+          <div class="layui-form-item">
+            <div class="layui-inline">
+              <label class="layui-form-label">关键词</label>
+              <div class="layui-input-inline" style="width: 200px;">
+                <input type="text" name="keyword" placeholder="请输入昵称搜索" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
+              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+            </div>
+            <div class="layui-inline" style="float: right;">
+              <button type="button" class="layui-btn layui-btn-normal" id="syncBtn"><i class="layui-icon layui-icon-refresh-1"></i> 同步用户</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 微信用户数据表格 -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-body">
+        <table id="userTable" lay-filter="userTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 头像列模板：显示用户微信头像缩略图 -->
+  <script type="text/html" id="headimgTpl">
+    {{# if(d.headimgurl){ }}
+      <img src="{{ d.headimgurl }}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22><rect fill=%22%23ddd%22 width=%2240%22 height=%2240%22/><text x=%2220%22 y=%2225%22 text-anchor=%22middle%22 fill=%22%23999%22 font-size=%2214%22>{{ d.nickname ? d.nickname.charAt(0) : "?" }}</text></svg>'">
+    {{# } else { }}
+      <div style="width: 40px; height: 40px; border-radius: 50%; background: #e0e0e0; display: flex; align-items: center; justify-content: center; color: #999; font-size: 14px;">{{ d.nickname ? d.nickname.charAt(0) : "?" }}</div>
+    {{# } }}
+  </script>
+
+  <!-- 性别列模板：男/女/未知 -->
+  <script type="text/html" id="sexTpl">
+    {{# if(d.sex === 1){ }}
+      <span style="color: #409EFF;">男</span>
+    {{# } else if(d.sex === 2){ }}
+      <span style="color: #FF6B81;">女</span>
+    {{# } else { }}
+      <span style="color: #999;">未知</span>
+    {{# } }}
+  </script>
+
+  <!-- 操作列模板：查看详情按钮 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="view"><i class="layui-icon layui-icon-about"></i> 详情</button>
+  </script>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 渲染微信用户数据表格
+       * API接口：GET /wechatuser/list
+       * 请求参数：page（页码）、pageSize（每页条数）、keyword（昵称搜索关键词）
+       * 返回数据结构：{ code, data: { total, list } }
+       */
+      const tableIns = table.render({
+        elem: '#userTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/wechatuser/list',
+        headers: {
+          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
+        },
+        defaultToolbar: ['filter', 'exports', 'print'],
+        page: true,
+        limit: 10,
+        limits: [10, 20, 50, 100],
+        /* 解析后端返回数据，适配 layui table 格式 */
+        parseData: function(res) {
+          return {
+            code: res.code === 0 ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
+        cols: [[
+          { type: 'checkbox', fixed: 'left' },
+          { field: 'id', title: 'ID', width: 80, sort: true },
+          { field: 'headimgurl', title: '头像', width: 80, templet: '#headimgTpl', align: 'center' },
+          { field: 'nickname', title: '昵称', width: 140 },
+          { field: 'sex', title: '性别', width: 80, templet: '#sexTpl', align: 'center' },
+          { field: 'city', title: '城市', width: 120 },
+          { field: 'province', title: '省份', width: 120 },
+          { field: 'subscribe_time', title: '关注时间', width: 170 },
+          { title: '操作', width: 100, fixed: 'right', toolbar: '#operateTpl' }
+        ]]
+      });
+
+      /**
+       * 搜索表单提交事件
+       * 将搜索条件（keyword）作为参数传递给表格重新加载
+       */
+      let searchParams = {};
+      form.on('submit(searchSubmit)', function(data) {
+        searchParams = data.field;
+        tableIns.reload({
+          page: { curr: 1 },
+          where: searchParams
+        });
+        return false;
+      });
+
+      /**
+       * 同步微信用户数据
+       * API接口：POST /wechatuser/sync
+       * 功能说明：从微信服务器拉取最新的关注用户列表，同步到本地数据库
+       * 同步过程可能耗时较长，需显示加载提示
+       */
+      $('#syncBtn').on('click', function() {
+        layer.confirm('确定要从微信服务器同步用户数据吗？同步过程可能需要一些时间。', { icon: 3, title: '同步确认' }, function(index) {
+          layer.close(index);
+          const loadIndex = layer.load(1, { shade: [0.3, '#000'] });
+
+          request.post('/wechatuser/sync').then(function(res) {
+            layer.close(loadIndex);
+            layer.msg('用户同步成功', { icon: 1 });
+            tableIns.reload();
+          }).catch(function(err) {
+            layer.close(loadIndex);
+            layer.msg(err.message || '同步失败', { icon: 2 });
+          });
+        });
+      });
+
+      /**
+       * 表格行操作事件监听
+       * 支持操作：查看用户详情
+       */
+      table.on('tool(userTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'view') {
+          /**
+           * 查看微信用户详情
+           * API接口：GET /wechatuser/detail/:id
+           * 路径参数：id（用户ID）
+           * 返回数据结构：{ code, data: { id, nickname, headimgurl, sex, city, province, country, language, subscribe_time, openid, unionid, ... } }
+           */
+          request.get('/wechatuser/detail/' + data.id).then(function(res) {
+            const detail = res.data || {};
+            let html = '<div style="padding: 20px;">';
+
+            /* 用户头像和昵称展示 */
+            html += '<div style="text-align: center; margin-bottom: 20px;">';
+            if (detail.headimgurl) {
+              html += '<img src="' + detail.headimgurl + '" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover;">';
+            }
+            html += '<div style="margin-top: 10px; font-size: 18px; font-weight: bold;">' + (detail.nickname || '未知用户') + '</div>';
+            html += '</div>';
+
+            /* 详细信息展示 */
+            html += '<div class="detail-row"><span class="detail-label">ID</span><span class="detail-value">' + (detail.id || '') + '</span></div>';
+            html += '<div class="detail-row"><span class="detail-label">OpenID</span><span class="detail-value" style="word-break: break-all;">' + (detail.openid || '未获取') + '</span></div>';
+            html += '<div class="detail-row"><span class="detail-label">UnionID</span><span class="detail-value" style="word-break: break-all;">' + (detail.unionid || '未获取') + '</span></div>';
+            html += '<div class="detail-row"><span class="detail-label">性别</span><span class="detail-value">' + getSexText(detail.sex) + '</span></div>';
+            html += '<div class="detail-row"><span class="detail-label">国家</span><span class="detail-value">' + (detail.country || '未知') + '</span></div>';
+            html += '<div class="detail-row"><span class="detail-label">省份</span><span class="detail-value">' + (detail.province || '未知') + '</span></div>';
+            html += '<div class="detail-row"><span class="detail-label">城市</span><span class="detail-value">' + (detail.city || '未知') + '</span></div>';
+            html += '<div class="detail-row"><span class="detail-label">语言</span><span class="detail-value">' + (detail.language || '未知') + '</span></div>';
+            html += '<div class="detail-row"><span class="detail-label">关注时间</span><span class="detail-value">' + (detail.subscribe_time || '未知') + '</span></div>';
+            html += '<div class="detail-row"><span class="detail-label">关注状态</span><span class="detail-value">' + (detail.subscribe === 1 ? '已关注' : '已取消关注') + '</span></div>';
+
+            html += '</div>';
+
+            layer.open({
+              type: 1,
+              title: '用户详情',
+              content: html,
+              area: ['550px', '550px']
+            });
+          }).catch(function(err) {
+            layer.msg(err.message || '获取详情失败', { icon: 2 });
+          });
+        }
+      });
+
+      /**
+       * 获取性别文本
+       * @param {number} sex - 性别值：1=男, 2=女, 0=未知
+       * @returns {string} 性别文本描述
+       */
+      function getSexText(sex) {
+        switch (sex) {
+          case 1: return '男';
+          case 2: return '女';
+          default: return '未知';
+        }
+      }
+    });
+  </script>
+</body>
+</html>

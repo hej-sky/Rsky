@@ -1,14 +1,52 @@
 # RskyCMS 综合使用指南
 
-## 项目概述
-RskyCMS 是一个基于 ThinkPHP 8 + Vue 3 的内容管理系统，采用前后端分离架构，包含三个子项目：Backend（后端API）、Admin（后台管理）、Frontend（前端展示）。
+> 基于 ThinkPHP 8 + Vue 3 的现代化 CMS 完全部署指南
 
-## 完整部署流程
-### 第一步：环境准备
-- 安装 PHP 8.0+、MySQL 5.7+、Node.js 16+、Composer 2.0+
-- 验证环境
+## 一、项目概述
 
-验证命令：
+RskyCMS 是一套基于 **ThinkPHP 8 + Vue 3 + TypeScript** 的内容管理系统，采用前后端分离架构，并提供多个开箱即用的传统版本。系统由三个核心子项目组成：
+
+- **Backend** —— 基于 ThinkPHP 8 + PHP 8.2+ 的 RESTful API 后端
+- **Admin** —— 基于 Vue 3 + Vite + TypeScript + Element Plus 的后台管理 SPA
+- **Frontend** —— 基于 Vue 3 + Vite + TypeScript 的前台展示 SPA
+
+同时提供三套可选方案：
+
+- **CDN 版** —— 免构建，直接使用 `backend/public/app/`、`backend/public/admin-cdn/`
+- **jQuery 版** —— 适配传统项目（`backend/public/page-jquery/`，使用 jQuery 3.7.0 + Bootstrap 5.3.3）
+- **Layui 版** —— 经典后台（`backend/public/admin-layui/`，使用 Layui 2.9 + jQuery 3.7.0）
+- **H5 版** —— 微信 H5 页面（`backend/public/h5/`）
+
+核心特性：JWT 鉴权、模块化插件、JWT（firebase/php-jwt）、PHPUnit ^11.0 测试、代码生成器、微信公众号管理、自定义 API、跨域配置等。
+
+## 二、环境要求
+
+### 2.1 基础环境
+
+| 环境 | 版本要求 | 说明 |
+| :--- | :--- | :--- |
+| PHP | **>= 8.2** | **硬性要求**，8.0/8.1 不再支持 |
+| MySQL | >= 5.7 | 推荐 8.0+，字符集 `utf8mb4` |
+| Node.js | >= 18 | 推荐 20 LTS |
+| Composer | >= 2.0 | PHP 依赖管理工具 |
+| Web 服务器 | Nginx 或 Apache | 生产环境推荐 Nginx |
+
+### 2.2 PHP 扩展要求
+
+必装扩展：
+
+```text
+PDO, MBString, OpenSSL, JSON, cURL, ZIP, fileinfo, tokenizer, xml
+```
+
+### 2.3 系统支持
+
+- **Windows 10/11** —— XAMPP, phpstudy, Docker Desktop
+- **Linux** —— Ubuntu 20+, CentOS 7+, Debian 11+
+- **macOS 12+** —— Homebrew, Docker
+
+### 2.4 验证环境
+
 ```bash
 php -v
 mysql --version
@@ -17,82 +55,181 @@ npm -v
 composer --version
 ```
 
-### 第二步：后端部署（Backend）
-- 安装Composer依赖
-```bash
-cd backend
-composer install
-```
-- 配置数据库
-```bash
-copy .example.env .env
-```
-编辑 `.env` 文件，修改数据库配置：
-```
-APP_DEBUG = false
+## 三、目录结构
 
-[DATABASE]
-TYPE = mysql
-HOSTNAME = 127.0.0.1
-DATABASE = rsky_cms
-USERNAME = root
-PASSWORD = your_password
-HOSTPORT = 3306
+```text
+项目根/
+├── backend/                  # PHP 后端 (ThinkPHP 8)
+│   ├── app/                  # 应用目录
+│   │   ├── controller/admin/ # 15 个核心后台控制器
+│   │   ├── service/          # 服务层
+│   │   ├── model/            # 数据模型
+│   │   ├── middleware/       # 6 个中间件
+│   │   └── traits/           # 通用 trait
+│   ├── modules/              # 9 个插件
+│   │   ├── advert/           # 广告管理
+│   │   ├── codegen/          # 代码生成器（NEW）
+│   │   ├── content/          # 内容管理（内置）
+│   │   ├── customapi/        # 自定义 API（NEW）
+│   │   ├── friendlink/       # 友情链接
+│   │   ├── guestbook/        # 留言板
+│   │   ├── page/             # 单页管理（内置）
+│   │   ├── tag/              # 标签管理
+│   │   └── wechat/           # 微信公众号
+│   ├── public/               # 入口
+│   │   ├── admin/            # 后台 SPA（构建版）
+│   │   ├── admin-cdn/        # 后台 CDN 版
+│   │   ├── admin-layui/      # 后台 Layui 版
+│   │   ├── app/              # 前台 SPA（构建版）
+│   │   ├── page/             # 前台无构建版
+│   │   ├── page-jquery/      # 前台 jQuery 版
+│   │   ├── h5/               # 微信 H5（NEW）
+│   │   └── readme/           # 文档
+│   ├── route/                # app.php
+│   ├── config/               # config.php 等
+│   ├── .env.production       # 模板
+│   └── composer.json         # PHP 8.2+, ^11.0 PHPUnit
+├── admin/                    # Vue 3 + Vite + TS 后台
+├── frontend/                 # Vue 3 + Vite + TS 前台
+└── tool/                     # 工具集
+    ├── rename_cms/           # CMS 重命名工具
+    ├── start-dev/            # 一键启动开发环境
+    ├── build-deploy/         # 构建部署
+    ├── mock-wechat/          # 微信 Mock
+    ├── phpunit-tests/        # PHPUnit 测试
+    ├── api-tests/            # API 接口测试
+    ├── api-docs/             # API 文档生成
+    ├── sql-converter/        # SQL 转换
+    └── tests/                # 综合测试
 ```
-- 导入数据库
-```bash
-mysql -u root -p rsky_cms < database/rsky_cms.sql
-```
-- 启动服务
-```bash
-php think run
-```
-访问地址：`http://localhost:8000`
 
-### 第三步：前台部署（Frontend）
-- 安装npm依赖
+## 四、部署步骤
+
+### 4.1 后端部署
+
+1. 进入后端目录：
+
+   ```bash
+   cd backend
+   ```
+
+2. 安装依赖：
+
+   ```bash
+   composer install
+   ```
+
+3. 复制环境配置：
+
+   ```bash
+   cp .env.production .env
+   ```
+
+4. 修改 `.env` 中的数据库配置（见第六节）。
+
+5. 生成 JWT Secret：
+
+   ```bash
+   openssl rand -base64 48
+   ```
+
+6. 初始化数据库：导入 `install.sql`。
+
+7. 启动开发服务器：
+
+   ```bash
+   php think run
+   ```
+
+8. 验证：访问 `http://localhost:8000/api/v1/captcha`。
+
+### 4.2 前台部署（任选一种方案）
+
+#### 方案 A：完整构建版（推荐生产）
+
 ```bash
 cd frontend
 npm install
+# 修改 .env.production 中的 API 地址
+npm run dev      # 开发：http://localhost:5173
+npm run build    # 生产：输出到 backend/public/app/
 ```
-- 配置API地址
-编辑 `frontend/.env.development` 文件：
-```
-VITE_API_BASE_URL = http://localhost:8000
-```
-- 开发模式运行
-```bash
-npm run dev
-```
-- 生产构建与部署
-```bash
-npm run build
-```
-构建产物位于 `frontend/dist` 目录，将文件部署到 Nginx/Apache 即可。
 
-### 第四步：后台部署（Admin）
-- 安装npm依赖
-```bash
-cd admin
-npm install
-```
-- 配置API地址
-编辑 `admin/.env.development` 文件：
-```
-VITE_API_BASE_URL = http://localhost:8000
-```
-- 开发模式运行
-```bash
-npm run dev
-```
-- 生产构建与部署
-```bash
-npm run build
-```
-构建产物位于 `admin/dist` 目录，部署方式与前台相同。
+#### 方案 B：无构建版（CDN 引入）
 
-## Nginx 配置示例
-### Backend Nginx配置
+直接使用 `backend/public/page/`，无需 `npm` 构建。
+
+#### 方案 C：jQuery 版（传统项目）
+
+直接使用 `backend/public/page-jquery/`，依赖 jQuery 3.7.0 + Bootstrap 5.3.3。
+
+#### 方案 D：微信 H5
+
+直接使用 `backend/public/h5/`，对接 `api/h5/v1` 路由前缀。
+
+### 4.3 后台部署（任选一种方案）
+
+- **admin** —— 同前台方案 A，构建产物到 `backend/public/admin/`
+- **admin-cdn** —— 直接使用 `backend/public/admin-cdn/`
+- **admin-layui** —— 直接使用 `backend/public/admin-layui/`
+
+## 五、数据库初始化
+
+### 5.1 导入主库
+
+```bash
+mysql -u root -p rsky_cms < sql/install.sql
+```
+
+### 5.2 导入模块 SQL
+
+每个模块目录下都有自己的 `install.sql`：
+
+```bash
+# 示例：导入 content 模块
+mysql -u root -p rsky_cms < modules/content/backend/sql/install.sql
+```
+
+### 5.3 命令行迁移（ThinkPHP）
+
+```bash
+php think migrate:run
+```
+
+## 六、配置说明 (.env)
+
+```env
+# 应用配置
+APP_DEBUG = false
+APP_ENV = production
+
+# 数据库配置
+DB_TYPE = mysql
+DB_HOST = 127.0.0.1
+DB_NAME = rsky_cms
+DB_USER = root
+DB_PASS = your_password
+DB_PORT = 3306
+DB_CHARSET = utf8mb4
+DB_PREFIX =
+
+# JWT 配置
+JWT_SECRET = your_jwt_secret_key
+JWT_EXPIRE = 7200
+
+# CORS 配置
+CORS_ALLOWED_ORIGINS = http://localhost:8000,http://localhost:5173
+
+# 路由前缀
+ROUTE_PREFIX_ADMIN = api/admin/v1
+ROUTE_PREFIX_FRONT = api/v1
+ROUTE_PREFIX_H5 = api/h5/v1
+```
+
+## 七、Nginx 部署示例
+
+### 7.1 API 服务
+
 ```nginx
 server {
     listen 80;
@@ -117,12 +254,13 @@ server {
 }
 ```
 
-### 前端静态资源Nginx配置
+### 7.2 后台
+
 ```nginx
 server {
     listen 80;
-    server_name www.example.com;
-    root /path/to/frontend/dist;
+    server_name admin.example.com;
+    root /path/to/backend/public/admin;
     index index.html;
 
     location / {
@@ -130,59 +268,77 @@ server {
     }
 
     location /api/ {
-        proxy_pass http://127.0.0.1:8000;
+        proxy_pass http://127.0.0.1:9000;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
     }
 }
 ```
 
-### 完整的Nginx server块配置
+### 7.3 前台
+
 ```nginx
 server {
     listen 80;
-    server_name rsky-cms.local;
+    server_name www.example.com;
+    root /path/to/backend/public/app;
+    index index.html;
 
-    # 后端API
-    location /api {
-        alias /path/to/backend/public;
-        try_files $uri $uri/ @backend;
-    }
-
-    location @backend {
-        rewrite /api/(.*)$ /api/index.php/$1 last;
-    }
-
-    location ~ ^/api/.*\.php$ {
-        fastcgi_pass 127.0.0.1:9000;
-        fastcgi_index index.php;
-        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
-        include fastcgi_params;
-    }
-
-    # 前台
     location / {
-        root /path/to/frontend/dist;
         try_files $uri $uri/ /index.html;
     }
 
-    # 后台
-    location /admin {
-        alias /path/to/admin/dist;
-        try_files $uri $uri/ /admin/index.html;
+    location /api/ {
+        proxy_pass http://127.0.0.1:9000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+```
+
+### 7.4 静态资源（无构建版）
+
+```nginx
+server {
+    listen 80;
+    server_name page.example.com;
+    root /path/to/backend/public/page;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ /index.html;
     }
 
-    # 静态资源缓存
-    location ~* \.(jpg|jpeg|png|gif|ico|css|js)$ {
+    location /api/ {
+        proxy_pass http://127.0.0.1:9000;
+        proxy_set_header Host $host;
+    }
+
+    location ~* \.(jpg|jpeg|png|gif|ico|css|js|svg|woff|woff2)$ {
         expires 30d;
         add_header Cache-Control "public, immutable";
     }
 }
 ```
 
-## 生产环境优化
-### PHP配置优化
-在 `php.ini` 中配置：
+## 八、9 个插件模块
+
+| 模块 | 标识 | 说明 |
+| :--- | :--- | :--- |
+| 广告管理 | advert | 广告位与广告内容管理 |
+| 代码生成器 | codegen | **NEW** 一键生成前后端 CRUD 代码及 SQL |
+| 内容管理 | content | 内置，文章/分类/扩展字段/自定义 API 输出 |
+| 自定义 API | customapi | **NEW** 灵活配置对外 API 规则 |
+| 友情链接 | friendlink | 友链分类与友链管理 |
+| 留言板 | guestbook | 访客留言与回复 |
+| 单页管理 | page | 内置，单页内容管理 |
+| 标签管理 | tag | 内容标签体系 |
+| 微信公众号 | wechat | 公众号菜单/素材/自动回复/用户/消息 |
+
+## 九、生产环境优化
+
+### 9.1 OPcache 配置（php.ini）
+
 ```ini
 memory_limit = 256M
 max_execution_time = 60
@@ -191,149 +347,96 @@ opcache.memory_consumption = 128
 opcache.max_accelerated_files = 10000
 ```
 
-### MySQL配置优化
-在 `my.cnf` 中配置：
-```ini
-[mysqld]
-innodb_buffer_pool_size = 1G
-innodb_log_file_size = 256M
-query_cache_size = 64M
-max_connections = 200
-```
+### 9.2 路由与配置缓存
 
-### Nginx配置优化
-```nginx
-worker_processes auto;
-worker_connections 1024;
-
-gzip on;
-gzip_types text/plain text/css application/json application/javascript text/xml;
-gzip_min_length 1000;
-```
-
-## 数据库迁移
-### 数据库备份方法
 ```bash
-# 完整备份
+php think optimize:route
+php think optimize:config
+```
+
+### 9.3 静态资源 CDN
+
+将 `backend/public/uploads/` 与前端构建产物接入 CDN，并配置资源预加载。
+
+## 十、常用命令
+
+### 10.1 后端
+
+```bash
+cd backend
+composer install
+composer dump-autoload
+php think run                 # 启动开发服务器
+php think clear               # 清除缓存
+php think route:list          # 查看路由
+php think optimize:route      # 生成路由缓存
+php think optimize:config     # 生成配置缓存
+php think make:controller X   # 创建控制器
+php think make:model X        # 创建模型
+composer test                 # 运行 PHPUnit 测试
+```
+
+### 10.2 前端
+
+```bash
+cd frontend
+npm install
+npm run dev                   # 开发模式
+npm run build                 # 生产构建
+npm run preview               # 预览构建结果
+npm run lint                  # 代码检查
+```
+
+```bash
+cd admin
+npm install
+npm run dev
+npm run build
+```
+
+### 10.3 数据库备份与恢复
+
+```bash
 mysqldump -u root -p rsky_cms > backup_$(date +%Y%m%d).sql
-
-# 只备份结构
-mysqldump -u root -p --no-data rsky_cms > structure.sql
-
-# 只备份数据
-mysqldump -u root -p --no-create-info rsky_cms > data.sql
-```
-
-### 数据库恢复方法
-```bash
-# 从备份恢复
 mysql -u root -p rsky_cms < backup_20240101.sql
-
-# 通过 ThinkPHP 命令（如果有迁移工具）
-php think migrate:run
 ```
 
-### 版本升级迁移
-```bash
-# 1. 备份现有数据库
-mysqldump -u root -p rsky_cms > backup_before_upgrade.sql
+## 十一、API 路由前缀
 
-# 2. 导入新版本的数据库脚本
-mysql -u root -p rsky_cms < new_version.sql
+| 用途 | 前缀 | 配置项 |
+| :--- | :--- | :--- |
+| 后台 | `api/admin/v1` | `ROUTE_PREFIX_ADMIN` |
+| 前台 | `api/v1` | `ROUTE_PREFIX_FRONT` |
+| H5 微信回调 | `api/h5/v1` | `ROUTE_PREFIX_H5` |
 
-# 3. 执行数据迁移（如果支持）
-php think migrate:run
+## 十二、常见问题
 
-# 4. 清除缓存
-php think clear
-```
+**Q：Composer 安装依赖失败？**
+A：检查 PHP 版本是否满足 8.2+，尝试 `composer clear-cache` 后使用国内镜像。
 
-## 常用命令汇总
-### 后端命令
-```bash
-# 启动开发服务器
-php think run
+**Q：npm install 报错？**
+A：删除 `node_modules` 与 `package-lock.json` 后重试，建议使用 Node 20 LTS。
 
-# 清除缓存
-php think clear
+**Q：数据库导入失败？**
+A：确认 MySQL 版本与字符集（`utf8mb4`），检查 SQL 中是否包含版本不兼容的语法。
 
-# 查看路由列表
-php think route:list
+**Q：后端启动报 "Class not found"？**
+A：执行 `composer dump-autoload` 重新生成自动加载文件，并 `php think clear`。
 
-# 安装模块
-php think module:install
+**Q：前台页面空白？**
+A：检查浏览器控制台错误，确认 `.env.production` 中 API 地址配置正确。
 
-# 运行数据库迁移
-php think migrate:run
+**Q：接口跨域问题？**
+A：在 `.env` 中配置 `CORS_ALLOWED_ORIGINS`，或通过 Nginx 反向代理统一域名。
 
-# 创建控制器
-php think make:controller ControllerName
+**Q：后台登录 401 错误？**
+A：检查后端 `JWT_SECRET` 配置，确认管理员账号已在 `rs_admin_user` 表中初始化。
 
-# 创建模型
-php think make:model ModelName
+**Q：上传文件失败？**
+A：检查 PHP 的 `upload_max_filesize` 与 `post_max_size`，并确认 `backend/public/uploads` 目录可写。
 
-# 运行测试
-composer test
-```
+**Q：数据库连接失败？**
+A：检查 `.env` 中 `DB_HOST` / `DB_USER` / `DB_PASS`，确认 MySQL 服务正常并放行端口。
 
-### 前端命令
-```bash
-# 开发模式（前台）
-cd frontend && npm run dev
-
-# 开发模式（后台）
-cd admin && npm run dev
-
-# 生产构建（前台）
-cd frontend && npm run build
-
-# 生产构建（后台）
-cd admin && npm run build
-
-# 代码检查
-npm run lint
-
-# 预览构建结果
-npm run preview
-```
-
-## 常见问题FAQ
-### 安装相关
-**Q: Composer 安装依赖失败？**
-A: 检查 PHP 版本是否满足 8.0+，尝试清除 Composer 缓存：`composer clear-cache`
-
-**Q: npm install 报错？**
-A: 删除 `node_modules` 目录和 `package-lock.json`，重新执行 `npm install`
-
-**Q: 数据库导入失败？**
-A: 确保 MySQL 版本兼容，检查 SQL 文件中是否有不支持的语法
-
-### 运行相关
-**Q: 后端启动报错 "Class not found"？**
-A: 执行 `composer dump-autoload` 重新生成自动加载文件
-
-**Q: 前端页面空白？**
-A: 检查浏览器控制台错误，确认 API 地址配置是否正确
-
-**Q: 接口跨域问题？**
-A: 在 `.env` 中配置 `CORS_ALLOWED_ORIGINS`，或配置 Nginx 代理
-
-### 部署相关
-**Q: 生产环境静态资源 404？**
-A: 确保 Nginx 配置了正确的 `root` 路径和 `try_files` 规则
-
-**Q: 后台登录 401 错误？**
-A: 检查后端 JWT 密钥配置，确认数据库用户表数据正确
-
-**Q: 上传文件失败？**
-A: 检查 PHP 的 `upload_max_filesize` 和 `post_max_size` 配置
-
-### 数据库相关
-**Q: 数据库连接失败？**
-A: 检查 `.env` 中的数据库配置，确认 MySQL 服务正常运行
-
-**Q: 查询性能慢？**
-A: 添加合适的索引，启用 MySQL 慢查询日志分析
-
-**Q: 数据表损坏？**
-A: 执行 `REPAIR TABLE table_name;` 修复表，或从备份恢复
+**Q：查询性能慢？**
+A：补充合适索引，启用 MySQL 慢查询日志分析；使用 OPcache 提升 PHP 性能。

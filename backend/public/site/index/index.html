@@ -1,0 +1,37 @@
+{extend name="_layout/layout" /}
+
+{block name="title"}{$site.name} - {$greeting}{/block}
+
+{block name="content"}
+<div class="container py-5">
+    <section class="hero text-center mb-5">
+        <h1 class="display-4 fw-bold mb-3">{$greeting}，欢迎来到 {$site.name}</h1>
+        <p class="lead text-muted">{$site.slogan}</p>
+        <p class="text-muted small">渲染时间: {$now}</p>
+    </section>
+    <section class="features">
+        <h2 class="h3 text-center mb-4">核心特性</h2>
+        <div class="row g-4">
+            {foreach $features as $feature}
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center">
+                        <div class="feature-icon mb-3">{$feature.icon}</div>
+                        <h3 class="h5 card-title">{$feature.title}</h3>
+                        <p class="card-text text-muted">{$feature.desc}</p>
+                    </div>
+                </div>
+            </div>
+            {/foreach}
+        </div>
+    </section>
+    <section class="quick-links mt-5">
+        <h2 class="h3 text-center mb-4">快速导航</h2>
+        <div class="row g-3 justify-content-center">
+            <div class="col-auto"><a href="/site/about" class="btn btn-outline-primary btn-lg">关于我们</a></div>
+            <div class="col-auto"><a href="/site/news/list" class="btn btn-outline-primary btn-lg">新闻列表</a></div>
+            <div class="col-auto"><a href="/site/contact" class="btn btn-outline-primary btn-lg">联系我们</a></div>
+        </div>
+    </section>
+</div>
+{/block}

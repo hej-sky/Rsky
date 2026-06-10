@@ -4,9 +4,11 @@ namespace app\modules\wechat\backend\controller;
 
 use app\model\Config as ConfigModel;
 use app\model\User;
+use app\modules\wechat\backend\service\WechatApi;
 use app\modules\wechat\model\WechatUser;
 use Firebase\JWT\JWT;
 use think\facade\Cache;
+use think\facade\Log;
 
 /**
  * 微信管理控制器
@@ -17,25 +19,36 @@ use think\facade\Cache;
  */
 class WechatController extends \app\BaseController
 {
-    protected $appid;
-    protected $appsecret;
-    protected $token;
-    protected $encodingAesKey;
-    protected $wechatServiceEnabled;
-    protected $wechatLoginEnabled;
-    protected $wechatWebAuthEnabled;
-    protected $wechatAuthScope;
+    protected string $appid = '';
+    protected string $appsecret = '';
+    protected string $token = '';
+    protected string $encodingAesKey = '';
+    protected bool $wechatServiceEnabled = false;
+    protected bool $wechatLoginEnabled = false;
+    protected bool $wechatWebAuthEnabled = false;
+    protected string $wechatAuthScope = 'snsapi_userinfo';
 
     public function __construct()
     {
-        $this->appid = ConfigModel::getValue('wechat_appid', '');
-        $this->appsecret = ConfigModel::getValue('wechat_appsecret', '');
-        $this->token = ConfigModel::getValue('wechat_token', '');
-        $this->encodingAesKey = ConfigModel::getValue('wechat_encoding_aes_key', '');
-        $this->wechatServiceEnabled = ConfigModel::getValue('wechat_service_enabled', '0') === '1';
-        $this->wechatLoginEnabled = ConfigModel::getValue('wechat_login_enabled', '0') === '1';
-        $this->wechatWebAuthEnabled = ConfigModel::getValue('wechat_web_auth_enabled', '0') === '1';
-        $this->wechatAuthScope = ConfigModel::getValue('wechat_auth_scope', 'snsapi_userinfo');
+        // 修复 P1-2: 改为一次批量获取 8 个配置，避免 8 次单独查询
+        $configs = ConfigModel::getValues([
+            'wechat_appid',
+            'wechat_appsecret',
+            'wechat_token',
+            'wechat_encoding_aes_key',
+            'wechat_service_enabled',
+            'wechat_login_enabled',
+            'wechat_web_auth_enabled',
+            'wechat_auth_scope',
+        ]);
+        $this->appid = $configs['wechat_appid'] ?? '';
+        $this->appsecret = $configs['wechat_appsecret'] ?? '';
+        $this->token = $configs['wechat_token'] ?? '';
+        $this->encodingAesKey = $configs['wechat_encoding_aes_key'] ?? '';
+        $this->wechatServiceEnabled = ($configs['wechat_service_enabled'] ?? '0') === '1';
+        $this->wechatLoginEnabled = ($configs['wechat_login_enabled'] ?? '0') === '1';
+        $this->wechatWebAuthEnabled = ($configs['wechat_web_auth_enabled'] ?? '0') === '1';
+        $this->wechatAuthScope = $configs['wechat_auth_scope'] ?? 'snsapi_userinfo';
     }
 
     public function authorize()
@@ -107,11 +120,12 @@ class WechatController extends \app\BaseController
         }
 
         $savedState = session('wechat_oauth_state');
+        // 先清除 session，防止重放攻击
+        session('wechat_oauth_state', null);
+        
         if ($savedState && $state !== $savedState) {
             return $this->error('state验证失败');
         }
-
-        session('wechat_oauth_state', null);
 
         $accessToken = $this->getAccessToken($code);
         if (!$accessToken) {
@@ -152,14 +166,24 @@ class WechatController extends \app\BaseController
         $wechatUser = $result['wechat_user'];
 
         $jwtSecret = env('JWT_SECRET');
-        $jwtExpire = (int) env('JWT_EXPIRE', 7200);
-        $payload = [
-            'user_id' => $user->id,
-            'username' => $user->username,
-            'nickname' => $user->nickname,
-            'exp' => time() + $jwtExpire
-        ];
-        $token = JWT::encode($payload, $jwtSecret, 'HS256');
+        if (empty($jwtSecret)) {
+            Log::error('JWT_SECRET未配置');
+            return $this->error('JWT_SECRET未配置，请联系管理员');
+        }
+
+        try {
+            $jwtExpire = (int) env('JWT_EXPIRE', 7200);
+            $payload = [
+                'user_id' => $user->id,
+                'username' => $user->username,
+                'nickname' => $user->nickname,
+                'exp' => time() + $jwtExpire
+            ];
+            $token = JWT::encode($payload, $jwtSecret, 'HS256');
+        } catch (\Exception $e) {
+            Log::error('JWT生成失败: ' . $e->getMessage());
+            return $this->error('登录失败，JWT生成异常');
+        }
 
         return $this->success([
             'token' => $token,
@@ -177,13 +201,23 @@ class WechatController extends \app\BaseController
             $code
         );
 
-        $response = file_get_contents($url);
-        if (!$response) {
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+        $response = curl_exec($ch);
+        curl_close($ch);
+
+        if ($response === false) {
+            Log::error('微信授权access_token请求失败');
             return null;
         }
 
         $data = json_decode($response, true);
-        if (isset($data['errcode']) && $data['errcode'] !== 0) {
+        if (!$data || (isset($data['errcode']) && $data['errcode'] !== 0)) {
+            Log::error('微信授权access_token错误: ' . json_encode($data));
             return null;
         }
 
@@ -213,7 +247,7 @@ class WechatController extends \app\BaseController
         }
 
         // 4. 验证公众号配置是否正确（尝试获取access_token）
-        $accessToken = $this->getApiAccessToken();
+        $accessToken = WechatApi::getInstance()->getAccessToken();
         if (!$accessToken) {
             return ['ok' => false, 'reason' => '微信公众号配置不正确，无法获取access_token'];
         }
@@ -229,13 +263,23 @@ class WechatController extends \app\BaseController
             $openid
         );
 
-        $response = file_get_contents($url);
-        if (!$response) {
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+        $response = curl_exec($ch);
+        curl_close($ch);
+
+        if ($response === false) {
+            Log::error('微信用户信息请求失败');
             return null;
         }
 
         $data = json_decode($response, true);
-        if (isset($data['errcode']) && $data['errcode'] !== 0) {
+        if (!$data || (isset($data['errcode']) && $data['errcode'] !== 0)) {
+            Log::error('微信用户信息错误: ' . json_encode($data));
             return null;
         }
 
@@ -429,7 +473,7 @@ class WechatController extends \app\BaseController
             'province' => $wechatInfo['province'] ?? '',
             'country' => $wechatInfo['country'] ?? '',
             'headimgurl' => $wechatInfo['headimgurl'] ?? '',
-            'subscribe_time' => isset($wechatInfo['subscribe_time']) ? $wechatInfo['subscribe_time'] : time(),
+            'subscribe_time' => isset($wechatInfo['subscribe_time']) ? date('Y-m-d H:i:s', $wechatInfo['subscribe_time']) : date('Y-m-d H:i:s'),
             'subscribe' => isset($wechatInfo['subscribe']) ? $wechatInfo['subscribe'] : 1,
             'remark' => $wechatInfo['remark'] ?? '',
             'groupid' => $wechatInfo['groupid'] ?? 0,
@@ -580,12 +624,12 @@ class WechatController extends \app\BaseController
         }
 
         try {
-            $accessToken = $this->getApiAccessToken();
+            $accessToken = WechatApi::getInstance()->getAccessToken();
             if (!$accessToken) {
                 return $this->error('获取access_token失败');
             }
 
-            $jsapiTicket = $this->getJsapiTicket($accessToken);
+            $jsapiTicket = WechatApi::getInstance()->getJsapiTicket();
             if (!$jsapiTicket) {
                 return $this->error('获取jsapi_ticket失败');
             }
@@ -639,86 +683,6 @@ class WechatController extends \app\BaseController
         } catch (\Exception $e) {
             return $this->error('获取JSSDK配置失败: ' . $e->getMessage());
         }
-    }
-
-    /**
-     * 获取API Access Token
-     * 
-     * @return string|null
-     */
-    protected function getApiAccessToken(): ?string
-    {
-        $cacheKey = 'wechat_access_token_' . $this->appid;
-        $accessToken = Cache::get($cacheKey);
-
-        if ($accessToken) {
-            return $accessToken;
-        }
-
-        $url = sprintf(
-            'https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=%s&secret=%s',
-            $this->appid,
-            $this->appsecret
-        );
-
-        $response = file_get_contents($url);
-        if (!$response) {
-            return null;
-        }
-
-        $data = json_decode($response, true);
-        if (isset($data['errcode']) && $data['errcode'] !== 0) {
-            return null;
-        }
-
-        if (empty($data['access_token'])) {
-            return null;
-        }
-
-        $accessToken = $data['access_token'];
-        $expiresIn = $data['expires_in'] - 200;
-
-        Cache::set($cacheKey, $accessToken, $expiresIn);
-
-        return $accessToken;
-    }
-
-    /**
-     * 获取jsapi_ticket
-     * 
-     * @param string $accessToken
-     * @return string|null
-     */
-    protected function getJsapiTicket(string $accessToken): ?string
-    {
-        $cacheKey = 'wechat_jsapi_ticket_' . $this->appid;
-        $ticket = Cache::get($cacheKey);
-
-        if ($ticket) {
-            return $ticket;
-        }
-
-        $url = sprintf(
-            'https://api.weixin.qq.com/cgi-bin/ticket/getticket?access_token=%s&type=jsapi',
-            $accessToken
-        );
-
-        $response = file_get_contents($url);
-        if (!$response) {
-            return null;
-        }
-
-        $data = json_decode($response, true);
-        if ($data['errcode'] !== 0) {
-            return null;
-        }
-
-        $ticket = $data['ticket'];
-        $expiresIn = $data['expires_in'] - 200;
-
-        Cache::set($cacheKey, $ticket, $expiresIn);
-
-        return $ticket;
     }
 
     /**

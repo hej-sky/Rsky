@@ -1,0 +1,228 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API输出规则表单 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <div class="page-container">
+    <!-- API输出规则表单页面：新增/编辑API输出规则，从URL参数读取id判断模式 -->
+
+    <div class="layui-card">
+      <div class="layui-card-header" id="pageTitle">新增API输出规则</div>
+      <div class="layui-card-body" style="padding: 25px;">
+        <form class="layui-form" lay-filter="ruleForm">
+          <input type="hidden" name="id" id="ruleId">
+
+          <!-- 规则名称 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">规则名称<span style="color: red;">*</span></label>
+            <div class="layui-input-block">
+              <input type="text" name="name" lay-verify="required" placeholder="请输入规则名称" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            </div>
+          </div>
+
+          <!-- 规则键名，用于API路由标识 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">规则键名<span style="color: red;">*</span></label>
+            <div class="layui-input-block">
+              <input type="text" name="rule_key" lay-verify="required" placeholder="如: news_list，仅允许英文字母、数字和下划线" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            </div>
+          </div>
+
+          <!-- 数据表名 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">数据表<span style="color: red;">*</span></label>
+            <div class="layui-input-block">
+              <input type="text" name="table_name" lay-verify="required" placeholder="如: rsky_content，对应数据库表名" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            </div>
+          </div>
+
+          <!-- 状态开关 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+              <input type="checkbox" name="status" lay-skin="switch" lay-text="启用|禁用" value="1" checked>
+            </div>
+          </div>
+
+          <!-- 排序值 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">排序</label>
+            <div class="layui-input-block">
+              <input type="number" name="sort" value="0" placeholder="数字越小越靠前" autocomplete="off" class="layui-input" style="max-width: 200px;">
+            </div>
+          </div>
+
+          <!-- 字段配置，JSON格式 -->
+          <div class="layui-form-item layui-form-text">
+            <label class="layui-form-label">字段配置<span style="color: red;">*</span></label>
+            <div class="layui-input-block">
+              <textarea name="field_config" lay-verify="required" placeholder='JSON格式，如: [{"field":"title","label":"标题","type":"string"}]' class="layui-textarea" style="max-width: 600px; height: 180px;"></textarea>
+              <div class="layui-form-mid layui-word-aux">定义API输出的字段列表，JSON数组格式</div>
+            </div>
+          </div>
+
+          <!-- 过滤配置，JSON格式 -->
+          <div class="layui-form-item layui-form-text">
+            <label class="layui-form-label">过滤配置</label>
+            <div class="layui-input-block">
+              <textarea name="filter_config" placeholder='JSON格式，如: [{"field":"category_id","label":"分类ID","type":"number","operator":"="}]' class="layui-textarea" style="max-width: 600px; height: 180px;"></textarea>
+              <div class="layui-form-mid layui-word-aux">定义API支持的过滤条件，JSON数组格式</div>
+            </div>
+          </div>
+
+          <!-- 缓存开关 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">启用缓存</label>
+            <div class="layui-input-block">
+              <input type="checkbox" name="cache_enabled" lay-skin="switch" lay-text="开启|关闭" value="1">
+            </div>
+          </div>
+
+          <!-- 缓存有效期，单位秒 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">缓存时间</label>
+            <div class="layui-input-block">
+              <input type="number" name="cache_ttl" value="0" placeholder="缓存有效期，单位秒，0为不缓存" autocomplete="off" class="layui-input" style="max-width: 200px;">
+              <div class="layui-form-mid layui-word-aux">单位：秒，0表示不缓存</div>
+            </div>
+          </div>
+
+          <!-- 操作按钮区域 -->
+          <div class="layui-form-item" style="padding-top: 20px; border-top: 1px solid #f0f0f0; margin-top: 20px;">
+            <div class="layui-input-block">
+              <button class="layui-btn layui-btn-lg" lay-submit lay-filter="submitForm"><i class="layui-icon layui-icon-ok"></i> 保存</button>
+              <button type="button" class="layui-btn layui-btn-lg layui-btn-primary" id="backBtn"><i class="layui-icon layui-icon-return"></i> 返回列表</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['form', 'layer'], function() {
+      const form = layui.form;
+      const layer = layui.layer;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 从URL查询参数中获取规则ID
+       * 有id则为编辑模式，无id则为新增模式
+       */
+      const urlParams = new URLSearchParams(window.location.search);
+      const ruleId = urlParams.get('id');
+      const isEdit = !!ruleId;
+
+      // 编辑模式：更新页面标题
+      if (isEdit) {
+        document.getElementById('pageTitle').textContent = '编辑API输出规则';
+        document.getElementById('ruleId').value = ruleId;
+      }
+
+      /**
+       * 编辑模式下加载规则详情数据
+       * API: GET /content/api-rules/detail/:id
+       * 返回: 规则详细信息对象
+       */
+      function loadRuleDetail() {
+        if (!isEdit) return;
+
+        request.get('/content/api-rules/detail/' + ruleId).then(function(res) {
+          const data = res.data || {};
+          // 填充表单数据
+          form.val('ruleForm', {
+            id: data.id,
+            name: data.name,
+            rule_key: data.rule_key,
+            table_name: data.table_name,
+            sort: data.sort,
+            field_config: typeof data.field_config === 'object' ? JSON.stringify(data.field_config, null, 2) : (data.field_config || ''),
+            filter_config: typeof data.filter_config === 'object' ? JSON.stringify(data.filter_config, null, 2) : (data.filter_config || ''),
+            cache_ttl: data.cache_ttl,
+            // 开关控件需要布尔值
+            status: data.status === 1 ? true : false,
+            cache_enabled: data.cache_enabled === 1 ? true : false
+          });
+        }).catch(function(err) {
+          layer.msg('加载规则详情失败：' + (err.message || '未知错误'), { icon: 2 });
+        });
+      }
+
+      /**
+       * 表单提交处理
+       * 新增: POST /content/api-rules/add
+       * 编辑: POST /content/api-rules/edit/:id
+       */
+      form.on('submit(submitForm)', function(data) {
+        const field = data.field;
+
+        // 处理开关字段：layui switch未选中时不提交字段
+        field.status = field.status === 'on' ? 1 : 0;
+        field.cache_enabled = field.cache_enabled === 'on' ? 1 : 0;
+
+        // 验证JSON格式字段
+        if (field.field_config) {
+          try {
+            JSON.parse(field.field_config);
+          } catch (e) {
+            layer.msg('字段配置JSON格式不正确', { icon: 2 });
+            return false;
+          }
+        }
+        if (field.filter_config) {
+          try {
+            JSON.parse(field.filter_config);
+          } catch (e) {
+            layer.msg('过滤配置JSON格式不正确', { icon: 2 });
+            return false;
+          }
+        }
+
+        // 确定API地址
+        const apiUrl = isEdit ? '/content/api-rules/edit/' + ruleId : '/content/api-rules/add';
+
+        request.post(apiUrl, field).then(function(res) {
+          layer.msg('保存成功', { icon: 1 });
+          // 保存成功后延迟返回列表页
+          setTimeout(function() {
+            goBack();
+          }, 1000);
+        }).catch(function(err) {
+          layer.msg(err.message || '保存失败', { icon: 2 });
+        });
+
+        return false;
+      });
+
+      /**
+       * 返回列表页
+       * 通过父框架的openTab方法切换到API规则列表标签页
+       */
+      function goBack() {
+        if (parent && parent.layui && parent.layui.admin && parent.layui.admin.openTab) {
+          parent.layui.admin.openTab('API输出规则', 'views/content-api-rules.html', '/content/api-rules');
+        } else {
+          window.location.href = 'content-api-rules.html';
+        }
+      }
+
+      // 返回按钮点击事件
+      document.getElementById('backBtn').addEventListener('click', function() {
+        goBack();
+      });
+
+      // 页面初始化：编辑模式加载详情
+      loadRuleDetail();
+    });
+  </script>
+</body>
+</html>

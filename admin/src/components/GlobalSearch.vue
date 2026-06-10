@@ -133,12 +133,9 @@ const handleSearch = () => {
   activeIndex.value = 0
 }
 
-// 高亮搜索关键词
-const highlightKeyword = (text: string) => {
-  if (!keyword.value) return text
-  const regex = new RegExp(`(${keyword.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi')
-  return text.replace(regex, '<mark>$1</mark>')
-}
+// 修复 P1-13: 改用 sanitize 工具中的 highlightKeyword，避免 $&/$1 等 replace 特殊字符被解释造成 XSS
+import { highlightKeyword as safeHighlightKeyword } from '@/utils/sanitize'
+const highlightKeyword = (text: string) => safeHighlightKeyword(text, keyword.value)
 
 // 选中搜索结果项，跳转路由
 const handleSelect = (item: SearchItem) => {

@@ -2,11 +2,21 @@
 
 namespace app\modules\wechat\backend\controller;
 
-use app\modules\wechat\model\WechatUser as WechatUserModel;
 use app\model\User as UserModel;
+use app\modules\wechat\backend\service\WechatApi;
+use app\modules\wechat\model\WechatUser as WechatUserModel;
 use think\facade\Db;
+
 class WechatUserController extends \app\BaseController
 {
+    /**
+     * 获取 WechatApi 服务实例
+     */
+    protected function getWechatApi(): WechatApi
+    {
+        return WechatApi::getInstance();
+    }
+
     public function sync()
     {
         try {
@@ -24,99 +34,52 @@ class WechatUserController extends \app\BaseController
 
             $appid = \app\model\Config::getValue('wechat_appid', '');
             $appsecret = \app\model\Config::getValue('wechat_appsecret', '');
-            
+
             // 3. 检查公众号配置
             if (empty($appid) || empty($appsecret)) {
                 return $this->error('微信公众号AppID或AppSecret未配置，请先配置公众号信息');
             }
 
-            $accessToken = $this->getAccessToken($appid, $appsecret);
-            if (!$accessToken) {
-                return $this->error('获取微信access_token失败，请检查公众号配置是否正确');
-            }
-
-            $count = $this->syncUsers($accessToken);
+            // access_token 获取与缓存统一交给 WechatApi 服务处理
+            $count = $this->syncUsers();
             return $this->success(['count' => $count], "成功同步 {$count} 位粉丝");
         } catch (\Exception $e) {
             return $this->error('同步失败: ' . $e->getMessage());
         }
     }
 
-    protected function getAccessToken(string $appid, string $appsecret): ?string
+    protected function syncUsers(): int
     {
-        $cacheKey = 'wechat_access_token';
-        $token = \think\facade\Cache::get($cacheKey);
-
-        if ($token) {
-            return $token;
-        }
-
-        $url = "https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid={$appid}&secret={$appsecret}";
-        $response = @file_get_contents($url);
-        
-        if (!$response) {
-            return null;
-        }
-
-        $data = json_decode($response, true);
-        if (isset($data['access_token'])) {
-            $token = $data['access_token'];
-            $expiresIn = $data['expires_in'] ?? 7200;
-            \think\facade\Cache::set($cacheKey, $token, $expiresIn - 300);
-            return $token;
-        }
-
-        return null;
-    }
-
-    protected function syncUsers(string $accessToken): int
-    {
+        $wechatApi = $this->getWechatApi();
         $count = 0;
         $nextOpenid = '';
 
         do {
-            $url = "https://api.weixin.qq.com/cgi-bin/user/get?access_token={$accessToken}&next_openid={$nextOpenid}";
-            $response = @file_get_contents($url);
-            
-            if (!$response) {
+            // 复用 WechatApi 的 getUserList，统一处理 access_token 拼接和错误重试
+            $result = $wechatApi->getUserList($nextOpenid);
+
+            if (($result['errcode'] ?? -1) !== 0) {
                 break;
             }
 
-            $data = json_decode($response, true);
-            if (!isset($data['data']['openid']) || empty($data['data']['openid'])) {
+            $payload = $result['data']['data'] ?? [];
+            $openids = $payload['openid'] ?? [];
+            if (empty($openids)) {
                 break;
             }
 
-            foreach ($data['data']['openid'] as $openid) {
-                $userInfo = $this->getUserInfo($accessToken, $openid);
-                if ($userInfo) {
-                    $this->saveUser($userInfo);
+            foreach ($openids as $openid) {
+                $userInfo = $wechatApi->getUserInfo($openid);
+                if (($userInfo['errcode'] ?? -1) === 0 && !empty($userInfo['data'])) {
+                    $this->saveUser($userInfo['data']);
                     $count++;
                 }
             }
 
-            $nextOpenid = $data['next_openid'] ?? '';
+            $nextOpenid = $payload['next_openid'] ?? '';
         } while (!empty($nextOpenid));
 
         return $count;
-    }
-
-    protected function getUserInfo(string $accessToken, string $openid): ?array
-    {
-        $url = "https://api.weixin.qq.com/cgi-bin/user/info?access_token={$accessToken}&openid={$openid}&lang=zh_CN";
-        $response = @file_get_contents($url);
-        
-        if (!$response) {
-            return null;
-        }
-
-        $data = json_decode($response, true);
-        
-        if (isset($data['errcode']) && $data['errcode'] != 0) {
-            return null;
-        }
-
-        return $data;
     }
 
     protected function saveUser(array $userInfo): void

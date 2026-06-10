@@ -1,0 +1,302 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>留言管理 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <div class="page-container">
+    <!-- 搜索区域：支持按关键词和状态筛选留言 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="searchForm">
+          <div class="layui-form-item">
+            <div class="layui-inline">
+              <label class="layui-form-label">关键词</label>
+              <div class="layui-input-inline" style="width: 200px;">
+                <input type="text" name="keyword" placeholder="请输入昵称或留言内容" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <label class="layui-form-label">状态</label>
+              <div class="layui-input-inline" style="width: 150px;">
+                <select name="status">
+                  <option value="">全部</option>
+                  <option value="0">待审核</option>
+                  <option value="1">已通过</option>
+                  <option value="2">已拒绝</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
+              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 留言数据表格 -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-body">
+        <table id="guestbookTable" lay-filter="guestbookTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格顶部工具栏：批量审核和批量删除按钮 -->
+  <script type="text/html" id="toolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="batchCheck"><i class="layui-icon layui-icon-ok-circle"></i> 批量通过</button>
+      <button class="layui-btn layui-btn-sm layui-btn-warm" lay-event="batchReject"><i class="layui-icon layui-icon-close-fill"></i> 批量拒绝</button>
+      <button class="layui-btn layui-btn-sm layui-btn-danger" lay-event="batchDel"><i class="layui-icon layui-icon-delete"></i> 批量删除</button>
+    </div>
+  </script>
+
+  <!-- 状态列模板：不同状态显示不同颜色徽章 -->
+  <script type="text/html" id="statusTpl">
+    {{# if(d.status === 0){ }}
+      <span class="layui-badge layui-bg-orange">待审核</span>
+    {{# } else if(d.status === 1){ }}
+      <span class="layui-badge layui-bg-green">已通过</span>
+    {{# } else if(d.status === 2){ }}
+      <span class="layui-badge layui-bg-red">已拒绝</span>
+    {{# } }}
+  </script>
+
+  <!-- 内容列模板：超长文本截断显示 -->
+  <script type="text/html" id="contentTpl">
+    {{# if(d.content && d.content.length > 30){ }}
+      <span title="{{ d.content }}">{{ d.content.substring(0, 30) }}...</span>
+    {{# } else { }}
+      <span>{{ d.content || '' }}</span>
+    {{# } }}
+  </script>
+
+  <!-- 操作列模板：查看详情、审核、删除按钮 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="view"><i class="layui-icon layui-icon-about"></i> 详情</button>
+    {{# if(d.status === 0){ }}
+      <button class="layui-btn layui-btn-xs" lay-event="check"><i class="layui-icon layui-icon-ok-circle"></i> 通过</button>
+      <button class="layui-btn layui-btn-xs layui-btn-warm" lay-event="reject"><i class="layui-icon layui-icon-close-fill"></i> 拒绝</button>
+    {{# } }}
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  </script>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 渲染留言数据表格
+       * 接口：GET /guestbook/list
+       * 参数：page, pageSize, keyword, status
+       */
+      const tableIns = table.render({
+        elem: '#guestbookTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/guestbook/list',
+        headers: {
+          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
+        },
+        toolbar: '#toolbarTpl',
+        defaultToolbar: ['filter', 'exports', 'print'],
+        page: true,
+        limit: 10,
+        limits: [10, 20, 50, 100],
+        /* 解析后端返回数据，适配 layui table 格式 */
+        parseData: function(res) {
+          return {
+            code: res.code === 0 ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
+        cols: [[
+          { type: 'checkbox', fixed: 'left' },
+          { field: 'id', title: 'ID', width: 80, sort: true },
+          { field: 'nickname', title: '昵称', width: 120 },
+          { field: 'content', title: '留言内容', minWidth: 250, templet: '#contentTpl' },
+          { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
+          { field: 'created_at', title: '留言时间', width: 170 },
+          { title: '操作', width: 260, fixed: 'right', toolbar: '#operateTpl' }
+        ]]
+      });
+
+      /* 搜索表单提交：将搜索条件作为表格查询参数重新加载 */
+      let searchParams = {};
+      form.on('submit(searchSubmit)', function(data) {
+        searchParams = data.field;
+        tableIns.reload({
+          page: { curr: 1 },
+          where: searchParams
+        });
+        return false;
+      });
+
+      /**
+       * 获取选中行的ID列表
+       * @returns {Array} 选中行的ID数组
+       */
+      function getCheckedIds() {
+        const checkStatus = table.checkStatus('guestbookTable');
+        return checkStatus.data.map(function(item) { return item.id; });
+      }
+
+      /* 工具栏事件：批量通过、批量拒绝、批量删除 */
+      table.on('toolbar(guestbookTable)', function(obj) {
+        const ids = getCheckedIds();
+
+        if (obj.event !== 'add' && ids.length === 0) {
+          layer.msg('请选择要操作的数据', { icon: 0 });
+          return;
+        }
+
+        if (obj.event === 'batchCheck') {
+          /* 批量通过审核 */
+          layer.confirm('确定要通过选中的 ' + ids.length + ' 条留言吗？', { icon: 3, title: '提示' }, function(index) {
+            /* 接口：POST /guestbook/batchCheck */
+            request.post('/guestbook/batchCheck', { ids: ids, status: 1 }).then(function(res) {
+              layer.msg('批量审核通过成功', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) {
+              layer.msg(err.message || '操作失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        } else if (obj.event === 'batchReject') {
+          /* 批量拒绝审核 */
+          layer.confirm('确定要拒绝选中的 ' + ids.length + ' 条留言吗？', { icon: 3, title: '提示' }, function(index) {
+            /* 接口：POST /guestbook/batchCheck */
+            request.post('/guestbook/batchCheck', { ids: ids, status: 2 }).then(function(res) {
+              layer.msg('批量拒绝成功', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) {
+              layer.msg(err.message || '操作失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        } else if (obj.event === 'batchDel') {
+          /* 批量删除 */
+          layer.confirm('确定要删除选中的 ' + ids.length + ' 条留言吗？此操作不可恢复！', { icon: 3, title: '提示' }, function(index) {
+            /* 接口：POST /guestbook/batchDelete */
+            request.post('/guestbook/batchDelete', { ids: ids }).then(function(res) {
+              layer.msg('批量删除成功', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) {
+              layer.msg(err.message || '删除失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        }
+      });
+
+      /* 行操作事件：查看详情、审核通过、审核拒绝、删除 */
+      table.on('tool(guestbookTable)', function(obj) {
+        const data = obj.data;
+
+        if (obj.event === 'view') {
+          /**
+           * 查看留言详情
+           * 接口：GET /guestbook/detail/:id
+           * 获取完整留言信息并展示在弹窗中
+           */
+          request.get('/guestbook/detail/' + data.id).then(function(res) {
+            const detail = res.data || {};
+            let html = '<div style="padding: 20px;">';
+            html += '<div class="detail-row"><span class="detail-label">ID</span><span class="detail-value">' + (detail.id || '') + '</span></div>';
+            html += '<div class="detail-row"><span class="detail-label">昵称</span><span class="detail-value">' + (detail.nickname || '') + '</span></div>';
+            html += '<div class="detail-row"><span class="detail-label">邮箱</span><span class="detail-value">' + (detail.email || '未填写') + '</span></div>';
+            html += '<div class="detail-row"><span class="detail-label">手机号</span><span class="detail-value">' + (detail.phone || '未填写') + '</span></div>';
+            html += '<div class="detail-row"><span class="detail-label">IP地址</span><span class="detail-value">' + (detail.ip || '未知') + '</span></div>';
+            html += '<div class="detail-row"><span class="detail-label">状态</span><span class="detail-value">' + getStatusText(detail.status) + '</span></div>';
+            html += '<div class="detail-row"><span class="detail-label">留言时间</span><span class="detail-value">' + (detail.created_at || '') + '</span></div>';
+            html += '<div style="margin-top: 15px; padding: 15px; background: #f5f7fa; border-radius: 4px;">';
+            html += '<div style="color: #909399; margin-bottom: 8px;">留言内容：</div>';
+            html += '<div style="color: #303133; line-height: 1.8;">' + (detail.content || '') + '</div>';
+            html += '</div>';
+            if (detail.reply) {
+              html += '<div style="margin-top: 10px; padding: 15px; background: #ecf5ff; border-radius: 4px;">';
+              html += '<div style="color: #409eff; margin-bottom: 8px;">管理员回复：</div>';
+              html += '<div style="color: #303133; line-height: 1.8;">' + detail.reply + '</div>';
+              html += '</div>';
+            }
+            html += '</div>';
+
+            layer.open({
+              type: 1,
+              title: '留言详情',
+              content: html,
+              area: ['600px', '500px']
+            });
+          }).catch(function(err) {
+            layer.msg(err.message || '获取详情失败', { icon: 2 });
+          });
+        } else if (obj.event === 'check') {
+          /* 审核通过 */
+          layer.confirm('确定要通过该留言的审核吗？', { icon: 3, title: '提示' }, function(index) {
+            /* 接口：POST /guestbook/check/:id */
+            request.post('/guestbook/check/' + data.id, { status: 1 }).then(function(res) {
+              layer.msg('审核通过', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) {
+              layer.msg(err.message || '操作失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        } else if (obj.event === 'reject') {
+          /* 审核拒绝 */
+          layer.confirm('确定要拒绝该留言吗？', { icon: 3, title: '提示' }, function(index) {
+            /* 接口：POST /guestbook/check/:id */
+            request.post('/guestbook/check/' + data.id, { status: 2 }).then(function(res) {
+              layer.msg('已拒绝', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) {
+              layer.msg(err.message || '操作失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        } else if (obj.event === 'del') {
+          /* 删除留言 */
+          layer.confirm('确定要删除该留言吗？此操作不可恢复！', { icon: 3, title: '提示' }, function(index) {
+            /* 接口：POST /guestbook/delete/:id */
+            request.post('/guestbook/delete/' + data.id).then(function(res) {
+              layer.msg('删除成功', { icon: 1 });
+              obj.del();
+            }).catch(function(err) {
+              layer.msg(err.message || '删除失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        }
+      });
+
+      /**
+       * 获取状态文本
+       * @param {number} status - 状态值：0=待审核, 1=已通过, 2=已拒绝
+       * @returns {string} 状态文本描述
+       */
+      function getStatusText(status) {
+        switch (status) {
+          case 0: return '待审核';
+          case 1: return '已通过';
+          case 2: return '已拒绝';
+          default: return '未知';
+        }
+      }
+    });
+  </script>
+</body>
+</html>

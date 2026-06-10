@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>内容列表 - RskyCMS</title>
-  <link rel="stylesheet" href="lib/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/libs/bootstrap/5.3.3/css/bootstrap.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -43,8 +43,8 @@
     <footer class="footer" id="siteFooter"></footer>
   </div>
 
-  <script src="lib/jQuery/3.7.0/jquery.min.js"></script>
-  <script src="lib/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/libs/jQuery/3.7.1/jquery.min.js"></script>
+  <script src="/static/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/ajax.js"></script>
   <script src="js/common.js"></script>
@@ -55,6 +55,8 @@
     var siteConfig = { siteName: 'RskyCMS', siteDescription: '', siteCopyright: '' };
     var pagination = { page: 1, pageSize: 10, total: 0 };
     var filterCatid = 0;
+    // 当前标签筛选（来自 URL ?tag= ），用于在标题/面包屑中展示
+    var filterTag = '';
     var categories = [];
 
     common.loadSiteConfig(function(cfg) {
@@ -64,8 +66,11 @@
       common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
     });
 
+    // 解析 URL 参数：catid（分类筛选）、tag（标签筛选）
     var catidParam = common.getQueryParam('catid');
     if (catidParam) filterCatid = parseInt(catidParam);
+    var tagParam = common.getQueryParam('tag');
+    if (tagParam) filterTag = decodeURIComponent(tagParam);
 
     function loadCategories() {
       ajax.get('/category/all')
@@ -118,8 +123,16 @@
         var cat = categories.find(function(c) { return c.id === filterCatid; });
         currentCatName = cat ? cat.name : '';
       }
-      $('#listTitle').text(currentCatName || '全部内容');
-      $('#breadcrumbCurrent').text(currentCatName || '内容列表');
+      // 标签筛选时，标题与面包屑展示"标签：xxx"，分类筛选被覆盖
+      if (filterTag) {
+        $('#listTitle').text('标签：' + filterTag);
+        $('#breadcrumbCurrent').text('标签：' + filterTag);
+        document.title = '标签：' + filterTag + ' - ' + siteConfig.siteName;
+      } else {
+        $('#listTitle').text(currentCatName || '全部内容');
+        $('#breadcrumbCurrent').text(currentCatName || '内容列表');
+        document.title = '内容列表 - ' + siteConfig.siteName;
+      }
 
       ajax.get('/content/list', params)
         .done(function(res) {

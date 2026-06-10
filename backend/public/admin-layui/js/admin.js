@@ -36,7 +36,19 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   '/module/wechat/menu': 'views/wechat-menu.html',
   '/module/wechat/messages': 'views/wechat-message-list.html',
   '/module/wechat/scenes': 'views/wechat-scene-list.html',
-  '/module/wechat/material': 'views/wechat-material-list.html'
+  '/module/wechat/material': 'views/wechat-material-list.html',
+  // --- 新增模块页面映射 ---
+  '/module/content/config': 'views/content-config.html',               // 内容模块配置
+  '/module/content/category/list': 'views/content-category-list.html', // 内容分类管理
+  '/module/content/api-rules': 'views/content-api-rules.html',         // API输出规则列表
+  '/module/content/api-rules/form': 'views/content-api-rule-form.html',// API输出规则表单
+  '/module/page/config': 'views/page-config.html',                     // 单页模块配置
+  '/module/tag/config': 'views/tag-config.html',                       // 标签模块配置
+  '/module/codegen/list': 'views/codegen-list.html',                   // 代码生成器列表
+  '/module/codegen/add': 'views/codegen-add.html',                     // 代码生成器添加/编辑
+  '/module/customapi/list': 'views/customapi-list.html',               // 万能API规则列表
+  '/module/customapi/form': 'views/customapi-form.html',               // 万能API规则表单
+  '/module/user/groups': 'views/user-group-list.html'                  // 会员组管理
 };
 
 RskyCMSAdmin.BREADCRUMB_MAP = {
@@ -75,7 +87,19 @@ RskyCMSAdmin.BREADCRUMB_MAP = {
   'views/wechat-material-list.html': ['模块', '微信管理', '素材管理'],
   'views/friendlink-config.html': ['模块', '友情链接', '模块配置'],
   'views/guestbook-config.html': ['模块', '留言管理', '模块配置'],
-  'views/advert-config.html': ['模块', '广告', '模块配置']
+  'views/advert-config.html': ['模块', '广告', '模块配置'],
+  // --- 新增模块面包屑映射 ---
+  'views/content-config.html': ['模块', '内容管理', '模块配置'],
+  'views/content-category-list.html': ['模块', '内容管理', '分类管理'],
+  'views/content-api-rules.html': ['模块', '内容管理', 'API输出规则'],
+  'views/content-api-rule-form.html': ['模块', '内容管理', 'API输出规则表单'],
+  'views/page-config.html': ['模块', '单页管理', '模块配置'],
+  'views/tag-config.html': ['模块', '标签管理', '模块配置'],
+  'views/codegen-list.html': ['模块', '代码生成器', '列表'],
+  'views/codegen-add.html': ['模块', '代码生成器', '添加/编辑'],
+  'views/customapi-list.html': ['模块', '万能API', '接口列表'],
+  'views/customapi-form.html': ['模块', '万能API', '接口表单'],
+  'views/user-group-list.html': ['用户管理', '会员组管理']
 };
 
 layui.define(['element', 'layer'], function(exports) {

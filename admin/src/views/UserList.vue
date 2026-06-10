@@ -15,7 +15,7 @@
       <div class="query-area">
         <el-form :inline="true" :model="queryForm" class="query-form">
           <el-form-item>
-            <el-input v-model="queryForm.keyword" placeholder="搜索用户名、邮箱或手机号" clearable prefix-icon="Search" style="width: 260px" />
+            <el-input v-model="queryForm.keyword" placeholder="搜索用户名、邮箱或手机号" clearable :prefix-icon="Search" style="width: 260px" />
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="loadData">搜索</el-button>
@@ -345,7 +345,7 @@
           v-model="fanSearchKeyword"
           placeholder="搜索粉丝昵称 / OpenID / UnionID"
           clearable
-          prefix-icon="Search"
+          :prefix-icon="Search"
           @input="handleSearchFans"
         />
         <el-table
@@ -387,7 +387,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus, Edit, ChatDotRound, CopyDocument, Link } from '@element-plus/icons-vue'
+import { Plus, Edit, ChatDotRound, CopyDocument, Link, Search } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import { useWechatPlugin } from '@/composables/useWechatPlugin'
 

@@ -4,13 +4,153 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>RskyCMS</title>
-  <link rel="stylesheet" href="lib/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/libs/bootstrap/5.3.3/css/bootstrap.min.css">
   <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* ================================================================
+       首页扩展样式 —— 在保留原 css/style.css 的基础上增加以下区块
+       命名统一使用 home- 前缀，避免与公共组件样式冲突
+       ================================================================ */
+
+    /* 通用区块容器：用于首页每个插件区块的标题 + 内容栅格 */
+    .home-section { margin-bottom: 40px; }
+    /* 区块标题：左侧色条 + 标题文字 + 右侧"更多"入口 */
+    .home-section-title {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 20px; font-weight: 600; color: #303133;
+      position: relative; padding-left: 16px; margin-bottom: 20px;
+    }
+    .home-section-title::before {
+      content: ''; position: absolute; left: 0; top: 4px; bottom: 4px;
+      width: 4px; border-radius: 2px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .home-section-title .home-more {
+      font-size: 14px; font-weight: 400; color: #909399; cursor: pointer;
+    }
+    .home-section-title .home-more:hover { color: #667eea; }
+
+    /* 单页列表：每项左侧图标 + 右侧标题/描述 */
+    .home-page-item {
+      display: flex; gap: 14px; padding: 18px;
+      background: #fff; border-radius: 8px; margin-bottom: 14px;
+      cursor: pointer; transition: all 0.25s ease;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .home-page-item:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
+    .home-page-icon {
+      width: 48px; height: 48px; border-radius: 8px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff; font-size: 22px;
+    }
+    .home-page-body { flex: 1; min-width: 0; }
+    .home-page-body h4 { font-size: 16px; color: #303133; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .home-page-body p { font-size: 13px; color: #909399; margin: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+    /* 标签云：行内排布，每个标签尺寸根据引用量大小动态变化 */
+    .home-tagcloud {
+      background: #fff; padding: 22px; border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .home-tagcloud-item {
+      display: inline-block; margin: 6px;
+      padding: 6px 14px; border-radius: 20px; cursor: pointer;
+      color: #fff; text-decoration: none;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .home-tagcloud-item:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+    .home-tagcloud-item.home-tag-size-1 { font-size: 14px; padding: 4px 10px; }
+    .home-tagcloud-item.home-tag-size-2 { font-size: 16px; padding: 6px 14px; }
+    .home-tagcloud-item.home-tag-size-3 { font-size: 18px; padding: 8px 16px; font-weight: 600; }
+
+    /* 广告区块：3 列响应式，图片型广告展示大图 + 渐变遮罩 */
+    .home-advert-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+    .home-advert-card {
+      position: relative; border-radius: 10px; overflow: hidden;
+      background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      cursor: pointer; min-height: 180px;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .home-advert-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(102,126,234,0.18); }
+    .home-advert-image { position: relative; width: 100%; height: 200px; overflow: hidden; }
+    .home-advert-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .home-advert-image-overlay {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      padding: 16px; color: #fff;
+      background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 100%);
+    }
+    .home-advert-image-overlay h4 { margin: 0; font-size: 16px; font-weight: 600; }
+    /* 文字型广告：渐变背景 + 标题 + 描述 */
+    .home-advert-text {
+      padding: 24px; min-height: 180px; display: flex; flex-direction: column; justify-content: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff;
+    }
+    .home-advert-text h4 { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+    .home-advert-text p { font-size: 13px; opacity: 0.9; margin: 0; }
+    .home-advert-text .arrow { font-size: 24px; margin-top: 10px; }
+    /* 富文本/代码型广告：直接渲染 content */
+    .home-advert-code { padding: 18px; }
+    .home-advert-code h4 { font-size: 16px; font-weight: 600; margin-bottom: 8px; color: #303133; }
+    .home-advert-code .body { font-size: 13px; color: #606266; line-height: 1.6; }
+
+    /* 最新留言：单列列表 */
+    .home-guestbook { background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); padding: 8px 22px; }
+    .home-guestbook-item { padding: 16px 0; border-bottom: 1px solid #f0f0f0; }
+    .home-guestbook-item:last-child { border-bottom: none; }
+    .home-guestbook-head { display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .home-guestbook-name { font-weight: 600; color: #303133; font-size: 15px; }
+    .home-guestbook-time { color: #c0c4cc; font-size: 13px; }
+    .home-guestbook-title { font-weight: 500; color: #303133; margin-bottom: 4px; font-size: 14px; }
+    .home-guestbook-content { color: #606266; font-size: 14px; line-height: 1.6; }
+    .home-guestbook-reply { margin-top: 8px; padding: 8px 12px; background: #f0f9eb; border-radius: 6px; font-size: 13px; color: #67c23a; }
+
+    /* 友情链接：响应式网格 */
+    .home-friendlink-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .home-friendlink-item {
+      display: flex; align-items: center; gap: 12px; padding: 14px;
+      background: #fff; border-radius: 8px; text-decoration: none; color: inherit;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .home-friendlink-item:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(102,126,234,0.15); }
+    .home-friendlink-logo {
+      width: 40px; height: 40px; border-radius: 6px; flex-shrink: 0; object-fit: cover;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px;
+    }
+    .home-friendlink-body { min-width: 0; flex: 1; }
+    .home-friendlink-name { font-size: 14px; font-weight: 600; color: #303133; margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .home-friendlink-desc { font-size: 12px; color: #909399; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  </style>
 </head>
 <body>
+  <!--
+    页面：网站首页 (index.html)
+    用途：在保留原项目逻辑（站点配置、导航、微信登录）的基础上，
+         整合所有"非微信"插件的内容区块集中展示。
+         通过并行的 ajax 请求拉取每个插件的列表数据，
+         任意插件未安装时（HTTP 403）该区块自动隐藏，不影响其他模块。
+
+    接口：
+      - GET  /api/v1/content/list           拉取最新内容（已有，保留原逻辑）
+      - GET  /api/v1/page/all               拉取所有已启用单页
+      - GET  /api/v1/tag/all                拉取所有标签
+      - GET  /api/v1/advert/all             拉取所有已启用广告
+      - GET  /api/v1/guestbook/frontList    拉取最新已审核留言（首页取 5 条）
+      - GET  /api/v1/friendlink/all         拉取所有已启用友情链接
+      - GET  /api/v1/wechat/config          拉取微信配置（保留原项目原有逻辑）
+  -->
   <div style="min-height:100vh;display:flex;flex-direction:column;">
     <header class="header" id="siteHeader"></header>
     <main class="main">
+      <!-- 顶部 Banner：站点名 + 描述 + 微信登录按钮（保留原逻辑） -->
       <div class="banner" id="siteBanner">
         <h2 id="bannerTitle">RskyCMS</h2>
         <p id="bannerDesc">一个功能完善的内容管理系统</p>
@@ -18,25 +158,96 @@
           <button class="btn btn-success btn-lg" id="wechatLoginAction">微信授权登录</button>
         </div>
       </div>
-      <div class="content-section">
-        <h3>最新内容</h3>
+
+      <!-- ================================================================
+           区块 1：最新内容（content 插件）—— 保留原有逻辑
+           ================================================================ -->
+      <div class="home-section">
+        <div class="home-section-title">
+          <span>最新内容</span>
+          <span class="home-more" onclick="location.href='content.html'">更多 →</span>
+        </div>
         <div class="row" id="contentList"></div>
+      </div>
+
+      <!-- ================================================================
+           区块 2：单页推荐（page 插件）—— 取最新 6 条已启用单页
+           ================================================================ -->
+      <div class="home-section" id="pageSection" style="display:none;">
+        <div class="home-section-title">
+          <span>单页推荐</span>
+          <span class="home-more" onclick="location.href='page-list.html'">更多 →</span>
+        </div>
+        <div class="row" id="pageList"></div>
+      </div>
+
+      <!-- ================================================================
+           区块 3：热门标签（tag 插件）—— 引用数越高标签越大
+           ================================================================ -->
+      <div class="home-section" id="tagSection" style="display:none;">
+        <div class="home-section-title">
+          <span>热门标签</span>
+          <span class="home-more" onclick="location.href='tag-list.html'">更多 →</span>
+        </div>
+        <div class="home-tagcloud" id="tagCloud"></div>
+      </div>
+
+      <!-- ================================================================
+           区块 4：精选推荐（advert 插件）—— 仅展示最多 3 条已启用广告
+           ================================================================ -->
+      <div class="home-section" id="advertSection" style="display:none;">
+        <div class="home-section-title">
+          <span>精选推荐</span>
+          <span class="home-more" onclick="location.href='advert-list.html'">更多 →</span>
+        </div>
+        <div class="home-advert-grid" id="advertList"></div>
+      </div>
+
+      <!-- ================================================================
+           区块 5：最新留言（guestbook 插件）—— 展示 5 条最新已审核留言
+           ================================================================ -->
+      <div class="home-section" id="guestbookSection" style="display:none;">
+        <div class="home-section-title">
+          <span>最新留言</span>
+          <span class="home-more" onclick="location.href='guestbook.html'">更多 →</span>
+        </div>
+        <div class="home-guestbook" id="guestbookList"></div>
+      </div>
+
+      <!-- ================================================================
+           区块 6：友情链接（friendlink 插件）—— logo + 名称 + 描述
+           ================================================================ -->
+      <div class="home-section" id="friendlinkSection" style="display:none;">
+        <div class="home-section-title">
+          <span>友情链接</span>
+          <span class="home-more" onclick="location.href='friendlink-list.html'">更多 →</span>
+        </div>
+        <div class="home-friendlink-grid" id="friendlinkList"></div>
       </div>
     </main>
     <footer class="footer" id="siteFooter"></footer>
   </div>
 
-  <script src="lib/jQuery/3.7.0/jquery.min.js"></script>
-  <script src="lib/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/libs/jQuery/3.7.1/jquery.min.js"></script>
+  <script src="/static/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/ajax.js"></script>
   <script src="js/common.js"></script>
+  <!-- 微信 JSSDK：站点名/描述就绪后通过 RskyWechatShare.setData 注入 -->
+  <script src="/static/libs/wechat/wechat.js"></script>
+  <script src="/static/libs/wechat/wechat-share-init.js"></script>
   <script>
+  // ================================================================
+  // DOM 就绪后执行业务逻辑
+  // 整体策略：站点配置加载后渲染头/尾，微信配置单独请求不阻塞插件加载
+  // 各插件数据并行加载，使用 jQuery Deferred 控制整体流程
+  // ================================================================
   $(function() {
     var ajax = RskyCMS.ajax;
     var common = RskyCMS.common;
     var siteConfig = { siteName: 'RskyCMS', siteDescription: '', siteCopyright: '' };
 
+    // 1. 加载站点配置并渲染头/尾（保留原项目原有逻辑）
     common.loadSiteConfig(function(cfg) {
       siteConfig = cfg;
       document.title = siteConfig.siteName;
@@ -44,8 +255,20 @@
       $('#bannerDesc').text(siteConfig.siteDescription || '一个功能完善的内容管理系统');
       common.renderHeader($('#siteHeader'), siteConfig.siteName, 'home');
       common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
+      // 微信分享：使用站点基础信息
+      if (window.RskyWechatShare) {
+        window.RskyWechatShare.init({ apiBase: RskyCMS.config.apiBaseURL });
+        window.RskyWechatShare.setData({
+          title: siteConfig.siteName,
+          desc: siteConfig.siteDescription || ('欢迎访问 ' + siteConfig.siteName),
+          link: window.location.href,
+          imgUrl: siteConfig.siteLogo || (window.location.origin + '/static/images/share-default.png')
+        });
+      }
     });
 
+    // 2. 最新内容（content 插件）—— 保留原项目原有逻辑
+    // 接口：GET /api/v1/content/list
     ajax.get('/content/list', { limit: 6, status: 1 })
       .done(function(res) {
         var list = res.data.list || [];
@@ -58,7 +281,7 @@
           html += '<div class="col-12 col-sm-6 col-md-4">';
           html += '<div class="card content-card" onclick="location.href=\'content-detail.html?slug=' + item.slug + '\'">';
           if (item.thumb) {
-            html += '<img src="' + item.thumb + '" class="card-cover" alt="">';
+            html += '<img src="' + item.thumb + '" class="card-cover" alt="" onerror="this.style.display=\'none\'">';
           } else {
             html += '<div class="card-cover-placeholder">📄</div>';
           }
@@ -76,18 +299,216 @@
         common.showEmpty($('#contentList'), '加载失败');
       });
 
+    // ================================================================
+    // 3. 单页推荐（page 插件）
+    // 接口：GET /api/v1/page/all
+    // ================================================================
+    ajax.get('/page/all')
+      .done(function(res) {
+        var list = (res.data || []).slice(0, 6);
+        if (list.length === 0) return;
+        var html = '';
+        list.forEach(function(item) {
+          html += '<div class="col-12 col-sm-6 col-md-4">';
+          html += '<div class="home-page-item" onclick="location.href=\'page-detail.html?slug=' + (item.slug || '') + '\'">';
+          html += '<div class="home-page-icon">📄</div>';
+          html += '<div class="home-page-body">';
+          html += '<h4>' + (item.title || '未命名单页') + '</h4>';
+          html += '<p>' + (item.description || '暂无描述') + '</p>';
+          html += '</div></div></div>';
+        });
+        $('#pageList').html(html);
+        // 有数据时才显示区块标题
+        $('#pageSection').show();
+      })
+      .fail(function(err) {
+        // 403 表示插件未安装，console 提示即可，不显示错误
+        if (err && err.message === '403') console.log('Page module not available');
+      });
+
+    // ================================================================
+    // 4. 热门标签（tag 插件）
+    // 接口：GET /api/v1/tag/all
+    // ================================================================
+    ajax.get('/tag/all')
+      .done(function(res) {
+        var list = res.data || [];
+        if (list.length === 0) return;
+        // 标签尺寸根据 count 分 3 个等级（>50、>10、其他）
+        function getTagSizeLevel(tag) {
+          var c = (tag && tag.count) || 0;
+          if (c >= 50) return 3;
+          if (c >= 10) return 2;
+          return 1;
+        }
+        // Bootstrap 配色 5 种循环
+        var colors = ['bg-primary', 'bg-success', 'bg-info', 'bg-warning', 'bg-danger'];
+        var html = '';
+        list.forEach(function(tag, idx) {
+          var colorClass = colors[(tag.id || idx) % colors.length];
+          var sizeClass = 'home-tag-size-' + getTagSizeLevel(tag);
+          html += '<a href="content.html?tag=' + encodeURIComponent(tag.name || '') + '" class="home-tagcloud-item ' + colorClass + ' ' + sizeClass + '">';
+          html += (tag.name || '');
+          if (tag.count) {
+            html += ' (' + tag.count + ')';
+          }
+          html += '</a>';
+        });
+        $('#tagCloud').html(html);
+        $('#tagSection').show();
+      })
+      .fail(function(err) {
+        if (err && err.message === '403') console.log('Tag module not available');
+      });
+
+    // ================================================================
+    // 5. 精选推荐（advert 插件）
+    // 接口：GET /api/v1/advert/all
+    // ================================================================
+    ajax.get('/advert/all')
+      .done(function(res) {
+        var list = (res.data || []).slice(0, 3);
+        if (list.length === 0) return;
+        var html = '';
+        list.forEach(function(ad) {
+          var title = ad.title || ad.name || '广告';
+          var link = ad.link || ad.url || '';
+          var type = (ad.type || '').toLowerCase();
+
+          html += '<div class="home-advert-card" data-id="' + (ad.id || 0) + '" data-link="' + link + '">';
+
+          if (type === 'image') {
+            // 图片型：封面 + 渐变 + 标题
+            var img = ad.image || ad.imageUrl || ad.cover || '';
+            html += '<div class="home-advert-image">';
+            if (img) {
+              html += '<img src="' + img + '" alt="' + title + '" onerror="this.style.display=\'none\'">';
+            }
+            html += '<div class="home-advert-image-overlay"><h4>' + title + '</h4></div>';
+            html += '</div>';
+          } else if (type === 'text') {
+            // 文字型：渐变背景 + 标题 + 描述 + 箭头
+            html += '<div class="home-advert-text">';
+            html += '<h4>' + title + '</h4>';
+            html += '<p>' + (ad.description || ad.content || '了解更多') + '</p>';
+            html += '<div class="arrow">→</div>';
+            html += '</div>';
+          } else {
+            // 富文本/代码型：直接渲染 content
+            html += '<div class="home-advert-code">';
+            html += '<h4>' + title + '</h4>';
+            html += '<div class="body">' + (ad.content || ad.description || '') + '</div>';
+            html += '</div>';
+          }
+
+          html += '</div>';
+        });
+        $('#advertList').html(html);
+        $('#advertSection').show();
+
+        // 绑定点击事件（事件委托 + 静默上报）
+        $('#advertList').off('click', '.home-advert-card').on('click', '.home-advert-card', function() {
+          var $card = $(this);
+          var id = $card.data('id');
+          var link = $card.data('link');
+          // POST /api/v1/advert/click/:id 上报点击
+          if (id) {
+            ajax.post('/advert/click/' + id).done(function() {}).fail(function() {});
+          }
+          if (link) {
+            window.open(link, '_blank', 'noopener,noreferrer');
+          }
+        });
+      })
+      .fail(function(err) {
+        if (err && err.message === '403') console.log('Advert module not available');
+      });
+
+    // ================================================================
+    // 6. 最新留言（guestbook 插件）
+    // 接口：GET /api/v1/guestbook/frontList?page=1&limit=5
+    // ================================================================
+    ajax.get('/guestbook/frontList', { page: 1, limit: 5 })
+      .done(function(res) {
+        var list = (res.data && res.data.list) || [];
+        if (list.length === 0) return;
+        var html = '';
+        list.forEach(function(item) {
+          html += '<div class="home-guestbook-item">';
+          html += '<div class="home-guestbook-head">';
+          html += '<span class="home-guestbook-name">' + (item.name || '匿名') + '</span>';
+          html += '<span class="home-guestbook-time">' + common.formatTime(item.addtime) + '</span>';
+          html += '</div>';
+          if (item.title) {
+            html += '<div class="home-guestbook-title">' + item.title + '</div>';
+          }
+          html += '<div class="home-guestbook-content">' + (item.bookmsg || '') + '</div>';
+          if (item.reply) {
+            html += '<div class="home-guestbook-reply"><strong>管理员回复：</strong>' + item.reply + '</div>';
+          }
+          html += '</div>';
+        });
+        $('#guestbookList').html(html);
+        $('#guestbookSection').show();
+      })
+      .fail(function(err) {
+        if (err && err.message === '403') console.log('Guestbook module not available');
+      });
+
+    // ================================================================
+    // 7. 友情链接（friendlink 插件）
+    // 接口：GET /api/v1/friendlink/all
+    // ================================================================
+    ajax.get('/friendlink/all')
+      .done(function(res) {
+        var list = res.data || [];
+        if (list.length === 0) return;
+        var html = '';
+        list.forEach(function(item) {
+          var logo = item.logo || item.logoUrl || item.icon || '';
+          var name = item.name || item.sitename || item.title || '未命名';
+          var desc = item.description || item.desc || '';
+          var url = item.url || item.link || item.siteurl || '#';
+          // 取首字母作为无 logo 时的占位
+          var initial = (name || '?').charAt(0).toUpperCase();
+
+          html += '<a href="' + url + '" target="_blank" rel="noopener noreferrer" class="home-friendlink-item" title="' + name + '">';
+          if (logo) {
+            html += '<img src="' + logo + '" alt="' + name + '" class="home-friendlink-logo" onerror="this.outerHTML=\'<span class=home-friendlink-logo>' + initial + '</span>\'">';
+          } else {
+            html += '<span class="home-friendlink-logo">' + initial + '</span>';
+          }
+          html += '<div class="home-friendlink-body">';
+          html += '<div class="home-friendlink-name">' + name + '</div>';
+          if (desc) {
+            html += '<div class="home-friendlink-desc">' + desc + '</div>';
+          }
+          html += '</div></a>';
+        });
+        $('#friendlinkList').html(html);
+        $('#friendlinkSection').show();
+      })
+      .fail(function(err) {
+        if (err && err.message === '403') console.log('Friendlink module not available');
+      });
+
+    // ================================================================
+    // 8. 微信相关（保留原项目原有逻辑）
+    // ================================================================
     var wechatAuthScope = 'snsapi_userinfo';
     var isWechat = navigator.userAgent.toLowerCase().indexOf('micromessenger') !== -1;
 
     ajax.get('/wechat/config')
       .done(function(res) {
         var data = res.data || {};
+        // 当处于微信浏览器 + 微信服务启用 + 微信登录启用 + 未登录 时显示登录按钮
         if (isWechat && data.wechat_service_enabled && data.wechat_login_enabled && !ajax.isLoggedIn()) {
           $('#wechatLoginBtn').show();
         }
         if (data.wechat_auth_scope) {
           wechatAuthScope = data.wechat_auth_scope;
         }
+        // 微信浏览器 + 微信网页授权启用 + URL 中没有 code/state 时，自动跳转授权
         if (isWechat && data.wechat_service_enabled && data.wechat_web_auth_enabled) {
           if (!code && !state) {
             wechatAutoRedirect('auth');
@@ -96,6 +517,7 @@
       })
       .fail(function() {});
 
+    // 微信自动跳转授权
     function wechatAutoRedirect(purpose) {
       var currentUrl = window.location.href.split('?')[0];
       ajax.get('/wechat/authorize', { redirect_uri: currentUrl, scope: wechatAuthScope, purpose: purpose })
@@ -107,6 +529,7 @@
         .fail(function() {});
     }
 
+    // 微信登录按钮点击
     $('#wechatLoginAction').on('click', function() {
       var currentUrl = window.location.href.split('?')[0];
       ajax.get('/wechat/authorize', { redirect_uri: currentUrl, scope: wechatAuthScope, purpose: 'login' })
@@ -120,6 +543,7 @@
         });
     });
 
+    // 微信回调处理：当 URL 携带 code/state 时调用 /wechat/callback 换取用户信息
     var urlParams = new URLSearchParams(window.location.search);
     var code = urlParams.get('code');
     var state = urlParams.get('state');

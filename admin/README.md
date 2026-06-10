@@ -94,8 +94,7 @@ npm run preview:prod
 4. 路由自动生成并注册
 
 **详细文档**：
-- [自动路由系统使用指南](../.trae/documents/自动路由系统使用指南.md)
-- [CMS插件模块开发标准规范](../.trae/documents/CMS插件模块开发标准规范.md)
+- [插件系统文档](../code-wiki/docs/05-插件系统.md) - 包含自动路由和插件开发标准规范
 
 ## 目录结构
 

@@ -1,0 +1,205 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API输出规则列表 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <div class="page-container">
+    <!-- API输出规则列表页面：管理内容模块的API输出规则，支持启用/禁用、复制、删除 -->
+
+    <!-- 搜索区域 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="searchForm">
+          <div class="layui-form-item">
+            <div class="layui-inline">
+              <label class="layui-form-label">关键词</label>
+              <div class="layui-input-inline" style="width: 200px;">
+                <input type="text" name="keyword" placeholder="规则名称/规则键名" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <label class="layui-form-label">状态</label>
+              <div class="layui-input-inline" style="width: 150px;">
+                <select name="status">
+                  <option value="">全部</option>
+                  <option value="1">启用</option>
+                  <option value="0">禁用</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
+              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 数据表格区域 -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-body">
+        <table id="rulesTable" lay-filter="rulesTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格顶部工具栏模板 -->
+  <script type="text/html" id="toolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增规则</button>
+    </div>
+  </script>
+
+  <!-- 状态列模板：1=启用(绿色), 0=禁用(灰色) -->
+  <script type="text/html" id="statusTpl">
+    {{# if(d.status === 1){ }}
+      <span class="layui-badge layui-bg-green">启用</span>
+    {{# } else { }}
+      <span class="layui-badge layui-bg-gray">禁用</span>
+    {{# } }}
+  </script>
+
+  <!-- 操作列模板：编辑(跳转新标签页)、复制、切换状态、删除 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="copy"><i class="layui-icon layui-icon-file"></i> 复制</button>
+    {{# if(d.status === 1){ }}
+    <button class="layui-btn layui-btn-xs layui-btn-warm" lay-event="toggleStatus"><i class="layui-icon layui-icon-pause"></i> 禁用</button>
+    {{# } else { }}
+    <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="toggleStatus"><i class="layui-icon layui-icon-play"></i> 启用</button>
+    {{# } }}
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  </script>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 渲染API输出规则数据表格
+       * API: GET /content/api-rules
+       * 参数: page, pageSize, keyword, status
+       */
+      const tableIns = table.render({
+        elem: '#rulesTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/content/api-rules',
+        headers: {
+          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
+        },
+        toolbar: '#toolbarTpl',
+        defaultToolbar: ['filter', 'exports', 'print'],
+        page: true,
+        limit: 10,
+        limits: [10, 20, 50, 100],
+        /* 解析后端返回数据，适配layui表格格式 */
+        parseData: function(res) {
+          return {
+            code: res.code === 0 ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
+        cols: [[
+          { field: 'id', title: 'ID', width: 80, sort: true },
+          { field: 'name', title: '规则名称', minWidth: 160 },
+          { field: 'rule_key', title: '规则键名', width: 160 },
+          { field: 'table_name', title: '数据表', width: 150 },
+          { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
+          { field: 'sort', title: '排序', width: 80, sort: true },
+          { field: 'update_time', title: '更新时间', width: 180 },
+          { title: '操作', width: 300, fixed: 'right', toolbar: '#operateTpl' }
+        ]]
+      });
+
+      /* 搜索表单提交，重载表格到第一页 */
+      let searchParams = {};
+      form.on('submit(searchSubmit)', function(data) {
+        searchParams = data.field;
+        tableIns.reload({
+          page: { curr: 1 },
+          where: searchParams
+        });
+        return false;
+      });
+
+      /* 工具栏事件：新增规则（在新标签页中打开表单页） */
+      table.on('toolbar(rulesTable)', function(obj) {
+        if (obj.event === 'add') {
+          // 在父框架中打开新标签页，加载API规则表单页
+          parent.layui.admin.openTab('新增API规则', 'views/content-api-rule-form.html', '/content/api-rules/add');
+        }
+      });
+
+      /* 行操作事件处理 */
+      table.on('tool(rulesTable)', function(obj) {
+        const data = obj.data;
+
+        switch (obj.event) {
+          case 'edit':
+            // 编辑：在新标签页中打开表单页，传入规则ID
+            parent.layui.admin.openTab('编辑API规则', 'views/content-api-rule-form.html?id=' + data.id, '/content/api-rules/edit/' + data.id);
+            break;
+
+          case 'copy':
+            // 复制规则
+            // API: POST /content/api-rules/copy/:id
+            layer.confirm('确定要复制规则【' + data.name + '】吗？', { icon: 3, title: '确认复制' }, function(index) {
+              request.post('/content/api-rules/copy/' + data.id).then(function(res) {
+                layer.msg('复制成功', { icon: 1 });
+                tableIns.reload();
+              }).catch(function(err) {
+                layer.msg(err.message || '复制失败', { icon: 2 });
+              });
+              layer.close(index);
+            });
+            break;
+
+          case 'toggleStatus':
+            // 切换规则启用/禁用状态
+            // API: POST /content/api-rules/toggleStatus/:id
+            var statusText = data.status === 1 ? '禁用' : '启用';
+            layer.confirm('确定要' + statusText + '规则【' + data.name + '】吗？', { icon: 3, title: '确认操作' }, function(index) {
+              request.post('/content/api-rules/toggleStatus/' + data.id).then(function(res) {
+                layer.msg(statusText + '成功', { icon: 1 });
+                tableIns.reload();
+              }).catch(function(err) {
+                layer.msg(err.message || '操作失败', { icon: 2 });
+              });
+              layer.close(index);
+            });
+            break;
+
+          case 'del':
+            // 删除规则
+            // API: POST /content/api-rules/delete/:id
+            layer.confirm('确定要删除规则【' + data.name + '】吗？删除后不可恢复！', { icon: 3, title: '确认删除' }, function(index) {
+              request.post('/content/api-rules/delete/' + data.id).then(function(res) {
+                layer.msg('删除成功', { icon: 1 });
+                obj.del();
+              }).catch(function(err) {
+                layer.msg(err.message || '删除失败', { icon: 2 });
+              });
+              layer.close(index);
+            });
+            break;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

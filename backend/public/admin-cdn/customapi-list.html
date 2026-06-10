@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>万能API规则 - RskyCMS Admin</title>
+  <link rel="stylesheet" href="/static/libs/element-plus/index.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="layout-container"></div>
+  </div>
+  <script src="/static/libs/vue/3.5.34/vue.global.prod.js"></script>
+  <script src="/static/libs/element-plus/index.full.js"></script>
+  <script src="/static/libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/locale-zh.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    /**
+     * 万能API规则列表页
+     * 功能：管理自定义API规则，支持启用/禁用、复制、删除等操作
+     * API端点：
+     *   GET  /custom-api-rule/list           - 获取规则列表（支持分页、关键词和状态筛选）
+     *   POST /custom-api-rule/toggleStatus/:id - 切换规则启用/禁用状态
+     *   POST /custom-api-rule/copy/:id       - 复制规则
+     *   POST /custom-api-rule/delete/:id     - 删除规则
+     */
+    const { createApp, ref, reactive, onMounted } = Vue;
+    const { ElMessage, ElMessageBox } = ElementPlus;
+    const { store, request } = RskyCMSAdmin;
+
+    function initPage(contentContainer) {
+      createApp({
+        template: `
+          <div class="page-container">
+            <el-card>
+              <!-- 搜索栏：支持关键词搜索和状态筛选 -->
+              <div class="search-bar">
+                <el-form :inline="true" :model="searchForm">
+                  <el-form-item label="关键词">
+                    <el-input v-model="searchForm.keyword" placeholder="规则名称/规则键" clearable @keyup.enter="loadData" />
+                  </el-form-item>
+                  <el-form-item label="状态">
+                    <el-select v-model="searchForm.status" placeholder="请选择状态" clearable>
+                      <el-option label="启用" :value="1" />
+                      <el-option label="禁用" :value="0" />
+                    </el-select>
+                  </el-form-item>
+                  <el-form-item>
+                    <el-button type="primary" @click="loadData">
+                      <el-icon><Search /></el-icon> 查询
+                    </el-button>
+                    <el-button type="success" @click="handleAdd">
+                      <el-icon><Plus /></el-icon> 新增
+                    </el-button>
+                  </el-form-item>
+                </el-form>
+              </div>
+
+              <!-- 数据表格 -->
+              <el-table :data="tableData" v-loading="loading" border stripe>
+                <el-table-column prop="id" label="ID" width="80" />
+                <el-table-column prop="name" label="规则名称" min-width="140" />
+                <el-table-column prop="rule_key" label="规则键" min-width="120" />
+                <!-- API地址：根据 rule_key 拼接完整API路径 -->
+                <el-table-column label="API地址" min-width="220">
+                  <template #default="{ row }">
+                    <el-tag type="info" effect="plain">/api/v1/custom-api/{{ row.rule_key }}</el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="max_rows" label="最大行数" width="100" align="center" />
+                <!-- 缓存启用状态：使用标签展示 -->
+                <el-table-column prop="cache_enabled" label="缓存" width="80" align="center">
+                  <template #default="{ row }">
+                    <el-tag :type="row.cache_enabled === 1 ? 'success' : 'info'" size="small">
+                      {{ row.cache_enabled === 1 ? '是' : '否' }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <!-- 状态开关：直接在表格中切换 -->
+                <el-table-column label="状态" width="100" align="center">
+                  <template #default="{ row }">
+                    <el-switch
+                      v-model="row.status"
+                      :active-value="1"
+                      :inactive-value="0"
+                      @change="handleToggleStatus(row)"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column prop="sort" label="排序" width="80" align="center" />
+                <el-table-column prop="update_time" label="更新时间" width="170" />
+                <el-table-column label="操作" width="200" fixed="right" align="center">
+                  <template #default="{ row }">
+                    <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+                    <el-button type="success" size="small" link @click="handleCopy(row)">复制</el-button>
+                    <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+
+              <!-- 分页组件 -->
+              <div class="pagination-container">
+                <el-pagination
+                  v-model:current-page="pagination.page"
+                  v-model:page-size="pagination.pageSize"
+                  :page-sizes="[10, 20, 50, 100]"
+                  :total="pagination.total"
+                  layout="total, sizes, prev, pager, next, jumper"
+                  @size-change="loadData"
+                  @current-change="loadData"
+                />
+              </div>
+            </el-card>
+          </div>
+        `,
+        setup() {
+          /** 加载状态标识 */
+          const loading = ref(false);
+          /** 表格数据列表 */
+          const tableData = ref([]);
+          /** 搜索表单数据 */
+          const searchForm = reactive({ keyword: '', status: '' });
+          /** 分页参数 */
+          const pagination = reactive({ page: 1, pageSize: 10, total: 0 });
+
+          /**
+           * 加载万能API规则列表数据
+           * 调用 GET /custom-api-rule/list 接口
+           */
+          const loadData = async () => {
+            loading.value = true;
+            try {
+              const params = {
+                page: pagination.page,
+                pageSize: pagination.pageSize,
+                keyword: searchForm.keyword,
+                status: searchForm.status
+              };
+              const res = await request.get('/custom-api-rule/list', { params });
+              if (res.code === 0) {
+                tableData.value = res.data.list || [];
+                pagination.total = res.data.total || 0;
+              }
+            } catch (e) {
+              ElMessage.error('加载数据失败');
+            } finally {
+              loading.value = false;
+            }
+          };
+
+          /** 跳转到新增页面 */
+          const handleAdd = () => {
+            window.location.href = 'customapi-form.html';
+          };
+
+          /**
+           * 跳转到编辑页面
+           * @param {Object} row - 当前行数据
+           */
+          const handleEdit = (row) => {
+            window.location.href = 'customapi-form.html?id=' + row.id;
+          };
+
+          /**
+           * 切换规则启用/禁用状态
+           * 调用 POST /custom-api-rule/toggleStatus/:id 接口
+           * @param {Object} row - 当前行数据
+           */
+          const handleToggleStatus = async (row) => {
+            try {
+              const res = await request.post('/custom-api-rule/toggleStatus/' + row.id);
+              if (res.code === 0) {
+                ElMessage.success('状态更新成功');
+              } else {
+                // 更新失败时恢复原状态
+                ElMessage.error(res.message || '状态更新失败');
+                loadData();
+              }
+            } catch (e) {
+              ElMessage.error('状态更新失败');
+              loadData();
+            }
+          };
+
+          /**
+           * 复制规则
+           * 调用 POST /custom-api-rule/copy/:id 接口
+           * @param {Object} row - 当前行数据
+           */
+          const handleCopy = async (row) => {
+            try {
+              await ElMessageBox.confirm('确定要复制此规则吗？', '确认复制', {
+                confirmButtonText: '确定',
+                cancelButtonText: '取消',
+                type: 'info'
+              });
+              const res = await request.post('/custom-api-rule/copy/' + row.id);
+              if (res.code === 0) {
+                ElMessage.success('复制成功');
+                loadData();
+              } else {
+                ElMessage.error(res.message || '复制失败');
+              }
+            } catch (e) {
+              if (e !== 'cancel') ElMessage.error('复制失败');
+            }
+          };
+
+          /**
+           * 删除规则
+           * 调用 POST /custom-api-rule/delete/:id 接口
+           * @param {Object} row - 当前行数据
+           */
+          const handleDelete = async (row) => {
+            try {
+              await ElMessageBox.confirm('确定要删除此规则吗？删除后不可恢复。', '确认删除', {
+                confirmButtonText: '确定',
+                cancelButtonText: '取消',
+                type: 'warning'
+              });
+              const res = await request.post('/custom-api-rule/delete/' + row.id);
+              if (res.code === 0) {
+                ElMessage.success('删除成功');
+                loadData();
+              } else {
+                ElMessage.error(res.message || '删除失败');
+              }
+            } catch (e) {
+              if (e !== 'cancel') ElMessage.error('删除失败');
+            }
+          };
+
+          onMounted(() => { loadData(); });
+
+          return {
+            loading, tableData, searchForm, pagination,
+            loadData, handleAdd, handleEdit, handleToggleStatus, handleCopy, handleDelete
+          };
+        }
+      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
+    }
+
+    store.checkAuth();
+    store.fetchUserInfo();
+    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
+      initPage(contentContainer);
+    });
+  </script>
+</body>
+</html>

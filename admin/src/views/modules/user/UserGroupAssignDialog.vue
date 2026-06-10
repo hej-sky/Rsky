@@ -145,9 +145,11 @@ watch(visible, (val) => {
 /**
  * 获取等级标签类型
  */
+// 修复 el-tag type 校验：level 在 1-9 时必须返回合法默认值
+// （不能返回空字符串 ''，否则触发 Element Plus "Invalid prop: type" 警告）
 const getLevelTagType = (level: number) => {
   if (level === 0) return 'info'
-  if (level < 10) return ''
+  if (level < 10) return 'info'
   if (level < 20) return 'primary'
   if (level < 30) return 'success'
   return 'warning'

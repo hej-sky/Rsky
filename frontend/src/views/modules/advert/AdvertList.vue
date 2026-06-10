@@ -48,7 +48,8 @@
               </div>
               <div v-else class="advert-custom">
                 <h4>{{ advert.title }}</h4>
-                <div v-html="advert.content"></div>
+                <!-- 修复 P0-9: 使用 DOMPurify 过滤后的安全 HTML，防止 XSS 注入 -->
+                <div v-html="sanitizeContent(advert.content)"></div>
               </div>
             </div>
             <el-empty v-if="!loading && advertList.length === 0" description="暂无广告" />
@@ -68,6 +69,7 @@ import { useRouter } from 'vue-router'
 import { Link } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
+import { sanitizeHtml } from '@/utils/sanitize'
 
 const router = useRouter()
 const advertList = ref<any[]>([])
@@ -97,8 +99,16 @@ const handleClick = async (advert: any) => {
     } catch (error) {
       console.error('记录点击失败:', error)
     }
-    window.open(advert.link, '_blank')
+    // 修复 P1-5 (Tab-Nabbing): window.open 添加 noopener,noreferrer 防止钓鱼
+    window.open(advert.link, '_blank', 'noopener,noreferrer')
   }
+}
+
+/**
+ * 修复 P0-9: 对广告自定义内容做 XSS 过滤
+ */
+const sanitizeContent = (content: string): string => {
+  return sanitizeHtml(content || '')
 }
 
 onMounted(() => {

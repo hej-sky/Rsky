@@ -78,6 +78,64 @@ Route::get('view-example/index', function () {
     return app('\\app\\index\\controller\\ViewExample')->index();
 });
 
+// ============================================================================
+// 【非前后端分离】公共视图渲染路由（MVC 规范版）
+// ----------------------------------------------------------------------------
+// 把 public/site/ 目录下的 HTML 模板渲染成页面。
+// 控制器：app/index/controller/View.php
+// 模板目录：backend/public/site/
+//
+// 设计原则：
+//   - 每个页面对应控制器中的一个独立方法
+//   - 控制器负责所有业务逻辑（数据查询、分页、搜索、表单处理等）
+//   - 模板只负责展示结果和简单的判断/循环渲染
+//
+// ⚠️ 路由顺序很重要：具体路由必须放在通用路由之前
+//    因为 ThinkPHP 默认使用部分匹配，site/ 会匹配所有以 site/ 开头的 URL
+//    如果把 site/ 放在前面，site/news/detail 也会被它匹配
+//
+// URL 映射：
+//   /site                  -> View::index()         -> public/site/index/index.html
+//   /site/                 -> View::index()         -> public/site/index/index.html
+//   /site/about            -> View::aboutIndex()    -> public/site/about/index.html
+//   /site/about/team       -> View::aboutTeam()     -> public/site/about/team.html
+//   /site/news/list        -> View::newsList()      -> public/site/news/list.html
+//   /site/news/detail      -> View::newsDetail()    -> public/site/news/detail.html
+//   /site/contact          -> View::contact()       -> public/site/contact/index.html
+//   /site/user/profile     -> View::userProfile()   -> public/site/user/profile.html
+// ============================================================================
+
+// ---- 具体路由（必须先注册） ----
+
+// 新闻详情
+Route::any('site/news/detail', '\\app\\index\\controller\\View@newsDetail');
+
+// 新闻列表
+Route::any('site/news/list', '\\app\\index\\controller\\View@newsList');
+
+// 团队介绍（尝试用不同路径名）
+Route::any('site/about/our-team', function () {
+    $controller = new \app\index\controller\View(app());
+    return $controller->aboutTeam();
+});
+
+// 关于我们（用 $ 确保精确匹配，避免拦截 site/about/members）
+Route::any('site/about$', '\\app\\index\\controller\\View@aboutIndex');
+Route::any('site/about/$', '\\app\\index\\controller\\View@aboutIndex');
+
+// 联系我们
+Route::any('site/contact', '\\app\\index\\controller\\View@contact')
+    ->method('get|post');
+
+// 用户中心
+Route::any('site/user/profile', '\\app\\index\\controller\\View@userProfile');
+
+// ---- 通用路由（最后注册，$ 表示精确匹配） ----
+
+// 首页：/site 和 /site/（用 $ 确保只匹配精确路径）
+Route::any('site$', '\\app\\index\\controller\\View@index');
+Route::any('site/$', '\\app\\index\\controller\\View@index');
+
 // 前台视图首页路由
 Route::get('web/', function () {
     $controller = new \app\index\controller\Index();
@@ -104,10 +162,15 @@ Route::get('manage', function () {
 // ============================================================================
 
 // ========== 微信相关接口(放在路由组外面,微信公众平台可以直接访问)==========
+// 微信消息回调 — 限流保护（配置项：rate_limit.wechat_handle，默认30次/60秒）
+$wechatHandleLimit = Config::get('rate_limit.wechat_handle.limit', 30);
+$wechatHandleWindow = Config::get('rate_limit.wechat_handle.window', 60);
+Route::get('wechat/handle', '\\app\\modules\\wechat\\backend\\controller\\WechatMessageController/index')
+    ->middleware(\app\middleware\RateLimit::class, (string)$wechatHandleLimit, (string)$wechatHandleWindow);
+Route::post('wechat/handle', '\\app\\modules\\wechat\\backend\\controller\\WechatMessageController/index')
+    ->middleware(\app\middleware\RateLimit::class, (string)$wechatHandleLimit, (string)$wechatHandleWindow);
 Route::get('wechat/authorize', '\\app\\modules\\wechat\\backend\\controller\\WechatController/authorize');
 Route::get('wechat/callback', '\\app\\modules\\wechat\\backend\\controller\\WechatController/callback');
-Route::get('wechat/handle', '\\app\\modules\\wechat\\backend\\controller\\WechatMessageController/index');
-Route::post('wechat/handle', '\\app\\modules\\wechat\\backend\\controller\\WechatMessageController/index');
 Route::get('wechat/config', '\\app\\modules\\wechat\\backend\\controller\\WechatController/getConfig');
 
 // ============================================================================
@@ -214,12 +277,11 @@ Route::group($frontendPrefix, function () {
     Route::get('wechat/jssdk-config', '\\app\\modules\\wechat\\backend\\controller\\WechatController/getJssdkConfig');
     
     // Mock 微信授权测试接口
-    // 双重环境检查原因：
-    // 1. APP_DEBUG 必须为 true —— 确保仅限开发/调试环境使用，防止 Mock 接口暴露到生产环境
-    // 2. MOCK_ENABLED 必须为 true —— 即使在开发环境中，Mock 功能也需要显式开启，
-    //    避免开发环境默认启用 Mock 而意外绕过真实微信授权流程，导致开发者遗漏集成测试
-    // 两个条件缺一不可，形成"开发环境 + 显式开启"的双重安全门
-    if (env('APP_DEBUG', false) && env('MOCK_ENABLED', false)) {
+    // 修复 P1-37: 三重安全门，防止 Mock 路由意外暴露到生产环境：
+    // 1. APP_DEBUG 必须为 true —— 确保仅限开发/调试环境使用
+    // 2. MOCK_ENABLED 必须为 true —— 即使在开发环境中，Mock 功能也需要显式开启
+    // 3. APP_ENV 不得为 production —— 多重保险，防止 APP_DEBUG=true 的生产误配置
+    if (env('APP_DEBUG', false) && env('MOCK_ENABLED', false) && env('APP_ENV', 'production') !== 'production') {
         Route::get('wechat/mock-login', '\\app\\controller\\index\\WechatMockController/mockLogin');
         Route::post('wechat/mock-login', '\\app\\controller\\index\\WechatMockController/mockLogin');
         Route::get('wechat/mock-callback', '\\app\\controller\\index\\WechatMockController/mockCallback');
@@ -298,6 +360,10 @@ Route::group($frontendPrefix, function () {
     // ==========================================================================
     Route::get('advert/getConfig', '\\app\\modules\\advert\\backend\\controller\\AdvertController/getConfig');
     Route::post('advert/saveConfig', '\\app\\modules\\advert\\backend\\controller\\AdvertController/saveConfig');
+    // 前台公开接口：拉取所有已启用广告，用于首页"精选推荐"区块展示
+    Route::get('advert/all', function () {
+        return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertController', 'all');
+    });
     Route::get('advert/detail/:id', function ($id) {
         return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertController', 'detail', $id);
     });
@@ -360,6 +426,31 @@ Route::group($frontendPrefix, function () {
     });
 
     // ==========================================================================
+    // 【miniapp】- 微信小程序模块(前台)
+    // ==========================================================================
+    Route::get('miniapp/public-config', function () {
+        return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\IndexController', 'publicConfig');
+    });
+    Route::get('miniapp/pages', function () {
+        return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\IndexController', 'pages');
+    });
+    Route::get('miniapp/page/:id', function ($id) {
+        return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\IndexController', 'page', $id);
+    });
+    Route::post('miniapp/login', function () {
+        return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\IndexController', 'login');
+    });
+    Route::post('miniapp/update', function () {
+        return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\IndexController', 'update');
+    });
+    Route::get('miniapp/share-config', function () {
+        return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\IndexController', 'shareConfig');
+    });
+    Route::get('miniapp/webview-resolve', function () {
+        return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\IndexController', 'webviewResolve');
+    });
+
+    // ==========================================================================
     // 自动注册模块路由(前台)
     // 以下模块接口通过 AutoRouteService 自动扫描控制器并注册
     // ==========================================================================
@@ -373,8 +464,16 @@ Route::group($frontendPrefix, function () {
 // ============================================================================
 Route::group($adminPrefix, function () {
     // 公开接口
-    Route::post('auth/login', '\\app\\controller\\admin\\Auth/login');
-    Route::get('captcha', '\\app\\controller\\admin\\CaptchaController/generate');
+    // 加固: 登录接口单独限流（防爆破），配置项 rate_limit.login（默认10次/60秒）
+    Route::post('auth/login', '\\app\\controller\\admin\\Auth/login')
+        ->middleware(\app\middleware\RateLimit::class,
+            (string)Config::get('rate_limit.login.limit', 10),
+            (string)Config::get('rate_limit.login.window', 60));
+    // 加固: 验证码接口限流（防刷图形验证码消耗服务器资源），默认30次/60秒
+    Route::get('captcha', '\\app\\controller\\admin\\CaptchaController/generate')
+        ->middleware(\app\middleware\RateLimit::class,
+            (string)Config::get('rate_limit.captcha.limit', 30),
+            (string)Config::get('rate_limit.captcha.window', 60));
     Route::get('config/all', '\\app\\controller\\admin\\ConfigController/all');
     Route::get('config/getValue', '\\app\\controller\\admin\\ConfigController/getValue');
 
@@ -382,6 +481,21 @@ Route::group($adminPrefix, function () {
     Route::group(function () {
         Route::post('auth/logout', '\\app\\controller\\admin\\Auth/logout');
         Route::get('auth/info', '\\app\\controller\\admin\\Auth/info');
+
+        // CSRF Token 获取接口（登录后调用，获取 CSRF Token 用于写操作校验）
+        Route::get('csrf-token', function (\think\Request $request) {
+            $authHeader = $request->header('Authorization', '');
+            $identity = 'ip:' . $request->ip();
+            if (str_starts_with($authHeader, 'Bearer ')) {
+                $identity = 'jwt:' . md5(substr($authHeader, 7));
+            }
+            $token = \app\middleware\Csrf::getToken($identity);
+            return json([
+                'code' => 200,
+                'message' => 'success',
+                'data' => ['token' => $token],
+            ]);
+        });
         Route::get('dashboard/stats', '\\app\\controller\\admin\\Dashboard/stats');
 
         // 文件上传
@@ -414,6 +528,8 @@ Route::group($adminPrefix, function () {
         Route::post('role/delete/:id', '\\app\\controller\\admin\\RoleController/delete');
         Route::get('role/permission/:id', '\\app\\controller\\admin\\RoleController/getPermission');
         Route::post('role/permission/:id', '\\app\\controller\\admin\\RoleController/setPermission');
+        Route::get('role/modulePermission/:id', '\\app\\controller\\admin\\RoleController/getModulePermission');
+        Route::post('role/modulePermission/:id', '\\app\\controller\\admin\\RoleController/setModulePermission');
 
         // 菜单管理
         Route::get('menu/list', '\\app\\controller\\admin\\MenuController/list');
@@ -634,11 +750,15 @@ Route::group($adminPrefix, function () {
         Route::get('wechat/material/list', function () {
             return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialController', 'list');
         });
+        Route::get('wechat/material/getMaterialList', function () {
+            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialController', 'getMaterialList');
+        });
         Route::post('wechat/material/upload', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialController/upload')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
         Route::post('wechat/material/delete/:id', function ($id) {
             return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialController', 'delete', $id);
         });
         Route::post('wechat/material/sync', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialController/sync')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
+        Route::post('wechat/material/syncFromWechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialController/syncFromWechat')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
         
         // 群发消息
         Route::get('masssend/list', function () {
@@ -653,7 +773,160 @@ Route::group($adminPrefix, function () {
         Route::post('masssend/delete/:id', function ($id) {
             return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\MassSendController', 'delete', $id);
         });
-        Route::post('masssend/send', '\\app\\modules\\wechat\\backend\\controller\\MassSendController/send')->middleware(\app\modules\wechat\middleware\WechatApiCheck::class);
+        Route::post('masssend/send', '\\app\\modules\\wechat\\backend\\controller\\MassSendController/send')
+            ->middleware(\app\modules\wechat\middleware\WechatApiCheck::class)
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.mass_send.limit', 5),
+                (string)Config::get('rate_limit.mass_send.window', 60));
+
+        // 微信客服消息（限流配置：rate_limit.custom_message，默认20次/60秒）
+        Route::post('wechat/custom/send', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendMessage')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.custom_message.limit', 20),
+                (string)Config::get('rate_limit.custom_message.window', 60));
+        Route::post('wechat/custom/sendText', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendText')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.custom_message.limit', 20),
+                (string)Config::get('rate_limit.custom_message.window', 60));
+        Route::post('wechat/custom/sendImage', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendImage')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.custom_message.limit', 20),
+                (string)Config::get('rate_limit.custom_message.window', 60));
+        Route::post('wechat/custom/sendVoice', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendVoice')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.custom_message.limit', 20),
+                (string)Config::get('rate_limit.custom_message.window', 60));
+        Route::post('wechat/custom/sendVideo', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendVideo')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.custom_message.limit', 20),
+                (string)Config::get('rate_limit.custom_message.window', 60));
+        Route::post('wechat/custom/sendNews', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendNews')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.custom_message.limit', 20),
+                (string)Config::get('rate_limit.custom_message.window', 60));
+        Route::post('wechat/custom/sendTyping', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/sendTyping')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.custom_message.limit', 20),
+                (string)Config::get('rate_limit.custom_message.window', 60));
+        Route::get('wechat/custom/messages', '\\app\\modules\\wechat\\backend\\controller\\WechatCustomController/getMessageList');
+
+        // 微信模板消息（限流配置：rate_limit.template_send，默认10次/60秒）
+        Route::get('wechat/template/list', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/list');
+        Route::post('wechat/template/send', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/send')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.template_send.limit', 10),
+                (string)Config::get('rate_limit.template_send.window', 60));
+        Route::get('wechat/template/sendLog', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/sendLog');
+        Route::post('wechat/template/add', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/add');
+        Route::post('wechat/template/edit', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/edit');
+        Route::post('wechat/template/delete', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/delete');
+        Route::get('wechat/template/industry', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/getIndustry');
+        Route::post('wechat/template/setIndustry', '\\app\\modules\\wechat\\backend\\controller\\WechatTemplateController/setIndustry');
+
+        // 微信标签管理
+        Route::get('wechat/tag/list', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/list');
+        Route::post('wechat/tag/sync', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/sync');
+        Route::post('wechat/tag/create', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/create');
+        Route::post('wechat/tag/update', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/update');
+        Route::post('wechat/tag/delete', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/delete');
+        Route::post('wechat/tag/tagUser', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/tagUser');
+        Route::post('wechat/tag/untagUser', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/untagUser');
+        Route::get('wechat/tag/getUserTags', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/getUserTags');
+        Route::get('wechat/tag/getUserByTag', '\\app\\modules\\wechat\\backend\\controller\\WechatTagController/getUserByTag');
+
+        // 微信用户增强
+        Route::get('wechat/user/info', '\\app\\modules\\wechat\\backend\\controller\\WechatUserPlusController/getInfo');
+        Route::post('wechat/user/syncUser', '\\app\\modules\\wechat\\backend\\controller\\WechatUserPlusController/syncUser');
+        Route::post('wechat/user/updateRemark', '\\app\\modules\\wechat\\backend\\controller\\WechatUserPlusController/updateRemark');
+        Route::post('wechat/user/batchUpdateRemark', '\\app\\modules\\wechat\\backend\\controller\\WechatUserPlusController/batchUpdateRemark');
+        Route::get('wechat/user/blacklist', '\\app\\modules\\wechat\\backend\\controller\\WechatUserPlusController/getBlacklist');
+        Route::post('wechat/user/addToBlacklist', '\\app\\modules\\wechat\\backend\\controller\\WechatUserPlusController/addToBlacklist');
+        Route::post('wechat/user/removeFromBlacklist', '\\app\\modules\\wechat\\backend\\controller\\WechatUserPlusController/removeFromBlacklist');
+        Route::post('wechat/user/batchGetUserInfo', '\\app\\modules\\wechat\\backend\\controller\\WechatUserPlusController/batchGetUserInfo');
+
+        // 微信永久素材
+        Route::get('wechat/material/plus/list', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/list');
+        Route::post('wechat/material/plus/upload', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/uploadPermanent');
+        Route::post('wechat/material/plus/uploadVideo', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/uploadVideoPermanent');
+        Route::post('wechat/material/plus/uploadVoice', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/uploadVoicePermanent');
+        Route::post('wechat/material/plus/delete', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/delete');
+        Route::get('wechat/material/plus/detail', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/getDetail');
+        Route::get('wechat/material/plus/count', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/getCount');
+        Route::get('wechat/material/plus/download', '\\app\\modules\\wechat\\backend\\controller\\WechatMaterialPlusController/download');
+
+        // 微信高级群发（限流配置：rate_limit.mass_send_plus，默认10次/60秒）
+        Route::post('wechat/mass/sendByTag', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendByTag')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.mass_send_plus.limit', 10),
+                (string)Config::get('rate_limit.mass_send_plus.window', 60));
+        Route::post('wechat/mass/sendByOpenid', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendByOpenid')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.mass_send_plus.limit', 10),
+                (string)Config::get('rate_limit.mass_send_plus.window', 60));
+        Route::post('wechat/mass/sendNews', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendNews')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.mass_send_plus.limit', 10),
+                (string)Config::get('rate_limit.mass_send_plus.window', 60));
+        Route::post('wechat/mass/sendVideo', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendVideo')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.mass_send_plus.limit', 10),
+                (string)Config::get('rate_limit.mass_send_plus.window', 60));
+        Route::post('wechat/mass/sendVoice', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/sendVoice')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.mass_send_plus.limit', 10),
+                (string)Config::get('rate_limit.mass_send_plus.window', 60));
+        Route::post('wechat/mass/preview', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/preview')
+            ->middleware(\app\middleware\RateLimit::class,
+                (string)Config::get('rate_limit.mass_send_plus.limit', 10),
+                (string)Config::get('rate_limit.mass_send_plus.window', 60));
+        Route::get('wechat/mass/status', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/getStatus');
+        Route::post('wechat/mass/cancel', '\\app\\modules\\wechat\\backend\\controller\\MassSendPlusController/cancel');
+
+        // 微信草稿箱
+        Route::get('wechat/draft/list', '\\app\\modules\\wechat\\backend\\controller\\WechatDraftController/list');
+        Route::post('wechat/draft/create', '\\app\\modules\\wechat\\backend\\controller\\WechatDraftController/create');
+        Route::post('wechat/draft/update', '\\app\\modules\\wechat\\backend\\controller\\WechatDraftController/update');
+        Route::get('wechat/draft/detail', '\\app\\modules\\wechat\\backend\\controller\\WechatDraftController/detail');
+        Route::post('wechat/draft/delete', '\\app\\modules\\wechat\\backend\\controller\\WechatDraftController/delete');
+        Route::post('wechat/draft/createFromContent', '\\app\\modules\\wechat\\backend\\controller\\WechatDraftController/createFromContent');
+
+        // 微信发布管理
+        Route::get('wechat/publish/list', '\\app\\modules\\wechat\\backend\\controller\\WechatPublishController/list');
+        Route::post('wechat/publish/publish', '\\app\\modules\\wechat\\backend\\controller\\WechatPublishController/publish');
+        Route::get('wechat/publish/status', '\\app\\modules\\wechat\\backend\\controller\\WechatPublishController/getStatus');
+        Route::post('wechat/publish/delete', '\\app\\modules\\wechat\\backend\\controller\\WechatPublishController/delete');
+
+        // 微信场景增强
+        Route::get('wechat/scene/plus/list', '\\app\\modules\\wechat\\backend\\controller\\WechatScenePlusController/list');
+        Route::post('wechat/scene/plus/create', '\\app\\modules\\wechat\\backend\\controller\\WechatScenePlusController/create');
+        Route::post('wechat/scene/plus/generate', '\\app\\modules\\wechat\\backend\\controller\\WechatScenePlusController/generate');
+        Route::post('wechat/scene/plus/generatePermanent', '\\app\\modules\\wechat\\backend\\controller\\WechatScenePlusController/generatePermanent');
+        Route::post('wechat/scene/plus/generateTemp', '\\app\\modules\\wechat\\backend\\controller\\WechatScenePlusController/generateTemp');
+        Route::post('wechat/scene/plus/delete', '\\app\\modules\\wechat\\backend\\controller\\WechatScenePlusController/delete');
+
+        // 微信数据统计
+        Route::get('wechat/stats/userSummary', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getUserSummary');
+        Route::get('wechat/stats/userCumulate', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getUserCumulate');
+        Route::get('wechat/stats/articleSummary', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getArticleSummary');
+        Route::get('wechat/stats/articleTotal', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getArticleTotal');
+        Route::get('wechat/stats/upstreamMsg', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getUpstreamMsg');
+        Route::get('wechat/stats/upstreamMsgDist', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getUpstreamMsgDist');
+        Route::get('wechat/stats/upstreamMsgHour', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getUpstreamMsgHour');
+        Route::get('wechat/stats/interfaceSummary', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getInterfaceSummary');
+        Route::get('wechat/stats/shareSummary', '\\app\\modules\\wechat\\backend\\controller\\WechatStatsController/getShareSummary');
+
+        // 微信辅助功能
+        Route::post('wechat/helper/clearQuota', '\\app\\modules\\wechat\\backend\\controller\\WechatHelperController/clearQuota');
+        Route::get('wechat/helper/callbackIp', '\\app\\modules\\wechat\\backend\\controller\\WechatHelperController/getCallbackIp');
+        Route::post('wechat/helper/createShortUrl', '\\app\\modules\\wechat\\backend\\controller\\WechatHelperController/createShortUrl');
+        Route::get('wechat/helper/checkHealth', '\\app\\modules\\wechat\\backend\\controller\\WechatHelperController/checkHealth');
+
+        // 微信菜单增强
+        Route::post('wechat/menu/fetch', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuPlusController/fetch');
+        Route::post('wechat/menu/deleteAll', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuPlusController/deleteAll');
+        Route::post('wechat/menu/createConditional', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuPlusController/createConditional');
+        Route::post('wechat/menu/deleteConditional', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuPlusController/deleteConditional');
+        Route::post('wechat/menu/tryMatch', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuPlusController/tryMatch');
 
         // ==========================================================================
         // 【page】- 单页模块(后台)
@@ -867,6 +1140,7 @@ Route::group($adminPrefix, function () {
         Route::get('module/list', '\\app\\controller\\admin\\ModuleController/list');
         Route::get('module/available', '\\app\\controller\\admin\\ModuleController/available');
         Route::get('module/all', '\\app\\controller\\admin\\ModuleController/all');
+        Route::get('module/permissions', '\\app\\controller\\admin\\ModuleController/permissions');
         Route::get('module/detail/:code', '\\app\\controller\\admin\\ModuleController/detail');
         Route::get('module/config/:code', '\\app\\controller\\admin\\ModuleController/getConfig');
         Route::post('module/config/:code', '\\app\\controller\\admin\\ModuleController/saveConfig');
@@ -878,6 +1152,54 @@ Route::group($adminPrefix, function () {
         // 系统管理
         Route::get('system/info', '\\app\\controller\\admin\\SystemController/getSystemInfo');
         Route::post('system/clearCache', '\\app\\controller\\admin\\SystemController/clearCache');
+
+        // ==========================================================================
+        // 【share-url】- 内容分享链接生成(供后台"分享二维码"功能调用)
+        // 支持 type=page|content,id 接受主键或 slug
+        // ==========================================================================
+        Route::get('share-url/:type/:id', '\\app\\controller\\admin\\ShareUrlController/index');
+
+        // ==========================================================================
+        // 【miniapp】- 微信小程序模块(后台)
+        // ==========================================================================
+        // 模块配置
+        Route::get('miniappconfig/getConfig', '\\app\\modules\\miniapp\\controller\\MiniappConfigController/getConfig');
+        Route::post('miniappconfig/saveConfig', '\\app\\modules\\miniapp\\controller\\MiniappConfigController/saveConfig');
+        // 页面管理
+        Route::get('miniapppage/list', function () {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappPageController', 'list');
+        });
+        Route::get('miniapppage/detail/:id', function ($id) {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappPageController', 'detail', $id);
+        });
+        Route::post('miniapppage/add', function () {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappPageController', 'add');
+        });
+        Route::post('miniapppage/edit/:id', function ($id) {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappPageController', 'edit', $id);
+        });
+        Route::post('miniapppage/delete/:id', function ($id) {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappPageController', 'delete', $id);
+        });
+        Route::post('miniapppage/batchDelete', function () {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappPageController', 'batchDelete');
+        });
+        Route::post('miniapppage/updateStatus/:id', function ($id) {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappPageController', 'updateStatus', $id);
+        });
+        // 小程序用户管理
+        Route::get('miniappuser/list', function () {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappUserController', 'list');
+        });
+        Route::get('miniappuser/detail/:id', function ($id) {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappUserController', 'detail', $id);
+        });
+        Route::post('miniappuser/updateStatus/:id', function ($id) {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappUserController', 'updateStatus', $id);
+        });
+        Route::post('miniappuser/delete/:id', function ($id) {
+            return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappUserController', 'delete', $id);
+        });
 
         // ==========================================================================
         // 自动注册模块路由(后台)
@@ -914,7 +1236,12 @@ Route::group($adminPrefix, function () {
             return checkModule('content', '\\app\\modules\\content\\backend\\controller\\ApiOutputRuleController', 'getTableFields');
         });
         
-    })->middleware([\app\middleware\Auth::class, \app\middleware\PermissionCheck::class]);
+    })->middleware([
+        \app\middleware\RateLimit::class,  // 限流：默认 60次/60秒
+        \app\middleware\Auth::class,
+        \app\middleware\Csrf::class,       // CSRF 防护：写操作校验 X-CSRF-Token
+        \app\middleware\PermissionCheck::class,
+    ]);
 });
 
 // ============================================================================

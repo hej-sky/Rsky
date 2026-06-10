@@ -15,7 +15,7 @@
       <div class="query-area">
         <el-form :inline="true" :model="queryForm" class="query-form">
           <el-form-item>
-            <el-input v-model="queryForm.keyword" placeholder="搜索标题、目录或关键词" clearable prefix-icon="Search" style="width: 240px" />
+            <el-input v-model="queryForm.keyword" placeholder="搜索标题、目录或关键词" clearable :prefix-icon="Search" style="width: 240px" />
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="loadData">搜索</el-button>
@@ -41,13 +41,15 @@
             {{ formatTimestamp(row.updatetime) }}
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="260" align="center" fixed="right">
+        <el-table-column label="操作" width="320" align="center" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
             <el-divider direction="vertical" />
             <el-button type="success" size="small" link @click="handlePreview(row)">预览</el-button>
             <el-divider direction="vertical" />
             <el-button type="warning" size="small" link @click="handleCopyLink(row)">复制链接</el-button>
+            <el-divider direction="vertical" />
+            <el-button type="info" size="small" link @click="handleShare(row)">分享</el-button>
             <el-divider direction="vertical" />
             <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
           </template>
@@ -170,16 +172,25 @@
         <el-button type="primary" @click="handleBatchSetAccess" :loading="batchLoading">确定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 分享二维码弹窗：单页分享链接通过后端 /share-url/page/{id} 动态生成 -->
+    <ShareQrcodeDialog
+      v-model="shareDialogVisible"
+      :url="shareInfo.url"
+      :title="shareInfo.title"
+      type="page"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus, View, CopyDocument } from '@element-plus/icons-vue'
+import { Plus, View, CopyDocument, Search } from '@element-plus/icons-vue'
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import request from '@/utils/request'
+import ShareQrcodeDialog from '@/components/ShareQrcodeDialog.vue'
 
 const tableData = ref<any[]>([])
 const total = ref(0)
@@ -194,6 +205,13 @@ const queryForm = reactive({
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增页面')
 const formRef = ref<FormInstance>()
+
+// 分享弹窗相关状态
+const shareDialogVisible = ref(false)
+const shareInfo = reactive({
+  url: '',
+  title: ''
+})
 
 const form = reactive({
   id: 0,
@@ -311,8 +329,8 @@ const handleEdit = async (row: any) => {
       } else if (res.data.access_type === 'user') {
         form.access_user_ids = Array.isArray(accessValue) ? accessValue.join(',') : (accessValue || '')
       }
-      form.allow_guest_preview = res.data.allow_guest_preview ?? true
-      form.preview_length = res.data.preview_length ?? 200
+      form.allow_guest_preview = Boolean(res.data.allow_guest_preview ?? true)
+      form.preview_length = Number(res.data.preview_length) || 200
     }
   } catch (error) {
     console.log('加载权限配置失败，使用默认值', error)
@@ -474,6 +492,29 @@ const handleCopyLink = async (row: any) => {
     document.execCommand('copy')
     document.body.removeChild(textarea)
     ElMessage.success('链接已复制到剪贴板')
+  }
+}
+
+/**
+ * 打开分享二维码弹窗
+ *
+ * 调用后端 /share-url/page/{id} 获取完整的前台访问链接（域名从模块配置读取），
+ * 拿到 URL 后传递给 ShareQrcodeDialog 渲染二维码。
+ */
+const handleShare = async (row: any) => {
+  try {
+    const res = await request.get(`/share-url/page/${row.id}`)
+    const url = res.data?.url
+    if (!url) {
+      ElMessage.error('未获取到分享链接，请稍后重试')
+      return
+    }
+    shareInfo.url = url
+    shareInfo.title = row.title || '未命名页面'
+    shareDialogVisible.value = true
+  } catch (error) {
+    console.error('[PageList] 获取分享链接失败:', error)
+    ElMessage.error('生成分享链接失败，请重试')
   }
 }
 

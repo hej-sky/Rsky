@@ -1,0 +1,126 @@
+<template>
+  <view class="webview-container">
+    <!-- #ifdef H5 -->
+    <!-- H5端：使用无界微前端嵌入 RskyCMS 前台 H5 页面 -->
+    <u-loading-page v-if="loading" loading-text="正在加载页面..." />
+    <view v-else id="wujie-container" :style="{ height: windowHeight + 'px' }" />
+    <!-- #endif -->
+
+    <!-- #ifndef H5 -->
+    <!-- 小程序端：使用原生 web-view 组件 -->
+    <web-view v-if="h5Url" :src="h5Url" />
+    <view v-else class="loading-wrapper">
+      <u-loading mode="circle" />
+      <text class="loading-text">正在加载页面...</text>
+    </view>
+    <!-- #endif -->
+  </view>
+</template>
+
+<script setup>
+/**
+ * webview 页面 - H5 容器
+ *
+ * 核心页面，根据编译目标自动选择 H5 容器技术：
+ * - H5 编译目标：使用无界微前端（wujie）嵌入 RskyCMS 前台页面
+ *   支持子应用保活、props 通信、预加载
+ * - 小程序编译目标：使用原生 <web-view> 组件
+ *   简单直接，但每次进入都重新加载
+ *
+ * 两种模式都从后端 /miniappwebview/resolve 接口获取 URL，
+ * 防止前端篡改 URL
+ */
+import { ref } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+import { api } from '@/utils/api'
+import { useShareMessage } from '@/utils/share'
+
+// #ifdef H5
+import { startApp } from 'wujie'
+// #endif
+
+const loading = ref(true)
+const h5Url = ref('')
+const pageId = ref('')
+const windowHeight = ref(0)
+
+onLoad(async (query) => {
+  if (!query?.id) {
+    uni.showToast({ title: '页面参数错误', icon: 'none' })
+    return
+  }
+
+  pageId.value = query.id
+
+  try {
+    // 关键代码：从后端获取 webview URL 和无界配置
+    const res = await api.get(`/miniappwebview/resolve?page_id=${query.id}`)
+    h5Url.value = res.data.url
+
+    // #ifdef H5
+    // 关键代码：H5端初始化无界子应用
+    if (res.data.useWujie) {
+      initWujie(res.data)
+    }
+    // #endif
+  } catch (e) {
+    console.error('加载 webview 页面失败:', e)
+    uni.showToast({ title: '页面加载失败', icon: 'none' })
+  } finally {
+    loading.value = false
+  }
+})
+
+// #ifdef H5
+/**
+ * 初始化无界子应用
+ *
+ * 将 RskyCMS 前台 H5 页面作为子应用嵌入，
+ * 通过 props 传递 token、pageId 等信息
+ */
+function initWujie(config) {
+  const token = uni.getStorageSync('miniapp_token')
+  const sysInfo = uni.getSystemInfoSync()
+  windowHeight.value = sysInfo.windowHeight
+
+  startApp({
+    name: `miniapp-page-${pageId.value}`,
+    url: config.url,
+    el: '#wujie-container',
+    props: {
+      // 向 H5 子应用传递数据（零修改 RskyCMS 前台）
+      token,
+      pageId: pageId.value,
+      platform: 'miniapp',
+    },
+    alive: true,  // 子应用保活，切换不重新加载
+    sync: true,   // URL 同步
+  })
+}
+// #endif
+
+// 关键代码：页面级分享（复用工具函数）
+defineOptions(useShareMessage(() => pageId.value))
+</script>
+
+<style scoped lang="scss">
+.webview-container {
+  width: 100%;
+  height: 100vh;
+  background-color: #f5f5f5;
+}
+
+.loading-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+}
+
+.loading-text {
+  font-size: 28rpx;
+  color: #999;
+  margin-top: 20rpx;
+}
+</style>

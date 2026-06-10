@@ -40,7 +40,6 @@ class AdminController extends BaseController
             'icon' => 'Document',
             'sort' => 10,
             'config' => [
-                'frontend_domain' => 'http://localhost',
                 'detail_path' => '/content/show/',
                 'list_path' => '/content/list/'
             ]
@@ -104,7 +103,7 @@ class AdminController extends BaseController
             $accessResult = $this->accessService->checkAccess($checkDTO);
             $item['access_info'] = ['allowed' => $accessResult['allowed'], 'reason' => $accessResult['reason'], 'preview' => $accessResult['preview']];
             // 无权限但允许预览时，截取预览文本并替换正文
-            if (!$accessResult['allowed'] && $accessResult['preview']['allowed']) {
+            if (!$accessResult['allowed'] && !empty($accessResult['preview']) && ($accessResult['preview']['allowed'] ?? false)) {
                 $item['preview_content'] = $this->accessService->getPreviewText($content->content, $accessResult['preview']['length']);
                 $item['content'] = '【需要权限才能查看完整内容】';
             } elseif (!$accessResult['allowed']) {

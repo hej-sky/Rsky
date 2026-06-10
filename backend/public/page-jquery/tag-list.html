@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>标签云 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* 标签云页面专属样式：标签大小随热度缩放 */
+    .tag-badge {
+      display: inline-block;
+      margin: 6px;
+      padding: 8px 16px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      text-decoration: none;
+    }
+    .tag-badge:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    }
+    /* 热门标签更大、显眼 */
+    .tag-hot {
+      font-size: 16px;
+      padding: 10px 20px;
+    }
+  </style>
+</head>
+<body>
+  <!--
+    页面：标签云页 (tag-list.html)
+    用途：以"云"的方式展示所有标签，点击标签跳转到内容列表并以 tag 作为筛选
+    接口：GET /api/v1/tag/all
+    说明：
+      - 第一张卡片展示所有标签（badge 颜色按 id % 5 循环）
+      - 第二张卡片展示热门标签 Top 10（使用更显眼的样式）
+      - 点击任意标签：location.href = 'content.html?tag=xxx'
+  -->
+  <div style="min-height:100vh;display:flex;flex-direction:column;">
+    <header class="header" id="siteHeader"></header>
+    <main class="main">
+      <!-- 面包屑 -->
+      <div class="breadcrumb-bar">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">首页</a></li>
+            <li class="breadcrumb-item active">标签云</li>
+          </ol>
+        </nav>
+      </div>
+
+      <!-- 页面标题与描述 -->
+      <div class="text-center mb-4">
+        <h2 style="font-size:26px;font-weight:600;color:#303133;">标签云</h2>
+        <p class="text-muted">发现您感兴趣的内容主题，点击标签查看相关文章</p>
+      </div>
+
+      <!-- 卡片 1：所有标签 -->
+      <div class="card" style="border:none;border-radius:8px;margin-bottom:24px;">
+        <div class="card-header" style="background:#fff;border-bottom:1px solid #f0f0f0;">
+          <span style="font-weight:600;font-size:16px;">所有标签</span>
+          <span class="text-muted ms-2" id="allTagCount"></span>
+        </div>
+        <div class="card-body" id="allTagList">
+          <!-- 标签会通过 JS 注入 -->
+        </div>
+      </div>
+
+      <!-- 卡片 2：热门标签 Top 10 -->
+      <div class="card" style="border:none;border-radius:8px;margin-bottom:24px;">
+        <div class="card-header" style="background:#fff;border-bottom:1px solid #f0f0f0;">
+          <span style="font-weight:600;font-size:16px;">热门标签 Top 10</span>
+        </div>
+        <div class="card-body" id="hotTagList">
+          <!-- 热门标签会通过 JS 注入 -->
+        </div>
+      </div>
+    </main>
+    <footer class="footer" id="siteFooter"></footer>
+  </div>
+
+  <script src="/static/libs/jQuery/3.7.1/jquery.min.js"></script>
+  <script src="/static/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ajax.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+  $(function() {
+    var ajax = RskyCMS.ajax;
+    var common = RskyCMS.common;
+    var siteConfig = { siteName: 'RskyCMS', siteDescription: '', siteCopyright: '' };
+
+    // 1. 加载站点配置，渲染头/尾
+    common.loadSiteConfig(function(cfg) {
+      siteConfig = cfg;
+      document.title = '标签云 - ' + siteConfig.siteName;
+      common.renderHeader($('#siteHeader'), siteConfig.siteName, '');
+      common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
+    });
+
+    // 2. 加载全部标签
+    // 接口：GET /api/v1/tag/all
+    // 数据约定：res.data 是标签数组，每项包含 id、name 等字段
+    common.showLoading($('#allTagList'));
+    ajax.get('/tag/all')
+      .done(function(res) {
+        var list = res.data || [];
+        $('#allTagCount').text('共 ' + list.length + ' 个');
+
+        if (list.length === 0) {
+          common.showEmpty($('#allTagList'), '暂无标签');
+          $('#hotTagList').html('<div class="text-muted">暂无热门标签</div>');
+          return;
+        }
+
+        // 2.1 渲染所有标签（按 id % 5 循环显示 5 种颜色）
+        var colors = ['bg-primary', 'bg-success', 'bg-info', 'bg-warning', 'bg-danger'];
+        var html = '';
+        list.forEach(function(tag, idx) {
+          // 颜色按 id 循环，避免连续同色过于单调
+          var colorClass = colors[(tag.id || idx) % colors.length];
+          // 点击跳转到 content.html 并以 tag 参数过滤
+          html += '<a href="content.html?tag=' + encodeURIComponent(tag.name) + '" class="badge tag-badge ' + colorClass + '">';
+          html += (tag.name || '');
+          // 如果后端返回 count 字段，显示数量
+          if (tag.count || tag.total) {
+            html += ' (' + (tag.count || tag.total) + ')';
+          }
+          html += '</a>';
+        });
+        $('#allTagList').html(html);
+
+        // 2.2 渲染热门标签 Top 10
+        // 取前 10 项，按引用数/计数降序
+        var hotList = list.slice().sort(function(a, b) {
+          return (b.count || b.total || 0) - (a.count || a.total || 0);
+        }).slice(0, 10);
+
+        if (hotList.length === 0) {
+          $('#hotTagList').html('<div class="text-muted">暂无热门标签</div>');
+          return;
+        }
+
+        var hotHtml = '';
+        hotList.forEach(function(tag) {
+          // 热门标签使用 bg-warning text-dark 醒目配色
+          hotHtml += '<a href="content.html?tag=' + encodeURIComponent(tag.name) + '" class="badge tag-badge tag-hot bg-warning text-dark">';
+          hotHtml += '🔥 ' + (tag.name || '');
+          if (tag.count || tag.total) {
+            hotHtml += ' (' + (tag.count || tag.total) + ')';
+          }
+          hotHtml += '</a>';
+        });
+        $('#hotTagList').html(hotHtml);
+      })
+      .fail(function() {
+        common.showError($('#allTagList'), '加载标签失败');
+      });
+  });
+  </script>
+</body>
+</html>

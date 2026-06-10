@@ -51,7 +51,6 @@ class FriendlinkController extends \app\BaseController
             'icon'        => 'Link',
             'sort'        => 60,
             'config'      => [
-                'frontend_domain' => 'http://localhost'
             ]
         ];
     }

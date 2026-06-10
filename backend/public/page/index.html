@@ -4,13 +4,135 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RskyCMS - 首页</title>
-  <link rel="stylesheet" href="libs/element-plus/index.css" />
+  <link rel="stylesheet" href="/static/libs/element-plus/index.css" />
   <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* ================================================================
+       首页扩展样式 —— 在保留原 css/style.css 的基础上增加以下区块
+       命名统一使用 rsky-home- 前缀，避免与公共组件样式冲突
+       ================================================================ */
+
+    /* 通用区块容器：用于首页每个插件区块的标题 + 卡片栅格布局 */
+    .rsky-home-section { margin-bottom: 40px; }
+    /* 区块标题：左侧色条 + 标题文字 + 右侧"更多"入口 */
+    .rsky-home-section-title {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 22px; font-weight: 600; color: #303133;
+      position: relative; padding-left: 16px; margin-bottom: 24px;
+    }
+    .rsky-home-section-title::before {
+      content: ''; position: absolute; left: 0; top: 4px; bottom: 4px;
+      width: 4px; border-radius: 2px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .rsky-home-section-title .rsky-home-more {
+      font-size: 14px; font-weight: 400; color: #909399; cursor: pointer;
+    }
+    .rsky-home-section-title .rsky-home-more:hover { color: #667eea; }
+
+    /* 单页列表：横向栅格，每项左侧图标 + 右侧标题/描述 */
+    .rsky-home-page-item {
+      display: flex; gap: 14px; padding: 18px;
+      background: #fff; border-radius: 8px; margin-bottom: 14px;
+      cursor: pointer; transition: all 0.25s ease;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .rsky-home-page-item:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
+    .rsky-home-page-icon {
+      width: 48px; height: 48px; border-radius: 8px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff; font-size: 22px;
+    }
+    .rsky-home-page-body { flex: 1; min-width: 0; }
+    .rsky-home-page-body h4 { font-size: 16px; color: #303133; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rsky-home-page-body p { font-size: 13px; color: #909399; margin: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+    /* 标签云：行内排布，每个标签尺寸根据引用量大小动态变化 */
+    .rsky-home-tagcloud { background: #fff; padding: 22px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+    .rsky-home-tagcloud-item {
+      display: inline-block; margin: 6px 8px 6px 0;
+      cursor: pointer; transition: transform 0.2s ease;
+    }
+    .rsky-home-tagcloud-item:hover { transform: translateY(-2px) scale(1.05); }
+    .rsky-home-tagcloud-item .el-tag { font-weight: 500; }
+    .rsky-home-tagcloud-item.rsky-tag-size-1 .el-tag { font-size: 14px; padding: 4px 10px; }
+    .rsky-home-tagcloud-item.rsky-tag-size-2 .el-tag { font-size: 16px; padding: 6px 14px; }
+    .rsky-home-tagcloud-item.rsky-tag-size-3 .el-tag { font-size: 18px; padding: 8px 16px; }
+
+    /* 广告区块：3 列响应式，图片型广告展示大图 + 渐变遮罩 */
+    .rsky-home-advert-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+    .rsky-home-advert-card {
+      position: relative; border-radius: 10px; overflow: hidden;
+      background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      cursor: pointer; min-height: 180px;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .rsky-home-advert-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(102,126,234,0.18); }
+    .rsky-home-advert-image { position: relative; width: 100%; height: 200px; overflow: hidden; }
+    .rsky-home-advert-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .rsky-home-advert-image-overlay {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      padding: 16px; color: #fff;
+      background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 100%);
+    }
+    .rsky-home-advert-image-overlay h4 { margin: 0; font-size: 16px; font-weight: 600; }
+    /* 文字型广告：渐变背景 + 标题 + 描述 */
+    .rsky-home-advert-text {
+      padding: 24px; min-height: 180px; display: flex; flex-direction: column; justify-content: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff;
+    }
+    .rsky-home-advert-text h4 { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+    .rsky-home-advert-text p { font-size: 13px; opacity: 0.9; margin: 0; }
+    .rsky-home-advert-text .arrow { font-size: 24px; margin-top: 10px; }
+    /* 富文本/代码型广告：直接渲染 content */
+    .rsky-home-advert-code { padding: 18px; }
+    .rsky-home-advert-code h4 { font-size: 16px; font-weight: 600; margin-bottom: 8px; color: #303133; }
+    .rsky-home-advert-code .body { font-size: 13px; color: #606266; line-height: 1.6; }
+
+    /* 最新留言：单列列表，每条留言显示姓名/时间/标题/内容/回复 */
+    .rsky-home-guestbook { background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); padding: 8px 22px; }
+    .rsky-home-guestbook-item { padding: 16px 0; border-bottom: 1px solid #f0f0f0; }
+    .rsky-home-guestbook-item:last-child { border-bottom: none; }
+    .rsky-home-guestbook-head { display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .rsky-home-guestbook-name { font-weight: 600; color: #303133; font-size: 15px; }
+    .rsky-home-guestbook-time { color: #c0c4cc; font-size: 13px; }
+    .rsky-home-guestbook-title { font-weight: 500; color: #303133; margin-bottom: 4px; font-size: 14px; }
+    .rsky-home-guestbook-content { color: #606266; font-size: 14px; line-height: 1.6; }
+    .rsky-home-guestbook-reply { margin-top: 8px; padding: 8px 12px; background: #f0f9eb; border-radius: 6px; font-size: 13px; color: #67c23a; }
+
+    /* 友情链接：横向滚动 logo 列表 */
+    .rsky-home-friendlink-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .rsky-home-friendlink-item {
+      display: flex; align-items: center; gap: 12px; padding: 14px;
+      background: #fff; border-radius: 8px; text-decoration: none; color: inherit;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .rsky-home-friendlink-item:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(102,126,234,0.15); }
+    .rsky-home-friendlink-logo {
+      width: 40px; height: 40px; border-radius: 6px; flex-shrink: 0; object-fit: cover;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px;
+    }
+    .rsky-home-friendlink-body { min-width: 0; flex: 1; }
+    .rsky-home-friendlink-name { font-size: 14px; font-weight: 600; color: #303133; margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rsky-home-friendlink-desc { font-size: 12px; color: #909399; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  </style>
 </head>
 <body>
   <div id="app">
+    <!-- 公共头部组件（沿用原项目 layout.js 中的 RskyHeader） -->
     <rsky-header :site-name="siteName" :nav-tree="navTree" :is-logged-in="isLoggedIn"></rsky-header>
+
     <main class="rsky-main">
+      <!-- 顶部 Banner：站点名 + 描述 + 微信登录按钮（保留原逻辑） -->
       <div class="rsky-banner">
         <h2>{{ siteName }}</h2>
         <p>{{ siteDescription }}</p>
@@ -18,8 +140,16 @@
           <el-button type="success" size="large" @click="handleWechatLogin">微信授权登录</el-button>
         </div>
       </div>
-      <div class="rsky-content-section">
-        <h3>最新内容</h3>
+
+      <!-- ================================================================
+           区块 1：最新内容（content 插件）—— 保留原有逻辑
+           接口：GET /api/v1/content/list
+           ================================================================ -->
+      <div class="rsky-home-section">
+        <div class="rsky-home-section-title">
+          <span>最新内容</span>
+          <span class="rsky-home-more" @click="window.location='content-list.html'">更多 →</span>
+        </div>
         <el-row :gutter="20">
           <el-col :xs="24" :sm="12" :md="8" v-for="item in contentList" :key="item.id">
             <el-card class="rsky-content-card" shadow="hover" @click="window.location='content-detail.html?slug='+item.slug">
@@ -36,17 +166,156 @@
         </el-row>
         <el-empty v-if="contentList.length === 0" description="暂无内容" />
       </div>
+
+      <!-- ================================================================
+           区块 2：最新单页（page 插件）—— 取最新 6 条已启用单页
+           接口：GET /api/v1/page/all
+           ================================================================ -->
+      <div class="rsky-home-section" v-if="pageList.length > 0">
+        <div class="rsky-home-section-title">
+          <span>单页推荐</span>
+          <span class="rsky-home-more" @click="window.location='page-list.html'">更多 →</span>
+        </div>
+        <el-row :gutter="20">
+          <el-col :xs="24" :sm="12" :md="8" v-for="item in pageList.slice(0, 6)" :key="item.catid">
+            <div class="rsky-home-page-item" @click="window.location='page-detail.html?slug='+item.slug">
+              <div class="rsky-home-page-icon"><el-icon><document-copy /></el-icon></div>
+              <div class="rsky-home-page-body">
+                <h4>{{ item.title }}</h4>
+                <p>{{ item.description || '暂无描述' }}</p>
+              </div>
+            </div>
+          </el-col>
+        </el-row>
+      </div>
+
+      <!-- ================================================================
+           区块 3：标签云（tag 插件）—— 引用数越高标签越大
+           接口：GET /api/v1/tag/all
+           ================================================================ -->
+      <div class="rsky-home-section" v-if="tagList.length > 0">
+        <div class="rsky-home-section-title">
+          <span>热门标签</span>
+          <span class="rsky-home-more" @click="window.location='tag-list.html'">更多 →</span>
+        </div>
+        <div class="rsky-home-tagcloud">
+          <span
+            v-for="tag in tagList"
+            :key="tag.id"
+            class="rsky-home-tagcloud-item"
+            :class="'rsky-tag-size-' + getTagSizeLevel(tag)"
+            @click="handleTagClick(tag)">
+            <el-tag :type="getTagType(tag.id)" effect="light">
+              {{ tag.name }} <span v-if="tag.count" class="text-muted">({{ tag.count }})</span>
+            </el-tag>
+          </span>
+        </div>
+      </div>
+
+      <!-- ================================================================
+           区块 4：广告位（advert 插件）—— 仅展示最多 3 条已启用广告
+           接口：GET /api/v1/advert/all
+           ================================================================ -->
+      <div class="rsky-home-section" v-if="advertList.length > 0">
+        <div class="rsky-home-section-title">
+          <span>精选推荐</span>
+          <span class="rsky-home-more" @click="window.location='advert-list.html'">更多 →</span>
+        </div>
+        <div class="rsky-home-advert-grid">
+          <div
+            v-for="ad in advertList.slice(0, 3)"
+            :key="ad.id"
+            class="rsky-home-advert-card"
+            @click="handleAdvertClick(ad)">
+            <!-- 图片型广告：图片 + 底部渐变遮罩 + 标题 -->
+            <div v-if="ad.type === 'image' && ad.image" class="rsky-home-advert-image">
+              <img :src="ad.image" :alt="ad.title" @error="onImgError($event)" />
+              <div class="rsky-home-advert-image-overlay">
+                <h4>{{ ad.title }}</h4>
+              </div>
+            </div>
+            <!-- 文字型广告：渐变背景 + 标题 + 描述 + 箭头 -->
+            <div v-else-if="ad.type === 'text'" class="rsky-home-advert-text">
+              <h4>{{ ad.title }}</h4>
+              <p>{{ ad.description || ad.content || '了解更多' }}</p>
+              <div class="arrow">→</div>
+            </div>
+            <!-- 其他（代码/HTML）广告：直接渲染 content -->
+            <div v-else class="rsky-home-advert-code">
+              <h4>{{ ad.title }}</h4>
+              <div class="body" v-html="ad.content || ad.description"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================
+           区块 5：最新留言（guestbook 插件）—— 展示 5 条最新已审核留言
+           接口：GET /api/v1/guestbook/frontList?page=1&limit=5
+           ================================================================ -->
+      <div class="rsky-home-section" v-if="guestbookList.length > 0">
+        <div class="rsky-home-section-title">
+          <span>最新留言</span>
+          <span class="rsky-home-more" @click="window.location='guestbook.html'">更多 →</span>
+        </div>
+        <div class="rsky-home-guestbook">
+          <div class="rsky-home-guestbook-item" v-for="item in guestbookList" :key="item.id">
+            <div class="rsky-home-guestbook-head">
+              <span class="rsky-home-guestbook-name">{{ item.name }}</span>
+              <span class="rsky-home-guestbook-time">{{ formatTime(item.addtime) }}</span>
+            </div>
+            <div class="rsky-home-guestbook-title" v-if="item.title">{{ item.title }}</div>
+            <div class="rsky-home-guestbook-content">{{ item.bookmsg }}</div>
+            <div class="rsky-home-guestbook-reply" v-if="item.reply">
+              <strong>管理员回复：</strong>{{ item.reply }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================
+           区块 6：友情链接（friendlink 插件）—— logo + 名称 + 描述
+           接口：GET /api/v1/friendlink/all
+           ================================================================ -->
+      <div class="rsky-home-section" v-if="friendlinkList.length > 0">
+        <div class="rsky-home-section-title">
+          <span>友情链接</span>
+          <span class="rsky-home-more" @click="window.location='friendlink-list.html'">更多 →</span>
+        </div>
+        <div class="rsky-home-friendlink-grid">
+          <a
+            v-for="link in friendlinkList"
+            :key="link.id"
+            :href="link.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rsky-home-friendlink-item"
+            :title="link.name">
+            <!-- 优先用 logo 字段，无则使用首字母占位 -->
+            <img v-if="link.logo" :src="link.logo" :alt="link.name" class="rsky-home-friendlink-logo" @error="onImgError($event)" />
+            <div v-else class="rsky-home-friendlink-logo">{{ (link.name || '?').charAt(0).toUpperCase() }}</div>
+            <div class="rsky-home-friendlink-body">
+              <div class="rsky-home-friendlink-name">{{ link.name }}</div>
+              <div class="rsky-home-friendlink-desc">{{ link.description || link.url }}</div>
+            </div>
+          </a>
+        </div>
+      </div>
     </main>
+
     <rsky-footer :site-name="siteName" :site-copyright="siteCopyright"></rsky-footer>
   </div>
 
-  <script src="libs/vue.global.prod.js"></script>
-  <script src="libs/element-plus/index.full.js"></script>
-  <script src="libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="/static/libs/vue/3.5.34/vue.global.prod.js"></script>
+  <script src="/static/libs/element-plus/index.full.js"></script>
+  <script src="/static/libs/element-plus-icons/index.iife.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/store.js"></script>
   <script src="js/layout.js"></script>
+  <!-- 微信 JSSDK：站点配置加载完成后通过 RskyWechatShare.setData 注入 -->
+  <script src="/static/libs/wechat/wechat.js"></script>
+  <script src="/static/libs/wechat/wechat-share-init.js"></script>
   <script>
     var { createApp, ref, computed, onMounted } = Vue;
 
@@ -56,26 +325,84 @@
         'rsky-footer': RskyCMS.layout.FooterComponent
       },
       setup: function () {
+        // ============================================================
+        // 状态定义：每个插件对应一个 ref 列表，互不影响
+        // ============================================================
+        // 内容（content）
         var contentList = ref([]);
+        // 单页（page）
+        var pageList = ref([]);
+        // 标签（tag）
+        var tagList = ref([]);
+        // 广告（advert）
+        var advertList = ref([]);
+        // 留言（guestbook）
+        var guestbookList = ref([]);
+        // 友情链接（friendlink）
+        var friendlinkList = ref([]);
+
+        // 微信相关（保留原项目原有逻辑）
         var wechatEnabled = ref(false);
         var wechatLoginEnabled = ref(false);
         var wechatWebAuthEnabled = ref(false);
         var wechatAuthScope = ref('snsapi_userinfo');
         var isWechat = ref(isWechatBrowser());
+
+        // 站点信息与导航（保留原项目原有逻辑）
         var siteName = ref('RskyCMS');
         var siteDescription = ref('一个功能完善的内容管理系统');
         var siteCopyright = ref('');
         var navTree = ref([]);
         var isLoggedIn = computed(function () { return RskyCMS.store.state.isLoggedIn; });
 
+        // ============================================================
+        // 通用工具函数
+        // ============================================================
+        // 时间格式化：支持秒级时间戳、字符串、对象等
         function formatTime(timestamp) {
           if (!timestamp) return '';
           if (typeof timestamp === 'number') return new Date(timestamp * 1000).toLocaleDateString();
           return timestamp;
         }
 
+        // 判断是否在微信浏览器中（用于展示微信登录按钮）
         function isWechatBrowser() { return navigator.userAgent.toLowerCase().indexOf('micromessenger') !== -1; }
 
+        // 图片加载失败时隐藏，避免破图占用布局空间
+        function onImgError(e) { e.target.style.display = 'none'; }
+
+        // 标签尺寸：根据 count 数量决定 label 大小（1/2/3 三个等级）
+        function getTagSizeLevel(tag) {
+          var c = tag && tag.count ? tag.count : 0;
+          if (c >= 50) return 3;
+          if (c >= 10) return 2;
+          return 1;
+        }
+
+        // 标签颜色：按 id % 5 循环使用 el-tag 的 5 种 type
+        function getTagType(id) {
+          var types = ['primary', 'success', 'warning', 'info', 'danger'];
+          return types[(id || 0) % types.length];
+        }
+
+        // 标签点击：跳转到内容列表并以 tag 名称作为筛选参数
+        function handleTagClick(tag) {
+          window.location.href = 'content-list.html?tag=' + encodeURIComponent(tag.name);
+        }
+
+        // 广告点击：先上报点击统计，再打开外链（如果存在）
+        function handleAdvertClick(advert) {
+          if (!advert || !advert.id) return;
+          // 上报点击：失败也不阻塞跳转，catch 静默处理
+          RskyCMS.api.post('/advert/click/' + advert.id, {}).catch(function () {});
+          if (advert.link) {
+            window.open(advert.link, '_blank', 'noopener,noreferrer');
+          }
+        }
+
+        // ============================================================
+        // 微信登录相关（保留原项目原有逻辑）
+        // ============================================================
         function handleWechatLogin() {
           var currentUrl = window.location.href.split('?')[0];
           RskyCMS.api.get('/wechat/authorize', { redirect_uri: currentUrl, scope: wechatAuthScope.value, purpose: 'login' })
@@ -113,45 +440,153 @@
           }
         }
 
+        // ============================================================
+        // 站点配置 + 微信分享（保留原项目原有逻辑）
+        // ============================================================
         function loadConfig() {
           return RskyCMS.layout.loadConfig().then(function (config) {
             siteName.value = config.siteName;
             siteDescription.value = config.siteDescription;
             siteCopyright.value = config.siteCopyright;
             document.title = config.siteName + ' - 首页';
+            // 微信分享：使用站点基础信息
+            if (window.RskyWechatShare) {
+              window.RskyWechatShare.init({ apiBase: RskyCMS.config.apiBaseURL });
+              window.RskyWechatShare.setData({
+                title: siteName.value,
+                desc: siteDescription.value || ('欢迎访问 ' + siteName.value),
+                link: window.location.href,
+                imgUrl: (config.siteLogo || (window.location.origin + '/static/images/share-default.png'))
+              });
+            }
           });
         }
 
+        // ============================================================
+        // 各插件数据加载（并行请求，互不阻塞）
+        // 错误处理统一约定：403 表示模块未安装，console 提示即可，
+        // 区块会因 list 为空自动隐藏，不影响其他模块展示
+        // ============================================================
+        function loadContent() {
+          // 接口：GET /api/v1/content/list
+          return RskyCMS.api.get('/content/list', { limit: 6, status: 1 })
+            .then(function (res) { contentList.value = res.data.list || []; })
+            .catch(function (err) {
+              if (err && err.status === 403) console.log('Content module not available');
+              contentList.value = [];
+            });
+        }
+
+        function loadPages() {
+          // 接口：GET /api/v1/page/all
+          return RskyCMS.api.get('/page/all')
+            .then(function (res) { pageList.value = res.data || []; })
+            .catch(function (err) {
+              if (err && err.status === 403) console.log('Page module not available');
+              pageList.value = [];
+            });
+        }
+
+        function loadTags() {
+          // 接口：GET /api/v1/tag/all
+          return RskyCMS.api.get('/tag/all')
+            .then(function (res) { tagList.value = res.data || []; })
+            .catch(function (err) {
+              if (err && err.status === 403) console.log('Tag module not available');
+              tagList.value = [];
+            });
+        }
+
+        function loadAdverts() {
+          // 接口：GET /api/v1/advert/all
+          return RskyCMS.api.get('/advert/all')
+            .then(function (res) { advertList.value = res.data || []; })
+            .catch(function (err) {
+              if (err && err.status === 403) console.log('Advert module not available');
+              advertList.value = [];
+            });
+        }
+
+        function loadGuestbook() {
+          // 接口：GET /api/v1/guestbook/frontList?page=1&limit=5
+          // 留言只需取最新 5 条即可，首页不需要分页
+          return RskyCMS.api.get('/guestbook/frontList', { page: 1, limit: 5 })
+            .then(function (res) { guestbookList.value = (res.data && res.data.list) || []; })
+            .catch(function (err) {
+              if (err && err.status === 403) console.log('Guestbook module not available');
+              guestbookList.value = [];
+            });
+        }
+
+        function loadFriendlinks() {
+          // 接口：GET /api/v1/friendlink/all
+          return RskyCMS.api.get('/friendlink/all')
+            .then(function (res) { friendlinkList.value = res.data || []; })
+            .catch(function (err) {
+              if (err && err.status === 403) console.log('Friendlink module not available');
+              friendlinkList.value = [];
+            });
+        }
+
+        // ============================================================
+        // 入口：组件挂载完成后并行加载所有数据
+        // ============================================================
         onMounted(function () {
           loadConfig();
           RskyCMS.layout.loadNavTree().then(function (tree) { navTree.value = tree; });
 
-          RskyCMS.api.get('/content/list', { limit: 6, status: 1 })
-            .then(function (res) { contentList.value = res.data.list || []; })
-            .catch(function (err) { 
-                if (err && err.status === 403) {
-                    console.log('Content module not available');
-                }
-                contentList.value = []; 
-            });
-
+          // 微信配置单独加载（不影响插件区块的展示）
           RskyCMS.api.get('/wechat/config').then(function (res) {
             wechatEnabled.value = res.data.wechat_service_enabled;
             wechatLoginEnabled.value = res.data.wechat_login_enabled;
             wechatWebAuthEnabled.value = res.data.wechat_web_auth_enabled;
-            if (res.data.wechat_auth_scope) {
-              wechatAuthScope.value = res.data.wechat_auth_scope;
-            }
+            if (res.data.wechat_auth_scope) wechatAuthScope.value = res.data.wechat_auth_scope;
             if (isWechat.value && wechatEnabled.value && wechatWebAuthEnabled.value) {
               tryWechatAutoLogin();
             }
           }).catch(function () {});
+
+          // 各插件数据并发加载，使用 Promise.allSettled 保证单个失败不影响其他
+          Promise.allSettled([
+            loadContent(),
+            loadPages(),
+            loadTags(),
+            loadAdverts(),
+            loadGuestbook(),
+            loadFriendlinks()
+          ]);
         });
 
-        return { contentList: contentList, wechatEnabled: wechatEnabled, wechatLoginEnabled: wechatLoginEnabled, wechatAuthScope: wechatAuthScope, isWechat: isWechat,
-          siteName: siteName, siteDescription: siteDescription, siteCopyright: siteCopyright,
-          navTree: navTree, isLoggedIn: isLoggedIn, formatTime: formatTime,
-          handleWechatLogin: handleWechatLogin, window: window };
+        return {
+          // 列表数据
+          contentList: contentList,
+          pageList: pageList,
+          tagList: tagList,
+          advertList: advertList,
+          guestbookList: guestbookList,
+          friendlinkList: friendlinkList,
+          // 微信
+          wechatEnabled: wechatEnabled,
+          wechatLoginEnabled: wechatLoginEnabled,
+          wechatAuthScope: wechatAuthScope,
+          isWechat: isWechat,
+          // 站点信息
+          siteName: siteName,
+          siteDescription: siteDescription,
+          siteCopyright: siteCopyright,
+          navTree: navTree,
+          isLoggedIn: isLoggedIn,
+          // 工具方法
+          formatTime: formatTime,
+          handleWechatLogin: handleWechatLogin,
+          handleTagClick: handleTagClick,
+          handleAdvertClick: handleAdvertClick,
+          onImgError: onImgError,
+          getTagSizeLevel: getTagSizeLevel,
+          getTagType: getTagType,
+          // 暴露 window 给模板里的 @click 表达式使用
+          window: window
+        };
       }
     }).use(ElementPlus).mount('#app');
   </script>

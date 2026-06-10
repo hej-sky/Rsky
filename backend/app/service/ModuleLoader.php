@@ -274,19 +274,29 @@ class ModuleLoader
     public static function backupTable(string $tableName): ?string
     {
         try {
-            // 使用参数化查询检查表是否存在
-            $tables = Db::query("SHOW TABLES LIKE ?", [$tableName]);
+            // 确保数据库连接已建立
+            $pdo = Db::getPdo();
+            if (!$pdo) {
+                Db::query("SELECT 1");
+                $pdo = Db::getPdo();
+            }
+
+            // 使用 INFORMATION_SCHEMA 检查表是否存在（支持参数绑定）
+            $stmt = $pdo->prepare("SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?");
+            $stmt->execute([$tableName]);
+            $tables = $stmt->fetchAll();
             if (empty($tables)) {
                 Log::info("Table not found: {$tableName}, skip backup");
                 return 'skipped_' . $tableName;
             }
 
             $backupTableName = $tableName . '_' . date('YmdHis');
-            $existingBackup = Db::query("SHOW TABLES LIKE ?", [$backupTableName]);
+            $stmt = $pdo->prepare("SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?");
+            $stmt->execute([$backupTableName]);
+            $existingBackup = $stmt->fetchAll();
             if (!empty($existingBackup)) $backupTableName .= '_' . mt_rand(1000, 9999);
 
             // 使用 PDO 执行 DDL，表名由系统生成，非用户输入，不存在注入风险
-            $pdo = Db::getPdo();
             $safeTableName = '`' . str_replace('`', '``', $tableName) . '`';
             $safeBackupTableName = '`' . str_replace('`', '``', $backupTableName) . '`';
             $pdo->exec("CREATE TABLE {$safeBackupTableName} LIKE {$safeTableName}");
@@ -297,7 +307,7 @@ class ModuleLoader
             return $backupTableName;
         } catch (\Exception $e) {
             Log::error("Failed to backup table {$tableName}: " . $e->getMessage());
-            return null;
+            return 'error_' . $tableName . ':' . $e->getMessage();
         }
     }
 
@@ -327,11 +337,13 @@ class ModuleLoader
             if ($backupTable) {
                 if (str_starts_with($backupTable, 'skipped_')) {
                     $result['skipped_tables'][] = $tableName;
+                } elseif (str_starts_with($backupTable, 'error_')) {
+                    $result['errors'][] = "备份表 {$tableName} 失败";
                 } else {
                     $result['backup_tables'][] = $backupTable;
                 }
             } else {
-                $result['errors'][] = "Failed to backup table: {$tableName}";
+                $result['errors'][] = "备份表 {$tableName} 失败";
             }
         }
 

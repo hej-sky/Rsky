@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>微信分享验证 - Demo</title>
+    <style>
+        body {
+            font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        h1 { font-size: 20px; margin: 0 0 16px; color: #07c160; }
+        h2 { font-size: 16px; margin: 0 0 12px; color: #333; }
+        .status { padding: 8px 12px; border-radius: 4px; margin-bottom: 12px; font-size: 14px; }
+        .status.success { background: #e7f5ec; color: #07c160; }
+        .status.warning { background: #fff7e6; color: #fa8c16; }
+        .status.error { background: #fef0f0; color: #f5222d; }
+        .ua-display {
+            font-family: monospace; font-size: 12px;
+            background: #f0f0f0; padding: 8px; border-radius: 4px;
+            word-break: break-all;
+        }
+        button {
+            background: #07c160; color: white; border: none;
+            padding: 10px 20px; border-radius: 4px; font-size: 14px;
+            cursor: pointer; margin-right: 8px; margin-bottom: 8px;
+        }
+        button:hover { background: #06a050; }
+        button.secondary { background: #1890ff; }
+        button.secondary:hover { background: #096dd9; }
+        .share-preview {
+            border: 1px solid #e8e8e8; border-radius: 8px; padding: 12px;
+            background: #fafafa; margin-top: 12px;
+        }
+        .share-preview img {
+            max-width: 80px; max-height: 80px;
+            float: left; margin-right: 12px; border-radius: 4px;
+            background: #ddd; object-fit: cover;
+        }
+        .share-preview h3 { font-size: 15px; margin: 0 0 4px; color: #333; }
+        .share-preview p { font-size: 13px; color: #888; margin: 0; line-height: 1.4; }
+        .log {
+            background: #1e1e1e; color: #d4d4d4;
+            font-family: monospace; font-size: 12px;
+            padding: 12px; border-radius: 4px;
+            max-height: 240px; overflow-y: auto;
+            white-space: pre-wrap; word-break: break-all;
+        }
+        .log .ts { color: #888; }
+        .log .info { color: #4fc3f7; }
+        .log .ok { color: #81c784; }
+        .log .warn { color: #ffb74d; }
+        .log .err { color: #e57373; }
+        .field { margin-bottom: 8px; }
+        .field label { display: inline-block; width: 100px; font-size: 13px; color: #666; }
+        .field input, .field textarea {
+            width: calc(100% - 110px); padding: 6px 10px;
+            border: 1px solid #d9d9d9; border-radius: 4px;
+            font-size: 13px; box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🟢 微信分享验证 Demo</h1>
+        <p style="color:#666;font-size:13px;margin:0 0 12px;">
+            此页面用于验证 wechat.js + wechat-share-init.js 的分享配置是否正确触发。
+            打开方式：微信开发者工具 / Chrome UA 覆盖 / 真机微信。
+        </p>
+
+        <h2>1. 环境检测</h2>
+        <div id="uaStatus" class="status"></div>
+        <div id="uaDisplay" class="ua-display"></div>
+    </div>
+
+    <div class="card">
+        <h2>2. 手动配置分享数据</h2>
+        <p style="font-size:12px;color:#888;margin:0 0 12px;">
+            输入你想分享的内容，点击下方按钮触发 Wechat.share()
+        </p>
+        <div class="field">
+            <label>标题</label>
+            <input id="inputTitle" value="测试分享标题 - RskyCMS" />
+        </div>
+        <div class="field">
+            <label>描述</label>
+            <input id="inputDesc" value="这是分享描述，用于演示微信分享" />
+        </div>
+        <div class="field">
+            <label>链接</label>
+            <input id="inputLink" value="https://test.example.com/article/demo" />
+        </div>
+        <div class="field">
+            <label>封面URL</label>
+            <input id="inputImg" value="https://thirdwx.qlogo.cn/mmopen/vi_32/DYAIOg1xLicpEBmEOLZO2BiaE0iaSibfYSWAiciafHw5VYxJ4aibO1F2Exq9nU3tibiaMZBsSD3kTxcDxkVGDric7PniaC3w/132" />
+        </div>
+        <div style="margin-top:12px;">
+            <button onclick="triggerShare()">📤 调用 Wechat.share()</button>
+            <button class="secondary" onclick="triggerRskySetData()">📤 调用 RskyWechatShare.setData()</button>
+            <button class="secondary" onclick="simulateRouteChange()">🔀 模拟 SPA 路由切换</button>
+            <button class="secondary" onclick="clearLog()">🧹 清空日志</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>3. 分享卡片预览（最终用户看到的样子）</h2>
+        <div id="sharePreview" class="share-preview" style="overflow:hidden;">
+            <img id="previewImg" src="" alt="" onerror="this.style.display='none'">
+            <h3 id="previewTitle">（等待分享触发）</h3>
+            <p id="previewDesc">点击上方"调用 Wechat.share()"按钮触发分享后，这里会显示最终用户将看到的分享卡片</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>4. 实时日志（wx.* 调用记录）</h2>
+        <div id="log" class="log"></div>
+    </div>
+
+    <!-- 加载微信分享库 -->
+    <script src="/static/lib/wechat/wechat.js"></script>
+    <script src="/static/lib/wechat/wechat-share-init.js"></script>
+    <script>
+    // ============== 日志工具 ==============
+    var logEl = document.getElementById('log');
+    function log(level, msg) {
+        var ts = new Date().toLocaleTimeString();
+        var line = '<span class="ts">[' + ts + ']</span> <span class="' + level + '">[' + level + ']</span> ' + msg + '\n';
+        logEl.innerHTML += line;
+        logEl.scrollTop = logEl.scrollHeight;
+    }
+    function clearLog() { logEl.innerHTML = ''; }
+
+    // ============== 桩 window.wx（捕获所有 jweixin API 调用） ==============
+    window.wx = {
+        _calls: [],
+        config: function(cfg) {
+            this._calls.push({ method: 'config', args: [cfg] });
+            log('info', 'wx.config() 被调用，appId=' + cfg.appId + ', signature=' + cfg.signature);
+        },
+        ready: function(cb) {
+            this._calls.push({ method: 'ready', args: [cb] });
+            log('ok', 'wx.ready() 回调已注册');
+            // 模拟微信立即触发 ready
+            setTimeout(function() {
+                log('ok', '▶ 微信触发 wx.ready()，JSSDK 已就绪');
+                cb();
+            }, 50);
+        },
+        error: function(cb) {
+            this._calls.push({ method: 'error', args: [cb] });
+            log('warn', 'wx.error() 回调已注册');
+        },
+        updateAppMessageShareData: function(opts) {
+            this._calls.push({ method: 'updateAppMessageShareData', args: [opts] });
+            log('ok', '✅ wx.updateAppMessageShareData(分享给朋友) 被调用');
+            log('ok', '   title  : ' + opts.title);
+            log('ok', '   desc   : ' + opts.desc);
+            log('ok', '   link   : ' + opts.link);
+            log('ok', '   imgUrl : ' + opts.imgUrl);
+            renderPreview(opts);
+            if (opts.success) setTimeout(opts.success, 100);
+        },
+        updateTimelineShareData: function(opts) {
+            this._calls.push({ method: 'updateTimelineShareData', args: [opts] });
+            log('ok', '✅ wx.updateTimelineShareData(分享到朋友圈) 被调用');
+            log('ok', '   title  : ' + opts.title);
+            log('ok', '   link   : ' + opts.link);
+            log('ok', '   imgUrl : ' + opts.imgUrl);
+        },
+        onMenuShareQQ: function(opts) {
+            this._calls.push({ method: 'onMenuShareQQ', args: [opts] });
+            log('ok', '✅ wx.onMenuShareQQ(分享到QQ) 被调用');
+        },
+        onMenuShareQZone: function(opts) {
+            this._calls.push({ method: 'onMenuShareQZone', args: [opts] });
+            log('ok', '✅ wx.onMenuShareQZone(分享到QQ空间) 被调用');
+        }
+    };
+
+    // 桩 fetch（不真打后端）
+    var originalFetch = window.fetch;
+    window.fetch = function(url, init) {
+        log('info', 'fetch(' + url + ')');
+        if (String(url).indexOf('/wechat/jssdk-config') !== -1) {
+            log('info', '   ↳ 模拟返回 JSSDK 配置（signature=fake_demo_signature）');
+            return Promise.resolve({
+                ok: true,
+                json: function() {
+                    return Promise.resolve({
+                        code: 200,
+                        message: 'ok',
+                        data: {
+                            appId: 'wx_demo_appid',
+                            timestamp: Math.floor(Date.now() / 1000),
+                            nonceStr: 'demo_nonce_' + Date.now(),
+                            signature: 'fake_demo_signature',
+                            jsApiList: ['updateAppMessageShareData', 'updateTimelineShareData', 'onMenuShareQQ', 'onMenuShareQZone']
+                        }
+                    });
+                }
+            });
+        }
+        if (String(url).indexOf('/wechat/config') !== -1) {
+            return Promise.resolve({ ok: true, json: function() { return Promise.resolve({ code: 200, data: { wechat_service_enabled: false } }); } });
+        }
+        return Promise.resolve({ ok: true, json: function() { return Promise.resolve({ code: 200, data: {} }); } });
+    };
+
+    // ============== 环境检测 ==============
+    var ua = navigator.userAgent;
+    var isWechat = ua.toLowerCase().indexOf('micromessenger') !== -1;
+    document.getElementById('uaDisplay').textContent = ua;
+    var statusEl = document.getElementById('uaStatus');
+    if (isWechat) {
+        statusEl.className = 'status success';
+        statusEl.textContent = '✅ 当前是微信浏览器，Wechat.isInWechatBrowser() 将返回 true';
+    } else {
+        statusEl.className = 'status warning';
+        statusEl.textContent = '⚠️ 当前不是微信浏览器（UA 中没有 micromessenger），Wechat.isInWechatBrowser() 将返回 false，分享不会触发。';
+        statusEl.innerHTML += '<br><small>提示：在 Chrome 中按 F12 → 设备模式 → 设置 UA 为包含 "MicroMessenger" 的字符串来模拟。</small>';
+    }
+
+    // ============== 渲染预览 ==============
+    function renderPreview(opts) {
+        document.getElementById('previewTitle').textContent = opts.title;
+        document.getElementById('previewDesc').textContent = opts.desc;
+        var img = document.getElementById('previewImg');
+        img.src = opts.imgUrl;
+        img.style.display = 'block';
+    }
+
+    // ============== 触发分享 ==============
+    function getFormData() {
+        return {
+            title: document.getElementById('inputTitle').value,
+            desc: document.getElementById('inputDesc').value,
+            link: document.getElementById('inputLink').value,
+            imgUrl: document.getElementById('inputImg').value
+        };
+    }
+
+    function triggerShare() {
+        log('info', '━━━━━━━━━ 调用 Wechat.share() ━━━━━━━━━');
+        if (typeof Wechat === 'undefined') {
+            log('err', 'Wechat 全局对象未定义');
+            return;
+        }
+        Wechat.share(getFormData());
+    }
+
+    function triggerRskySetData() {
+        log('info', '━━━━━━━━━ 调用 RskyWechatShare.setData() ━━━━━━━━━');
+        if (typeof RskyWechatShare === 'undefined') {
+            log('err', 'RskyWechatShare 全局对象未定义');
+            return;
+        }
+        RskyWechatShare.setData(getFormData());
+    }
+
+    function simulateRouteChange() {
+        log('info', '━━━━━━━━━ 模拟 SPA 路由切换（验证 P0 #4 修复）━━━━━━━━━');
+        var newPath = '/content/' + Math.random().toString(36).substr(2, 9);
+        history.pushState({}, '', newPath);
+        // jsdom 中 location.href 是只读的，这里只演示真实浏览器中的行为
+        try {
+            log('info', '当前 location.pathname = ' + location.pathname);
+            log('info', 'entryUrl 应保持不变（请观察下次的 fetch /wechat/jssdk-config 是否仍带原 URL）');
+        } catch (e) {
+            log('warn', '无法修改 location（演示用）');
+        }
+    }
+
+    // 启动日志
+    log('info', '页面已加载，开始验证微信分享功能');
+    log('info', 'UA = ' + ua);
+    log('info', 'isInWechatBrowser() = ' + (typeof Wechat !== 'undefined' ? Wechat.isInWechatBrowser() : 'N/A'));
+    </script>
+</body>
+</html>

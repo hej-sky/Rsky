@@ -112,8 +112,7 @@ RskyCMS/
 
 ### 详细文档
 
-- [.trae/documents/自动路由系统使用指南.md](.trae/documents/自动路由系统使用指南.md)
-- [.trae/documents/CMS插件模块开发标准规范.md](.trae/documents/CMS插件模块开发标准规范.md)
+- [code-wiki/docs/05-插件系统.md](code-wiki/docs/05-插件系统.md) - 插件系统、自动路由、代码生成器完整文档
 
 ---
 
@@ -145,7 +144,7 @@ RskyCMS/
 - 支持 11 种字段表单类型
 - 零侵入设计，路由自动注册
 - 完整卸载还原
-- 详细文档：[代码生成插件详细文档](.trae/documents/代码生成插件详细文档.md)
+- 详细文档：[code-wiki/docs/05-插件系统.md](code-wiki/docs/05-插件系统.md)
 
 ### 安全特性
 
@@ -776,7 +775,7 @@ Enter target directory [default: W:\RskyCMS]:
 
 **相关文档**：
 
-- [CMS插件模块开发标准规范](.trae/documents/CMS插件模块开发标准规范.md)
+- [code-wiki/docs/05-插件系统.md](code-wiki/docs/05-插件系统.md) - 插件开发标准规范
 
 ### v3.0.0 (2026-05)
 

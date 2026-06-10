@@ -30,7 +30,7 @@ const accessCache = new Map<string, any>()
  * @param ttl 缓存时间（毫秒），默认5分钟
  * @returns 缓存结果或null
  */
-function getCachedAccess(key: string, ttl: number = 300000): any | null {
+function getCachedAccess(key: string, ttl: number = 30000): any | null {
   const cached = accessCache.get(key)
   if (cached && Date.now() - cached.timestamp < ttl) {
     return cached.data
@@ -143,31 +143,28 @@ export async function accessGuard(
   // ==========================================
   if (to.path.startsWith('/module/content/content-detail/')) {
     const contentId = to.params.id as string
-    
+
     if (contentId) {
       const result = await checkContentAccess(contentId, userId)
-      
-      // 无权限且无预览，拦截
+
+      // 无权限且无预览：提示用户，但不跳转，保留 URL 让组件展示无权限状态
       if (!result.allowed && !result.preview?.allowed) {
-        ElMessage.warning({
-          message: result.reason || '无权限访问此内容',
-          duration: 3000
-        })
-        next({
-          path: '/module/content/content-list',
-          query: { redirect: to.fullPath }
-        })
-        return
+        const reason = result.reason || '无权限访问此内容'
+        if (!userStore.isLoggedIn) {
+          ElMessage.warning({ message: `${reason}，请登录后访问`, duration: 3000 })
+        } else {
+          ElMessage.warning({ message: reason, duration: 3000 })
+        }
       }
-      
-      // 无权限但有预览且非游客预览，提示用户
+
+      // 无权限但有预览（且非游客预览），提示用户
       if (!result.allowed && result.preview?.allowed && !result.preview?.is_guest) {
         ElMessage.info({
           message: `您可以预览此内容，登录后即可查看完整内容（${result.preview.length}字符）`,
           duration: 3000
         })
       }
-      
+
       // 将权限信息保存到路由元数据，供组件使用
       to.meta.accessInfo = result
     }
@@ -178,31 +175,28 @@ export async function accessGuard(
   // ==========================================
   if (to.path.startsWith('/module/page/page-detail/') || to.path.startsWith('/page/show/')) {
     const pageId = to.params.id as string
-    
+
     if (pageId) {
       const result = await checkPageAccess(pageId, userId)
-      
-      // 无权限且无预览，拦截
+
+      // 无权限且无预览：提示用户，但不跳转，保留 URL 让组件展示无权限状态
       if (!result.allowed && !result.preview?.allowed) {
-        ElMessage.warning({
-          message: result.reason || '无权限访问此页面',
-          duration: 3000
-        })
-        next({
-          path: '/',
-          query: { redirect: to.fullPath }
-        })
-        return
+        const reason = result.reason || '无权限访问此页面'
+        if (!userStore.isLoggedIn) {
+          ElMessage.warning({ message: `${reason}，请登录后访问`, duration: 3000 })
+        } else {
+          ElMessage.warning({ message: reason, duration: 3000 })
+        }
       }
-      
-      // 无权限但有预览且非游客预览，提示用户
+
+      // 无权限但有预览（且非游客预览），提示用户
       if (!result.allowed && result.preview?.allowed && !result.preview?.is_guest) {
         ElMessage.info({
           message: `您可以预览此页面，登录后即可查看完整内容（${result.preview.length}字符）`,
           duration: 3000
         })
       }
-      
+
       // 将权限信息保存到路由元数据
       to.meta.accessInfo = result
     }
@@ -274,11 +268,33 @@ export async function accessGuard(
 
 /**
  * 清除权限缓存
- * 
+ *
  * 在用户登录/登出或会员组变更时调用
+ *
+ * 修复 P1-27: 增加返回旧缓存数量 + 单独按前缀清除的能力
  */
-export function clearAccessCache(): void {
+export function clearAccessCache(): number {
+  const size = accessCache.size
   accessCache.clear()
+  return size
+}
+
+/**
+ * 按前缀清除权限缓存（用于单独刷新某类资源的权限）
+ *
+ * 修复 P1-27: 解决 content/page 缓存与用户状态不一致问题
+ * 例如：用户登录后，'content_x_guest' 与 'content_x_1' 是不同 key，
+ * 旧 guest 缓存可能依然有效。需要按 prefix 清掉所有 guest 缓存。
+ */
+export function clearAccessCacheByPrefix(prefix: string): number {
+  let count = 0
+  for (const key of accessCache.keys()) {
+    if (key.startsWith(prefix)) {
+      accessCache.delete(key)
+      count++
+    }
+  }
+  return count
 }
 
 /**
@@ -308,6 +324,7 @@ export async function preloadPageAccess(pageIds: number[], userId?: number): Pro
 export default {
   accessGuard,
   clearAccessCache,
+  clearAccessCacheByPrefix,
   preloadContentAccess,
   preloadPageAccess,
   checkContentAccess,

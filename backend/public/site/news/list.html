@@ -1,0 +1,59 @@
+{extend name="_layout/layout" /}
+
+{block name="title"}新闻列表 - {$site.name}{/block}
+
+{block name="content"}
+<div class="container py-5">
+    <section class="news-header text-center mb-5">
+        <h1 class="display-5 fw-bold">新闻列表</h1>
+        <p class="lead text-muted">最新动态与行业资讯</p>
+    </section>
+    <section class="search-section mb-4">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <form method="get" action="/site/news/list" class="d-flex">
+                    <input type="text" name="q" class="form-control me-2" placeholder="搜索新闻..." value="{$keyword|default=''}">
+                    <button type="submit" class="btn btn-primary">搜索</button>
+                    {if $keyword}<a href="/site/news/list" class="btn btn-outline-secondary ms-2">重置</a>{/if}
+                </form>
+            </div>
+        </div>
+    </section>
+    {if $useRealDb}
+    <div class="alert alert-info">数据来源：真实数据库</div>
+    {else/}
+    <div class="alert alert-warning">当前使用演示数据{if $dbError}<br><small>错误信息：{$dbError}</small>{/if}</div>
+    {/if}
+    <section class="news-list">
+        {if empty($newsList)}
+        <div class="text-center text-muted py-5"><p class="mb-0">暂无新闻数据</p></div>
+        {else/}
+        {foreach $newsList as $news}
+        <article class="card mb-4 border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h2 class="h4 card-title mb-0">
+                        <a href="/site/news/detail?id={$news.id}" class="text-decoration-none text-dark">{$news.title}</a>
+                    </h2>
+                    {if isset($news.catname)}<span class="badge bg-primary">{$news.catname}</span>{/if}
+                </div>
+                <p class="text-muted small mb-2">{$news.inputtime|default='未知时间'}</p>
+                <p class="card-text text-muted">{$news.summary}</p>
+                {if $news.has_more}<a href="/site/news/detail?id={$news.id}" class="btn btn-outline-primary btn-sm">阅读全文</a>{/if}
+            </div>
+        </article>
+        {/foreach}
+        {/if}
+    </section>
+    {if $totalPage > 1}
+    <nav class="mt-4" aria-label="新闻分页">
+        <ul class="pagination justify-content-center">
+            {if $page > 1}<li class="page-item"><a class="page-link" href="{$baseLink}page={$prevPage}">上一页</a></li>{else/}<li class="page-item disabled"><span class="page-link">上一页</span></li>{/if}
+            <li class="page-item active"><span class="page-link">{$page} / {$totalPage}</span></li>
+            {if $page < $totalPage}<li class="page-item"><a class="page-link" href="{$baseLink}page={$nextPage}">下一页</a></li>{else/}<li class="page-item disabled"><span class="page-link">下一页</span></li>{/if}
+        </ul>
+    </nav>
+    <p class="text-center text-muted">共 {$total} 条记录，第 {$page}/{$totalPage} 页</p>
+    {/if}
+</div>
+{/block}
