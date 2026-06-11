@@ -128,14 +128,22 @@
       <!-- 标签页导航：多标签页切换 -->
       <Tabs v-if="settingsStore.showTagsView" />
       <!-- 页面主内容区：路由视图 + 过渡动画
-           修复"闪屏白屏"：移除 mode="out-in"，让新旧组件同时切换，避免 0.6s 串行白屏。
-           transition 时长从 0.3s 缩短到 0.15s。
-           原来的 mode="out-in" 会让旧组件先 leave（白屏 0.3s），再让新组件 enter（白屏 0.3s），
-           总计 0.6s 的串行白屏被用户解读为"整页刷新"。改成同时切换后视觉上几乎无感。 -->
+           修复"闪屏白屏"：
+           1. 使用 Suspense 包裹组件，懒加载期间显示 loading 指示器，避免空白闪烁
+           2. 不设 transition mode，新旧组件同时切换，避免串行白屏
+           3. transition 时长 0.15s，视觉上几乎无感 -->
       <el-main class="layout-content">
         <router-view v-slot="{ Component }">
-          <transition name="fade" mode="">
-            <component :is="Component" />
+          <transition name="fade">
+            <suspense>
+              <component :is="Component" />
+              <template #fallback>
+                <div class="route-loading">
+                  <el-icon class="route-loading-icon"><Loading /></el-icon>
+                  <span>加载中...</span>
+                </div>
+              </template>
+            </suspense>
           </transition>
         </router-view>
       </el-main>
@@ -151,7 +159,7 @@ import { useRouter, useRoute } from 'vue-router'
 // Element Plus 消息提示组件
 import { ElMessage, ElMessageBox } from 'element-plus'
 // Element Plus 内置图标
-import { Fold, Expand, ArrowDown, User, SwitchButton, Document, Refresh, HomeFilled } from '@element-plus/icons-vue'
+import { Fold, Expand, ArrowDown, User, SwitchButton, Document, Refresh, HomeFilled, Loading } from '@element-plus/icons-vue'
 // Element Plus 图标全集，用于动态图标解析
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 // 用户状态管理
@@ -654,9 +662,7 @@ onUnmounted(() => {
 }
 
 /* 路由切换过渡动画：fade 淡入淡出
-   修复"闪屏白屏"：原来使用 mode="out-in" 会让旧组件先完全 leave（0.3s 白屏），
-   再让新组件 enter（0.3s 白屏），总计 0.6s 串行白屏被用户解读为"整页刷新"。
-   现在已改为 mode=""（同时切换），并把动画时长缩短到 0.15s，视觉上几乎无感 */
+   不设 mode，新旧组件同时切换，动画时长 0.15s，视觉上几乎无感 */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.15s ease;
@@ -664,5 +670,25 @@ onUnmounted(() => {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+/* 懒加载组件 loading 指示器 */
+.route-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  color: var(--rs-text-secondary, #909399);
+  font-size: 14px;
+  gap: 12px;
+}
+.route-loading-icon {
+  font-size: 24px;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 </style>
