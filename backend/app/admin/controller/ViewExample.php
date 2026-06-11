@@ -29,7 +29,9 @@ class ViewExample extends BaseController
             'module' => '后台管理模块',
             'time' => date('Y-m-d H:i:s')
         ];
-        
-        return view('admin/view_example/index', $data);
+
+        // 注：使用绝对路径调用 view()，避免受 config/view.php 中 view_path 配置影响
+        // 引擎检测到传入的是绝对路径且文件存在，会直接 include 该模板
+        return view(__DIR__ . '/../../../view/admin/view_example/index.php', $data);
     }
 }

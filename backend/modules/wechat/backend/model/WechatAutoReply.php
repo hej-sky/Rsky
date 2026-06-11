@@ -62,6 +62,33 @@ class WechatAutoReply extends Model
         }
     }
 
+    /**
+     * 获取前端站点完整 URL（含协议和域名）
+     */
+    protected function getFrontendOrigin(): string
+    {
+        // 优先使用配置的 frontend_url（如 https://www.example.com）
+        $frontendUrl = \app\model\Config::getValue('frontend_url', '');
+        if ($frontendUrl) {
+            return rtrim($frontendUrl, '/');
+        }
+        // 回退到当前请求域名
+        try {
+            return rtrim(request()->domain(), '/');
+        } catch (\Throwable $e) {
+            return '';
+        }
+    }
+
+    /**
+     * 获取前端 SPA 基础路径
+     */
+    protected function getFrontendBasePath(): string
+    {
+        $basePath = \app\model\Config::getValue('frontend_base_path', '/app/');
+        return rtrim($basePath, '/');
+    }
+
     protected function getLinkedContentDetail(): ?array
     {
         if (!self::isModuleInstalled('content')) {
@@ -75,13 +102,16 @@ class WechatAutoReply extends Model
                 return null;
             }
 
+            $frontendOrigin = $this->getFrontendOrigin();
+            $frontendPath = $this->getFrontendBasePath();
             return [
                 'type' => 'content',
                 'id' => $content->id,
+                'slug' => $content->slug ?? '',
                 'title' => $content->title ?? '',
                 'catid' => $content->catid ?? 0,
                 'thumb' => $content->thumb ?? $content->image ?? '',
-                'url' => '/content/detail/' . $content->id
+                'url' => $frontendOrigin . $frontendPath . '/module/content/content-detail/' . ($content->slug ?: $content->id)
             ];
         } catch (\Exception $e) {
             return null;
@@ -101,12 +131,15 @@ class WechatAutoReply extends Model
                 return null;
             }
 
+            $frontendOrigin = $this->getFrontendOrigin();
+            $frontendPath = $this->getFrontendBasePath();
             return [
                 'type' => 'page',
                 'id' => $page->id,
+                'slug' => $page->slug ?? '',
                 'title' => $page->title ?? '',
                 'thumb' => $page->thumb ?? $page->image ?? '',
-                'url' => '/page/detail/' . $page->id
+                'url' => $frontendOrigin . $frontendPath . '/module/page/page-detail/' . ($page->slug ?: $page->id)
             ];
         } catch (\Exception $e) {
             return null;

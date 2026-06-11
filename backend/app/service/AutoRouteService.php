@@ -374,7 +374,8 @@ class AutoRouteService
      */
     protected static function fileToClassName(string $filePath): string
     {
-        $filePath = pathinfo($filePath, PATHINFO_DIRNAME) . DIRECTORY_SEPARATOR . pathinfo($filePath, PATHINFO_FILENAME);
+        // 统一路径分隔符，解决 Windows 下 glob 返回正斜杠而 DIRECTORY_SEPARATOR 为反斜杠的问题
+        $filePath = str_replace('/', DIRECTORY_SEPARATOR, pathinfo($filePath, PATHINFO_DIRNAME) . DIRECTORY_SEPARATOR . pathinfo($filePath, PATHINFO_FILENAME));
         
         $modulesRoot = root_path() . 'modules' . DIRECTORY_SEPARATOR;
         if (str_starts_with($filePath, $modulesRoot)) {

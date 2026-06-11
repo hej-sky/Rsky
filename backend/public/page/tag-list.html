@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>标签云 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/element-plus/index.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* 标签云页面专用样式 */
+    .rsky-tagcloud-header {
+      text-align: center;
+      padding: 40px 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      border-radius: 12px;
+      margin-bottom: 30px;
+      box-shadow: 0 8px 32px rgba(102, 126, 234, 0.3);
+    }
+    .rsky-tagcloud-header h2 { font-size: 32px; margin-bottom: 10px; font-weight: 700; }
+    .rsky-tagcloud-header p { font-size: 16px; opacity: 0.9; }
+    .rsky-tagcloud-section { margin-bottom: 30px; }
+    .rsky-tagcloud-section-title { font-size: 20px; margin-bottom: 16px; font-weight: 600; color: #303133; padding-left: 14px; border-left: 4px solid #667eea; }
+    .rsky-tagcloud-body { padding: 20px; }
+    .rsky-tagcloud-item { display: inline-block; margin: 6px 8px 6px 0; cursor: pointer; transition: transform 0.2s ease; }
+    .rsky-tagcloud-item:hover { transform: translateY(-2px) scale(1.05); }
+    .rsky-tagcloud-popular { padding: 20px; }
+  </style>
+</head>
+<body>
+  <!-- 页面根容器：包含头部、主体、底部三部分 -->
+  <div id="app">
+    <!-- 公共头部组件：接收站点名称、导航树、登录状态 -->
+    <rsky-header :site-name="siteName" :nav-tree="navTree" :is-logged-in="isLoggedIn"></rsky-header>
+
+    <main class="rsky-main">
+      <!-- 面包屑导航：首页 > 标签云 -->
+      <div class="rsky-breadcrumb-bar">
+        <el-breadcrumb separator="/">
+          <el-breadcrumb-item><a href="index.html">首页</a></el-breadcrumb-item>
+          <el-breadcrumb-item>标签云</el-breadcrumb-item>
+        </el-breadcrumb>
+      </div>
+
+      <!-- 页面头部介绍区：标题 + 描述 -->
+      <div class="rsky-tagcloud-header">
+        <h2>标签云</h2>
+        <p>探索我们所有的标签，发现更多精彩内容</p>
+      </div>
+
+      <div v-loading="loading">
+        <!-- 卡片1：所有标签列表 -->
+        <el-card class="rsky-tagcloud-section" shadow="hover">
+          <template #header>
+            <span class="rsky-tagcloud-section-title">所有标签（{{ allTags.length }}）</span>
+          </template>
+          <div class="rsky-tagcloud-body">
+            <!-- 遍历所有标签，使用 type 字段按 id%5 循环选择样式 -->
+            <span
+              v-for="tag in allTags"
+              :key="tag.id"
+              class="rsky-tagcloud-item"
+              @click="handleTagClick(tag)">
+              <el-tag :type="getTagType(tag.id)" :size="getTagSize(tag)" effect="light">
+                {{ tag.name }} <span v-if="tag.count" class="rsky-tag-count">({{ tag.count }})</span>
+              </el-tag>
+            </span>
+            <!-- 空状态：没有标签时显示 -->
+            <el-empty v-if="!loading && allTags.length === 0" description="暂无标签" />
+          </div>
+        </el-card>
+
+        <!-- 卡片2：热门标签（按文章数倒序取前 10） -->
+        <el-card v-if="popularTags.length > 0" class="rsky-tagcloud-section" shadow="hover">
+          <template #header>
+            <span class="rsky-tagcloud-section-title">热门标签 TOP 10</span>
+          </template>
+          <div class="rsky-tagcloud-popular">
+            <span
+              v-for="tag in popularTags"
+              :key="'pop-' + tag.id"
+              class="rsky-tagcloud-item"
+              @click="handleTagClick(tag)">
+              <el-tag type="warning" size="large" effect="dark">
+                {{ tag.name }} <span v-if="tag.count">({{ tag.count }})</span>
+              </el-tag>
+            </span>
+          </div>
+        </el-card>
+      </div>
+    </main>
+
+    <rsky-footer :site-name="siteName" :site-copyright="siteCopyright"></rsky-footer>
+  </div>
+
+  <script src="/static/libs/vue/3.5.34/vue.global.prod.js"></script>
+  <script src="/static/libs/element-plus/index.full.js"></script>
+  <script src="/static/libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    // 页面用途：展示全站所有标签及热门标签，点击标签可跳转到对应的内容列表
+    var { createApp, ref, computed, onMounted } = Vue;
+
+    createApp({
+      components: {
+        'rsky-header': RskyCMS.layout.HeaderComponent,
+        'rsky-footer': RskyCMS.layout.FooterComponent
+      },
+      setup: function () {
+        // 全部标签列表
+        var allTags = ref([]);
+        // 加载状态
+        var loading = ref(false);
+        // 站点名称（注入到头部/底部组件）
+        var siteName = ref('RskyCMS');
+        // 站点版权信息
+        var siteCopyright = ref('');
+        // 导航树（从后端拉取后注入头部）
+        var navTree = ref([]);
+        // 当前用户登录状态（用于头部显示登录/退出）
+        var isLoggedIn = computed(function () { return RskyCMS.store.state.isLoggedIn; });
+
+        // 计算属性：热门标签，按 count 倒序取前 10
+        var popularTags = computed(function () {
+          // 拷贝一份避免修改原数组
+          var list = allTags.value.slice();
+          list.sort(function (a, b) {
+            var ac = a.count || 0;
+            var bc = b.count || 0;
+            return bc - ac;
+          });
+          return list.slice(0, 10);
+        });
+
+        // 根据标签 id 循环选择 el-tag 的 type 样式（primary/success/warning/info/danger）
+        function getTagType(id) {
+          var types = ['primary', 'success', 'warning', 'info', 'danger'];
+          return types[(id || 0) % types.length];
+        }
+
+        // 根据标签的文章数动态计算标签尺寸（让热门标签更大）
+        function getTagSize(tag) {
+          var c = tag.count || 0;
+          if (c >= 50) return 'large';
+          if (c >= 10) return 'default';
+          return 'small';
+        }
+
+        // 点击标签 -> 跳转到内容列表页并携带 tag 参数
+        function handleTagClick(tag) {
+          // tag.name 作为参数传递；目标页面可使用 keyword 或自定义字段
+          window.location.href = 'content-list.html?tag=' + encodeURIComponent(tag.name);
+        }
+
+        // 加载全部标签（GET /tag/all）
+        function loadTags() {
+          loading.value = true;
+          RskyCMS.api.get('/tag/all')
+            .then(function (res) {
+              allTags.value = res.data || [];
+            })
+            .catch(function (err) {
+              if (err && err.status === 403) {
+                // 标签模块未安装时不报错，只显示空状态
+                console.log('Tag module not available');
+              }
+            })
+            .finally(function () { loading.value = false; });
+        }
+
+        // 加载站点配置（标题/版权等）
+        function loadConfig() {
+          return RskyCMS.layout.loadConfig().then(function (config) {
+            siteName.value = config.siteName;
+            siteCopyright.value = config.siteCopyright;
+            document.title = '标签云 - ' + config.siteName;
+          });
+        }
+
+        onMounted(function () {
+          loadConfig();
+          // 拉取导航树注入到头部
+          RskyCMS.layout.loadNavTree().then(function (tree) { navTree.value = tree; });
+          loadTags();
+        });
+
+        return {
+          allTags: allTags,
+          popularTags: popularTags,
+          loading: loading,
+          siteName: siteName,
+          siteCopyright: siteCopyright,
+          navTree: navTree,
+          isLoggedIn: isLoggedIn,
+          getTagType: getTagType,
+          getTagSize: getTagSize,
+          handleTagClick: handleTagClick
+        };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

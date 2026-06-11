@@ -1,0 +1,509 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信菜单管理 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <style>
+    /* 菜单树表格缩进样式 */
+    .menu-indent-1 { padding-left: 30px; }
+    .menu-indent-2 { padding-left: 60px; }
+    /* 菜单预览区域样式 */
+    .menu-preview { background: #f5f7fa; border-radius: 8px; padding: 20px; min-height: 200px; }
+    .menu-preview-bar { display: flex; justify-content: space-around; background: #f5f5f5; border-top: 1px solid #e0e0e0; padding: 8px 0; border-radius: 0 0 8px 8px; }
+    .menu-preview-item { text-align: center; font-size: 12px; color: #666; cursor: pointer; padding: 5px 10px; position: relative; }
+    .menu-preview-item:hover { color: #333; }
+    .menu-preview-sub { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #fff; border: 1px solid #e0e0e0; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); display: none; min-width: 100px; z-index: 10; }
+    .menu-preview-item:hover .menu-preview-sub { display: block; }
+    .menu-preview-sub-item { padding: 8px 15px; font-size: 12px; color: #666; border-bottom: 1px solid #f0f0f0; white-space: nowrap; }
+    .menu-preview-sub-item:last-child { border-bottom: none; }
+    .menu-preview-header { background: #333; color: #fff; text-align: center; padding: 15px; border-radius: 8px 8px 0 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <!--
+    页面说明：微信菜单管理页面
+    功能描述：管理微信公众号自定义菜单，支持树形结构展示菜单层级关系，
+             可新增一级菜单和子菜单，编辑和删除菜单项，以及将菜单同步到微信服务器。
+    所属模块：微信管理 - 菜单管理
+    业务场景：管理员通过此页面配置公众号底部菜单，设置菜单的类型（点击推事件、跳转URL等）、
+             关键字或链接地址、排序等，配置完成后同步到微信服务器生效。
+    菜单层级规则：
+      - 最多3个一级菜单
+      - 每个一级菜单最多5个子菜单
+    菜单类型说明：
+      - click：点击推事件（用户点击后推送key值给服务器）
+      - view：跳转URL（用户点击后跳转到指定网页）
+      - scancode_push：扫码推事件
+      - scancode_waitmsg：扫码推事件且弹出"消息接收中"提示框
+      - pic_sysphoto：系统拍照发图
+      - pic_photo_or_album：拍照或者相册发图
+      - pic_weixin：微信相册发图
+      - location_select：地理位置选择
+  -->
+  <div class="page-container">
+
+    <!-- 操作按钮区域 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <div class="layui-btn-container">
+          <button class="layui-btn" id="addRootBtn"><i class="layui-icon layui-icon-add-1"></i> 添加一级菜单</button>
+          <button class="layui-btn layui-btn-normal" id="syncBtn"><i class="layui-icon layui-icon-release"></i> 同步到微信</button>
+          <button class="layui-btn layui-btn-primary" id="refreshBtn"><i class="layui-icon layui-icon-refresh"></i> 刷新</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 菜单数据表格（树形展示） -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-body">
+        <table id="menuTable" lay-filter="menuTable"></table>
+      </div>
+    </div>
+
+    <!-- 菜单预览区域 -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-header">菜单预览</div>
+      <div class="layui-card-body">
+        <div class="menu-preview" style="max-width: 400px; margin: 0 auto;">
+          <div class="menu-preview-header">公众号名称</div>
+          <div style="padding: 40px 20px; text-align: center; color: #999; font-size: 13px;">内容区域</div>
+          <div class="menu-preview-bar" id="menuPreviewBar">
+            <!-- 菜单预览项将由JS动态渲染 -->
+            <div style="color: #999; font-size: 12px; padding: 5px;">暂无菜单</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 菜单类型列模板 -->
+  <script type="text/html" id="menuTypeTpl">
+    {{# if(d.type === 'click'){ }}
+      <span class="layui-badge layui-bg-blue">点击推事件</span>
+    {{# } else if(d.type === 'view'){ }}
+      <span class="layui-badge layui-bg-green">跳转URL</span>
+    {{# } else if(d.type === 'scancode_push'){ }}
+      <span class="layui-badge layui-bg-orange">扫码推事件</span>
+    {{# } else if(d.type === 'scancode_waitmsg'){ }}
+      <span class="layui-badge layui-bg-orange">扫码带提示</span>
+    {{# } else if(d.type === 'pic_sysphoto'){ }}
+      <span class="layui-badge layui-bg-cyan">系统拍照</span>
+    {{# } else if(d.type === 'pic_photo_or_album'){ }}
+      <span class="layui-badge layui-bg-cyan">拍照/相册</span>
+    {{# } else if(d.type === 'pic_weixin'){ }}
+      <span class="layui-badge layui-bg-cyan">微信相册</span>
+    {{# } else if(d.type === 'location_select'){ }}
+      <span class="layui-badge layui-bg-gray">地理位置</span>
+    {{# } else { }}
+      <span class="layui-badge">{{ d.type || '未知' }}</span>
+    {{# } }}
+  </script>
+
+  <!-- 操作列模板：添加子菜单、编辑、删除 -->
+  <script type="text/html" id="operateTpl">
+    {{# if(!d.parent_id){ }}
+      <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="addChild"><i class="layui-icon layui-icon-add-1"></i> 子菜单</button>
+    {{# } }}
+    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  </script>
+
+  <!-- 新增/编辑菜单表单弹窗模板 -->
+  <script type="text/html" id="formTpl">
+    <form class="layui-form" lay-filter="menuForm" style="padding: 20px;">
+      <!-- 隐藏字段：编辑时存放菜单ID和父级ID -->
+      <input type="hidden" name="id">
+      <input type="hidden" name="parent_id">
+
+      <!-- 菜单名称：显示在公众号底部的菜单文字 -->
+      <div class="layui-form-item">
+        <label class="layui-form-label">菜单名称<span style="color: red;">*</span></label>
+        <div class="layui-input-block">
+          <input type="text" name="name" lay-verify="required" placeholder="请输入菜单名称（最多16个字符）" maxlength="16" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+
+      <!-- 菜单类型：选择菜单的响应行为 -->
+      <div class="layui-form-item">
+        <label class="layui-form-label">菜单类型<span style="color: red;">*</span></label>
+        <div class="layui-input-block">
+          <select name="type" lay-verify="required">
+            <option value="">请选择菜单类型</option>
+            <option value="click">点击推事件</option>
+            <option value="view">跳转URL</option>
+            <option value="scancode_push">扫码推事件</option>
+            <option value="scancode_waitmsg">扫码推事件且提示</option>
+            <option value="pic_sysphoto">系统拍照发图</option>
+            <option value="pic_photo_or_album">拍照或相册发图</option>
+            <option value="pic_weixin">微信相册发图</option>
+            <option value="location_select">地理位置选择</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Key值：点击推事件类型菜单的key值，用于消息推送识别 -->
+      <div class="layui-form-item" id="keyRow">
+        <label class="layui-form-label">Key值</label>
+        <div class="layui-input-block">
+          <input type="text" name="key" placeholder="请输入菜单Key值（click等事件类型必填）" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+
+      <!-- URL：跳转类型菜单的链接地址 -->
+      <div class="layui-form-item" id="urlRow">
+        <label class="layui-form-label">URL</label>
+        <div class="layui-input-block">
+          <input type="text" name="url" placeholder="请输入跳转URL（view类型必填）" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+
+      <!-- 排序：菜单显示顺序，数值越小越靠前 -->
+      <div class="layui-form-item">
+        <label class="layui-form-label">排序</label>
+        <div class="layui-input-block">
+          <input type="number" name="sort" value="0" placeholder="数值越小越靠前" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+
+      <!-- 提交按钮 -->
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
+          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+        </div>
+      </div>
+    </form>
+  </script>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 当前操作模式标记
+       * 'add' 表示新增菜单，'addChild' 表示新增子菜单，'edit' 表示编辑菜单
+       */
+      let currentMode = 'add';
+
+      /**
+       * 存储菜单列表数据，用于预览和树形展示
+       * @type {Array}
+       */
+      let menuList = [];
+
+      /**
+       * 加载菜单列表数据
+       * API接口：GET /wechat/menu/list
+       * 返回数据结构：{ code, data: [ { id, parent_id, name, type, key, url, sort, children } ] }
+       * 数据为树形结构，一级菜单的 parent_id 为 0 或 null
+       */
+      function loadMenuList() {
+        request.get('/wechat/menu/list').then(function(res) {
+          menuList = res.data || [];
+          renderTable();
+          renderPreview();
+        }).catch(function(err) {
+          layer.msg(err.message || '加载菜单失败', { icon: 2 });
+        });
+      }
+
+      /**
+       * 将树形菜单数据展开为平铺列表，用于表格展示
+       * 一级菜单在前，子菜单紧跟其后，通过缩进体现层级关系
+       * @param {Array} list - 树形菜单数据
+       * @returns {Array} 平铺后的菜单列表
+       */
+      function flattenMenuList(list) {
+        const result = [];
+        list.forEach(function(item) {
+          result.push(item);
+          if (item.children && item.children.length > 0) {
+            item.children.forEach(function(child) {
+              child._indent = 1; /* 子菜单缩进级别 */
+              result.push(child);
+            });
+          }
+        });
+        return result;
+      }
+
+      /**
+       * 渲染菜单表格
+       * 使用平铺后的菜单数据，通过缩进样式体现层级关系
+       */
+      function renderTable() {
+        const flatList = flattenMenuList(menuList);
+        table.render({
+          elem: '#menuTable',
+          data: flatList,
+          cols: [[
+            { field: 'id', title: 'ID', width: 80, sort: true },
+            { field: 'name', title: '菜单名称', minWidth: 200, templet: function(d) {
+              /* 根据缩进级别添加缩进样式 */
+              const indent = d._indent ? ' menu-indent-' + d._indent : '';
+              return '<span class="' + indent + '">' + (d.name || '') + '</span>';
+            }},
+            { field: 'type', title: '类型', width: 120, templet: '#menuTypeTpl' },
+            { field: 'key', title: 'Key', width: 150 },
+            { field: 'url', title: 'URL', minWidth: 200 },
+            { field: 'sort', title: '排序', width: 80, align: 'center' },
+            { title: '操作', width: 220, fixed: 'right', toolbar: '#operateTpl' }
+          ]]
+        });
+      }
+
+      /**
+       * 渲染菜单预览区域
+       * 模拟微信公众号底部菜单栏的展示效果
+       */
+      function renderPreview() {
+        const bar = $('#menuPreviewBar');
+        bar.empty();
+
+        if (menuList.length === 0) {
+          bar.html('<div style="color: #999; font-size: 12px; padding: 5px;">暂无菜单</div>');
+          return;
+        }
+
+        menuList.forEach(function(menu) {
+          let itemHtml = '<div class="menu-preview-item">';
+          itemHtml += '<span>' + (menu.name || '未命名') + '</span>';
+
+          /* 如果有子菜单，显示悬浮子菜单 */
+          if (menu.children && menu.children.length > 0) {
+            itemHtml += '<div class="menu-preview-sub">';
+            menu.children.forEach(function(child) {
+              itemHtml += '<div class="menu-preview-sub-item">' + (child.name || '未命名') + '</div>';
+            });
+            itemHtml += '</div>';
+          }
+
+          itemHtml += '</div>';
+          bar.append(itemHtml);
+        });
+      }
+
+      /**
+       * 添加一级菜单
+       * 最多3个一级菜单
+       */
+      $('#addRootBtn').on('click', function() {
+        const rootCount = menuList.filter(function(m) { return !m.parent_id; }).length;
+        if (rootCount >= 3) {
+          layer.msg('一级菜单最多3个', { icon: 0 });
+          return;
+        }
+        currentMode = 'add';
+        openForm('添加一级菜单', { parent_id: 0 });
+      });
+
+      /**
+       * 同步菜单到微信服务器
+       * API接口：POST /wechat/menu/sync
+       * 功能说明：将本地菜单配置推送到微信服务器，使菜单在公众号中生效
+       * 同步后微信端菜单可能需要24小时内生效，也可通过取消关注再关注立即查看
+       */
+      $('#syncBtn').on('click', function() {
+        if (menuList.length === 0) {
+          layer.msg('请先添加菜单', { icon: 0 });
+          return;
+        }
+        layer.confirm('确定要将菜单同步到微信服务器吗？同步后菜单将在公众号中生效。', { icon: 3, title: '同步确认' }, function(index) {
+          layer.close(index);
+          const loadIndex = layer.load(1, { shade: [0.3, '#000'] });
+
+          request.post('/wechat/menu/sync').then(function(res) {
+            layer.close(loadIndex);
+            layer.msg('菜单同步成功，微信端可能需要24小时内生效', { icon: 1 });
+          }).catch(function(err) {
+            layer.close(loadIndex);
+            layer.msg(err.message || '同步失败', { icon: 2 });
+          });
+        });
+      });
+
+      /* 刷新按钮：重新加载菜单数据 */
+      $('#refreshBtn').on('click', function() {
+        loadMenuList();
+      });
+
+      /**
+       * 表格行操作事件监听
+       * 支持操作：添加子菜单、编辑、删除
+       */
+      table.on('tool(menuTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'addChild') {
+          /* 检查子菜单数量限制 */
+          const parent = menuList.find(function(m) { return m.id === data.id; });
+          if (parent && parent.children && parent.children.length >= 5) {
+            layer.msg('每个一级菜单最多5个子菜单', { icon: 0 });
+            return;
+          }
+          currentMode = 'addChild';
+          openForm('添加子菜单', { parent_id: data.id });
+        } else if (obj.event === 'edit') {
+          currentMode = 'edit';
+          /**
+           * 编辑菜单：先通过详情接口获取完整数据
+           * API接口：GET /wechat/menu/detail/:id
+           * 路径参数：id（菜单ID）
+           * 返回数据结构：{ code, data: { id, parent_id, name, type, key, url, sort } }
+           */
+          request.get('/wechat/menu/detail/' + data.id).then(function(res) {
+            openForm('编辑菜单', res.data);
+          }).catch(function(err) {
+            layer.msg(err.message || '获取详情失败', { icon: 2 });
+          });
+        } else if (obj.event === 'del') {
+          /* 删除菜单：如果有子菜单会一并删除 */
+          const hasChildren = data.children && data.children.length > 0;
+          const msg = hasChildren
+            ? '该菜单下有子菜单，删除后子菜单也将一并删除，确定删除吗？'
+            : '确定要删除该菜单吗？';
+          layer.confirm(msg, { icon: 3, title: '提示' }, function(index) {
+            /**
+             * 删除菜单
+             * API接口：POST /wechat/menu/delete/:id
+             * 路径参数：id（菜单ID）
+             */
+            request.post('/wechat/menu/delete/' + data.id).then(function(res) {
+              layer.msg('删除成功', { icon: 1 });
+              loadMenuList();
+            }).catch(function(err) {
+              layer.msg(err.message || '删除失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        }
+      });
+
+      /**
+       * 当前弹窗索引，用于关闭弹窗
+       */
+      let formIndex = null;
+
+      /**
+       * 打开新增/编辑菜单表单弹窗
+       * @param {string} title - 弹窗标题
+       * @param {object} data - 表单初始数据（包含 parent_id 等）
+       */
+      function openForm(title, data) {
+        formIndex = layer.open({
+          type: 1,
+          title: title,
+          content: $('#formTpl').html(),
+          area: ['600px', '480px'],
+          success: function(layero, index) {
+            /* 渲染表单组件 */
+            form.render(null, 'menuForm');
+
+            /* 编辑模式：回填表单数据 */
+            if (data && data.id) {
+              form.val('menuForm', {
+                id: data.id,
+                parent_id: data.parent_id || 0,
+                name: data.name || '',
+                type: data.type || '',
+                key: data.key || '',
+                url: data.url || '',
+                sort: data.sort || 0
+              });
+            } else if (data && data.parent_id !== undefined) {
+              /* 新增子菜单模式：设置 parent_id */
+              form.val('menuForm', {
+                parent_id: data.parent_id
+              });
+            }
+
+            /* 根据菜单类型显示/隐藏对应字段 */
+            toggleTypeFields(layero);
+          }
+        });
+      }
+
+      /**
+       * 根据菜单类型切换显示 Key 和 URL 字段
+       * click 等事件类型显示 Key，view 类型显示 URL
+       * @param {object} layero - 弹窗层对象
+       */
+      function toggleTypeFields(layero) {
+        const type = layero.find('select[name="type"]').val();
+        const keyRow = layero.find('#keyRow');
+        const urlRow = layero.find('#urlRow');
+
+        if (type === 'view') {
+          /* 跳转URL类型：显示URL字段，隐藏Key字段 */
+          keyRow.hide();
+          urlRow.show();
+        } else if (type === 'click' || type === 'scancode_push' || type === 'scancode_waitmsg' ||
+                   type === 'pic_sysphoto' || type === 'pic_photo_or_album' || type === 'pic_weixin' ||
+                   type === 'location_select') {
+          /* 事件类型：显示Key字段，隐藏URL字段 */
+          keyRow.show();
+          urlRow.hide();
+        } else {
+          /* 未选择类型：都显示 */
+          keyRow.show();
+          urlRow.show();
+        }
+      }
+
+      /* 监听菜单类型选择变化 */
+      $(document).on('change', 'select[name="type"]', function() {
+        const layero = $(this).closest('.layui-layer-content');
+        toggleTypeFields(layero);
+      });
+
+      /**
+       * 表单提交事件
+       * 根据 currentMode 判断操作类型
+       * 新增一级菜单/子菜单 API：POST /wechat/menu/add
+       *   提交字段：name, type, key, url, sort, parent_id
+       * 编辑 API：POST /wechat/menu/edit/:id
+       *   提交字段：name, type, key, url, sort
+       */
+      form.on('submit(formSubmit)', function(data) {
+        const field = data.field;
+
+        if (currentMode === 'edit') {
+          /* 编辑模式 */
+          const id = field.id;
+          delete field.id;
+          request.post('/wechat/menu/edit/' + id, field).then(function(res) {
+            layer.msg('编辑成功', { icon: 1 });
+            layer.close(formIndex);
+            loadMenuList();
+          }).catch(function(err) {
+            layer.msg(err.message || '编辑失败', { icon: 2 });
+          });
+        } else {
+          /* 新增模式（一级菜单或子菜单） */
+          request.post('/wechat/menu/add', field).then(function(res) {
+            layer.msg('新增成功', { icon: 1 });
+            layer.close(formIndex);
+            loadMenuList();
+          }).catch(function(err) {
+            layer.msg(err.message || '新增失败', { icon: 2 });
+          });
+        }
+        return false;
+      });
+
+      /* 页面加载时获取菜单数据 */
+      loadMenuList();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<!-- 侧边栏/二级导航模板 -->
+<!-- 使用方式: {include file="_partial/nav" current=$currentPath /} -->
+
+<nav class="sidebar-nav">
+    <ul class="nav flex-column">
+        {foreach $nav as $item}
+        <li class="nav-item">
+            <a class="nav-link {$item.active}" href="{$item.url}">
+                {$item.title}
+            </a>
+        </li>
+        {/foreach}
+    </ul>
+</nav>

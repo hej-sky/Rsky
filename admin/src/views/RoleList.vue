@@ -24,11 +24,13 @@
           </template>
         </el-table-column>
         <el-table-column prop="create_time" label="创建时间" min-width="180" />
-        <el-table-column label="操作" width="220" align="center" fixed="right">
+        <el-table-column label="操作" width="280" align="center" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
             <el-divider direction="vertical" />
             <el-button type="success" size="small" link @click="handlePermission(row)">权限</el-button>
+            <el-divider direction="vertical" />
+            <el-button type="warning" size="small" link @click="handleModulePermission(row)">模块权限</el-button>
             <el-divider direction="vertical" />
             <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
           </template>
@@ -85,6 +87,35 @@
         <el-button type="primary" @click="handleSavePermission">确定</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="modulePermDialogVisible" title="模块权限设置" width="700px" destroy-on-close>
+      <p class="module-perm-tip">设置该角色对各模块的安装和卸载权限。超级管理员和全权限角色不受此限制。</p>
+      <el-table :data="modulePermList" style="width: 100%" size="small" v-loading="modulePermLoading">
+        <el-table-column prop="module_name" label="模块名称" min-width="120" />
+        <el-table-column prop="module_code" label="模块代码" min-width="100" />
+        <el-table-column label="允许安装" width="100" align="center">
+          <template #default="{ row }">
+            <el-checkbox v-model="row.can_install" :disabled="row.is_system === 1" />
+          </template>
+        </el-table-column>
+        <el-table-column label="允许卸载" width="100" align="center">
+          <template #default="{ row }">
+            <el-checkbox v-model="row.can_uninstall" :disabled="row.is_system === 1" />
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="100" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.is_system === 1" type="warning" size="small">系统</el-tag>
+            <el-tag v-else-if="row.is_installed === 1" type="success" size="small">已安装</el-tag>
+            <el-tag v-else type="info" size="small">未安装</el-tag>
+          </template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <el-button @click="modulePermDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleSaveModulePermission" :loading="modulePermSaving">确定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -126,6 +157,12 @@ const treeProps = {
   children: 'children'
 }
 
+// 模块权限相关
+const modulePermDialogVisible = ref(false)
+const modulePermList = ref<any[]>([])
+const modulePermLoading = ref(false)
+const modulePermSaving = ref(false)
+
 const loadData = async () => {
   try {
     const res = await request.get('/role/list', { params: queryForm })
@@ -141,7 +178,6 @@ const loadPermissionTree = async () => {
     const res = await request.get('/menu/tree')
     if (res.code === 0 || res.code === 200) {
       permissionTree.value = res.data || []
-      // 展开所有节点
       expandedKeys.value = getAllKeys(res.data || [])
     }
   } catch (error) {
@@ -252,6 +288,52 @@ const handleSavePermission = async () => {
   }
 }
 
+// 模块权限管理
+const handleModulePermission = async (row: any) => {
+  if (row.id === 1) {
+    ElMessage.info('超级管理员拥有所有模块权限，无需设置')
+    return
+  }
+
+  currentRoleId.value = row.id
+  modulePermDialogVisible.value = true
+  modulePermLoading.value = true
+
+  try {
+    const res = await request.get(`/role/modulePermission/${row.id}`)
+    if (res.code === 0 || res.code === 200) {
+      modulePermList.value = (res.data || []).map((item: any) => ({
+        ...item,
+        can_install: !!item.can_install,
+        can_uninstall: !!item.can_uninstall,
+      }))
+    }
+  } catch (error) {
+    console.error(error)
+    modulePermList.value = []
+  } finally {
+    modulePermLoading.value = false
+  }
+}
+
+const handleSaveModulePermission = async () => {
+  modulePermSaving.value = true
+  try {
+    const permissions = modulePermList.value.map(item => ({
+      module_code: item.module_code,
+      can_install: item.can_install ? 1 : 0,
+      can_uninstall: item.can_uninstall ? 1 : 0,
+    }))
+    await request.post(`/role/modulePermission/${currentRoleId.value}`, { permissions })
+    ElMessage.success('模块权限设置成功')
+    modulePermDialogVisible.value = false
+  } catch (error) {
+    console.error(error)
+  } finally {
+    modulePermSaving.value = false
+  }
+}
+
 const handleSubmit = async () => {
   await formRef.value?.validate(async (valid) => {
     if (valid) {
@@ -309,5 +391,11 @@ onMounted(() => {
 .permission-tree {
   max-height: 400px;
   overflow-y: auto;
+}
+
+.module-perm-tip {
+  margin: 0 0 12px 0;
+  font-size: 13px;
+  color: #909399;
 }
 </style>

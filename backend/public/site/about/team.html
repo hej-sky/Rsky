@@ -1,0 +1,50 @@
+{extend name="_layout/layout" /}
+
+{block name="title"}团队介绍 - {$site.name}{/block}
+
+{block name="content"}
+<div class="container py-5">
+    <section class="team-header text-center mb-5">
+        <h1 class="display-5 fw-bold">团队介绍</h1>
+        <p class="lead text-muted">认识背后的核心成员</p>
+    </section>
+    <section class="search-section mb-4">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <form method="get" action="/site/about/team" class="d-flex">
+                    <input type="text" name="q" class="form-control me-2" placeholder="搜索姓名/职位/技能..." value="{$q|default=''}">
+                    <button type="submit" class="btn btn-primary">搜索</button>
+                    {if $q}<a href="/site/about/team" class="btn btn-outline-secondary ms-2">重置</a>{/if}
+                </form>
+            </div>
+        </div>
+        {if $q}<p class="text-center text-muted mt-2">找到 {$count} 位匹配的成员</p>{/if}
+    </section>
+    <section class="team-grid">
+        <div class="row g-4">
+            {foreach $team as $member}
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="avatar-circle bg-primary text-white me-3" style="width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;">{$member.initial}</div>
+                            <div>
+                                <h3 class="h5 mb-0">{$member.name}</h3>
+                                <span class="text-muted small">{$member.role}</span>
+                            </div>
+                        </div>
+                        <p class="text-muted mb-3">{$member.intro}</p>
+                        <div class="tags">
+                            {foreach $member.tags as $tag}
+                            <span class="badge bg-light text-dark me-1 mb-1">{$tag}</span>
+                            {/foreach}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {/foreach}
+        </div>
+        {if empty($team)}<div class="text-center text-muted py-5"><p class="mb-0">未找到匹配的成员</p></div>{/if}
+    </section>
+</div>
+{/block}

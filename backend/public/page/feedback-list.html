@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>反馈列表 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/element-plus/index.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* 反馈列表专用样式 */
+    .rsky-feedback-header {
+      text-align: center;
+      padding: 50px 20px;
+      background: linear-gradient(135deg, #43cea2 0%, #185a9d 100%);
+      color: #fff;
+      border-radius: 12px;
+      margin-bottom: 30px;
+      box-shadow: 0 8px 32px rgba(67, 206, 162, 0.3);
+    }
+    .rsky-feedback-header h2 { font-size: 32px; margin-bottom: 10px; font-weight: 700; }
+    .rsky-feedback-header p { font-size: 16px; opacity: 0.9; }
+    /* 反馈卡片 */
+    .rsky-feedback-item {
+      padding: 20px 24px;
+      border-bottom: 1px solid #ebeef5;
+      transition: background-color 0.2s ease;
+    }
+    .rsky-feedback-item:last-child { border-bottom: none; }
+    .rsky-feedback-item:hover { background: #fafbfc; }
+    /* 头部信息行：姓名 + 时间 */
+    .rsky-feedback-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .rsky-feedback-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: #303133;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .rsky-feedback-time { color: #909399; font-size: 13px; }
+    /* 反馈标题 */
+    .rsky-feedback-title { font-size: 16px; color: #303133; margin-bottom: 8px; font-weight: 500; }
+    /* 反馈内容 */
+    .rsky-feedback-content { color: #606266; line-height: 1.7; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+    /* 管理员回复样式 */
+    .rsky-feedback-reply {
+      margin-top: 14px;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border-left: 3px solid #43cea2;
+      border-radius: 4px;
+      color: #185a9d;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .rsky-feedback-reply-label { font-weight: 600; margin-right: 4px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 公共头部 -->
+    <rsky-header :site-name="siteName" :nav-tree="navTree" :is-logged-in="isLoggedIn"></rsky-header>
+
+    <main class="rsky-main rsky-main-narrow">
+      <!-- 面包屑 -->
+      <div class="rsky-breadcrumb-bar">
+        <el-breadcrumb separator="/">
+          <el-breadcrumb-item><a href="index.html">首页</a></el-breadcrumb-item>
+          <el-breadcrumb-item>反馈列表</el-breadcrumb-item>
+        </el-breadcrumb>
+      </div>
+
+      <!-- 页面头部 -->
+      <div class="rsky-feedback-header">
+        <h2>反馈列表</h2>
+        <p>查看所有用户提交的留言与反馈（管理员回复后显示回复内容）</p>
+      </div>
+
+      <div v-loading="loading">
+        <!-- 模块未启用提示 -->
+        <el-alert
+          v-if="moduleUninstalled"
+          title="留言模块未安装或未启用"
+          type="warning"
+          show-icon
+          :closable="false"
+          style="margin-bottom: 20px;">
+        </el-alert>
+
+        <template v-else>
+          <el-card>
+            <!-- 列表区 -->
+            <div class="rsky-feedback-item" v-for="item in feedbackList" :key="item.id">
+              <div class="rsky-feedback-head">
+                <div class="rsky-feedback-name">
+                  <el-avatar :size="32">{{ (item.name || 'U').charAt(0) }}</el-avatar>
+                  {{ item.name || '匿名用户' }}
+                </div>
+                <div class="rsky-feedback-time">{{ formatTime(item.addtime) }}</div>
+              </div>
+              <!-- 标题（可选） -->
+              <div class="rsky-feedback-title" v-if="item.title">【{{ item.title }}】</div>
+              <!-- 留言内容 -->
+              <div class="rsky-feedback-content">{{ item.bookmsg }}</div>
+              <!-- 管理员回复（仅在已回复时显示） -->
+              <div class="rsky-feedback-reply" v-if="item.reply">
+                <span class="rsky-feedback-reply-label">管理员回复：</span>{{ item.reply }}
+              </div>
+            </div>
+
+            <!-- 空状态 -->
+            <el-empty v-if="!loading && feedbackList.length === 0" description="暂无反馈" />
+
+            <!-- 分页 -->
+            <div class="rsky-pagination-area" v-if="total > pageSize">
+              <el-pagination
+                v-model:current-page="currentPage"
+                :page-size="pageSize"
+                :total="total"
+                layout="prev, pager, next, total"
+                @current-change="loadFeedback">
+              </el-pagination>
+            </div>
+          </el-card>
+        </template>
+      </div>
+    </main>
+
+    <rsky-footer :site-name="siteName" :site-copyright="siteCopyright"></rsky-footer>
+  </div>
+
+  <script src="/static/libs/vue/3.5.34/vue.global.prod.js"></script>
+  <script src="/static/libs/element-plus/index.full.js"></script>
+  <script src="/static/libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    // 页面用途：只读展示已通过审核的留言（status=1），并支持分页
+    //   与 guestbook.html 不同：此处不提供提交表单，仅展示历史留言
+    var { createApp, ref, computed, onMounted } = Vue;
+
+    createApp({
+      components: {
+        'rsky-header': RskyCMS.layout.HeaderComponent,
+        'rsky-footer': RskyCMS.layout.FooterComponent
+      },
+      setup: function () {
+        // 反馈列表
+        var feedbackList = ref([]);
+        // 总记录数
+        var total = ref(0);
+        // 当前页码
+        var currentPage = ref(1);
+        // 每页条数
+        var pageSize = ref(10);
+        // 加载状态
+        var loading = ref(false);
+        // 模块未安装标记
+        var moduleUninstalled = ref(false);
+        // 站点信息
+        var siteName = ref('RskyCMS');
+        var siteCopyright = ref('');
+        var navTree = ref([]);
+        var isLoggedIn = computed(function () { return RskyCMS.store.state.isLoggedIn; });
+
+        // 时间格式化：接受秒级时间戳或字符串
+        function formatTime(timestamp) {
+          if (!timestamp) return '';
+          if (typeof timestamp === 'number') return new Date(timestamp * 1000).toLocaleString('zh-CN');
+          return timestamp;
+        }
+
+        // 加载反馈列表（GET /guestbook/frontList）
+        //   参数：page 当前页、limit 每页条数、status=1 仅查询已审核通过的留言
+        function loadFeedback() {
+          loading.value = true;
+          RskyCMS.api.get('/guestbook/frontList', { page: currentPage.value, limit: pageSize.value, status: 1 })
+            .then(function (res) {
+              feedbackList.value = res.data.list || [];
+              total.value = res.data.total || 0;
+            })
+            .catch(function (err) {
+              if (err && err.status === 403) {
+                moduleUninstalled.value = true;
+              } else {
+                ElementPlus.ElMessage.error('加载反馈列表失败');
+              }
+            })
+            .finally(function () { loading.value = false; });
+        }
+
+        // 加载站点配置
+        function loadConfig() {
+          return RskyCMS.layout.loadConfig().then(function (config) {
+            siteName.value = config.siteName;
+            siteCopyright.value = config.siteCopyright;
+            document.title = '反馈列表 - ' + config.siteName;
+          });
+        }
+
+        onMounted(function () {
+          loadConfig();
+          RskyCMS.layout.loadNavTree().then(function (tree) { navTree.value = tree; });
+          loadFeedback();
+        });
+
+        return {
+          feedbackList: feedbackList,
+          total: total,
+          currentPage: currentPage,
+          pageSize: pageSize,
+          loading: loading,
+          moduleUninstalled: moduleUninstalled,
+          siteName: siteName,
+          siteCopyright: siteCopyright,
+          navTree: navTree,
+          isLoggedIn: isLoggedIn,
+          formatTime: formatTime,
+          loadFeedback: loadFeedback
+        };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

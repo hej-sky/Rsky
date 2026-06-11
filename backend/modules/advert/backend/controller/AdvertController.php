@@ -54,7 +54,6 @@ class AdvertController extends \app\BaseController
             'icon'        => 'Picture',
             'sort'        => 50,
             'config'      => [
-                'frontend_domain' => 'http://localhost'
             ]
         ];
     }

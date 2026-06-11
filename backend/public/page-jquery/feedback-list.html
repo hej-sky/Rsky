@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>留言/反馈列表 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* 留言列表只读视图样式（与 guestbook.html 中的留言项保持一致） */
+    .feedback-item {
+      padding: 16px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .feedback-item:last-child {
+      border-bottom: none;
+    }
+    .feedback-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .feedback-name {
+      font-weight: 600;
+      color: #303133;
+    }
+    .feedback-time {
+      font-size: 12px;
+      color: #909399;
+    }
+    .feedback-title {
+      font-size: 15px;
+      color: #303133;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+    .feedback-content {
+      font-size: 14px;
+      color: #606266;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .feedback-reply {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #f5f7fa;
+      border-left: 3px solid #67c23a;
+      border-radius: 4px;
+      font-size: 13px;
+      color: #606266;
+    }
+    .reply-label {
+      color: #67c23a;
+      font-weight: 600;
+      margin-right: 4px;
+    }
+  </style>
+</head>
+<body>
+  <!--
+    页面：留言/反馈只读列表 (feedback-list.html)
+    用途：仅展示已审核通过的留言与回复，不提供提交表单（提交请使用 guestbook.html）
+    接口：GET /api/v1/guestbook/frontList
+    参数：page（页码）、limit（每页条数）、status=1（仅已审核）
+    说明：与 guestbook.html 的差异：这里只读，无表单；分页器使用 common.renderPagination
+  -->
+  <div style="min-height:100vh;display:flex;flex-direction:column;">
+    <header class="header" id="siteHeader"></header>
+    <main class="main">
+      <!-- 面包屑 -->
+      <div class="breadcrumb-bar">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">首页</a></li>
+            <li class="breadcrumb-item active">留言列表</li>
+          </ol>
+        </nav>
+      </div>
+
+      <!-- 顶部标题与提示 -->
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 style="font-size:22px;font-weight:600;color:#303133;">用户留言</h2>
+        <a href="guestbook.html" class="btn btn-primary btn-sm">我要留言</a>
+      </div>
+
+      <!-- 留言列表卡片 -->
+      <div class="card" style="border:none;border-radius:8px;margin-bottom:24px;">
+        <div class="card-body" id="feedbackList">
+          <!-- 列表通过 JS 注入 -->
+        </div>
+        <!-- 分页器：渲染时由 JS 写入 -->
+        <div id="pagination" class="pb-3"></div>
+      </div>
+    </main>
+    <footer class="footer" id="siteFooter"></footer>
+  </div>
+
+  <script src="/static/libs/jQuery/3.7.1/jquery.min.js"></script>
+  <script src="/static/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ajax.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+  $(function() {
+    var ajax = RskyCMS.ajax;
+    var common = RskyCMS.common;
+    var siteConfig = { siteName: 'RskyCMS', siteDescription: '', siteCopyright: '' };
+    // 分页状态对象
+    var pagination = { page: 1, pageSize: 10, total: 0 };
+
+    // 1. 加载站点配置并渲染头/尾
+    common.loadSiteConfig(function(cfg) {
+      siteConfig = cfg;
+      document.title = '留言列表 - ' + siteConfig.siteName;
+      common.renderHeader($('#siteHeader'), siteConfig.siteName, 'guestbook');
+      common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
+    });
+
+    // 2. 拉取留言列表（只读视图）
+    function loadList() {
+      common.showLoading($('#feedbackList'));
+      // 接口：GET /api/v1/guestbook/frontList
+      // 参数：page 当前页；limit 每页条数；status=1 仅已审核
+      ajax.get('/guestbook/frontList', {
+        page: pagination.page,
+        limit: pagination.pageSize,
+        status: 1
+      })
+        .done(function(res) {
+          // 后端约定 res.data.list 与 res.data.total
+          var list = res.data.list || [];
+          pagination.total = res.data.total || 0;
+
+          if (list.length === 0) {
+            // 使用统一的空状态
+            common.showEmpty($('#feedbackList'), '暂无留言');
+            // 清空分页器
+            $('#pagination').html('');
+            return;
+          }
+
+          // 3. 渲染留言列表
+          var html = '';
+          list.forEach(function(item) {
+            html += '<div class="feedback-item">';
+            // 头部：姓名 + 时间
+            html += '<div class="feedback-item-header">';
+            html += '<span class="feedback-name">' + (item.name || '匿名') + '</span>';
+            html += '<span class="feedback-time">' + common.formatTime(item.booktime) + '</span>';
+            html += '</div>';
+            // 主题（可选）
+            if (item.title) {
+              html += '<div class="feedback-title">' + item.title + '</div>';
+            }
+            // 内容
+            html += '<div class="feedback-content">' + (item.bookmsg || '') + '</div>';
+            // 管理员回复（如果有）
+            if (item.reply) {
+              html += '<div class="feedback-reply">';
+              html += '<span class="reply-label">管理员回复：</span>' + item.reply;
+              html += '</div>';
+            }
+            html += '</div>';
+          });
+          $('#feedbackList').html(html);
+
+          // 4. 渲染分页器
+          // 传入的 callback 在用户翻页时被调用
+          common.renderPagination($('#pagination'), pagination, function(page) {
+            pagination.page = page;
+            loadList();
+          });
+        })
+        .fail(function(xhr) {
+          // 403 提示模块未启用，其他错误用通用错误样式
+          if (xhr && xhr.message === '403') {
+            $('#feedbackList').html('<div class="alert alert-warning">留言模块未安装或未启用，请联系管理员</div>');
+          } else {
+            common.showError($('#feedbackList'), '加载留言列表失败');
+          }
+          $('#pagination').html('');
+        });
+    }
+
+    // 首次加载
+    loadList();
+  });
+  </script>
+</body>
+</html>

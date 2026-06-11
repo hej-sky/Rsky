@@ -61,12 +61,19 @@ const SHARED_COMPONENTS: Record<string, string> = routeMappings.shared_component
 
 /**
  * 默认配置
+ *
+ * excludeFiles 用于排除放在 views/modules/ 下、但实际不是页面而是子组件的 .vue 文件。
+ * 这些文件仍会被 import.meta.glob 扫描到，但因不是页面，生成路由会导致：
+ *   1. 菜单中可能出现"幽灵"页面
+ *   2. 直接访问该路径会出现空页面
+ * 维护原则：放到 views/modules/ 下的子组件必须加入此列表。
  */
 const defaultOptions: AdminAutoRouteOptions = {
   modulePrefix: 'module',
   debug: import.meta.env.VITE_ENABLE_ROUTE_LOG === 'true',
   excludeModules: [],
-  excludeFiles: []
+  // 排除 views/modules/content/components/ 下的子组件（被 ApiRuleForm 引用，非独立页面）
+  excludeFiles: ['FieldConfigEditor', 'FilterConfigEditor']
 }
 
 /**

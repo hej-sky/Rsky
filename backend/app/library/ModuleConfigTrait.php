@@ -98,6 +98,15 @@ trait ModuleConfigTrait
      * 可更新的 config 子字段：frontend_domain、detail_path、list_path，
      *   以及通过 config 数组批量传入的自定义配置项
      *
+     * 关于 frontend_domain 字段：
+     *  - 留空 = 使用「系统配置 → 前端访问」中的全局 frontend_domain；
+     *  - 非空 = 作为本模块的"高级覆盖项"使用（少数模块指向不同前台时设置）；
+     *  - 完整解析顺序参见 app\library\FrontendDomain::resolve()：
+     *      1) 模块 module.json config.frontend_domain（非空时优先）
+     *      2) 全局 cms.frontend_domain
+     *      3) 请求头 Origin/Referer 推断
+     *      4) 当前请求 host 兜底
+     *
      * @return \think\json 统一响应：成功返回 code=200，失败返回错误信息
      */
     public function saveConfig()

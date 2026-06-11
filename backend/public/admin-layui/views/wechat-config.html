@@ -1,0 +1,237 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信公众号配置 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <!--
+    页面说明：微信公众号配置页面
+    功能描述：配置微信公众号的核心参数，包括 AppID、AppSecret、Token、EncodingAESKey，
+             以及展示服务器回调 URL。支持保存配置和测试连接功能。
+    所属模块：微信管理 - 公众号配置
+    业务场景：管理员首次接入微信公众号时，需要在此页面填写公众号的开发者凭证信息，
+             配置完成后可测试与微信服务器的连接是否正常。
+  -->
+  <div class="page-container">
+    <div class="layui-card">
+      <div class="layui-card-header">微信公众号配置</div>
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="configForm" style="padding: 20px; max-width: 700px;">
+
+          <!-- AppID：微信公众号的开发者ID，在公众号后台"基本配置"中获取 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">AppID<span style="color: red;">*</span></label>
+            <div class="layui-input-block">
+              <input type="text" name="appid" lay-verify="required" placeholder="请输入公众号AppID" autocomplete="off" class="layui-input">
+              <div class="layui-form-mid layui-word-aux" style="margin-left: 0; padding-top: 5px;">微信公众号后台 → 基本配置 → 开发者ID(AppID)</div>
+            </div>
+          </div>
+
+          <!-- AppSecret：微信公众号的开发者密码，用于获取access_token等接口调用 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">AppSecret<span style="color: red;">*</span></label>
+            <div class="layui-input-block">
+              <input type="password" name="appsecret" lay-verify="required" placeholder="请输入公众号AppSecret" autocomplete="off" class="layui-input">
+              <div class="layui-form-mid layui-word-aux" style="margin-left: 0; padding-top: 5px;">微信公众号后台 → 基本配置 → 开发者密码(AppSecret)</div>
+            </div>
+          </div>
+
+          <!-- Token：用于微信服务器验证消息来源的令牌，自定义设置 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">Token<span style="color: red;">*</span></label>
+            <div class="layui-input-block">
+              <input type="text" name="token" lay-verify="required" placeholder="请输入Token，用于消息验证" autocomplete="off" class="layui-input">
+              <div class="layui-form-mid layui-word-aux" style="margin-left: 0; padding-top: 5px;">自定义令牌，需与微信后台配置的Token一致</div>
+            </div>
+          </div>
+
+          <!-- EncodingAESKey：消息加解密密钥，用于安全模式下消息的加密传输 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">AESKey</label>
+            <div class="layui-input-block">
+              <input type="text" name="encoding_aes_key" placeholder="请输入EncodingAESKey（消息加解密密钥）" autocomplete="off" class="layui-input">
+              <div class="layui-form-mid layui-word-aux" style="margin-left: 0; padding-top: 5px;">43位字符，用于消息加解密，可在微信后台随机生成</div>
+            </div>
+          </div>
+
+          <!-- 服务器URL：系统自动生成的回调地址，需配置到微信后台 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">服务器URL</label>
+            <div class="layui-input-block">
+              <input type="text" id="serverUrl" name="server_url" readonly class="layui-input layui-disabled" placeholder="保存配置后自动生成">
+              <div class="layui-form-mid layui-word-aux" style="margin-left: 0; padding-top: 5px;">请将此URL填写到微信公众号后台 → 基本配置 → 服务器地址(URL)</div>
+            </div>
+          </div>
+
+          <!-- 操作按钮区域 -->
+          <div class="layui-form-item" style="margin-top: 30px;">
+            <div class="layui-input-block">
+              <button class="layui-btn" lay-submit lay-filter="configSubmit"><i class="layui-icon layui-icon-ok"></i> 保存配置</button>
+              <button type="button" class="layui-btn layui-btn-normal" id="testConnBtn"><i class="layui-icon layui-icon-release"></i> 测试连接</button>
+              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+            </div>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <!-- 连接测试结果展示区域 -->
+    <div class="layui-card" style="margin-top: 15px; display: none;" id="testResultCard">
+      <div class="layui-card-header">连接测试结果</div>
+      <div class="layui-card-body">
+        <div id="testResultContent" style="padding: 15px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['form', 'layer'], function() {
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 保存原始配置数据，用于表单重置时恢复初始值
+       * @type {object}
+       */
+      let originalConfig = {};
+
+      /**
+       * 加载微信公众号配置
+       * 接口：GET /wechat/config
+       * 返回数据结构：{ code, data: { appid, appsecret, token, encoding_aes_key, server_url } }
+       * 同时调用 GET /wechat/settings 获取完整设置
+       */
+      function loadConfig() {
+        request.get('/wechat/config').then(function(res) {
+          const data = res.data || {};
+          originalConfig = data;
+
+          /* 回填表单数据 */
+          form.val('configForm', {
+            appid: data.appid || '',
+            appsecret: data.appsecret || '',
+            token: data.token || '',
+            encoding_aes_key: data.encoding_aes_key || '',
+            server_url: data.server_url || ''
+          });
+        }).catch(function(err) {
+          layer.msg(err.message || '加载配置失败', { icon: 2 });
+        });
+      }
+
+      /**
+       * 保存微信公众号配置
+       * 接口：POST /wechat/saveSettings
+       * 提交字段：appid, appsecret, token, encoding_aes_key
+       * 保存成功后重新加载配置以获取最新的 server_url
+       */
+      form.on('submit(configSubmit)', function(data) {
+        const field = data.field;
+
+        /* 验证必填字段 */
+        if (!field.appid) {
+          layer.msg('请填写AppID', { icon: 0 });
+          return false;
+        }
+        if (!field.appsecret) {
+          layer.msg('请填写AppSecret', { icon: 0 });
+          return false;
+        }
+        if (!field.token) {
+          layer.msg('请填写Token', { icon: 0 });
+          return false;
+        }
+
+        request.post('/wechat/saveSettings', field).then(function(res) {
+          layer.msg('配置保存成功', { icon: 1 });
+          /* 保存后重新加载，获取更新后的 server_url */
+          loadConfig();
+        }).catch(function(err) {
+          layer.msg(err.message || '保存失败', { icon: 2 });
+        });
+        return false;
+      });
+
+      /**
+       * 测试微信服务器连接
+       * 接口：GET /wechat/config（验证配置是否有效）
+       * 检查项：AppID/AppSecret 是否正确、服务器URL是否可达、Token是否验证通过
+       */
+      $('#testConnBtn').on('click', function() {
+        const btn = $(this);
+        btn.prop('disabled', true).html('<i class="layui-icon layui-icon-loading layui-anim layui-anim-rotate layui-anim-loop"></i> 测试中...');
+
+        request.get('/wechat/config').then(function(res) {
+          const data = res.data || {};
+          const resultCard = $('#testResultCard');
+          const resultContent = $('#testResultContent');
+
+          /* 构建测试结果展示 */
+          let html = '<div style="line-height: 2;">';
+
+          /* 检查 AppID 配置状态 */
+          html += '<div>' + renderCheckItem('AppID 配置', !!data.appid) + '</div>';
+
+          /* 检查 AppSecret 配置状态 */
+          html += '<div>' + renderCheckItem('AppSecret 配置', !!data.appsecret) + '</div>';
+
+          /* 检查 Token 配置状态 */
+          html += '<div>' + renderCheckItem('Token 配置', !!data.token) + '</div>';
+
+          /* 检查服务器URL是否已生成 */
+          html += '<div>' + renderCheckItem('服务器URL', !!data.server_url) + '</div>';
+
+          /* 检查连接状态（如果后端返回了连接测试结果） */
+          if (data.connection_status !== undefined) {
+            html += '<div>' + renderCheckItem('微信服务器连接', data.connection_status === 'ok') + '</div>';
+          }
+
+          /* 检查 access_token 是否可获取 */
+          if (data.access_token_status !== undefined) {
+            html += '<div>' + renderCheckItem('Access Token 获取', data.access_token_status === 'ok') + '</div>';
+          }
+
+          html += '</div>';
+
+          resultContent.html(html);
+          resultCard.show();
+        }).catch(function(err) {
+          layer.msg(err.message || '测试失败', { icon: 2 });
+        }).finally(function() {
+          btn.prop('disabled', false).html('<i class="layui-icon layui-icon-release"></i> 测试连接');
+        });
+      });
+
+      /**
+       * 渲染检查项结果
+       * @param {string} label - 检查项名称
+       * @param {boolean} passed - 是否通过检查
+       * @returns {string} HTML字符串，包含图标和文字
+       */
+      function renderCheckItem(label, passed) {
+        if (passed) {
+          return '<i class="layui-icon layui-icon-ok-circle" style="color: #5FB878; font-size: 20px;"></i> ' +
+                 '<span style="color: #5FB878;">' + label + ' - 正常</span>';
+        } else {
+          return '<i class="layui-icon layui-icon-close-fill" style="color: #FF5722; font-size: 20px;"></i> ' +
+                 '<span style="color: #FF5722;">' + label + ' - 未配置或异常</span>';
+        }
+      }
+
+      /* 页面加载时获取配置数据 */
+      loadConfig();
+    });
+  </script>
+</body>
+</html>

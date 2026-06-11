@@ -34,7 +34,6 @@ class AdminController extends BaseController
             'icon' => 'Document',
             'sort' => 20,
             'config' => [
-                'frontend_domain' => 'http://localhost',
                 'detail_path' => '/page/show/'
             ]
         ];
@@ -156,7 +155,7 @@ class AdminController extends BaseController
             $accessResult['page'] = $page;
             $accessResult['has_full_access'] = true;
         } else {
-            if ($accessResult['preview']['allowed']) {
+            if (!empty($accessResult['preview']) && ($accessResult['preview']['allowed'] ?? false)) {
                 // 无权限但允许预览，截取预览文本
                 $accessResult['preview_content'] = \app\model\ContentAccessControl::getPreviewText(
                     $page->content,

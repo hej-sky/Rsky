@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="format-detection" content="telephone=no">
+  <title>微信分享测试</title>
+  <!-- H5 调试工具：默认关闭（访问 /h5/dev-tools.html 开启），开启后自动注入 vConsole + 提供 localStorage/Cookie 清理 API -->
+  <script src="/static/libs/devtools/devtools-loader.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 16px;
+      color: #333;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    h1 { font-size: 22px; margin-bottom: 8px; color: #1aad19; }
+    h2 { font-size: 16px; margin-bottom: 12px; color: #333; border-left: 4px solid #1aad19; padding-left: 8px; }
+    .desc { color: #888; font-size: 13px; margin-bottom: 12px; }
+    .status-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed #eee; font-size: 14px; }
+    .status-row:last-child { border-bottom: 0; }
+    .label { color: #666; }
+    .value { font-weight: 500; }
+    .ok { color: #07c160; }
+    .err { color: #fa5151; }
+    .warn { color: #ff976a; }
+    .input-group { margin-bottom: 12px; }
+    .input-group label { display: block; font-size: 13px; color: #666; margin-bottom: 4px; }
+    .input-group input, .input-group textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px;
+    }
+    .input-group textarea { min-height: 60px; resize: vertical; }
+    .btn {
+      display: inline-block; padding: 8px 16px; border: 0; border-radius: 6px;
+      font-size: 14px; cursor: pointer; background: #1aad19; color: #fff; margin-right: 8px; margin-bottom: 8px;
+    }
+    .btn.secondary { background: #576b95; }
+    .btn.danger { background: #fa5151; }
+    .btn:disabled { background: #ccc; cursor: not-allowed; }
+    pre {
+      background: #f5f5f5; padding: 10px; border-radius: 6px;
+      font-size: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; max-height: 200px; overflow-y: auto;
+    }
+    .share-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+    .log-line { font-size: 12px; padding: 2px 0; }
+    .log-line.info { color: #576b95; }
+    .log-line.warn { color: #ff976a; }
+    .log-line.err { color: #fa5151; }
+    .log-line.ok { color: #07c160; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🧪 微信分享测试</h1>
+    <p class="desc">此页面用于测试微信公众号 JSSDK 分享功能。请使用 <b>微信内置浏览器</b> 打开。</p>
+  </div>
+
+  <!-- 1. 基础环境检查 -->
+  <div class="card">
+    <h2>1️⃣ 环境检查</h2>
+    <div class="status-row"><span class="label">是否微信浏览器</span><span id="env-isWechat" class="value">检测中...</span></div>
+    <div class="status-row"><span class="label">微信服务是否启用</span><span id="env-enabled" class="value">检测中...</span></div>
+    <div class="status-row"><span class="label">JSSDK 脚本</span><span id="env-jssdk" class="value">未加载</span></div>
+    <div class="status-row"><span class="label">当前 URL</span><span id="env-url" class="value" style="font-size:11px;word-break:break-all;"></span></div>
+    <div class="status-row"><span class="label">入口 URL（签名用）</span><span id="env-entry" class="value" style="font-size:11px;word-break:break-all;"></span></div>
+  </div>
+
+  <!-- 2. 后端配置 -->
+  <div class="card">
+    <h2>2️⃣ 后端配置</h2>
+    <pre id="config-data">加载中...</pre>
+  </div>
+
+  <!-- 3. 签名结果 -->
+  <div class="card">
+    <h2>3️⃣ JSSDK 签名</h2>
+    <div class="status-row"><span class="label">config 状态</span><span id="sig-status" class="value">未执行</span></div>
+    <pre id="sig-data">等待执行...</pre>
+    <button class="btn" onclick="runConfig()">🚀 重新初始化 wx.config</button>
+    <button class="btn secondary" onclick="clearLog()">清空日志</button>
+  </div>
+
+  <!-- 4. 自定义分享内容 -->
+  <div class="card">
+    <h2>4️⃣ 自定义分享内容</h2>
+    <div class="input-group">
+      <label>分享标题</label>
+      <input id="share-title" value="RskyCMS 测试分享标题" />
+    </div>
+    <div class="input-group">
+      <label>分享描述</label>
+      <textarea id="share-desc">这是一段测试分享描述，用于验证 JSSDK 分享是否生效。</textarea>
+    </div>
+    <div class="input-group">
+      <label>分享链接</label>
+      <input id="share-link" />
+    </div>
+    <div class="input-group">
+      <label>分享图标</label>
+      <input id="share-img" />
+    </div>
+    <div class="share-buttons">
+      <button class="btn" onclick="setCustomShare()">✅ 应用分享内容</button>
+      <button class="btn secondary" onclick="resetShare()">🔄 重置为默认</button>
+    </div>
+  </div>
+
+  <!-- 5. 实时日志 -->
+  <div class="card">
+    <h2>5️⃣ 实时日志</h2>
+    <pre id="log-box">等待操作...</pre>
+    <button class="btn danger" onclick="document.getElementById('log-box').textContent='(已清空)'">清空</button>
+  </div>
+
+  <script src="https://res.wx.qq.com/open/js/jweixin-1.6.0.js"></script>
+  <script>
+    // ========================================================================
+    // 配置
+    // ========================================================================
+    const API_BASE = '/api/v1';  // 前台接口前缀（来自 route/app.php:49 frontendPrefix）
+    // 入口 URL（签名绑定的 URL，必须与微信首次进入时一致）
+    // 这里强制使用不含 hash 的当前 URL
+    const ENTRY_URL = window.location.href.split('#')[0];
+
+    // 初始化环境显示
+    document.getElementById('env-url').textContent = window.location.href;
+    document.getElementById('env-entry').textContent = ENTRY_URL;
+    document.getElementById('share-link').value = window.location.href;
+
+    // 默认 logo
+    const defaultLogo = window.location.origin + '/static/images/logo.png';
+    document.getElementById('share-img').value = defaultLogo;
+
+    // ========================================================================
+    // 日志工具
+    // ========================================================================
+    function log(msg, type = 'info') {
+      const box = document.getElementById('log-box');
+      const time = new Date().toLocaleTimeString();
+      const line = document.createElement('div');
+      line.className = 'log-line ' + type;
+      line.textContent = `[${time}] ${msg}`;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+    function clearLog() {
+      document.getElementById('log-box').textContent = '(已清空)';
+    }
+
+    // ========================================================================
+    // 1. 检测微信浏览器
+    // ========================================================================
+    const ua = navigator.userAgent.toLowerCase();
+    const isWechat = ua.indexOf('micromessenger') !== -1;
+    const isWxWork = ua.indexOf('wxwork') !== -1;
+    const isDevTools = ua.indexOf('devtools') !== -1;
+    const wxVersion = (ua.match(/micromessenger\/(\d+(\.\d+)*)/i) || [])[1] || '未知';
+
+    document.getElementById('env-isWechat').innerHTML = isWechat
+      ? `<span class="ok">✅ 是（微信 ${wxVersion}）</span>`
+      : `<span class="err">❌ 否（请用微信打开）</span>${isWxWork ? '<br><span class="warn">⚠️ 当前是企微浏览器</span>' : ''}`;
+
+    // JSSDK 脚本检测
+    if (typeof window.wx !== 'undefined') {
+      document.getElementById('env-jssdk').innerHTML = '<span class="ok">✅ 已加载 (jweixin-1.6.0)</span>';
+    } else {
+      document.getElementById('env-jssdk').innerHTML = '<span class="err">❌ 未加载</span>';
+    }
+
+    // ========================================================================
+    // 2. 获取微信配置
+    // ========================================================================
+    async function fetchConfig() {
+      try {
+        log('请求 /api/wechat/config ...');
+        const res = await fetch(API_BASE + '/wechat/config', { credentials: 'include' });
+        const json = await res.json();
+        log('config 响应: ' + JSON.stringify(json), json.code === 200 ? 'ok' : 'err');
+        document.getElementById('config-data').textContent = JSON.stringify(json, null, 2);
+
+        const enabled = json.data && json.data.wechat_service_enabled === '1' || json.data && json.data.wechat_service_enabled === true;
+        document.getElementById('env-enabled').innerHTML = enabled
+          ? '<span class="ok">✅ 已启用</span>'
+          : '<span class="err">❌ 未启用</span>';
+
+        return enabled;
+      } catch (e) {
+        log('config 请求失败: ' + e.message, 'err');
+        document.getElementById('config-data').textContent = '请求失败: ' + e.message;
+        document.getElementById('env-enabled').innerHTML = '<span class="err">❌ 请求失败</span>';
+        return false;
+      }
+    }
+
+    // ========================================================================
+    // 3. 获取 JSSDK 签名
+    // ========================================================================
+    async function fetchSignature() {
+      try {
+        const url = encodeURIComponent(ENTRY_URL);
+        log('请求 /api/wechat/jssdk-config?url=' + ENTRY_URL);
+        const res = await fetch(API_BASE + '/wechat/jssdk-config?url=' + url, { credentials: 'include' });
+        const json = await res.json();
+        log('签名响应: ' + JSON.stringify(json), json.code === 200 ? 'ok' : 'err');
+        document.getElementById('sig-data').textContent = JSON.stringify(json, null, 2);
+
+        if (json.code !== 200 || !json.data) {
+          document.getElementById('sig-status').innerHTML = '<span class="err">❌ 失败</span>';
+          return null;
+        }
+        return json.data;
+      } catch (e) {
+        log('签名请求失败: ' + e.message, 'err');
+        document.getElementById('sig-data').textContent = '请求失败: ' + e.message;
+        document.getElementById('sig-status').innerHTML = '<span class="err">❌ 失败</span>';
+        return null;
+      }
+    }
+
+    // ========================================================================
+    // 4. 执行 wx.config
+    // ========================================================================
+    async function runConfig() {
+      clearLog();
+      log('========== 开始初始化 ==========');
+
+      if (typeof window.wx === 'undefined') {
+        log('window.wx 未定义，JSSDK 脚本未加载', 'err');
+        document.getElementById('sig-status').innerHTML = '<span class="err">❌ JSSDK 未加载</span>';
+        return;
+      }
+
+      const enabled = await fetchConfig();
+      if (!enabled) {
+        log('微信服务未启用，无法继续', 'err');
+        return;
+      }
+
+      const sig = await fetchSignature();
+      if (!sig) {
+        log('获取签名失败', 'err');
+        return;
+      }
+
+      log('执行 wx.config ...');
+      sig.debug = true;  // 测试期间打开调试模式
+      sig.jsApiList = [
+        'updateAppMessageShareData',
+        'updateTimelineShareData',
+        'onMenuShareTimeline',
+        'onMenuShareAppMessage',
+        'onMenuShareQQ',
+        'onMenuShareWeibo',
+        'onMenuShareQZone',
+        'checkJsApi',
+        'scanQRCode',
+        'chooseImage',
+        'previewImage',
+        'uploadImage',
+        'downloadImage'
+      ];
+      window.wx.config(sig);
+
+      window.wx.ready(() => {
+        log('✅ wx.ready：配置成功，分享 API 已可用', 'ok');
+        document.getElementById('sig-status').innerHTML = '<span class="ok">✅ 配置成功</span>';
+        setDefaultShare();
+      });
+
+      window.wx.error((err) => {
+        log('❌ wx.error: ' + JSON.stringify(err), 'err');
+        document.getElementById('sig-status').innerHTML = '<span class="err">❌ ' + (err.errMsg || '配置失败') + '</span>';
+
+        // 错误诊断
+        if (err.errMsg && err.errMsg.indexOf('invalid signature') !== -1) {
+          log('诊断: 签名无效 → 检查签名 URL 是否与微信首次进入的 URL 一致', 'warn');
+        }
+        if (err.errMsg && err.errMsg.indexOf('invalid url domain') !== -1) {
+          log('诊断: JS 接口安全域名未配置 → 在 mp.weixin.qq.com 添加 ' + location.host, 'warn');
+        }
+        if (err.errMsg && err.errMsg.indexOf('invalid appid') !== -1) {
+          log('诊断: AppID 无效 → 检查 config 表的 wechat_appid', 'warn');
+        }
+      });
+
+      // 检测可用 API
+      window.wx.checkJsApi({
+        jsApiList: ['updateAppMessageShareData', 'updateTimelineShareData'],
+        success: (res) => {
+          log('checkJsApi: ' + JSON.stringify(res.checkResult), 'info');
+        }
+      });
+    }
+
+    // ========================================================================
+    // 5. 设置分享内容
+    // ========================================================================
+    function setDefaultShare() {
+      const data = {
+        title: document.getElementById('share-title').value,
+        desc: document.getElementById('share-desc').value,
+        link: document.getElementById('share-link').value || ENTRY_URL,
+        imgUrl: document.getElementById('share-img').value
+      };
+      applyShare(data);
+    }
+
+    function setCustomShare() {
+      setDefaultShare();
+      log('已应用自定义分享内容', 'ok');
+    }
+
+    function resetShare() {
+      document.getElementById('share-title').value = 'RskyCMS 测试分享标题';
+      document.getElementById('share-desc').value = '这是一段测试分享描述，用于验证 JSSDK 分享是否生效。';
+      document.getElementById('share-link').value = ENTRY_URL;
+      document.getElementById('share-img').value = defaultLogo;
+      setDefaultShare();
+      log('已重置为默认分享内容', 'info');
+    }
+
+    function applyShare(data) {
+      if (typeof window.wx === 'undefined' || !window.wx.checkJsApi) return;
+
+      // 1. 分享给朋友（新版）
+      window.wx.updateAppMessageShareData({
+        title: data.title,
+        desc: data.desc,
+        link: data.link,
+        imgUrl: data.imgUrl,
+        success: () => log('updateAppMessageShareData 成功', 'ok'),
+        cancel: () => log('updateAppMessageShareData 取消', 'warn')
+      });
+
+      // 2. 分享到朋友圈（新版）
+      window.wx.updateTimelineShareData({
+        title: data.title,
+        link: data.link,
+        imgUrl: data.imgUrl,
+        success: () => log('updateTimelineShareData 成功', 'ok'),
+        cancel: () => log('updateTimelineShareData 取消', 'warn')
+      });
+
+      // 3. 旧版分享（兼容老微信）
+      window.wx.onMenuShareAppMessage({
+        title: data.title,
+        desc: data.desc,
+        link: data.link,
+        imgUrl: data.imgUrl,
+        success: () => log('onMenuShareAppMessage 成功', 'ok'),
+        cancel: () => log('onMenuShareAppMessage 取消', 'warn')
+      });
+
+      window.wx.onMenuShareTimeline({
+        title: data.title,
+        link: data.link,
+        imgUrl: data.imgUrl,
+        success: () => log('onMenuShareTimeline 成功', 'ok'),
+        cancel: () => log('onMenuShareTimeline 取消', 'warn')
+      });
+
+      log('已注册分享回调（点击右上角 ··· 测试分享）', 'info');
+    }
+
+    // ========================================================================
+    // 自动初始化
+    // ========================================================================
+    if (isWechat) {
+      log('检测到微信浏览器，自动初始化...', 'info');
+      runConfig();
+    } else {
+      log('非微信浏览器，请用微信扫码打开此页面测试', 'warn');
+    }
+  </script>
+</body>
+</html>

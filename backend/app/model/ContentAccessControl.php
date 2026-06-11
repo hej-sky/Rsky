@@ -317,15 +317,16 @@ class ContentAccessControl extends Model
     ): array {
         // 查询权限配置
         $control = self::getAccess($contentType, $targetId, $targetType);
+        $noPreview = ['allowed' => false, 'length' => 0];
         
         // 没有配置，默认允许访问
         if (!$control) {
-            return ['allowed' => true, 'reason' => '公开内容', 'preview' => ['allowed' => false, 'length' => 0]];
+            return ['allowed' => true, 'reason' => '公开内容', 'preview' => $noPreview];
         }
         
         // 免费内容，允许访问
         if ($control->access_type === self::ACCESS_TYPE_FREE) {
-            return ['allowed' => true, 'reason' => '免费公开', 'preview' => ['allowed' => false, 'length' => 0]];
+            return ['allowed' => true, 'reason' => '免费公开', 'preview' => $noPreview];
         }
         
         // 未登录用户
@@ -342,41 +343,41 @@ class ContentAccessControl extends Model
                     ]
                 ];
             }
-            return ['allowed' => false, 'reason' => '需要登录才能访问', 'preview' => []];
+            return ['allowed' => false, 'reason' => '需要登录才能访问', 'preview' => $noPreview];
         }
         
         // 获取用户信息
         $user = User::find($userId);
         if (!$user || $user->status != 1) {
-            return ['allowed' => false, 'reason' => '账户状态异常', 'preview' => []];
+            return ['allowed' => false, 'reason' => '账户状态异常', 'preview' => $noPreview];
         }
         
         // 根据访问类型检查权限
         switch ($control->access_type) {
             case self::ACCESS_TYPE_MEMBER:
                 // 所有登录用户可访问
-                return ['allowed' => true, 'reason' => '会员内容', 'preview' => []];
+                return ['allowed' => true, 'reason' => '会员内容', 'preview' => $noPreview];
                 
             case self::ACCESS_TYPE_GROUP:
                 // 检查用户是否属于指定会员组
                 $groupIds = $control->access_value_arr;
                 foreach ($groupIds as $groupId) {
                     if (UserGroupRelation::isUserInGroup($userId, (int)$groupId)) {
-                        return ['allowed' => true, 'reason' => '会员组权限', 'preview' => []];
+                        return ['allowed' => true, 'reason' => '会员组权限', 'preview' => $noPreview];
                     }
                 }
-                return ['allowed' => false, 'reason' => '不在允许的会员组中', 'preview' => []];
+                return ['allowed' => false, 'reason' => '不在允许的会员组中', 'preview' => $noPreview];
                 
             case self::ACCESS_TYPE_USER:
                 // 检查是否是指定用户
                 $allowedUserIds = $control->access_value_arr;
                 if (in_array($userId, $allowedUserIds)) {
-                    return ['allowed' => true, 'reason' => '指定用户权限', 'preview' => []];
+                    return ['allowed' => true, 'reason' => '指定用户权限', 'preview' => $noPreview];
                 }
-                return ['allowed' => false, 'reason' => '不在允许的用户列表中', 'preview' => []];
+                return ['allowed' => false, 'reason' => '不在允许的用户列表中', 'preview' => $noPreview];
                 
             default:
-                return ['allowed' => false, 'reason' => '未知权限类型', 'preview' => []];
+                return ['allowed' => false, 'reason' => '未知权限类型', 'preview' => $noPreview];
         }
     }
 

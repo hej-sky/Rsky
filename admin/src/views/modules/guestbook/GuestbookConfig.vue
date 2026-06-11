@@ -35,8 +35,22 @@
 
         <el-divider content-position="left">前端访问配置</el-divider>
 
-        <el-form-item label="前端域名" prop="frontend_domain">
-          <el-input v-model="form.frontend_domain" placeholder="请输入前端域名，如 http://localhost:5173" style="width: 400px;" />
+        <!--
+          高级覆盖项：留空时使用「系统配置 → 前端访问」中的全局 frontend_domain。
+          解析优先级详见后端 app\library\FrontendDomain::resolve()。
+        -->
+        <el-form-item label="前端域名（覆盖项）" prop="frontend_domain">
+          <el-input
+            v-model="form.frontend_domain"
+            :placeholder="frontendDomainPlaceholder"
+            clearable
+            style="width: 400px;"
+          />
+          <div class="form-tip">
+            <el-text size="small" type="info">
+              留空则使用全局配置：<b>{{ globalFrontendDomain || '（未配置）' }}</b>
+            </el-text>
+          </div>
         </el-form-item>
 
         <el-form-item label="列表页路径" prop="list_path">
@@ -57,28 +71,50 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * 留言管理模块配置页
+ *
+ * 行为变更（前端域名升级为"高级覆盖项"）：
+ * - 模块 module.json 的 config.frontend_domain 字段仍保留；
+ *   非空时作为本模块的"覆盖项"使用（适用少数模块指向不同前台）。
+ * - 留空时由后端 FrontendDomain::resolve() 走「全局配置 → 请求头推断」兜底。
+ */
 import { ref, reactive, computed, onMounted } from 'vue'
 import { FormInstance, ElMessage } from 'element-plus'
 import request from '@/utils/request'
+import { useGlobalFrontendDomain } from '@/composables/useGlobalFrontendDomain'
+
+const { globalFrontendDomain, loadGlobalFrontendDomain } = useGlobalFrontendDomain()
 
 const formRef = ref<FormInstance>()
 
+// 表单初始值：frontend_domain 留空代表"未配置，走全局"
 const form = reactive({
   name: '留言管理',
   description: '留言管理模块',
   author: 'RSKY',
   icon: 'ChatDotRound',
   sort: 70,
-  frontend_domain: 'http://localhost:5173',
+  frontend_domain: '',
   list_path: '/guestbook/'
 })
 
 const originalForm = reactive({})
 
-const previewUrl = computed(() => {
-  return `${form.frontend_domain}${form.list_path}`
+// 输入框 placeholder：让用户看到留空时实际生效的全局值
+const frontendDomainPlaceholder = computed(() => {
+  return `留空使用全局配置：${globalFrontendDomain.value || '（请到「系统配置 → 前端访问」设置）'}`
 })
 
+// 预览 URL 拼接：模块覆盖 > 全局配置 > 浏览器 origin
+const previewUrl = computed(() => {
+  const domain = (form.frontend_domain || '').trim()
+    || (globalFrontendDomain.value || '').trim()
+    || (typeof window !== 'undefined' ? window.location.origin : '')
+  return `${domain}${form.list_path}`
+})
+
+// 校验规则：frontend_domain 改为可选（覆盖项）
 const rules = {
   name: [{ required: true, message: '请输入模块名称', trigger: 'blur' }],
   description: [{ required: true, message: '请输入模块描述', trigger: 'blur' }],
@@ -89,14 +125,14 @@ const rules = {
     { type: 'number', message: '排序必须为数字', trigger: 'blur' }
   ],
   frontend_domain: [
-    { required: true, message: '请输入前端域名', trigger: 'blur' },
-    { type: 'url', message: '请输入有效的URL地址', trigger: 'blur' }
+    // 留空合法：后端走全局；非空时做 URL 格式校验
+    { type: 'url', message: '请输入有效的URL地址（留空则使用全局配置）', trigger: 'blur' }
   ]
 }
 
 const handleSubmit = async () => {
   if (!formRef.value) return
-  
+
   formRef.value.validate(async (valid) => {
     if (valid) {
       try {
@@ -117,6 +153,8 @@ const handleReset = () => {
 }
 
 const loadConfig = async () => {
+  // 先拉全局 frontend_domain，确保 placeholder 拿到最新值
+  await loadGlobalFrontendDomain()
   try {
     const res = await request.get('/guestbook/getConfig')
     if (res.data) {
@@ -126,10 +164,11 @@ const loadConfig = async () => {
       form.icon = res.data.icon || 'ChatDotRound'
       form.sort = res.data.sort || 70
       if (res.data.config) {
-        form.frontend_domain = res.data.config.frontend_domain || 'http://localhost:5173'
+        // 覆盖项：保留 module.json 已有的值，让管理员显式清空才能走全局
+        form.frontend_domain = res.data.config.frontend_domain || ''
         form.list_path = res.data.config.list_path || '/guestbook/'
       } else {
-        form.frontend_domain = 'http://localhost:5173'
+        form.frontend_domain = ''
         form.list_path = '/guestbook/'
       }
       Object.assign(originalForm, form)
@@ -150,4 +189,10 @@ onMounted(() => {
 .card-title-area { display: flex; flex-direction: column; gap: 4px; }
 .card-title { font-size: 18px; font-weight: 600; color: #303133; }
 .card-desc { font-size: 14px; color: #909399; }
+
+/* 表单项下的辅助说明文字 */
+.form-tip {
+  margin-top: 6px;
+  line-height: 1.5;
+}
 </style>

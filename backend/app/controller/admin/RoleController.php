@@ -4,6 +4,8 @@ namespace app\controller\admin;
 
 use app\model\Admin;
 use app\model\Menu;
+use app\model\Module as ModuleModel;
+use app\model\ModulePermission;
 use app\model\Role;
 class RoleController extends BaseController
 {
@@ -96,6 +98,7 @@ class RoleController extends BaseController
             return $this->error("该角色下有 {$adminCount} 个管理员，请先解除关联后再删除");
         }
 
+        ModulePermission::where('role_id', $id)->delete();
         $role->delete();
         return $this->success(null, '删除成功');
     }
@@ -150,5 +153,71 @@ class RoleController extends BaseController
         $validIds = Menu::whereIn('id', $ids)->column('id');
         $invalidIds = array_diff($ids, $validIds);
         return array_values($invalidIds);
+    }
+
+    /**
+     * 获取角色的模块操作权限
+     */
+    public function getModulePermission($id)
+    {
+        $role = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
+
+        $modules = ModuleModel::order('sort', 'asc')->order('id', 'asc')->select()->toArray();
+        $permissions = ModulePermission::getRolePermissions((int) $id);
+
+        // 将权限按 module_code 索引
+        $permMap = [];
+        foreach ($permissions as $perm) {
+            $permMap[$perm['module_code']] = $perm;
+        }
+
+        // 合并模块列表和权限
+        $result = [];
+        foreach ($modules as $module) {
+            $perm = $permMap[$module['code']] ?? null;
+            $result[] = [
+                'module_code' => $module['code'],
+                'module_name' => $module['name'],
+                'is_system' => $module['is_system'],
+                'is_installed' => $module['is_installed'],
+                'can_install' => $perm ? (bool) $perm['can_install'] : false,
+                'can_uninstall' => $perm ? (bool) $perm['can_uninstall'] : false,
+            ];
+        }
+
+        return $this->success($result);
+    }
+
+    /**
+     * 设置角色的模块操作权限
+     */
+    public function setModulePermission($id)
+    {
+        $role = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
+        if ($role->id == 1) {
+            return $this->error('超级管理员角色权限不需要设置');
+        }
+
+        $permissions = request()->post('permissions', []);
+        if (!is_array($permissions)) {
+            return $this->error('参数格式错误');
+        }
+
+        // 验证 module_code 是否存在
+        $validCodes = ModuleModel::column('code');
+        $filteredPermissions = [];
+        foreach ($permissions as $perm) {
+            if (empty($perm['module_code']) || !in_array($perm['module_code'], $validCodes)) {
+                continue;
+            }
+            $filteredPermissions[] = [
+                'module_code' => $perm['module_code'],
+                'can_install' => (int) ($perm['can_install'] ?? 0),
+                'can_uninstall' => (int) ($perm['can_uninstall'] ?? 0),
+            ];
+        }
+
+        ModulePermission::setRolePermissions((int) $id, $filteredPermissions);
+        return $this->success(null, '模块权限设置成功');
     }
 }

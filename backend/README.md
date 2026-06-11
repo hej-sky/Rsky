@@ -209,8 +209,7 @@ backend/
 生产环境启用路由缓存（有效期24小时），开发环境可关闭缓存以提高调试效率。
 
 **详细文档**：
-- [自动路由系统使用指南](../.trae/documents/自动路由系统使用指南.md)
-- [CMS插件模块开发标准规范](../.trae/documents/CMS插件模块开发标准规范.md)
+- [插件系统文档](../code-wiki/docs/05-插件系统.md) - 包含自动路由和插件开发标准规范
 
 ## Redis 智能缓存系统
 
@@ -477,7 +476,7 @@ modules/codegen/
 
 ### 详细文档
 
-- `.trae/documents/代码生成插件详细文档.md`
+- [code-wiki/docs/05-插件系统.md](../code-wiki/docs/05-插件系统.md) - 代码生成器完整文档
 - `modules/codegen/README.md`
 
 ## 前后端分离静态资源模块

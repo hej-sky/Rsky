@@ -50,6 +50,9 @@
 
   RskyCMS.api = {
     get: function (url, params) { return request('GET', url, null, params); },
-    post: function (url, data) { return request('POST', url, data); }
+    post: function (url, data) { return request('POST', url, data); },
+    // 扩展 put / del 方法（向后兼容，新增页面使用）
+    put: function (url, data) { return request('PUT', url, data); },
+    del: function (url) { return request('DELETE', url); }
   };
 })();

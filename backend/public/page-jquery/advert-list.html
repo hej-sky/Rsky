@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>广告展示 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* 广告卡片基础样式 */
+    .advert-card {
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      height: 100%;
+      border: none;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+    }
+    .advert-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+    }
+    /* 图片型广告：图片作为封面 */
+    .advert-image-wrap {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%; /* 16:9 比例 */
+      background: #f5f7fa;
+      overflow: hidden;
+    }
+    .advert-image-wrap img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    /* 渐变遮罩：让标题在图片上更清晰 */
+    .advert-image-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 40%, rgba(0, 0, 0, 0.65) 100%);
+      display: flex;
+      align-items: flex-end;
+      padding: 16px;
+      color: #fff;
+    }
+    .advert-image-overlay h5 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+    /* 文字型广告：使用居中布局 */
+    .advert-text-card {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .advert-text-card h5 {
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .advert-text-card p {
+      font-size: 14px;
+      opacity: 0.9;
+      margin: 8px 0;
+    }
+    .advert-text-card .arrow {
+      font-size: 24px;
+      margin-top: 12px;
+    }
+    /* 富文本型广告：HTML 内容区域 */
+    .advert-html-content {
+      min-height: 120px;
+      font-size: 14px;
+      color: #606266;
+    }
+  </style>
+</head>
+<body>
+  <!--
+    页面：广告展示页 (advert-list.html)
+    用途：展示后台配置的所有广告位（图片/文字/HTML）
+    接口：
+      - GET  /api/v1/advert/all           拉取所有广告
+      - POST /api/v1/advert/click/:id     记录点击统计
+    说明：
+      - 三种渲染类型：type==='image' 渲染图片+渐变；type==='text' 渲染标题+描述+箭头；其他按 HTML 渲染
+      - 点击广告：先请求点击接口，再 window.open 打开链接
+  -->
+  <div style="min-height:100vh;display:flex;flex-direction:column;">
+    <header class="header" id="siteHeader"></header>
+    <main class="main">
+      <!-- 面包屑 -->
+      <div class="breadcrumb-bar">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">首页</a></li>
+            <li class="breadcrumb-item active">广告展示</li>
+          </ol>
+        </nav>
+      </div>
+
+      <!-- 标题区 -->
+      <div class="text-center mb-4">
+        <h2 style="font-size:26px;font-weight:600;color:#303133;">广告展示</h2>
+        <p class="text-muted">推广位展示区</p>
+      </div>
+
+      <!-- 广告网格：row + col-12 col-sm-6 col-md-4 -->
+      <div class="row" id="advertList"></div>
+    </main>
+    <footer class="footer" id="siteFooter"></footer>
+  </div>
+
+  <script src="/static/libs/jQuery/3.7.1/jquery.min.js"></script>
+  <script src="/static/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ajax.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+  $(function() {
+    var ajax = RskyCMS.ajax;
+    var common = RskyCMS.common;
+    var siteConfig = { siteName: 'RskyCMS', siteDescription: '', siteCopyright: '' };
+
+    // 1. 加载站点配置并渲染头/尾
+    common.loadSiteConfig(function(cfg) {
+      siteConfig = cfg;
+      document.title = '广告展示 - ' + siteConfig.siteName;
+      common.renderHeader($('#siteHeader'), siteConfig.siteName, '');
+      common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
+    });
+
+    // 2. 拉取广告列表
+    // 接口：GET /api/v1/advert/all
+    common.showLoading($('#advertList'));
+    ajax.get('/advert/all')
+      .done(function(res) {
+        var list = res.data || [];
+        if (list.length === 0) {
+          common.showEmpty($('#advertList'), '暂无广告');
+          return;
+        }
+
+        // 3. 渲染每条广告
+        var html = '';
+        list.forEach(function(ad) {
+          // 兼容字段名：id/title/link/type/content/image
+          var id = ad.id || 0;
+          var title = ad.title || ad.name || '广告';
+          var link = ad.link || ad.url || '';
+          var type = (ad.type || '').toLowerCase();
+
+          html += '<div class="col-12 col-sm-6 col-md-4 mb-4">';
+          html += '<div class="card advert-card" data-id="' + id + '" data-link="' + link + '">';
+
+          // 3.1 渲染不同类型广告
+          if (type === 'image') {
+            // 图片型：封面 + 渐变 + 标题
+            var img = ad.image || ad.imageUrl || ad.cover || '';
+            html += '<div class="advert-image-wrap">';
+            if (img) {
+              html += '<img src="' + img + '" alt="' + title + '" onerror="this.style.display=\'none\'">';
+            }
+            // 渐变遮罩显示标题
+            html += '<div class="advert-image-overlay"><h5>' + title + '</h5></div>';
+            html += '</div>';
+            // 图片型也保留描述（如果有）
+            if (ad.description) {
+              html += '<div class="card-body"><p class="text-muted mb-0" style="font-size:13px;">' + ad.description + '</p></div>';
+            }
+          } else if (type === 'text') {
+            // 文字型：渐变背景 + 标题 + 描述 + 箭头
+            html += '<div class="card-body advert-text-card">';
+            html += '<h5>' + title + '</h5>';
+            html += '<p>' + (ad.description || '了解更多 →') + '</p>';
+            html += '<div class="arrow">→</div>';
+            html += '</div>';
+          } else {
+            // 富文本型或其他：标题 + HTML 内容
+            html += '<div class="card-body">';
+            html += '<h5 style="font-size:16px;font-weight:600;margin-bottom:10px;">' + title + '</h5>';
+            // 直接把 content 字段作为 HTML 注入（后端需保证安全）
+            html += '<div class="advert-html-content">' + (ad.content || ad.description || '') + '</div>';
+            html += '</div>';
+          }
+
+          html += '</div></div>';
+        });
+        $('#advertList').html(html);
+
+        // 4. 绑定点击事件
+        // 点击流程：先调用点击统计接口，再在新窗口打开外链
+        // 注意：使用事件委托，避免重复绑定
+        $('#advertList').off('click', '.advert-card').on('click', '.advert-card', function() {
+          var $card = $(this);
+          var id = $card.data('id');
+          var link = $card.data('link');
+
+          // 4.1 发送点击统计
+          // 接口：POST /api/v1/advert/click/:id
+          if (id) {
+            ajax.post('/advert/click/' + id)
+              .done(function() {})
+              .fail(function() {});
+          }
+
+          // 4.2 打开链接：仅当 link 非空时打开新窗口
+          if (link) {
+            window.open(link, '_blank', 'noopener,noreferrer');
+          }
+        });
+      })
+      .fail(function() {
+        common.showError($('#advertList'), '加载广告失败');
+      });
+  });
+  </script>
+</body>
+</html>

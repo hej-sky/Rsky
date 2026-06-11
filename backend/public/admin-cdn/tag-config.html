@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>标签配置 - RskyCMS Admin</title>
+  <link rel="stylesheet" href="/static/libs/element-plus/index.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="layout-container"></div>
+  </div>
+  <script src="/static/libs/vue/3.5.34/vue.global.prod.js"></script>
+  <script src="/static/libs/element-plus/index.full.js"></script>
+  <script src="/static/libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/locale-zh.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    /**
+     * 标签模块配置页面
+     * 功能说明：
+     *   - 从后端动态获取标签模块的配置项（字段名和值由API返回，前端不硬编码）
+     *   - 根据值的类型自动渲染对应的表单控件：
+     *     boolean 类型 -> el-switch 开关
+     *     number 类型  -> el-input-number 数字输入框
+     *     string 类型  -> el-input 文本输入框
+     *   - 保存时将整个配置对象原样提交给后端
+     * API接口：
+     *   GET  /tag/getConfig   —— 获取标签模块配置
+     *   POST /tag/saveConfig  —— 保存标签模块配置
+     */
+    const { createApp, ref, reactive, onMounted } = Vue;
+    const { ElMessage } = ElementPlus;
+    const { store, request } = RskyCMSAdmin;
+
+    function initPage(contentContainer) {
+      createApp({
+        template: `
+          <div class="page-container">
+            <el-card>
+              <template #header>
+                <div class="card-header">
+                  <div class="card-title-area">
+                    <span class="card-title">标签配置</span>
+                    <span class="card-desc">配置标签模块参数，配置项由后端动态返回</span>
+                  </div>
+                </div>
+              </template>
+              <!-- 加载状态 -->
+              <div v-if="configLoading" v-loading="true" style="min-height: 200px;"></div>
+              <!-- 配置表单：动态渲染每个配置项 -->
+              <el-form v-else :model="formData" label-width="180px" style="max-width: 650px;">
+                <template v-for="(value, key) in formData" :key="key">
+                  <el-form-item :label="getLabel(key)">
+                    <!-- 布尔类型：渲染为开关 -->
+                    <el-switch
+                      v-if="getFieldType(value) === 'boolean'"
+                      v-model="formData[key]"
+                    />
+                    <!-- 数值类型：渲染为数字输入框 -->
+                    <el-input-number
+                      v-else-if="getFieldType(value) === 'number'"
+                      v-model="formData[key]"
+                      :min="0"
+                      controls-position="right"
+                      style="width: 200px;"
+                    />
+                    <!-- 字符串类型：渲染为文本输入框 -->
+                    <el-input
+                      v-else
+                      v-model="formData[key]"
+                      :placeholder="'请输入' + getLabel(key)"
+                    />
+                  </el-form-item>
+                </template>
+                <el-form-item>
+                  <el-button type="primary" @click="handleSubmit" :loading="submitting">保存配置</el-button>
+                </el-form-item>
+              </el-form>
+            </el-card>
+          </div>
+        `,
+        setup() {
+          /** 配置表单数据，键值对由后端API动态返回 */
+          const formData = reactive({});
+          /** 配置加载中状态 */
+          const configLoading = ref(false);
+          /** 保存按钮加载中状态 */
+          const submitting = ref(false);
+
+          /**
+           * 判断字段值的类型，用于决定渲染哪种表单控件
+           * @param {*} value - 字段值
+           * @returns {string} 'boolean' | 'number' | 'string'
+           */
+          const getFieldType = (value) => {
+            if (typeof value === 'boolean') return 'boolean';
+            if (typeof value === 'number') return 'number';
+            return 'string';
+          };
+
+          /**
+           * 根据字段键名生成中文标签
+           * 将下划线命名转为可读的中文标签
+           * @param {string} key - 字段键名，如 tag_per_page
+           * @returns {string} 中文标签
+           */
+          const getLabel = (key) => {
+            /** 已知的字段名中文映射表 */
+            const labelMap = {
+              tag_per_page: '每页显示数量',
+              auto_summary: '自动摘要',
+              summary_length: '摘要长度',
+              enable_comment: '启用评论',
+              enable_like: '启用点赞',
+              enable_share: '启用分享',
+              default_status: '默认发布状态',
+              allowed_extensions: '允许的文件扩展名',
+              max_file_size: '文件大小限制(MB)',
+              seo_auto_keywords: '自动生成关键词',
+              seo_auto_description: '自动生成描述',
+              cache_enabled: '启用缓存',
+              cache_ttl: '缓存时间(秒)',
+              tag_review: '内容审核',
+              allow_html: '允许HTML标签',
+              auto_publish: '自动发布',
+              thumbnail_width: '缩略图宽度',
+              thumbnail_height: '缩略图高度',
+              list_template: '列表模板',
+              detail_template: '详情模板',
+              enable_tag_cloud: '启用标签云',
+              tag_cloud_limit: '标签云显示数量',
+              enable_hot_tags: '启用热门标签',
+              hot_tags_limit: '热门标签数量',
+              tag_url_rule: 'URL规则',
+              enable_related: '启用相关内容',
+              related_limit: '相关内容数量'
+            };
+            return labelMap[key] || key;
+          };
+
+          /**
+           * 加载标签模块配置
+           * 调用 GET /tag/getConfig 接口获取配置数据
+           * 将返回的配置项填充到 formData 响应式对象中
+           */
+          const loadConfig = async () => {
+            configLoading.value = true;
+            try {
+              const res = await request.get('/tag/getConfig');
+              if (res.data) {
+                /** 清空旧数据，填入API返回的配置项 */
+                Object.keys(formData).forEach(k => delete formData[k]);
+                Object.assign(formData, res.data);
+              }
+            } catch (e) {
+              console.error('加载标签配置失败:', e);
+              ElMessage.error('加载配置失败');
+            } finally {
+              configLoading.value = false;
+            }
+          };
+
+          /**
+           * 提交保存配置
+           * 调用 POST /tag/saveConfig 接口，将整个 formData 提交
+           */
+          const handleSubmit = async () => {
+            submitting.value = true;
+            try {
+              await request.post('/tag/saveConfig', { ...formData });
+              ElMessage.success('保存成功');
+            } catch (e) {
+              ElMessage.error('保存失败');
+            } finally {
+              submitting.value = false;
+            }
+          };
+
+          /** 页面挂载时自动加载配置 */
+          onMounted(() => { loadConfig(); });
+          return { formData, configLoading, submitting, getFieldType, getLabel, handleSubmit };
+        }
+      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
+    }
+
+    /** 权限校验与用户信息获取 */
+    store.checkAuth();
+    store.fetchUserInfo();
+    /** 注入布局并初始化页面 */
+    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
+      initPage(contentContainer);
+    });
+  </script>
+</body>
+</html>

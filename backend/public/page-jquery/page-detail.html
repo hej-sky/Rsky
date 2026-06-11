@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>页面详情 - RskyCMS</title>
-  <link rel="stylesheet" href="lib/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/libs/bootstrap/5.3.3/css/bootstrap.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -25,11 +25,14 @@
     <footer class="footer" id="siteFooter"></footer>
   </div>
 
-  <script src="lib/jQuery/3.7.0/jquery.min.js"></script>
-  <script src="lib/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/libs/jQuery/3.7.1/jquery.min.js"></script>
+  <script src="/static/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/ajax.js"></script>
   <script src="js/common.js"></script>
+  <!-- 微信 JSSDK：单页加载完成后通过 RskyWechatShare.setData 注入 -->
+  <script src="/static/libs/wechat/wechat.js"></script>
+  <script src="/static/libs/wechat/wechat-share-init.js"></script>
   <script>
   $(function() {
     var ajax = RskyCMS.ajax;
@@ -41,6 +44,9 @@
       siteConfig = cfg;
       common.renderHeader($('#siteHeader'), siteConfig.siteName, '');
       common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
+      if (window.RskyWechatShare) {
+        window.RskyWechatShare.init({ apiBase: RskyCMS.config.apiBaseURL });
+      }
     });
 
     if (!slug) {
@@ -55,6 +61,16 @@
         var detail = res.data || {};
         document.title = (detail.title || '页面') + ' - ' + siteConfig.siteName;
         $('#breadcrumbTitle').text(detail.title || '页面');
+
+        // 微信分享：使用单页详情数据
+        if (window.RskyWechatShare) {
+          window.RskyWechatShare.setData({
+            title: detail.title || document.title,
+            desc: detail.description || detail.subtitle || ('了解更多请访问 ' + siteConfig.siteName),
+            link: window.location.href,
+            imgUrl: detail.thumb || detail.cover || (window.location.origin + '/static/images/share-default.png')
+          });
+        }
 
         var html = '<div class="card-body">';
         html += '<h1 class="detail-title">' + (detail.title || '') + '</h1>';

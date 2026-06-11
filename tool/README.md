@@ -1,19 +1,23 @@
 # RskyCMS 工具集
 
-本目录包含 RskyCMS 项目开发和维护过程中使用的各种工具。
+本目录包含 RskyCMS 项目开发、测试、部署和维护过程中使用的各种工具。
 
 ---
 
 ## 📁 工具列表
 
-| 工具名称 | 目录 | 说明 |
-|---------|------|------|
+| 工具名称 | 目录/文件 | 说明 |
+|---------|-----------|------|
 | CMS名称批量替换工具 | `rename_cms/` | 一键替换整个CMS项目名称，支持完全替换和保留版权两种模式 |
 | 开发环境启动工具 | `start-dev/` | 一键启动后端、前台、后台三个开发服务 |
 | 前端打包部署工具 | `build-deploy/` | 一键构建 admin 和 frontend 项目并部署到 backend/public |
 | Mock微信授权测试 | `mock-wechat/` | 本地开发环境模拟微信授权登录流程，无需真实公众号配置 |
-| PHPUnit单元测试 | `phpunit-tests/` | 后端插件控制器和路由配置的自动化测试 |
+| PHPUnit单元测试（集成） | `phpunit-tests/` | 后端插件控制器、路由配置的集成测试 |
+| PHPUnit单元测试（纯单元） | `phpunit-unit-tests/` | 后端核心服务的纯逻辑单元测试，不依赖数据库 |
+| 微信插件测试脚本 | `wechat-tests/` | 微信公众号插件的多种测试脚本（消息处理、自动回复、API接口） |
+| PHPUnit单元测试（微信插件） | `backend/tests/` | 微信公众号插件的 PHPUnit 单元测试 + Mock 数据 |
 | 测试数据 | `test-data/` | 各模块测试用的JSON数据文件，方便测试环境复用 |
+| 全量检查脚本 | `tests/` | 项目全量检查脚本，用于代码变更后系统性检查 |
 | SQL格式转换工具 | `sql-converter/` | MySQL 5.7 导出的 SQL 转换为 MySQL 5.5.62 兼容格式 |
 | Postman接口测试 | `api-tests/` | Postman API 接口测试集合文件 |
 | 批量复制工具 | `batch_copy.bat` | 批量复制目录，自动排除指定文件夹并创建时间戳目录 |
@@ -22,7 +26,7 @@
 
 ## 🔧 工具详细说明
 
-### CMS名称批量替换工具 (`rename_cms/`)
+### 1. CMS名称批量替换工具 (`rename_cms/`)
 
 #### 📋 功能说明
 
@@ -103,7 +107,7 @@ python rename_cms.py --name "随心所欲CMS" --dry-run
 
 ---
 
-### 开发环境启动工具 (`start-dev/`)
+### 2. 开发环境启动工具 (`start-dev/`)
 
 #### 📋 功能说明
 
@@ -154,7 +158,7 @@ bash start-dev.sh
 #### ⚠️ 注意事项
 
 1. **环境要求**：
-   - PHP 8.0+ 已安装并配置到系统 PATH
+   - PHP 8.2+ 已安装并配置到系统 PATH
    - Node.js 16+ 已安装
    - 三个项目目录的依赖已安装（`composer install`、`npm install`）
 
@@ -166,7 +170,7 @@ bash start-dev.sh
 
 ---
 
-### 前端打包部署工具 (`build-deploy/`)
+### 3. 前端打包部署工具 (`build-deploy/`)
 
 #### 📋 功能说明
 
@@ -213,7 +217,273 @@ bash start-dev.sh
 
 ---
 
-### 6. SQL格式转换工具 (`sql-converter/`)
+### 4. Mock微信授权测试 (`mock-wechat/`)
+
+#### 📋 功能说明
+
+在本地开发环境模拟完整的微信授权登录流程，无需真实微信公众号配置即可测试用户注册、登录、Token 生成等完整流程。
+
+**核心接口：**
+- `GET/POST /api/v1/wechat/mock-login` — 简单模式 Mock 登录
+- `GET /api/v1/wechat/mock-callback` — 完整 OAuth 流程 Mock 回调
+
+#### 🚀 使用方法
+
+**可视化测试页面：**
+将 `mock-wechat-test.html` 复制到 `backend/public/` 目录后访问：`http://localhost:8000/mock-wechat-test.html`
+
+**命令行测试：**
+```bash
+curl.exe "http://localhost:8000/api/v1/wechat/mock-login?openid=test_001&nickname=测试用户"
+```
+
+#### ⚠️ 注意事项
+
+- **生产环境必须关闭 Mock 功能**（设置 `MOCK_ENABLED=false`）
+- Mock 接口与真实微信接口逻辑一致，但使用模拟数据
+- 详细说明见 [mock-wechat/README.md](./mock-wechat/README.md)
+
+---
+
+### 5. PHPUnit 单元测试 — 集成测试 (`phpunit-tests/`)
+
+#### 📋 功能说明
+
+后端项目的集成测试，测试插件控制器、路由配置等，需要完整的 ThinkPHP 环境。
+
+| 文件 | 说明 |
+|------|------|
+| `CustomApiRuleTest.php` | 万能API接口插件测试（SQL注入拦截+参数验证，63个用例） |
+| `PluginControllerTest.php` | 插件控制器存在性测试（Content、Page 模块） |
+| `RouteTest.php` | 路由配置测试（content、page 路由及 checkModule 函数） |
+
+#### 🚀 运行方法
+
+```bash
+cd backend
+vendor/bin/phpunit ../tool/phpunit-tests/
+```
+
+#### ⚠️ 注意事项
+
+- 测试文件路径使用相对路径引用 `backend/` 目录，需在 `backend/` 目录下运行
+- CustomApiRuleTest 为纯逻辑测试，不依赖数据库连接
+- 详细说明见 [phpunit-tests/README.md](./phpunit-tests/README.md)
+
+---
+
+### 6. PHPUnit 单元测试 — 纯单元测试 (`phpunit-unit-tests/`)
+
+#### 📋 功能说明
+
+后端核心服务的**纯逻辑单元测试**，不依赖数据库连接，可在任何环境运行。
+
+| 文件 | 说明 |
+|------|------|
+| `AuthServiceTest.php` | 认证服务测试：JWT Token 生成/验证/黑名单机制、管理员状态验证 |
+| `BackupServiceTest.php` | 备份服务测试：目录操作（空目录判定、递归删除）、注入标记清除逻辑 |
+| `CodegenServiceTest.php` | 代码生成服务测试：命名转换（toPascalCase）、preview/uninstall/generate 返回结构 |
+| `ModuleConfigTraitTest.php` | 模块配置 Trait 测试：配置读写、字段更新、sort 类型转换、配置合并、Unicode 处理 |
+| `PhpVersionTest.php` | PHP 8.2+ 兼容性测试：版本门槛检查、AllowDynamicProperties 特性、联合类型声明 |
+| `ResponseTraitTest.php` | 响应 Trait 测试：成功/错误响应格式、各种数据类型兼容性、响应结构一致性 |
+| `UserControllerTest.php` | 用户控制器测试：注册验证、登录防暴力破解、修改密码流程、Token 生成、密码哈希安全、重置密码随机性 |
+
+#### 🚀 运行方法
+
+```bash
+cd backend
+vendor/bin/phpunit ../tool/phpunit-unit-tests/
+```
+
+#### ⚠️ 注意事项
+
+- 所有测试均为纯逻辑测试，**不依赖数据库连接**
+- 测试使用临时目录（`sys_get_temp_dir()`）进行文件操作，自动清理
+- 部分需要 DB 的测试（如 CodegenServiceTest 的 generate/preview）已标记为 `markTestSkipped`
+- 详细说明见 [phpunit-unit-tests/README.md](./phpunit-unit-tests/README.md)
+
+---
+
+### 7. 微信插件测试脚本 (`wechat-tests/`)
+
+#### 📋 功能说明
+
+微信公众号插件的多种测试脚本，用于验证微信消息处理、自动回复、API 接口等功能。
+
+**核心测试脚本：**
+
+| 文件 | 用途 |
+|------|------|
+| `test_wechat_reply_simulate.php` | 微信自动回复完整模拟测试（9大场景，含 Tab 过滤、图片/图文回复、关联单页/内容、完整消息流程） |
+| `test_wechat_message.php` | 微信消息加解密与路由跳转测试（独立运行，30+用例，覆盖签名验证、AES 加解密、XML 解析、事件处理） |
+| `test_wechat_reply_full.php` | 微信自动回复功能测试（图片回复、自定义图文单条/多条、关联单页 URL 验证） |
+
+**调试辅助脚本：**
+
+| 文件 | 用途 |
+|------|------|
+| `test_api_80.php` | 快速 API 调试：登录 + 测试自动回复列表 |
+| `test_api_check.php` | API 检查脚本：登录 + 测试自动回复 API 接口 |
+| `test_check_data.php` | 数据库数据检查：列出所有自动回复记录 |
+| `test_cleanup.php` | 测试数据清理：删除测试产生的重复记录 |
+| `test_wechat_reply_url.php` | 关注回复 URL 生成测试：验证完整 URL 含域名+slug+前端路径 |
+
+#### 🚀 运行方法
+
+```bash
+# 核心测试（推荐）
+cd backend
+php ../tool/wechat-tests/test_wechat_message.php
+php ../tool/wechat-tests/test_wechat_reply_simulate.php
+php ../tool/wechat-tests/test_wechat_reply_full.php
+```
+
+#### ⚠️ 注意事项
+
+- 需在 `backend/` 目录下运行（依赖 `vendor/autoload.php` 和 ThinkPHP 环境）
+- 需要连接 MySQL 数据库（除 `test_wechat_message.php` 可独立运行外）
+- 详细说明见 [wechat-tests/README.md](./wechat-tests/README.md)
+
+---
+
+### 7b. PHPUnit单元测试 — 微信插件 (`backend/tests/`)
+
+#### 📋 功能说明
+
+微信公众号插件的 **PHPUnit 标准单元测试**，使用 PHPUnit 11.5 框架，包含完整的 Mock 数据。
+与 `wechat-tests/`（PHP 独立脚本测试）不同，本测试采用标准 PHPUnit TestCase 规范，
+可在 CI/CD 中自动运行。
+
+| 文件 | 用途 |
+|------|------|
+| `Mock/WechatMessageMock.php` | 微信回调消息 Mock 数据（14 种消息类型 XML 格式） |
+| `Traits/DatabaseCleanerTrait.php` | 数据库测试辅助 Trait（数据自动清理） |
+| `Unit/backend/controller/WechatMessageControllerTest.php` | 消息控制器单元测试（18 个测试用例，133 个断言） |
+| `Unit/backend/controller/WechatControllerTest.php` | 授权控制器单元测试（14 个测试用例，58 个断言） |
+
+#### 🚀 运行方法
+
+```bash
+cd backend
+
+# 运行所有测试
+vendor/bin/phpunit.bat tests/
+
+# 仅运行消息控制器测试
+vendor/bin/phpunit.bat tests\Unit\backend\controller\WechatMessageControllerTest.php
+
+# 仅运行授权控制器测试
+vendor/bin/phpunit.bat tests\Unit\backend\controller\WechatControllerTest.php
+```
+
+#### 📦 Mock 消息数据使用
+
+`WechatMessageMock` 类提供 14 种微信推送消息的 XML 数据，可用于：
+
+**1. PHPUnit 单元测试**
+```php
+use app\tests\Mock\WechatMessageMock;
+
+$xml = WechatMessageMock::textMessage('你好');
+$xml = WechatMessageMock::subscribeEvent();
+$xml = WechatMessageMock::menuClickEvent('MENU_KEY_001');
+```
+
+**2. 本地 curl 调试**
+```bash
+# 将 XML 发送到本地微信回调 URL
+curl -X POST "http://localhost:8000/wechat/message/valid" \
+  -H "Content-Type: application/xml" \
+  -d '<xml>...</xml>'
+```
+
+**3. 获取所有消息类型列表**
+```php
+$allTypes = WechatMessageMock::allMessageTypes();
+foreach ($allTypes as $type => $mock) {
+    echo "{$type}: {$mock['label']}\n";
+}
+```
+
+#### 📋 测试覆盖场景
+
+| 测试类别 | 测试内容 |
+|---------|---------|
+| **消息解析** | 文本、图片、语音、视频、小视频、地理位置、链接 |
+| **事件处理** | 关注、扫码关注（含 qrscene 解析）、取消关注、菜单点击、已关注扫码、上报位置、菜单跳转 |
+| **签名验证** | SHA1 签名生成与验证、hash_equals 防时序攻击 |
+| **回复格式** | 文本回复 XML、图片回复 XML、图文回复 XML |
+| **JSSDK** | JSSDK 签名算法、随机字符串生成、jsApiList 验证 |
+| **OAuth** | 授权 URL 生成、state 安全验证、不同 scope 对比 |
+| **安全** | JWT 载荷结构、state 防重放攻击、subscribe_time 格式一致性 |
+| **用户关联** | 双向关联逻辑（user_id ↔ wechat_user_id）、已关联不需要更新 |
+| **兼容性** | PHP 8 trim(null) 防御、SimpleXMLElement 转字符串 |
+
+#### ⚠️ 注意事项
+
+- 本测试均为**纯逻辑测试**，不依赖数据库连接，可在任何环境运行
+- Mock XML 中的 `gh_xxxxxxxx` 和 `oAbc123456789` 为占位符，仅用于测试解析逻辑
+- 如需测试真实数据库交互，请参考 `wechat-tests/` 中的 PHP 脚本
+- 自动加载配置在 `backend/composer.json` 的 `autoload-dev` 中定义
+
+---
+
+### 8. 测试数据 (`test-data/`)
+
+#### 📋 功能说明
+
+存放各模块测试用的 JSON 数据文件，方便在测试环境中快速复用。
+
+| 文件 | 说明 |
+|------|------|
+| `custom-api-test-data.json` | 万能API接口插件测试数据（5条接口规则 + 测试用例 + 安全测试场景 + 种子数据） |
+
+详细说明见原 README。
+
+---
+
+### 9. 全量检查脚本 (`tests/`)
+
+#### 📋 功能说明
+
+项目全量检查脚本，用于在代码变更（模块移除、功能更新等）后执行系统性检查。
+
+**检查项目：**
+1. 后端 PHP 语法检查
+2. Composer autoload 重建
+3. 前端 vitest 单元测试
+4. 前端 TypeScript 类型检查
+5. 前端构建测试
+6. Admin TypeScript 类型检查
+7. Admin 构建测试
+8. 路由残留检查
+9. 数据库表残留检查
+
+#### 🚀 使用方法
+
+```powershell
+cd tool\tests
+.\full-check.ps1
+
+# 仅后端检查
+.\full-check.ps1 -BackendOnly
+
+# 仅前端检查
+.\full-check.ps1 -FrontendOnly
+
+# 跳过构建测试
+.\full-check.ps1 -SkipBuild
+```
+
+#### ⚠️ 注意事项
+
+- 每次移除模块后，需要更新脚本中的 `$removedModules` 变量
+- 退出码：`0` 表示所有检查通过，`1` 表示存在错误
+- 详细说明见 [tests/README.md](./tests/README.md)
+
+---
+
+### 10. SQL格式转换工具 (`sql-converter/`)
 
 #### 📋 功能说明
 
@@ -245,11 +515,25 @@ php convert_for_mysql55.php 输入文件.sql 输出文件.sql
 
 ---
 
-### 7. Postman接口测试 (`api-tests/`)
+### 11. Postman接口测试 (`api-tests/`)
 
 #### 📋 功能说明
 
 包含 RSky CMS 所有 API 接口的 Postman 测试集合文件。
+
+**测试接口分类：**
+
+| 分类 | 接口示例 |
+|------|---------|
+| 配置管理 | `/api/v1/config/list` |
+| 导航管理 | `/api/v1/nav/tree`, `/api/v1/nav/list` |
+| 内容管理 | `/api/v1/content/list`, `/api/v1/content/detail` |
+| 单页管理 | `/api/v1/page/all`, `/api/v1/page/detail` |
+| 用户管理 | `/api/v1/user/info`, `/api/v1/user/login` |
+| 微信授权 | `/api/v1/wechat/auth`, `/api/v1/wechat/callback` |
+| 留言反馈 | `/api/v1/guestbook` |
+| 文件上传 | `/api/v1/upload/image` |
+| Mock测试 | `/api/v1/wechat/mock-login`, `/api/v1/wechat/mock-callback` |
 
 #### 🚀 使用方法
 
@@ -263,187 +547,24 @@ npm install -g newman
 newman run tool/api-tests/RSky_CMS_API_Tests.postman_collection.json
 ```
 
-#### ⚠️ 注意事项
-
-- 运行测试前请确保后端服务已启动
-- 部分接口需要登录认证，请先调用登录接口获取 Token
-
 ---
 
-### 8. 测试数据 (`test-data/`)
+### 12. 批量复制工具 (`batch_copy.bat`)
 
 #### 📋 功能说明
 
-存放各模块测试用的 JSON 数据文件，方便在测试环境中快速复用。
-
-#### 📂 文件列表
-
-| 文件 | 说明 |
-|------|------|
-| [custom-api-test-data.json](./test-data/custom-api-test-data.json) | 万能API接口插件测试数据 |
-
-#### custom-api-test-data.json 说明
-
-该文件包含万能API接口插件（`customapi` 模块）的完整测试数据：
-
-| 数据项 | 说明 |
-|--------|------|
-| `rules` | 5条接口规则定义（含SQL模板、缓存配置、状态等） |
-| `rules[].test_cases` | 每条规则附带的测试用例（URL、参数、预期结果） |
-| `security_test_cases` | 4个安全测试场景（SQL注入、频率限制、路径遍历等） |
-| `seed_data` | 种子数据（3个分类 + 5条内容），用于初始化测试环境 |
-
-**接口规则列表：**
-
-| rule_key | 说明 | 参数 |
-|----------|------|------|
-| `latest-content` | 最新内容列表 | `status`（可选，默认1） |
-| `category-content` | 分类内容查询（JOIN） | `catid`（必填）、`status`（可选，默认1） |
-| `search-content` | 内容搜索 | `keyword`（必填） |
-| `category-list` | 分类列表 | `status`（可选，默认1） |
-| `content-detail` | 内容详情 | `id`（必填） |
-
-**调用示例：**
-
-```bash
-# 获取最新内容（使用默认status=1）
-curl http://localhost:8000/api/v1/custom-api/latest-content
-
-# 按分类查询内容
-curl http://localhost:8000/api/v1/custom-api/category-content?catid=1
-
-# 搜索内容
-curl "http://localhost:8000/api/v1/custom-api/search-content?keyword=%25CMS%25"
-
-# 获取内容详情
-curl http://localhost:8000/api/v1/custom-api/content-detail?id=1
-```
-
-#### 🔄 在测试环境中复用
-
-1. 导入规则数据到数据库：
-
-```bash
-cd backend
-php -r "
-require 'vendor/autoload.php';
-(new think\App())->initialize();
-\$data = json_decode(file_get_contents('../tool/test-data/custom-api-test-data.json'), true);
-foreach (\$data['rules'] as \$rule) {
-    \$rule['create_time'] = date('Y-m-d H:i:s');
-    \$rule['update_time'] = date('Y-m-d H:i:s');
-    think\facade\Db::name('api_custom_rules')->insert(\$rule);
-}
-echo 'Imported ' . count(\$data['rules']) . ' rules.';
-"
-```
-
-2. 导入种子数据（分类和内容）：
-
-```bash
-cd backend
-php -r "
-require 'vendor/autoload.php';
-(new think\App())->initialize();
-\$data = json_decode(file_get_contents('../tool/test-data/custom-api-test-data.json'), true);
-\$seed = \$data['seed_data'];
-foreach (\$seed['categories'] as \$cat) {
-    \$cat['create_time'] = date('Y-m-d H:i:s');
-    \$cat['update_time'] = date('Y-m-d H:i:s');
-    think\facade\Db::name('category')->insert(\$cat);
-}
-echo 'Imported ' . count(\$seed['categories']) . ' categories.';
-"
-```
-
----
-
-### 9. PHPUnit单元测试 - CustomApiRuleTest (`phpunit-tests/CustomApiRuleTest.php`)
-
-#### 📋 功能说明
-
-万能API接口插件（`customapi` 模块）的单元测试，覆盖SQL注入拦截、参数验证、敏感表过滤等核心安全逻辑。
-
-#### 🚀 运行方法
-
-```bash
-cd backend
-vendor/bin/phpunit ../tool/phpunit-tests/CustomApiRuleTest.php
-```
-
-#### 📊 测试覆盖
-
-共 63 个测试用例，详细分类如下：
-
-| 测试分类 | 用例数 | 说明 |
-|---------|--------|------|
-| 合法SQL校验 | 5 | 简单SELECT、JOIN、子查询、ORDER BY、GROUP BY |
-| 非SELECT语句拦截 | 10 | INSERT/UPDATE/DELETE/DROP/ALTER/CREATE/TRUNCATE/GRANT/SHUTDOWN/REPLACE INTO |
-| SELECT中危险关键字 | 8 | SLEEP/BENCHMARK/INTO OUTFILE/INTO DUMPFILE/LOAD_FILE/INFORMATION_SCHEMA等 |
-| 多语句攻击 | 3 | 堆叠查询、注释绕过多语句 |
-| 敏感表过滤 | 7 | admin/config/role/permission表禁止查询 |
-| 参数解析与绑定 | 12 | 必填/可选参数、默认值、未声明参数过滤、PDO绑定 |
-| 综合攻击模拟 | 7 | UNION注入/时间盲注/报错注入/数据库枚举/文件读写 |
-| 边界条件 | 6 | 空白SQL/纯注释/大小写/特殊字符 |
-| SQL注释移除 | 2 | 行注释/块注释 |
-
-#### 🔒 安全拦截验证
-
-测试验证了以下攻击场景均被成功拦截：
-
-```
-✅ INSERT/UPDATE/DELETE/DROP/ALTER/CREATE/TRUNCATE  → 只允许SELECT
-✅ REPLACE INTO/GRANT/SHUTDOWN/RENAME               → 关键字黑名单
-✅ SLEEP/BENCHMARK                                   → 时间注入拦截
-✅ INTO OUTFILE/INTO DUMPFILE/LOAD_FILE              → 文件操作拦截
-✅ INFORMATION_SCHEMA/PERFORMANCE_SCHEMA             → 系统表访问拦截
-✅ 多语句攻击（;分隔）                                 → 多语句拦截
-✅ admin/config/role/permission表                     → 敏感表过滤
-✅ UNION注入查询admin表                               → 敏感表JOIN过滤
-```
-
-#### ⚠️ 注意事项
-
-- 该测试为纯逻辑测试，不依赖数据库连接，可在任何环境运行
-- 详细说明见 [phpunit-tests/README.md](./phpunit-tests/README.md)
-
----
-
-### 批量复制工具 (`batch_copy.bat`)
-
-#### 📋 功能说明
-
-该工具用于批量复制目录，自动在目标目录创建带时间戳的文件夹，并排除指定的文件夹（如 `.git`、`.idea`、`node_modules`）。
+批量复制目录，自动在目标目录创建带时间戳的文件夹，并排除指定的文件夹（如 `.git`、`.idea`、`node_modules`）。
 
 **主要功能：**
 - 支持自定义源目录和目标目录（带默认值）
 - 自动在目标目录创建时间戳文件夹（格式：`yyyyMMdd_HHmmss`）
 - 自动排除以下文件夹：`.git`、`.idea`、`node_modules`
 - 显示详细执行日志和进度
-- 复制完成后等待用户确认才关闭窗口
 
 #### 🚀 使用方法
 
 ```
 双击 tool/batch_copy.bat
-```
-
-按提示输入目录路径（直接回车使用默认值）：
-
-```
-========================================
-  Batch Copy Tool
-========================================
-
-[INFO] Current time: 2026-05-26 14:30:25
-
-Enter source directory [default: D:\gitee\rsky-cms]: 
-Enter target directory [default: W:\RskyCMS]: 
-
-[INFO] Starting copy...
-[INFO] From: D:\gitee\rsky-cms
-[INFO] To: W:\RskyCMS\20260526_143025
-[INFO] Excluded folders: .git, .idea, node_modules
 ```
 
 #### ⚠️ 注意事项
@@ -452,7 +573,6 @@ Enter target directory [default: W:\RskyCMS]:
 2. **默认路径**：
    - 源目录：`D:\gitee\rsky-cms`
    - 目标目录：`W:\RskyCMS`
-3. **排除文件夹**：使用 `robocopy /XD` 参数排除，这些文件夹及其内容都不会被复制
 
 ---
 
@@ -462,7 +582,9 @@ Enter target directory [default: W:\RskyCMS]:
 tool/
 ├── README.md                              # 本说明文档
 ├── batch_copy.bat                         # 批量复制工具
+├── bookmarks_2026_6_3.html                # 浏览器书签文件
 ├── rename_cms/                            # CMS名称批量替换工具
+│   ├── README.md
 │   ├── rename_cms.py                      # Python主脚本
 │   └── rename_cms.bat                     # Windows批处理入口
 ├── start-dev/                             # 开发环境启动工具
@@ -472,21 +594,52 @@ tool/
 ├── build-deploy/                          # 前端打包部署工具
 │   └── build-and-deploy.ps1               # PowerShell脚本
 ├── mock-wechat/                           # Mock微信授权测试
-│   ├── README.md                          # 使用说明
+│   ├── README.md
 │   └── mock-wechat-test.html              # 可视化测试页面
-├── phpunit-tests/                         # PHPUnit单元测试
-│   ├── README.md                          # 使用说明
-│   ├── CustomApiRuleTest.php              # 万能API接口插件测试（SQL注入拦截+参数验证）
-│   ├── PluginControllerTest.php           # 插件控制器测试
+├── phpunit-tests/                         # PHPUnit集成测试
+│   ├── README.md
+│   ├── CustomApiRuleTest.php              # 万能API接口插件测试（63个用例）
+│   ├── PluginControllerTest.php           # 插件控制器存在性测试
 │   └── RouteTest.php                      # 路由配置测试
+├── phpunit-unit-tests/                    # PHPUnit纯单元测试（新增）
+│   ├── README.md
+│   ├── AuthServiceTest.php                # JWT认证服务测试
+│   ├── BackupServiceTest.php              # 备份服务测试
+│   ├── CodegenServiceTest.php             # 代码生成服务测试
+│   ├── ModuleConfigTraitTest.php          # 模块配置Trait测试
+│   ├── PhpVersionTest.php                 # PHP 8.2+兼容性测试
+│   ├── ResponseTraitTest.php              # 响应Trait测试
+│   └── UserControllerTest.php             # 用户控制器测试
+├── wechat-tests/                          # 微信插件测试脚本
+│   ├── README.md
+│   ├── test_wechat_reply_simulate.php     # 自动回复完整模拟（9大场景）
+│   ├── test_wechat_message.php            # 消息加解密与路由（30+用例，可独立运行）
+│   ├── test_wechat_reply_full.php         # 自动回复功能测试
+│   ├── test_api_80.php                    # API调试脚本
+│   ├── test_api_check.php                 # API检查脚本
+│   ├── test_check_data.php                # 数据库数据检查
+│   ├── test_cleanup.php                   # 测试数据清理
+│   └── test_wechat_reply_url.php          # 关注回复URL生成测试
+├── tests/                                 # 全量检查脚本
+│   ├── README.md
+│   └── full-check.ps1                     # 全量检查脚本
 ├── sql-converter/                         # SQL格式转换工具
-│   ├── README.md                          # 使用说明
+│   ├── README.md
 │   └── convert_for_mysql55.php            # PHP转换脚本
-└── api-tests/                             # Postman接口测试
-    ├── README.md                          # 使用说明
-    └── RSky_CMS_API_Tests.postman_collection.json  # Postman集合文件
+├── api-tests/                             # Postman接口测试
+│   ├── README.md
+│   └── RSky_CMS_API_Tests.postman_collection.json
 └── test-data/                             # 测试数据
     └── custom-api-test-data.json          # 万能API接口插件测试数据
+
+backend/tests/                             # 微信插件PHPUnit单元测试（新增）
+├── Mock/
+│   └── WechatMessageMock.php              # 14种微信消息类型Mock数据
+├── Traits/
+│   └── DatabaseCleanerTrait.php           # 数据库测试辅助Trait
+└── Unit/backend/controller/
+    ├── WechatMessageControllerTest.php    # 消息控制器测试（18用例）
+    └── WechatControllerTest.php           # 授权控制器测试（14用例）
 ```
 
 ## 🆕 添加工具
@@ -495,9 +648,10 @@ tool/
 
 1. 在 `tool/` 下创建新目录，如 `tool/新工具名/`
 2. 工具文件放在该目录内
-3. 如需要，在根目录创建快捷入口脚本（`工具名.bat` / `工具名.py` / `工具名.ps1`）
-4. 在本 README.md 中添加说明
+3. 在工具目录内创建 `README.md` 说明文档
+4. 如需要，在根目录创建快捷入口脚本（`工具名.bat` / `工具名.py` / `工具名.ps1`）
+5. 在本 README.md 中添加说明
 
 ---
 
-**最后更新**：2026-06-01
+**最后更新**：2026-06-04

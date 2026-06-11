@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>个人资料 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* 用户中心大头像 */
+    .profile-avatar {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      font-weight: 600;
+      margin: 0 auto 16px;
+      overflow: hidden;
+    }
+    .profile-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .profile-name {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 600;
+      color: #303133;
+      margin-bottom: 4px;
+    }
+    .profile-username {
+      text-align: center;
+      color: #909399;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+    /* 信息表 */
+    .info-table {
+      width: 100%;
+    }
+    .info-table th {
+      width: 100px;
+      color: #909399;
+      font-weight: 500;
+      padding: 8px 0;
+      font-size: 14px;
+    }
+    .info-table td {
+      color: #303133;
+      padding: 8px 0;
+      font-size: 14px;
+    }
+    /* VIP 用户组徽章 */
+    .vip-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      margin-right: 6px;
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <!--
+    页面：完整个人资料 (profile.html)
+    用途：展示当前登录用户的全部信息（用户名、昵称、邮箱、手机、性别、生日、注册时间、用户组）
+    接口：
+      - GET  /api/v1/user/info              获取当前用户信息
+      - POST /api/v1/user/update            提交编辑（昵称、邮箱、手机、性别、生日）
+      - POST /api/v1/user/change-password   修改密码
+      - GET  /api/v1/user/groups            获取用户组（VIP 标识）
+    说明：
+      - 未登录时显示"请先登录"卡片
+      - 编辑资料：使用 Bootstrap modal 弹出表单
+      - 修改密码：使用 Bootstrap modal 弹出表单
+      - VIP/用户组：以 badge 列表展示
+  -->
+  <div style="min-height:100vh;display:flex;flex-direction:column;">
+    <header class="header" id="siteHeader"></header>
+    <main class="main">
+      <div class="breadcrumb-bar">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">首页</a></li>
+            <li class="breadcrumb-item active">个人资料</li>
+          </ol>
+        </nav>
+      </div>
+
+      <div id="profileContainer"></div>
+
+      <!-- VIP / 用户组区域（独立卡片） -->
+      <div class="card" id="vipCard" style="border:none;border-radius:8px;margin-top:24px;display:none;">
+        <div class="card-header" style="background:#fff;border-bottom:1px solid #f0f0f0;">
+          <span style="font-weight:600;font-size:16px;">VIP 状态 / 用户组</span>
+        </div>
+        <div class="card-body" id="vipBody">
+          <!-- 用户组徽章会通过 JS 注入 -->
+        </div>
+      </div>
+    </main>
+    <footer class="footer" id="siteFooter"></footer>
+  </div>
+
+  <!-- 编辑资料 Modal -->
+  <div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">编辑资料</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="editForm">
+            <div class="mb-3">
+              <label class="form-label">昵称</label>
+              <input type="text" class="form-control" id="editNickname" placeholder="请输入昵称">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">邮箱</label>
+              <input type="email" class="form-control" id="editEmail" placeholder="请输入邮箱">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">手机</label>
+              <input type="text" class="form-control" id="editMobile" placeholder="请输入手机号">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">性别</label>
+              <select class="form-select" id="editGender">
+                <option value="0">保密</option>
+                <option value="1">男</option>
+                <option value="2">女</option>
+              </select>
+            </div>
+            <div class="row mb-3">
+              <div class="col-md-4">
+                <label class="form-label">出生年</label>
+                <input type="number" class="form-control" id="editBirthYear" placeholder="YYYY" min="1900" max="2100">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">月</label>
+                <select class="form-select" id="editBirthMonth">
+                  <option value="">请选择</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">日</label>
+                <input type="number" class="form-control" id="editBirthDay" placeholder="DD" min="1" max="31">
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="button" class="btn btn-primary" id="saveProfileBtn">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 修改密码 Modal -->
+  <div class="modal fade" id="pwdModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">修改密码</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="pwdForm">
+            <div class="mb-3">
+              <label class="form-label">原密码</label>
+              <input type="password" class="form-control" id="oldPassword" placeholder="请输入原密码" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">新密码</label>
+              <input type="password" class="form-control" id="newPassword" placeholder="请输入新密码（至少6位）" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">确认新密码</label>
+              <input type="password" class="form-control" id="confirmPassword" placeholder="请再次输入新密码" required>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="button" class="btn btn-primary" id="savePwdBtn">确认修改</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/libs/jQuery/3.7.1/jquery.min.js"></script>
+  <script src="/static/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ajax.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+  $(function() {
+    var ajax = RskyCMS.ajax;
+    var common = RskyCMS.common;
+    var siteConfig = { siteName: 'RskyCMS', siteDescription: '', siteCopyright: '' };
+
+    // 1. 加载站点配置并渲染头/尾
+    common.loadSiteConfig(function(cfg) {
+      siteConfig = cfg;
+      document.title = '个人资料 - ' + siteConfig.siteName;
+      common.renderHeader($('#siteHeader'), siteConfig.siteName, 'user');
+      common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
+    });
+
+    // 2. 初始化月份下拉框（1-12）
+    (function initMonthSelect() {
+      var html = '<option value="">请选择</option>';
+      for (var m = 1; m <= 12; m++) {
+        html += '<option value="' + m + '">' + m + '月</option>';
+      }
+      $('#editBirthMonth').html(html);
+    })();
+
+    // 3. 未登录时显示"请先登录"卡片
+    if (!ajax.isLoggedIn()) {
+      renderNotLoggedIn();
+      return;
+    }
+
+    // 4. 加载用户信息
+    // 接口：GET /api/v1/user/info
+    // 优先从本地缓存取
+    var cached = common.getUserInfo();
+    if (cached) {
+      renderProfile(cached);
+    }
+    ajax.get('/user/info')
+      .done(function(res) {
+        var info = res.data || {};
+        common.setUserInfo(info);
+        renderProfile(info);
+      })
+      .fail(function() {
+        if (!cached) renderNotLoggedIn();
+      });
+
+    // 5. 加载用户组（VIP 信息）
+    // 接口：GET /api/v1/user/groups
+    ajax.get('/user/groups')
+      .done(function(res) {
+        var groups = res.data || [];
+        if (groups.length === 0) return;
+        $('#vipCard').show();
+        var html = '';
+        groups.forEach(function(g) {
+          // 用户组徽章：根据 level / isVip 字段决定颜色
+          var bgClass = g.isVip || g.level > 0 ? 'bg-warning text-dark' : 'bg-secondary';
+          html += '<span class="vip-badge ' + bgClass + '">' + (g.name || g.groupname || g.title || '用户组') + '</span>';
+        });
+        $('#vipBody').html(html);
+      })
+      .fail(function() {
+        // 静默失败：用户组是可选信息
+      });
+
+    // 6. 渲染资料卡片
+    function renderProfile(info) {
+      // 显示名：昵称 > 用户名
+      var displayName = info.nickname || info.username || '?';
+      // 头像：优先 avatar/avatarUrl 字段，否则用首字母
+      var avatar = info.avatar || info.avatarUrl || info.headimg || '';
+      // 性别映射：0 保密 / 1 男 / 2 女
+      var genderMap = { 0: '保密', 1: '男', 2: '女' };
+      var gender = genderMap[info.gender] || (info.gender || '保密');
+
+      // 生日：优先 birthdate 字符串，否则组合 year/month/day
+      var birth = info.birthdate || info.birthday || '';
+      if (!birth && (info.birth_year || info.birthYear)) {
+        birth = [info.birth_year || info.birthYear, info.birth_month || info.birthMonth, info.birth_day || info.birthDay]
+          .filter(function(v) { return v !== '' && v !== null && v !== undefined; })
+          .join('-');
+      }
+
+      var html = '<div class="card" style="border:none;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.04);">';
+      html += '<div class="card-body" style="padding:32px;">';
+      // 顶部头像 + 名称
+      html += '<div class="profile-avatar">';
+      if (avatar) {
+        html += '<img src="' + avatar + '" alt="' + displayName + '" onerror="this.outerHTML=\'<span>' + displayName.charAt(0).toUpperCase() + '</span>\'">';
+      } else {
+        html += '<span>' + displayName.charAt(0).toUpperCase() + '</span>';
+      }
+      html += '</div>';
+      html += '<div class="profile-name">' + displayName + '</div>';
+      html += '<div class="profile-username">@' + (info.username || '-') + '</div>';
+
+      // 信息表
+      html += '<table class="info-table">';
+      html += '<tr><th>用户ID</th><td>' + (info.id || '-') + '</td></tr>';
+      html += '<tr><th>昵称</th><td>' + (info.nickname || '-') + '</td></tr>';
+      html += '<tr><th>邮箱</th><td>' + (info.email || '-') + '</td></tr>';
+      html += '<tr><th>手机</th><td>' + (info.mobile || info.phone || '-') + '</td></tr>';
+      html += '<tr><th>性别</th><td>' + gender + '</td></tr>';
+      html += '<tr><th>生日</th><td>' + (birth || '-') + '</td></tr>';
+      html += '<tr><th>注册时间</th><td>' + common.formatTime(info.regdate || info.registertime || info.inputtime) + '</td></tr>';
+      if (info.lastlogin || info.lastlogintime) {
+        html += '<tr><th>最后登录</th><td>' + common.formatTime(info.lastlogin || info.lastlogintime) + '</td></tr>';
+      }
+      html += '</table>';
+
+      // 三个操作按钮
+      html += '<div class="text-center mt-4">';
+      html += '<button class="btn btn-primary me-2" id="editBtn">编辑资料</button>';
+      html += '<button class="btn btn-warning me-2" id="pwdBtn">修改密码</button>';
+      html += '<button class="btn btn-danger" id="logoutBtn">退出登录</button>';
+      html += '</div>';
+
+      html += '</div></div>';
+      $('#profileContainer').html(html);
+
+      // 回填编辑表单
+      $('#editNickname').val(info.nickname || '');
+      $('#editEmail').val(info.email || '');
+      $('#editMobile').val(info.mobile || info.phone || '');
+      $('#editGender').val(info.gender != null ? info.gender : 0);
+      // 生日字段回填
+      $('#editBirthYear').val(info.birth_year || info.birthYear || '');
+      $('#editBirthMonth').val(info.birth_month || info.birthMonth || '');
+      $('#editBirthDay').val(info.birth_day || info.birthDay || '');
+
+      // 绑定按钮事件
+      $('#editBtn').on('click', function() {
+        new bootstrap.Modal(document.getElementById('editModal')).show();
+      });
+      $('#pwdBtn').on('click', function() {
+        // 每次打开清空密码表单
+        $('#pwdForm')[0].reset();
+        new bootstrap.Modal(document.getElementById('pwdModal')).show();
+      });
+      $('#logoutBtn').on('click', function() {
+        if (confirm('确定要退出登录吗？')) {
+          common.logout();
+        }
+      });
+    }
+
+    // 7. 未登录视图
+    function renderNotLoggedIn() {
+      var html = '<div class="card" style="border:none;border-radius:8px;">';
+      html += '<div class="card-body text-center" style="padding:60px 20px;">';
+      html += '<div style="font-size:60px;">🔒</div>';
+      html += '<h4 class="mt-3">请先登录</h4>';
+      html += '<p class="text-muted">登录后才能查看完整的个人资料</p>';
+      html += '<a href="login.html" class="btn btn-primary">前往登录</a>';
+      html += '</div></div>';
+      $('#profileContainer').html(html);
+    }
+
+    // 8. 保存编辑资料
+    // 接口：POST /api/v1/user/update
+    $('#saveProfileBtn').on('click', function() {
+      var $btn = $(this);
+      $btn.prop('disabled', true);
+
+      var data = {
+        nickname: $('#editNickname').val().trim(),
+        email: $('#editEmail').val().trim(),
+        mobile: $('#editMobile').val().trim(),
+        gender: parseInt($('#editGender').val()),
+        birth_year: parseInt($('#editBirthYear').val()) || 0,
+        birth_month: parseInt($('#editBirthMonth').val()) || 0,
+        birth_day: parseInt($('#editBirthDay').val()) || 0
+      };
+
+      ajax.post('/user/update', data)
+        .done(function(res) {
+          var info = res.data || {};
+          common.setUserInfo(info);
+          ajax.showMessage('资料更新成功', 'success');
+          bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
+          renderProfile(info);
+        })
+        .fail(function() {
+          ajax.showMessage('更新失败，请重试', 'danger');
+        })
+        .always(function() {
+          $btn.prop('disabled', false);
+        });
+    });
+
+    // 9. 修改密码
+    // 接口：POST /api/v1/user/change-password
+    $('#savePwdBtn').on('click', function() {
+      var $btn = $(this);
+      var oldPwd = $('#oldPassword').val();
+      var newPwd = $('#newPassword').val();
+      var confirmPwd = $('#confirmPassword').val();
+
+      // 客户端基础校验
+      if (!oldPwd || !newPwd || !confirmPwd) {
+        ajax.showMessage('请填写完整的密码信息', 'warning');
+        return;
+      }
+      if (newPwd.length < 6) {
+        ajax.showMessage('新密码长度不能少于6位', 'warning');
+        return;
+      }
+      if (newPwd !== confirmPwd) {
+        ajax.showMessage('两次输入的新密码不一致', 'warning');
+        return;
+      }
+
+      $btn.prop('disabled', true);
+      ajax.post('/user/change-password', {
+        old_password: oldPwd,
+        new_password: newPwd,
+        confirm_password: confirmPwd
+      })
+        .done(function() {
+          ajax.showMessage('密码修改成功，请重新登录', 'success');
+          bootstrap.Modal.getInstance(document.getElementById('pwdModal')).hide();
+          // 修改密码成功后通常需要重新登录
+          setTimeout(function() { common.logout(); }, 1500);
+        })
+        .fail(function() {
+          ajax.showMessage('密码修改失败，请检查原密码是否正确', 'danger');
+        })
+        .always(function() {
+          $btn.prop('disabled', false);
+        });
+    });
+  });
+  </script>
+</body>
+</html>

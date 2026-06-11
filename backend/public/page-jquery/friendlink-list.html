@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>友情链接 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* 友情链接卡片：可点击的友链卡片样式 */
+    .friendlink-card {
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      height: 100%;
+      border: none;
+      border-radius: 8px;
+    }
+    .friendlink-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+    }
+    /* 友链 logo 区域：圆形/方形缩略图 */
+    .friendlink-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #f5f7fa;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      color: #909399;
+      flex-shrink: 0;
+    }
+    .friendlink-logo img {
+      width: 100%;
+      height: 100%;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body>
+  <!--
+    页面：友情链接页 (friendlink-list.html)
+    用途：展示所有友情链接，3 列响应式网格布局
+    接口：GET /api/v1/friendlink/all
+    说明：每张卡片显示 logo/占位、首字母、名称、描述；
+         整张卡片可点击，使用 target="_blank" 新窗口打开
+  -->
+  <div style="min-height:100vh;display:flex;flex-direction:column;">
+    <header class="header" id="siteHeader"></header>
+    <main class="main">
+      <!-- 面包屑 -->
+      <div class="breadcrumb-bar">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">首页</a></li>
+            <li class="breadcrumb-item active">友情链接</li>
+          </ol>
+        </nav>
+      </div>
+
+      <!-- 标题区 -->
+      <div class="text-center mb-4">
+        <h2 style="font-size:26px;font-weight:600;color:#303133;">友情链接</h2>
+        <p class="text-muted">合作伙伴与推荐站点（点击在新窗口打开）</p>
+      </div>
+
+      <!-- 友情链接网格：使用 Bootstrap row + col-12 col-sm-6 col-md-4 -->
+      <div class="row" id="friendlinkList"></div>
+    </main>
+    <footer class="footer" id="siteFooter"></footer>
+  </div>
+
+  <script src="/static/libs/jQuery/3.7.1/jquery.min.js"></script>
+  <script src="/static/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ajax.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+  $(function() {
+    var ajax = RskyCMS.ajax;
+    var common = RskyCMS.common;
+    var siteConfig = { siteName: 'RskyCMS', siteDescription: '', siteCopyright: '' };
+
+    // 1. 加载站点配置并渲染头/尾
+    common.loadSiteConfig(function(cfg) {
+      siteConfig = cfg;
+      document.title = '友情链接 - ' + siteConfig.siteName;
+      common.renderHeader($('#siteHeader'), siteConfig.siteName, '');
+      common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
+    });
+
+    // 2. 加载友情链接数据
+    // 接口：GET /api/v1/friendlink/all
+    common.showLoading($('#friendlinkList'));
+    ajax.get('/friendlink/all')
+      .done(function(res) {
+        // 后端约定 res.data 为数组
+        var list = res.data || [];
+        if (list.length === 0) {
+          common.showEmpty($('#friendlinkList'), '暂无友情链接');
+          return;
+        }
+
+        // 3. 渲染网格：每行 3 列（中等屏幕），手机 1 列，平板 2 列
+        var html = '';
+        list.forEach(function(item) {
+          // 优先取 logo/logoUrl，否则使用首字母占位
+          var logo = item.logo || item.logoUrl || item.icon || '';
+          var name = item.name || item.sitename || item.title || '未命名';
+          var desc = item.description || item.desc || '';
+          var url = item.url || item.link || item.siteurl || '#';
+
+          // 取首字母作为占位符（用于无 logo 时显示）
+          var initial = name.charAt(0).toUpperCase();
+
+          // 卡片整体以 <a> 包裹：target="_blank" 新窗口打开，并加 rel="noopener noreferrer" 安全处理
+          html += '<div class="col-12 col-sm-6 col-md-4 mb-3">';
+          html += '<a href="' + url + '" target="_blank" rel="noopener noreferrer" class="card friendlink-card text-decoration-none text-reset d-block">';
+          html += '<div class="card-body d-flex align-items-start">';
+          // logo 区域：有图就显示图片，没有就用首字母占位
+          html += '<div class="friendlink-logo me-3">';
+          if (logo) {
+            html += '<img src="' + logo + '" alt="' + name + '" onerror="this.outerHTML=\'<span>' + initial + '</span>\'">';
+          } else {
+            html += '<span>' + initial + '</span>';
+          }
+          html += '</div>';
+          // 文本区：名称 + 描述
+          html += '<div class="flex-grow-1">';
+          html += '<h5 class="mb-1" style="font-size:16px;font-weight:600;">' + name + '</h5>';
+          if (desc) {
+            html += '<p class="mb-0 text-muted" style="font-size:13px;line-height:1.5;">' + desc + '</p>';
+          }
+          html += '</div>';
+          html += '</div></a></div>';
+        });
+        $('#friendlinkList').html(html);
+      })
+      .fail(function() {
+        common.showError($('#friendlinkList'), '加载友情链接失败');
+      });
+  });
+  </script>
+</body>
+</html>

@@ -2,7 +2,8 @@
   "public_routes": [
     "auth/logout", "auth/info", "auth/password", "dashboard/stats",
     "upload/image", "upload/images", "admin/profile", "admin/password",
-    "menu/authorizedTree", "system/info", "system/clearCache", "config/adminUiType"
+    "menu/authorizedTree", "system/info", "system/clearCache", "config/adminUiType",
+    "module/permissions"
   ],
   "menu_api_map": {
     "/dashboard": ["dashboard"], "/admin/list": ["admin"], "/role/list": ["role"],

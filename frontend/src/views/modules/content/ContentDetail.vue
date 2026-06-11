@@ -38,7 +38,8 @@
         </div>
 
         <div v-if="hasAccess" class="detail-body">
-          <div v-html="contentData.content"></div>
+          <!-- 修复 P0-9: 使用 DOMPurify 过滤后的安全 HTML，防止 XSS 注入 -->
+          <div v-html="sanitizedContent"></div>
         </div>
 
         <div v-else-if="canPreview && previewContent" class="detail-body preview-mode">
@@ -70,19 +71,13 @@
         </div>
 
         <div v-else class="detail-body no-access-mode">
-          <el-alert
-            :title="`🔒 ${accessInfo?.reason || '无权限'} - 需要相应权限才能查看此内容`"
-            type="error"
-            :closable="false"
-            show-icon
-            style="margin-bottom: 20px"
-          />
-          <p v-if="!userStore.isLoggedIn">
-            此内容需要登录后才能查看
-          </p>
-          <p v-else>
-            您当前的会员组无权访问此内容
-          </p>
+          <el-result icon="error" :title="accessInfo?.reason || '无访问权限'" sub-title="需要登录或相应会员组权限才能查看此内容。">
+            <template #extra>
+              <el-button v-if="!userStore.isLoggedIn" type="primary" @click="router.push('/login')">立即登录</el-button>
+              <el-button v-else type="primary" @click="router.push('/profile/membership')">升级会员组</el-button>
+              <el-button @click="router.push('/module/content/content-list')">返回列表</el-button>
+            </template>
+          </el-result>
         </div>
 
         <div v-if="contentData.tags" class="tags">
@@ -112,6 +107,7 @@ import request from '@/utils/request'
 import { useUserStore } from '@/stores/user'
 import type { ContentItem, AccessCheckResult } from '@/types/access'
 import AppLayout from '@/components/AppLayout.vue'
+import { sanitizeHtml } from '@/utils/sanitize'
 
 const route = useRoute()
 const router = useRouter()
@@ -134,6 +130,14 @@ const canPreview = computed(() => {
 })
 
 /**
+ * 修复 P0-9: 对内容正文做 XSS 过滤后再渲染
+ * 使用 DOMPurify 白名单模式，仅保留常用富文本标签
+ */
+const sanitizedContent = computed(() => {
+  return sanitizeHtml(contentData.value?.content || '')
+})
+
+/**
  * 加载内容详情
  */
 const loadContentDetail = async () => {
@@ -143,10 +147,14 @@ const loadContentDetail = async () => {
     contentData.value = null
     return
   }
+
+  // 优先使用路由守卫的权限检查结果，避免重复请求
+  const routeAccessInfo = route.meta?.accessInfo as AccessCheckResult | undefined
+
   try {
     const res = await request.get(`/content/${contentId.value}/check-access`)
     const data = res.data
-    
+
     // 如果返回了content字段，说明有权限
     if (data.content) {
       contentData.value = data.content
@@ -169,15 +177,30 @@ const loadContentDetail = async () => {
     } else {
       // 无权限也无预览
       accessInfo.value = data
-      contentData.value = {
-        id: parseInt(contentId.value),
-        title: '无权限查看',
-        content: '',
-        access_info: data
+      // 如果路由守卫没有提供 accessInfo，使用本组件请求的结果
+      if (!routeAccessInfo) {
+        contentData.value = {
+          id: parseInt(contentId.value),
+          title: '无权限查看',
+          content: '',
+          access_info: data
+        }
+      } else {
+        // 使用路由守卫的结果，保持基本数据
+        contentData.value = {
+          id: parseInt(contentId.value),
+          title: '无权限查看',
+          content: '',
+          access_info: routeAccessInfo
+        }
       }
     }
   } catch (error) {
     console.error('加载内容详情失败:', error)
+    // 接口失败时使用路由守卫的权限结果
+    if (routeAccessInfo) {
+      accessInfo.value = routeAccessInfo
+    }
   } finally {
     loading.value = false
   }

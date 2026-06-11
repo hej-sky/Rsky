@@ -1,0 +1,314 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理员资料 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <style>
+    /* 资料页面专用样式 */
+    .profile-avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      margin: 0 auto 15px;
+    }
+    .profile-avatar img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+    .profile-section {
+      margin-bottom: 20px;
+    }
+    .profile-section-title {
+      font-size: 16px;
+      font-weight: bold;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f0f0f0;
+      margin-bottom: 20px;
+      color: #303133;
+    }
+    .password-strength {
+      margin-top: 5px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <!--
+    管理员资料页面
+    功能：查看和编辑当前登录管理员的个人资料、修改密码
+    API接口：
+      - GET  /admin/profile    获取当前管理员资料
+      - POST /admin/edit/:id   保存个人资料修改
+      - POST /admin/password   修改密码
+  -->
+  <div class="page-container">
+    <div class="layui-row layui-col-space15">
+      <!-- 左侧：头像和基本信息展示 -->
+      <div class="layui-col-md4">
+        <div class="layui-card">
+          <div class="layui-card-body" style="text-align: center; padding: 30px;">
+            <!-- 头像区域：优先显示上传的头像，否则显示用户名首字母 -->
+            <div class="profile-avatar" id="avatarDisplay">
+              <span id="avatarLetter">A</span>
+            </div>
+            <h3 id="displayName" style="margin: 10px 0 5px; font-size: 18px;">--</h3>
+            <p id="displayRole" style="color: #909399; margin: 0;">--</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：资料编辑和密码修改 -->
+      <div class="layui-col-md8">
+        <!-- 基本资料编辑区域 -->
+        <div class="layui-card">
+          <div class="layui-card-body">
+            <div class="profile-section">
+              <div class="profile-section-title"><i class="layui-icon layui-icon-user" style="margin-right: 5px;"></i>基本资料</div>
+            </div>
+            <form class="layui-form" lay-filter="profileForm">
+              <input type="hidden" name="id">
+              <!-- 用户名（只读，不可修改） -->
+              <div class="layui-form-item">
+                <label class="layui-form-label">用户名</label>
+                <div class="layui-input-block">
+                  <input type="text" name="username" readonly class="layui-input layui-disabled" style="background: #f5f7fa; cursor: not-allowed;">
+                </div>
+              </div>
+              <!-- 邮箱 -->
+              <div class="layui-form-item">
+                <label class="layui-form-label">邮箱</label>
+                <div class="layui-input-block">
+                  <input type="email" name="email" placeholder="请输入邮箱" autocomplete="off" class="layui-input">
+                </div>
+              </div>
+              <!-- 手机号 -->
+              <div class="layui-form-item">
+                <label class="layui-form-label">手机号</label>
+                <div class="layui-input-block">
+                  <input type="text" name="mobile" placeholder="请输入手机号" autocomplete="off" class="layui-input">
+                </div>
+              </div>
+              <!-- 头像URL -->
+              <div class="layui-form-item">
+                <label class="layui-form-label">头像</label>
+                <div class="layui-input-block">
+                  <input type="text" name="avatar" placeholder="请输入头像URL" autocomplete="off" class="layui-input">
+                </div>
+              </div>
+              <!-- 保存按钮 -->
+              <div class="layui-form-item">
+                <div class="layui-input-block">
+                  <button class="layui-btn" lay-submit lay-filter="profileSubmit"><i class="layui-icon layui-icon-ok"></i> 保存资料</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- 修改密码区域 -->
+        <div class="layui-card" style="margin-top: 15px;">
+          <div class="layui-card-body">
+            <div class="profile-section">
+              <div class="profile-section-title"><i class="layui-icon layui-icon-password" style="margin-right: 5px;"></i>修改密码</div>
+            </div>
+            <form class="layui-form" lay-filter="passwordForm">
+              <!-- 旧密码 -->
+              <div class="layui-form-item">
+                <label class="layui-form-label">旧密码<span style="color: red;">*</span></label>
+                <div class="layui-input-block">
+                  <input type="password" name="old_password" lay-verify="required" placeholder="请输入当前密码" autocomplete="off" class="layui-input">
+                </div>
+              </div>
+              <!-- 新密码 -->
+              <div class="layui-form-item">
+                <label class="layui-form-label">新密码<span style="color: red;">*</span></label>
+                <div class="layui-input-block">
+                  <input type="password" name="new_password" lay-verify="required|passwordStrength" placeholder="请输入新密码（至少6位）" autocomplete="off" class="layui-input">
+                </div>
+              </div>
+              <!-- 确认新密码 -->
+              <div class="layui-form-item">
+                <label class="layui-form-label">确认密码<span style="color: red;">*</span></label>
+                <div class="layui-input-block">
+                  <input type="password" name="confirm_password" lay-verify="required|confirmPassword" placeholder="请再次输入新密码" autocomplete="off" class="layui-input">
+                </div>
+              </div>
+              <!-- 提交按钮 -->
+              <div class="layui-form-item">
+                <div class="layui-input-block">
+                  <button class="layui-btn layui-btn-warm" lay-submit lay-filter="passwordSubmit"><i class="layui-icon layui-icon-ok"></i> 修改密码</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['form', 'layer'], function() {
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 当前管理员信息缓存
+       * 用于页面展示和表单填充
+       */
+      let currentAdmin = null;
+
+      /**
+       * 加载管理员资料
+       * 接口：GET /admin/profile
+       * 获取当前登录管理员的详细信息
+       */
+      function loadProfile() {
+        request.get('/admin/profile').then(function(res) {
+          currentAdmin = res.data;
+          if (currentAdmin) {
+            /* 填充基本资料表单 */
+            form.val('profileForm', {
+              id: currentAdmin.id,
+              username: currentAdmin.username || '',
+              email: currentAdmin.email || '',
+              mobile: currentAdmin.mobile || '',
+              avatar: currentAdmin.avatar || ''
+            });
+
+            /* 更新左侧展示区域 */
+            updateDisplay(currentAdmin);
+          }
+        }).catch(function(err) {
+          layer.msg(err.message || '加载资料失败', { icon: 2 });
+        });
+      }
+
+      /**
+       * 更新左侧头像和基本信息展示
+       * @param {object} admin - 管理员数据对象
+       */
+      function updateDisplay(admin) {
+        /* 显示用户名 */
+        $('#displayName').text(admin.username || '--');
+        /* 显示角色名称 */
+        $('#displayRole').text(admin.role_name || '--');
+
+        /* 头像处理：有头像URL则显示图片，否则显示用户名首字母 */
+        const avatarEl = $('#avatarDisplay');
+        if (admin.avatar) {
+          avatarEl.html('<img src="' + admin.avatar + '" alt="头像" onerror="this.parentNode.innerHTML=\'<span>' + (admin.username || 'A').charAt(0).toUpperCase() + '</span>\'">');
+        } else {
+          const firstLetter = (admin.username || 'A').charAt(0).toUpperCase();
+          avatarEl.html('<span>' + firstLetter + '</span>');
+        }
+      }
+
+      /**
+       * 保存个人资料表单提交事件
+       * 接口：POST /admin/edit/:id
+       * 提交邮箱、手机号、头像等可修改字段
+       */
+      form.on('submit(profileSubmit)', function(data) {
+        const field = data.field;
+        if (!field.id) {
+          layer.msg('用户信息异常，请刷新页面', { icon: 2 });
+          return false;
+        }
+
+        request.post('/admin/edit/' + field.id, {
+          email: field.email,
+          mobile: field.mobile,
+          avatar: field.avatar
+        }).then(function(res) {
+          layer.msg('资料保存成功', { icon: 1 });
+          /* 重新加载资料以刷新展示区域 */
+          loadProfile();
+        }).catch(function(err) {
+          layer.msg(err.message || '保存失败', { icon: 2 });
+        });
+        return false;
+      });
+
+      /**
+       * 自定义验证规则
+       * passwordStrength：新密码强度验证（至少6位）
+       * confirmPassword：确认密码一致性验证
+       */
+      form.verify({
+        passwordStrength: function(value) {
+          if (value && value.length < 6) {
+            return '新密码长度不能少于6位';
+          }
+        },
+        confirmPassword: function(value) {
+          const newPassword = $('input[name="new_password"]').val();
+          if (value !== newPassword) {
+            return '两次输入的密码不一致';
+          }
+        }
+      });
+
+      /**
+       * 修改密码表单提交事件
+       * 接口：POST /admin/password
+       * 参数：old_password（旧密码）、new_password（新密码）、confirm_password（确认密码）
+       */
+      form.on('submit(passwordSubmit)', function(data) {
+        const field = data.field;
+
+        /* 前端二次校验密码一致性 */
+        if (field.new_password !== field.confirm_password) {
+          layer.msg('两次输入的密码不一致', { icon: 2 });
+          return false;
+        }
+
+        /* 密码长度校验 */
+        if (field.new_password.length < 6) {
+          layer.msg('新密码长度不能少于6位', { icon: 2 });
+          return false;
+        }
+
+        request.post('/admin/password', {
+          old_password: field.old_password,
+          new_password: field.new_password,
+          confirm_password: field.confirm_password
+        }).then(function(res) {
+          layer.msg('密码修改成功，请重新登录', { icon: 1 });
+          /* 清空密码表单 */
+          $('input[name="old_password"]').val('');
+          $('input[name="new_password"]').val('');
+          $('input[name="confirm_password"]').val('');
+          /* 延迟跳转到登录页，给用户时间看到提示 */
+          setTimeout(function() {
+            RskyCMSAdmin.store.logout();
+            parent.location.href = 'login.html';
+          }, 1500);
+        }).catch(function(err) {
+          layer.msg(err.message || '密码修改失败', { icon: 2 });
+        });
+        return false;
+      });
+
+      /* 页面加载时获取管理员资料 */
+      loadProfile();
+    });
+  </script>
+</body>
+</html>

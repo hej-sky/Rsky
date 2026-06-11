@@ -45,7 +45,7 @@
         <el-table-column prop="update_time" label="更新时间" min-width="180" />
         <el-table-column label="预览" width="100" align="center">
           <template #default="{ row }">
-            <el-button v-if="row.type === 'image'" type="primary" size="small" link @click="handlePreview(row)">预览</el-button>
+            <el-button v-if="row.type === 'image' && (row.url || row.thumb_url)" type="primary" size="small" link @click="handlePreview(row)">预览</el-button>
             <span v-else>-</span>
           </template>
         </el-table-column>
@@ -96,7 +96,7 @@
 
     <el-dialog v-model="previewDialogVisible" title="图片预览" width="500px">
       <div class="preview-container" v-if="currentPreviewUrl">
-        <img :src="currentPreviewUrl" alt="预览图片" class="preview-image" />
+        <img :src="currentPreviewUrl" alt="预览图片" class="preview-image" referrerpolicy="no-referrer" />
       </div>
     </el-dialog>
   </div>
@@ -214,7 +214,7 @@ const handleSync = async () => {
 }
 
 const handlePreview = (row: any) => {
-  currentPreviewUrl.value = row.url
+  currentPreviewUrl.value = row.url || row.thumb_url || ''
   previewDialogVisible.value = true
 }
 

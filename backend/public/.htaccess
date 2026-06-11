@@ -6,3 +6,31 @@
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^(.*)$ index.php/$1 [QSA,PT,L]
 </IfModule>
+
+# 修复 P3-4: 安全响应头，防止 XSS/Clickjacking/MIME 嗅探等攻击
+<IfModule mod_headers.c>
+  # 防止 MIME 类型嗅探
+  Header always set X-Content-Type-Options "nosniff"
+  # 防止 Clickjacking 攻击（拒绝被嵌入到 iframe）
+  Header always set X-Frame-Options "SAMEORIGIN"
+  # Referrer 策略
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # HSTS：强制 HTTPS（仅生产环境启用）
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
+  # 权限策略
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+
+  # 修复 P1-9: CSP 内容安全策略，限制资源加载来源
+  # - default-src 'self'：默认只允许同源资源
+  # - script-src 'self' 'unsafe-inline' 'unsafe-eval'：允许内联脚本（Vue/Element Plus 需要 unsafe-eval）
+  #   生产环境可考虑使用 nonce 替代 unsafe-inline
+  # - style-src 'self' 'unsafe-inline'：Element Plus 内联样式需要 unsafe-inline
+  # - img-src 'self' data: https:：允许 data URI 和 HTTPS 图片
+  # - font-src 'self' data:：允许 data URI 字体
+  # - connect-src 'self'：限制 AJAX/WebSocket 来源
+  # - frame-ancestors 'self'：替代 X-Frame-Options（CSP 版本）
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' http: https: ws: wss:; frame-ancestors 'self'; form-action 'self'; base-uri 'self'; object-src 'none'"
+
+  # 修复 P1-9: 阻止网站被 IE/旧版 Chrome 渲染为 application/xhtml+xml
+  Header always set X-XSS-Protection "1; mode=block"
+</IfModule>

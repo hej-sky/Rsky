@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>会员组管理 - RskyCMS Admin</title>
+  <link rel="stylesheet" href="/static/libs/element-plus/index.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="layout-container"></div>
+  </div>
+  <script src="/static/libs/vue/3.5.34/vue.global.prod.js"></script>
+  <script src="/static/libs/element-plus/index.full.js"></script>
+  <script src="/static/libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/locale-zh.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    /**
+     * 会员组管理页
+     * 功能：管理会员分组，支持增删改查、批量删除、状态切换、排序更新
+     * API端点：
+     *   GET  /user-group/list              - 获取会员组列表（支持分页、关键词和状态筛选）
+     *   GET  /user-group/all               - 获取所有会员组（不分页）
+     *   GET  /user-group/stats             - 获取会员组统计数据
+     *   POST /user-group/add               - 新增会员组
+     *   POST /user-group/edit/:id          - 编辑会员组
+     *   POST /user-group/delete/:id        - 删除单个会员组
+     *   POST /user-group/update-status/:id - 更新会员组状态
+     *   POST /user-group/update-sort/:id   - 更新会员组排序
+     *   POST /user-group/batch-delete      - 批量删除会员组
+     */
+    const { createApp, ref, reactive, onMounted } = Vue;
+    const { ElMessage, ElMessageBox } = ElementPlus;
+    const { store, request } = RskyCMSAdmin;
+
+    function initPage(contentContainer) {
+      createApp({
+        template: `
+          <div class="page-container">
+            <el-card>
+              <!-- 搜索栏 -->
+              <div class="search-bar">
+                <el-form :inline="true" :model="searchForm">
+                  <el-form-item label="关键词">
+                    <el-input v-model="searchForm.keyword" placeholder="组名" clearable @keyup.enter="loadData" />
+                  </el-form-item>
+                  <el-form-item label="状态">
+                    <el-select v-model="searchForm.status" placeholder="请选择状态" clearable>
+                      <el-option label="启用" :value="1" />
+                      <el-option label="禁用" :value="0" />
+                    </el-select>
+                  </el-form-item>
+                  <el-form-item>
+                    <el-button type="primary" @click="loadData">
+                      <el-icon><Search /></el-icon> 查询
+                    </el-button>
+                    <el-button type="success" @click="handleAdd">
+                      <el-icon><Plus /></el-icon> 新增
+                    </el-button>
+                    <el-button type="danger" @click="handleBatchDelete" :disabled="selectedIds.length === 0">
+                      <el-icon><Delete /></el-icon> 批量删除
+                    </el-button>
+                  </el-form-item>
+                </el-form>
+              </div>
+
+              <!-- 数据表格 -->
+              <el-table :data="tableData" v-loading="loading" border stripe @selection-change="handleSelectionChange">
+                <!-- 多选列：用于批量操作 -->
+                <el-table-column type="selection" width="50" />
+                <el-table-column prop="id" label="ID" width="80" />
+                <el-table-column prop="name" label="组名称" min-width="140" />
+                <el-table-column prop="level" label="等级" width="80" align="center" />
+                <el-table-column prop="price" label="价格" width="100" align="center">
+                  <template #default="{ row }">
+                    <span style="color:#E6A23C;font-weight:bold;">{{ row.price }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="duration_days" label="有效期(天)" width="110" align="center">
+                  <template #default="{ row }">
+                    <el-tag :type="row.duration_days === 0 ? 'success' : 'info'" size="small">
+                      {{ row.duration_days === 0 ? '永久' : row.duration_days + '天' }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="description" label="描述" min-width="160" show-overflow-tooltip />
+                <el-table-column prop="user_count" label="会员数" width="90" align="center" />
+                <!-- 排序列：可直接编辑 -->
+                <el-table-column prop="sort" label="排序" width="100" align="center">
+                  <template #default="{ row }">
+                    <el-input-number v-model="row.sort" :min="0" :max="9999" size="small" controls-position="right" @change="handleSortChange(row)" />
+                  </template>
+                </el-table-column>
+                <!-- 状态列：开关切换 -->
+                <el-table-column label="状态" width="100" align="center">
+                  <template #default="{ row }">
+                    <el-switch
+                      v-model="row.status"
+                      :active-value="1"
+                      :inactive-value="0"
+                      @change="handleStatusChange(row)"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column label="操作" width="150" fixed="right" align="center">
+                  <template #default="{ row }">
+                    <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+                    <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+
+              <!-- 分页组件 -->
+              <div class="pagination-container">
+                <el-pagination
+                  v-model:current-page="pagination.page"
+                  v-model:page-size="pagination.pageSize"
+                  :page-sizes="[10, 20, 50, 100]"
+                  :total="pagination.total"
+                  layout="total, sizes, prev, pager, next, jumper"
+                  @size-change="loadData"
+                  @current-change="loadData"
+                />
+              </div>
+            </el-card>
+
+            <!-- 新增/编辑对话框 -->
+            <el-dialog v-model="dialogVisible" :title="dialogTitle" width="550px" @closed="resetForm">
+              <el-form :model="formData" :rules="rules" ref="formRef" label-width="110px">
+                <!-- 组名称 -->
+                <el-form-item label="组名称" prop="name">
+                  <el-input v-model="formData.name" placeholder="请输入会员组名称" />
+                </el-form-item>
+
+                <!-- 等级：数值越大等级越高 -->
+                <el-form-item label="等级" prop="level">
+                  <el-input-number v-model="formData.level" :min="0" :max="999" />
+                  <span style="margin-left:10px;color:#909399;">数值越大等级越高</span>
+                </el-form-item>
+
+                <!-- 价格：会员组的价格 -->
+                <el-form-item label="价格" prop="price">
+                  <el-input-number v-model="formData.price" :min="0" :precision="2" :step="0.01" />
+                </el-form-item>
+
+                <!-- 有效期天数：0表示永久有效 -->
+                <el-form-item label="有效期(天)" prop="duration_days">
+                  <el-input-number v-model="formData.duration_days" :min="0" :max="36500" />
+                  <span style="margin-left:10px;color:#909399;">0表示永久有效</span>
+                </el-form-item>
+
+                <!-- 描述 -->
+                <el-form-item label="描述" prop="description">
+                  <el-input v-model="formData.description" type="textarea" :rows="3" placeholder="请输入会员组描述" />
+                </el-form-item>
+
+                <!-- 排序值 -->
+                <el-form-item label="排序" prop="sort">
+                  <el-input-number v-model="formData.sort" :min="0" :max="9999" />
+                  <span style="margin-left:10px;color:#909399;">数值越小越靠前</span>
+                </el-form-item>
+
+                <!-- 状态开关 -->
+                <el-form-item label="状态">
+                  <el-switch v-model="formData.status" :active-value="1" :inactive-value="0" />
+                  <span style="margin-left:10px;color:#909399;">{{ formData.status === 1 ? '启用' : '禁用' }}</span>
+                </el-form-item>
+              </el-form>
+              <template #footer>
+                <el-button @click="dialogVisible = false">取消</el-button>
+                <el-button type="primary" @click="handleSubmit" :loading="submitLoading">确定</el-button>
+              </template>
+            </el-dialog>
+          </div>
+        `,
+        setup() {
+          /** 加载状态标识 */
+          const loading = ref(false);
+          /** 表格数据列表 */
+          const tableData = ref([]);
+          /** 搜索表单数据 */
+          const searchForm = reactive({ keyword: '', status: '' });
+          /** 分页参数 */
+          const pagination = reactive({ page: 1, pageSize: 10, total: 0 });
+
+          /** 多选选中的ID列表 */
+          const selectedIds = ref([]);
+
+          /** 对话框可见性 */
+          const dialogVisible = ref(false);
+          /** 对话框标题 */
+          const dialogTitle = ref('新增会员组');
+          /** 提交按钮加载状态 */
+          const submitLoading = ref(false);
+          /** 表单引用 */
+          const formRef = ref(null);
+
+          /** 表单数据对象 */
+          const formData = reactive({
+            id: '',              // 会员组ID（编辑时使用）
+            name: '',            // 组名称
+            level: 0,            // 等级
+            price: 0,            // 价格
+            duration_days: 0,    // 有效期天数（0=永久）
+            description: '',     // 描述
+            sort: 0,             // 排序值
+            status: 1            // 状态（0=禁用, 1=启用）
+          });
+
+          /** 表单验证规则 */
+          const rules = {
+            name: [{ required: true, message: '请输入会员组名称', trigger: 'blur' }],
+            level: [{ required: true, message: '请输入等级', trigger: 'blur' }],
+            price: [{ required: true, message: '请输入价格', trigger: 'blur' }]
+          };
+
+          /**
+           * 加载会员组列表数据
+           * 调用 GET /user-group/list 接口
+           */
+          const loadData = async () => {
+            loading.value = true;
+            try {
+              const params = {
+                page: pagination.page,
+                pageSize: pagination.pageSize,
+                keyword: searchForm.keyword,
+                status: searchForm.status
+              };
+              const res = await request.get('/user-group/list', { params });
+              if (res.code === 0) {
+                tableData.value = res.data.list || [];
+                pagination.total = res.data.total || 0;
+              }
+            } catch (e) {
+              ElMessage.error('加载数据失败');
+            } finally {
+              loading.value = false;
+            }
+          };
+
+          /**
+           * 多选变更事件处理
+           * @param {Array} selection - 选中的行数据数组
+           */
+          const handleSelectionChange = (selection) => {
+            selectedIds.value = selection.map(item => item.id);
+          };
+
+          /** 打开新增对话框 */
+          const handleAdd = () => {
+            dialogTitle.value = '新增会员组';
+            Object.assign(formData, {
+              id: '', name: '', level: 0, price: 0,
+              duration_days: 0, description: '', sort: 0, status: 1
+            });
+            dialogVisible.value = true;
+          };
+
+          /**
+           * 打开编辑对话框
+           * @param {Object} row - 当前行数据
+           */
+          const handleEdit = (row) => {
+            dialogTitle.value = '编辑会员组';
+            Object.assign(formData, {
+              id: row.id,
+              name: row.name || '',
+              level: row.level ?? 0,
+              price: row.price ?? 0,
+              duration_days: row.duration_days ?? 0,
+              description: row.description || '',
+              sort: row.sort ?? 0,
+              status: row.status ?? 1
+            });
+            dialogVisible.value = true;
+          };
+
+          /** 重置表单 */
+          const resetForm = () => {
+            if (formRef.value) formRef.value.resetFields();
+          };
+
+          /**
+           * 提交表单
+           * 新增调用 POST /user-group/add
+           * 编辑调用 POST /user-group/edit/:id
+           */
+          const handleSubmit = async () => {
+            if (!formRef.value) return;
+            await formRef.value.validate(async (valid) => {
+              if (!valid) return;
+              submitLoading.value = true;
+              try {
+                let res;
+                if (formData.id) {
+                  // 编辑模式
+                  res = await request.post('/user-group/edit/' + formData.id, { ...formData });
+                } else {
+                  // 新增模式
+                  res = await request.post('/user-group/add', { ...formData });
+                }
+                if (res.code === 0) {
+                  ElMessage.success(formData.id ? '修改成功' : '新增成功');
+                  dialogVisible.value = false;
+                  loadData();
+                } else {
+                  ElMessage.error(res.message || '操作失败');
+                }
+              } catch (e) {
+                ElMessage.error('操作失败');
+              } finally {
+                submitLoading.value = false;
+              }
+            });
+          };
+
+          /**
+           * 更新会员组状态
+           * 调用 POST /user-group/update-status/:id 接口
+           * @param {Object} row - 当前行数据
+           */
+          const handleStatusChange = async (row) => {
+            try {
+              const res = await request.post('/user-group/update-status/' + row.id, { status: row.status });
+              if (res.code === 0) {
+                ElMessage.success('状态更新成功');
+              } else {
+                ElMessage.error(res.message || '状态更新失败');
+                loadData();
+              }
+            } catch (e) {
+              ElMessage.error('状态更新失败');
+              loadData();
+            }
+          };
+
+          /**
+           * 更新会员组排序
+           * 调用 POST /user-group/update-sort/:id 接口
+           * @param {Object} row - 当前行数据
+           */
+          const handleSortChange = async (row) => {
+            try {
+              const res = await request.post('/user-group/update-sort/' + row.id, { sort: row.sort });
+              if (res.code === 0) {
+                ElMessage.success('排序更新成功');
+              } else {
+                ElMessage.error(res.message || '排序更新失败');
+                loadData();
+              }
+            } catch (e) {
+              ElMessage.error('排序更新失败');
+              loadData();
+            }
+          };
+
+          /**
+           * 删除单个会员组
+           * 调用 POST /user-group/delete/:id 接口
+           * @param {Object} row - 当前行数据
+           */
+          const handleDelete = async (row) => {
+            try {
+              await ElMessageBox.confirm('确定要删除此会员组吗？删除后不可恢复。', '确认删除', {
+                confirmButtonText: '确定',
+                cancelButtonText: '取消',
+                type: 'warning'
+              });
+              const res = await request.post('/user-group/delete/' + row.id);
+              if (res.code === 0) {
+                ElMessage.success('删除成功');
+                loadData();
+              } else {
+                ElMessage.error(res.message || '删除失败');
+              }
+            } catch (e) {
+              if (e !== 'cancel') ElMessage.error('删除失败');
+            }
+          };
+
+          /**
+           * 批量删除会员组
+           * 调用 POST /user-group/batch-delete 接口
+           */
+          const handleBatchDelete = async () => {
+            if (selectedIds.value.length === 0) {
+              ElMessage.warning('请先选择要删除的会员组');
+              return;
+            }
+            try {
+              await ElMessageBox.confirm(`确定要删除选中的 ${selectedIds.value.length} 个会员组吗？`, '确认批量删除', {
+                confirmButtonText: '确定',
+                cancelButtonText: '取消',
+                type: 'warning'
+              });
+              const res = await request.post('/user-group/batch-delete', { ids: selectedIds.value });
+              if (res.code === 0) {
+                ElMessage.success('批量删除成功');
+                selectedIds.value = [];
+                loadData();
+              } else {
+                ElMessage.error(res.message || '批量删除失败');
+              }
+            } catch (e) {
+              if (e !== 'cancel') ElMessage.error('批量删除失败');
+            }
+          };
+
+          onMounted(() => { loadData(); });
+
+          return {
+            loading, tableData, searchForm, pagination,
+            selectedIds, dialogVisible, dialogTitle, submitLoading, formRef, formData, rules,
+            loadData, handleSelectionChange, handleAdd, handleEdit, resetForm, handleSubmit,
+            handleStatusChange, handleSortChange, handleDelete, handleBatchDelete
+          };
+        }
+      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
+    }
+
+    store.checkAuth();
+    store.fetchUserInfo();
+    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
+      initPage(contentContainer);
+    });
+  </script>
+</body>
+</html>

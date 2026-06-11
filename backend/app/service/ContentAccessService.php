@@ -87,29 +87,30 @@ class ContentAccessService
     public function checkAccess(CheckAccessDTO $dto): array
     {
         $control = $this->getAccess($dto->contentType, $dto->targetId, $dto->targetType);
-        if (!$control) return ['allowed' => true, 'reason' => '公开内容', 'preview' => ['allowed' => false, 'length' => 0]];
-        if ($control->access_type === ContentAccessControl::ACCESS_TYPE_FREE) return ['allowed' => true, 'reason' => '免费公开', 'preview' => ['allowed' => false, 'length' => 0]];
+        $noPreview = ['allowed' => false, 'length' => 0];
+        if (!$control) return ['allowed' => true, 'reason' => '公开内容', 'preview' => $noPreview];
+        if ($control->access_type === ContentAccessControl::ACCESS_TYPE_FREE) return ['allowed' => true, 'reason' => '免费公开', 'preview' => $noPreview];
         if (!$dto->userId) {
             if ($control->allow_guest_preview && $control->preview_length > 0) {
                 return ['allowed' => false, 'reason' => '需要登录', 'preview' => ['allowed' => true, 'length' => $control->preview_length, 'is_guest' => true]];
             }
-            return ['allowed' => false, 'reason' => '需要登录才能访问', 'preview' => []];
+            return ['allowed' => false, 'reason' => '需要登录才能访问', 'preview' => $noPreview];
         }
         $user = User::find($dto->userId);
-        if (!$user || $user->status != 1) return ['allowed' => false, 'reason' => '账户状态异常', 'preview' => []];
+        if (!$user || $user->status != 1) return ['allowed' => false, 'reason' => '账户状态异常', 'preview' => $noPreview];
         
         switch ($control->access_type) {
             case ContentAccessControl::ACCESS_TYPE_MEMBER:
-                return ['allowed' => true, 'reason' => '会员内容', 'preview' => []];
+                return ['allowed' => true, 'reason' => '会员内容', 'preview' => $noPreview];
             case ContentAccessControl::ACCESS_TYPE_GROUP:
                 foreach ($control->access_value_arr as $groupId) {
-                    if (UserGroupRelation::isUserInGroup($dto->userId, (int)$groupId)) return ['allowed' => true, 'reason' => '会员组权限', 'preview' => []];
+                    if (UserGroupRelation::isUserInGroup($dto->userId, (int)$groupId)) return ['allowed' => true, 'reason' => '会员组权限', 'preview' => $noPreview];
                 }
-                return ['allowed' => false, 'reason' => '不在允许的会员组中', 'preview' => []];
+                return ['allowed' => false, 'reason' => '不在允许的会员组中', 'preview' => $noPreview];
             case ContentAccessControl::ACCESS_TYPE_USER:
-                return in_array($dto->userId, $control->access_value_arr) ? ['allowed' => true, 'reason' => '指定用户权限', 'preview' => []] : ['allowed' => false, 'reason' => '不在允许的用户列表中', 'preview' => []];
+                return in_array($dto->userId, $control->access_value_arr) ? ['allowed' => true, 'reason' => '指定用户权限', 'preview' => $noPreview] : ['allowed' => false, 'reason' => '不在允许的用户列表中', 'preview' => $noPreview];
             default:
-                return ['allowed' => false, 'reason' => '未知权限类型', 'preview' => []];
+                return ['allowed' => false, 'reason' => '未知权限类型', 'preview' => $noPreview];
         }
     }
 

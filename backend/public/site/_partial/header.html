@@ -1,0 +1,29 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+    <div class="container">
+        <a class="navbar-brand" href="/site/">
+            {$site.name}
+            <small class="d-block" style="font-size:0.7rem;opacity:0.8;">{$site.slogan}</small>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav me-auto">
+                {foreach $nav as $item}
+                <li class="nav-item">
+                    <a class="nav-link {$item.active}" href="{$item.url}">{$item.title}</a>
+                </li>
+                {/foreach}
+            </ul>
+            <div class="navbar-text">
+                {if $user.is_login}
+                <span class="me-2">{$user.nickname}</span>
+                <a href="/site/user/profile" class="btn btn-sm btn-outline-light">个人中心</a>
+                {else/}
+                <span class="me-2">游客</span>
+                <a href="/site/user/profile?demo_login=1" class="btn btn-sm btn-outline-light">登录</a>
+                {/if}
+            </div>
+        </div>
+    </div>
+</nav>

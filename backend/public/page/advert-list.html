@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>广告展示 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/element-plus/index.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* 广告展示页面专用样式 */
+    .rsky-advert-header {
+      text-align: center;
+      padding: 50px 20px;
+      background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+      color: #fff;
+      border-radius: 12px;
+      margin-bottom: 30px;
+      box-shadow: 0 8px 32px rgba(255, 154, 158, 0.3);
+    }
+    .rsky-advert-header h2 { font-size: 32px; margin-bottom: 10px; font-weight: 700; }
+    .rsky-advert-header p { font-size: 16px; opacity: 0.95; }
+    /* 网格布局：每列最小 300px */
+    .rsky-advert-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    /* 广告卡片 */
+    .rsky-advert-item {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      border: 1px solid #eaeaea;
+    }
+    .rsky-advert-item:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 28px rgba(255, 154, 158, 0.3);
+    }
+    /* 图片类广告 */
+    .rsky-advert-image {
+      position: relative;
+      width: 100%;
+      height: 200px;
+      overflow: hidden;
+    }
+    .rsky-advert-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    /* 底部渐变遮罩 + 标题 */
+    .rsky-advert-image-overlay {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      padding: 20px 16px 14px;
+      color: #fff;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0) 100%);
+    }
+    .rsky-advert-image-overlay h3 { font-size: 18px; font-weight: 600; }
+    /* 文字类广告 */
+    .rsky-advert-text {
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      min-height: 160px;
+    }
+    .rsky-advert-text-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .rsky-advert-text h3 { font-size: 18px; color: #303133; font-weight: 600; }
+    .rsky-advert-text-icon { color: #667eea; font-size: 20px; }
+    .rsky-advert-text p { color: #606266; line-height: 1.6; font-size: 14px; flex: 1; }
+    /* 自定义（HTML）广告 */
+    .rsky-advert-custom { padding: 22px 20px; }
+    .rsky-advert-custom h3 { font-size: 18px; color: #303133; font-weight: 600; margin-bottom: 10px; }
+    .rsky-advert-custom-body { color: #606266; line-height: 1.6; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 公共头部 -->
+    <rsky-header :site-name="siteName" :nav-tree="navTree" :is-logged-in="isLoggedIn"></rsky-header>
+
+    <main class="rsky-main">
+      <!-- 面包屑 -->
+      <div class="rsky-breadcrumb-bar">
+        <el-breadcrumb separator="/">
+          <el-breadcrumb-item><a href="index.html">首页</a></el-breadcrumb-item>
+          <el-breadcrumb-item>广告展示</el-breadcrumb-item>
+        </el-breadcrumb>
+      </div>
+
+      <!-- 页面头部 -->
+      <div class="rsky-advert-header">
+        <h2>广告展示</h2>
+        <p>合作伙伴与推广位 - 点击广告将自动记录点击次数</p>
+      </div>
+
+      <div v-loading="loading">
+        <!-- 广告网格 -->
+        <div class="rsky-advert-grid">
+          <div
+            v-for="advert in advertList"
+            :key="advert.id"
+            class="rsky-advert-item"
+            @click="handleAdvertClick(advert)">
+            <!-- 类型 1：图片广告 - 底部渐变遮罩 + 标题 -->
+            <div v-if="advert.type === 'image'" class="rsky-advert-image">
+              <img :src="advert.image" :alt="advert.title" @error="onImgError($event)" />
+              <div class="rsky-advert-image-overlay">
+                <h3>{{ advert.title }}</h3>
+              </div>
+            </div>
+
+            <!-- 类型 2：文字广告 - 标题 + 描述 + 链接图标 -->
+            <div v-else-if="advert.type === 'text'" class="rsky-advert-text">
+              <div class="rsky-advert-text-head">
+                <h3>{{ advert.title }}</h3>
+                <el-icon class="rsky-advert-text-icon"><position /></el-icon>
+              </div>
+              <p>{{ advert.description || advert.content || '' }}</p>
+            </div>
+
+            <!-- 其他：自定义 HTML 广告 - 标题 + 自定义内容 -->
+            <div v-else class="rsky-advert-custom">
+              <h3>{{ advert.title }}</h3>
+              <div class="rsky-advert-custom-body" v-html="advert.content"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 空状态 -->
+        <el-empty v-if="!loading && advertList.length === 0" description="暂无广告" />
+      </div>
+    </main>
+
+    <rsky-footer :site-name="siteName" :site-copyright="siteCopyright"></rsky-footer>
+  </div>
+
+  <script src="/static/libs/vue/3.5.34/vue.global.prod.js"></script>
+  <script src="/static/libs/element-plus/index.full.js"></script>
+  <script src="/static/libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    // 页面用途：展示全站广告位
+    //   - image：图片广告（底部渐变遮罩 + 标题）
+    //   - text ：文字广告（标题 + 描述 + 链接图标）
+    //   - other：自定义 HTML 广告（直接渲染 content 字段）
+    //   点击广告时先调用 /advert/click/:id 记录点击，再在新窗口打开目标链接
+    var { createApp, ref, computed, onMounted } = Vue;
+
+    createApp({
+      components: {
+        'rsky-header': RskyCMS.layout.HeaderComponent,
+        'rsky-footer': RskyCMS.layout.FooterComponent
+      },
+      setup: function () {
+        // 广告列表
+        var advertList = ref([]);
+        // 加载状态
+        var loading = ref(false);
+        // 站点信息
+        var siteName = ref('RskyCMS');
+        var siteCopyright = ref('');
+        var navTree = ref([]);
+        var isLoggedIn = computed(function () { return RskyCMS.store.state.isLoggedIn; });
+
+        // 图片加载失败时隐藏，避免破图
+        function onImgError(e) { e.target.style.display = 'none'; }
+
+        // 点击广告 -> 先记录点击（POST /advert/click/:id），再打开链接
+        function handleAdvertClick(advert) {
+          if (!advert || !advert.id) return;
+          // 上报点击行为（即使失败也允许打开链接，使用 catch 静默处理）
+          RskyCMS.api.post('/advert/click/' + advert.id, {}).catch(function () {});
+          // 存在链接时打开新窗口
+          if (advert.link) {
+            window.open(advert.link, '_blank', 'noopener,noreferrer');
+          }
+        }
+
+        // 加载广告列表（GET /advert/all）
+        function loadAdverts() {
+          loading.value = true;
+          RskyCMS.api.get('/advert/all')
+            .then(function (res) {
+              advertList.value = res.data || [];
+            })
+            .catch(function (err) {
+              if (err && err.status === 403) {
+                console.log('Advert module not available');
+              }
+            })
+            .finally(function () { loading.value = false; });
+        }
+
+        // 加载站点配置
+        function loadConfig() {
+          return RskyCMS.layout.loadConfig().then(function (config) {
+            siteName.value = config.siteName;
+            siteCopyright.value = config.siteCopyright;
+            document.title = '广告展示 - ' + config.siteName;
+          });
+        }
+
+        onMounted(function () {
+          loadConfig();
+          RskyCMS.layout.loadNavTree().then(function (tree) { navTree.value = tree; });
+          loadAdverts();
+        });
+
+        return {
+          advertList: advertList,
+          loading: loading,
+          siteName: siteName,
+          siteCopyright: siteCopyright,
+          navTree: navTree,
+          isLoggedIn: isLoggedIn,
+          handleAdvertClick: handleAdvertClick,
+          onImgError: onImgError
+        };
+      }
+    }).use(ElementPlus).mount('#app');
+  </script>
+</body>
+</html>

@@ -1,0 +1,421 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>模块管理 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <style>
+    /* 模块卡片网格布局 */
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+      padding: 10px 0;
+    }
+    /* 单个模块卡片样式 */
+    .module-card {
+      background: #fff;
+      border-radius: 8px;
+      border: 1px solid #ebeef5;
+      padding: 24px;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .module-card:hover {
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      transform: translateY(-2px);
+    }
+    /* 卡片顶部装饰条 */
+    .module-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .module-card.installed::before {
+      background: linear-gradient(135deg, #67c23a 0%, #42b983 100%);
+    }
+    .module-card.available::before {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    /* 模块头部区域 */
+    .module-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 16px;
+    }
+    .module-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f5f7fa 0%, #e4e7ed 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      color: #667eea;
+      flex-shrink: 0;
+    }
+    .module-card.installed .module-icon {
+      background: linear-gradient(135deg, #f0f9eb 0%, #e1f3d8 100%);
+      color: #67c23a;
+    }
+    /* 模块状态徽章 */
+    .module-status {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .module-status.installed {
+      background: #f0f9eb;
+      color: #67c23a;
+    }
+    .module-status.available {
+      background: #ecf5ff;
+      color: #409eff;
+    }
+    .module-status.disabled {
+      background: #f4f4f5;
+      color: #909399;
+    }
+    /* 模块信息区域 */
+    .module-info {
+      margin-bottom: 16px;
+    }
+    .module-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: #303133;
+      margin: 0 0 4px;
+    }
+    .module-code {
+      font-size: 12px;
+      color: #909399;
+      margin: 0 0 12px;
+    }
+    .module-desc {
+      font-size: 13px;
+      color: #606266;
+      line-height: 1.6;
+      margin: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    /* 模块元信息 */
+    .module-meta {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 16px;
+      font-size: 12px;
+      color: #909399;
+    }
+    .module-meta span i {
+      margin-right: 4px;
+    }
+    /* 模块操作按钮区域 */
+    .module-actions {
+      display: flex;
+      gap: 8px;
+      padding-top: 16px;
+      border-top: 1px solid #f0f0f0;
+    }
+    /* 空状态提示 */
+    .module-empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: #909399;
+    }
+    .module-empty i {
+      font-size: 48px;
+      color: #dcdfe6;
+      margin-bottom: 16px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <!--
+    模块管理页面
+    功能：以卡片形式展示已安装和可安装的模块，支持安装/卸载/同步操作
+    API接口：
+      - GET  /module/list          获取已安装模块列表
+      - GET  /module/available     获取可安装模块列表
+      - POST /module/install/:code 安装指定模块（code为模块唯一标识）
+      - POST /module/uninstall/:code 卸载指定模块
+      - POST /module/sync          同步模块列表（从远程仓库获取最新模块信息）
+    模块数据字段说明：
+      - name：模块名称（中文）
+      - code：模块唯一标识（英文，如 guestbook、feedback）
+      - version：模块版本号
+      - description：模块描述
+      - status：模块状态（installed=已安装，available=可安装，disabled=已禁用）
+      - author：模块作者
+      - icon：模块图标class
+  -->
+  <div class="page-container">
+    <!-- 顶部操作栏 -->
+    <div class="layui-card">
+      <div class="layui-card-body" style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <!-- 标签切换：已安装/可安装 -->
+          <div class="layui-btn-group">
+            <button class="layui-btn layui-btn-sm" id="tabInstalled" onclick="switchTab('installed')">
+              <i class="layui-icon layui-icon-ok-circle"></i> 已安装
+            </button>
+            <button class="layui-btn layui-btn-sm layui-btn-primary" id="tabAvailable" onclick="switchTab('available')">
+              <i class="layui-icon layui-icon-download-circle"></i> 可安装
+            </button>
+          </div>
+        </div>
+        <div>
+          <!-- 同步模块按钮：从远程仓库获取最新模块信息 -->
+          <button class="layui-btn layui-btn-sm layui-btn-normal" id="syncBtn" onclick="syncModules()">
+            <i class="layui-icon layui-icon-refresh"></i> 同步模块
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 模块卡片列表区域 -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-body">
+        <div class="module-grid" id="moduleGrid">
+          <!-- 动态渲染模块卡片 -->
+        </div>
+        <!-- 空状态提示 -->
+        <div class="module-empty" id="moduleEmpty" style="display: none;">
+          <i class="layui-icon layui-icon-face-surprised"></i>
+          <p id="emptyText">暂无模块数据</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['layer'], function() {
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /**
+       * 当前显示的标签页类型
+       * 'installed'：已安装模块
+       * 'available'：可安装模块
+       */
+      let currentTab = 'installed';
+
+      /**
+       * 已安装模块列表缓存
+       * 格式：[{ name, code, version, description, status, author, icon }, ...]
+       */
+      let installedModules = [];
+
+      /**
+       * 可安装模块列表缓存
+       * 格式同上
+       */
+      let availableModules = [];
+
+      /**
+       * 切换标签页
+       * 切换"已安装"和"可安装"视图
+       * @param {string} tab - 标签页类型（'installed' 或 'available'）
+       */
+      window.switchTab = function(tab) {
+        currentTab = tab;
+        /* 更新按钮样式 */
+        if (tab === 'installed') {
+          $('#tabInstalled').removeClass('layui-btn-primary');
+          $('#tabAvailable').addClass('layui-btn-primary');
+        } else {
+          $('#tabAvailable').removeClass('layui-btn-primary');
+          $('#tabInstalled').addClass('layui-btn-primary');
+        }
+        /* 渲染对应标签页的模块卡片 */
+        renderModules();
+      };
+
+      /**
+       * 加载模块数据
+       * 根据当前标签页类型请求对应接口
+       * 已安装：GET /module/list
+       * 可安装：GET /module/available
+       */
+      function loadModules() {
+        /* 并行请求已安装和可安装模块数据 */
+        const installedPromise = request.get('/module/list');
+        const availablePromise = request.get('/module/available');
+
+        Promise.all([installedPromise, availablePromise]).then(function(results) {
+          installedModules = results[0].data || [];
+          availableModules = results[1].data || [];
+          renderModules();
+        }).catch(function(err) {
+          layer.msg(err.message || '加载模块数据失败', { icon: 2 });
+        });
+      }
+
+      /**
+       * 渲染模块卡片列表
+       * 根据currentTab决定显示已安装还是可安装的模块
+       */
+      function renderModules() {
+        const grid = $('#moduleGrid');
+        const empty = $('#moduleEmpty');
+        grid.empty();
+
+        /* 根据当前标签页选择数据源 */
+        const modules = currentTab === 'installed' ? installedModules : availableModules;
+
+        /* 空数据处理 */
+        if (!modules || modules.length === 0) {
+          grid.hide();
+          empty.show();
+          $('#emptyText').text(currentTab === 'installed' ? '暂无已安装的模块' : '暂无可安装的模块');
+          return;
+        }
+
+        grid.show();
+        empty.hide();
+
+        /* 遍历模块数据生成卡片HTML */
+        modules.forEach(function(mod) {
+          const cardClass = currentTab === 'installed' ? 'installed' : 'available';
+          const statusText = currentTab === 'installed' ? '已安装' : '可安装';
+          const statusClass = currentTab === 'installed' ? 'installed' : 'available';
+
+          /* 根据模块状态调整徽章（已安装但被禁用的模块） */
+          let badgeHtml = '<span class="module-status ' + statusClass + '">' + statusText + '</span>';
+          if (currentTab === 'installed' && mod.status === 'disabled') {
+            badgeHtml = '<span class="module-status disabled">已禁用</span>';
+          }
+
+          /* 生成操作按钮 */
+          let actionsHtml = '';
+          if (currentTab === 'installed') {
+            /* 已安装模块：显示卸载按钮 */
+            actionsHtml = '<button class="layui-btn layui-btn-sm layui-btn-danger" onclick="uninstallModule(\'' + mod.code + '\', \'' + mod.name + '\')">' +
+              '<i class="layui-icon layui-icon-delete"></i> 卸载</button>';
+            /* 如果模块被禁用，显示启用按钮 */
+            if (mod.status === 'disabled') {
+              actionsHtml = '<button class="layui-btn layui-btn-sm layui-btn-normal" onclick="installModule(\'' + mod.code + '\', \'' + mod.name + '\')">' +
+                '<i class="layui-icon layui-icon-ok"></i> 启用</button>' + actionsHtml;
+            }
+          } else {
+            /* 可安装模块：显示安装按钮 */
+            actionsHtml = '<button class="layui-btn layui-btn-sm" onclick="installModule(\'' + mod.code + '\', \'' + mod.name + '\')">' +
+              '<i class="layui-icon layui-icon-download-circle"></i> 安装</button>';
+          }
+
+          /* 拼接卡片HTML */
+          const cardHtml =
+            '<div class="module-card ' + cardClass + '">' +
+              '<div class="module-header">' +
+                '<div class="module-icon"><i class="layui-icon ' + (mod.icon || 'layui-icon-app') + '"></i></div>' +
+                badgeHtml +
+              '</div>' +
+              '<div class="module-info">' +
+                '<h4 class="module-name">' + (mod.name || '--') + '</h4>' +
+                '<p class="module-code">' + (mod.code || '--') + '</p>' +
+                '<p class="module-desc">' + (mod.description || '暂无描述') + '</p>' +
+              '</div>' +
+              '<div class="module-meta">' +
+                '<span><i class="layui-icon layui-icon-release"></i> v' + (mod.version || '1.0.0') + '</span>' +
+                (mod.author ? '<span><i class="layui-icon layui-icon-username"></i> ' + mod.author + '</span>' : '') +
+              '</div>' +
+              '<div class="module-actions">' +
+                actionsHtml +
+              '</div>' +
+            '</div>';
+
+          grid.append(cardHtml);
+        });
+      }
+
+      /**
+       * 安装模块
+       * 接口：POST /module/install/:code
+       * @param {string} code - 模块唯一标识
+       * @param {string} name - 模块名称（用于确认提示）
+       */
+      window.installModule = function(code, name) {
+        layer.confirm('确定要安装模块【' + name + '】吗？安装后将在系统中启用该模块功能。', { icon: 3, title: '安装确认' }, function(index) {
+          /* 安装过程中禁用按钮，防止重复点击 */
+          layer.close(index);
+          const loadIndex = layer.load(1, { shade: [0.3, '#000'] });
+
+          request.post('/module/install/' + code).then(function(res) {
+            layer.close(loadIndex);
+            layer.msg('模块安装成功', { icon: 1 });
+            /* 重新加载模块数据 */
+            loadModules();
+          }).catch(function(err) {
+            layer.close(loadIndex);
+            layer.msg(err.message || '安装失败', { icon: 2 });
+          });
+        });
+      };
+
+      /**
+       * 卸载模块
+       * 接口：POST /module/uninstall/:code
+       * @param {string} code - 模块唯一标识
+       * @param {string} name - 模块名称（用于确认提示）
+       */
+      window.uninstallModule = function(code, name) {
+        layer.confirm('确定要卸载模块【' + name + '】吗？卸载后该模块的数据和功能将被移除，此操作不可恢复！', { icon: 3, title: '卸载确认' }, function(index) {
+          layer.close(index);
+          const loadIndex = layer.load(1, { shade: [0.3, '#000'] });
+
+          request.post('/module/uninstall/' + code).then(function(res) {
+            layer.close(loadIndex);
+            layer.msg('模块卸载成功', { icon: 1 });
+            /* 重新加载模块数据 */
+            loadModules();
+          }).catch(function(err) {
+            layer.close(loadIndex);
+            layer.msg(err.message || '卸载失败', { icon: 2 });
+          });
+        });
+      };
+
+      /**
+       * 同步模块列表
+       * 接口：POST /module/sync
+       * 从远程仓库获取最新的模块信息，更新本地模块列表
+       */
+      window.syncModules = function() {
+        const loadIndex = layer.load(1, { shade: [0.3, '#000'] });
+
+        request.post('/module/sync').then(function(res) {
+          layer.close(loadIndex);
+          layer.msg('模块同步成功', { icon: 1 });
+          /* 重新加载模块数据 */
+          loadModules();
+        }).catch(function(err) {
+          layer.close(loadIndex);
+          layer.msg(err.message || '同步失败', { icon: 2 });
+        });
+      };
+
+      /* 页面加载时获取模块数据 */
+      loadModules();
+    });
+  </script>
+</body>
+</html>

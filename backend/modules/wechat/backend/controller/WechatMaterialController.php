@@ -2,9 +2,20 @@
 
 namespace app\modules\wechat\backend\controller;
 
+use app\model\Config as ConfigModel;
+use app\modules\wechat\backend\service\WechatApi;
 use think\facade\Db;
+
 class WechatMaterialController extends \app\BaseController
 {
+    /**
+     * 获取 WechatApi 服务实例
+     */
+    protected function getWechatApi(): WechatApi
+    {
+        return WechatApi::getInstance();
+    }
+
     public function list()
     {
         try {
@@ -35,10 +46,70 @@ class WechatMaterialController extends \app\BaseController
         }
     }
 
+    /**
+     * 上传图片到微信素材库
+     */
     public function upload()
     {
         try {
-            return $this->success(null, '上传成功');
+            $file = request()->file('file');
+            if (!$file) {
+                return $this->error('请选择要上传的文件');
+            }
+
+            // 验证文件类型
+            $ext = strtolower($file->extension());
+            $allowedExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp'];
+            if (!in_array($ext, $allowedExts)) {
+                return $this->error('不支持的文件类型，仅支持 jpg/png/gif/bmp');
+            }
+
+            // move 前先保存文件信息（move 后原临时文件被移走，getSize/getOriginalName 会失败）
+            $originalName = $file->getOriginalName();
+            $fileSize = $file->getSize();
+            $type = request()->post('type', 'image');
+
+            // 验证文件大小（微信限制 10MB）
+            if ($fileSize > 10 * 1024 * 1024) {
+                return $this->error('文件大小不能超过 10MB');
+            }
+
+            // 保存到本地临时目录
+            $tempDir = app()->getRootPath() . 'runtime/temp/';
+            if (!is_dir($tempDir)) {
+                mkdir($tempDir, 0755, true);
+            }
+            $localPath = $tempDir . $file->hash('sha256') . '.' . $ext;
+            $file->move(dirname($localPath), basename($localPath));
+
+            // 上传到微信永久素材库（永久素材会返回 url，可预览）
+            $result = $this->uploadToWechatPermanent($localPath, $type);
+
+            // 清理临时文件
+            if (file_exists($localPath)) {
+                unlink($localPath);
+            }
+
+            if (!$result) {
+                return $this->error('上传到微信素材库失败，请检查公众号配置');
+            }
+
+            // 保存到素材表
+            Db::name('wechat_material')->insert([
+                'title' => $originalName,
+                'type' => $type,
+                'url' => $result['url'] ?? '',
+                'media_id' => $result['media_id'] ?? '',
+                'thumb_url' => $result['url'] ?? '',
+                'file_size' => $fileSize,
+                'create_time' => date('Y-m-d H:i:s'),
+                'update_time' => date('Y-m-d H:i:s'),
+            ]);
+
+            return $this->success([
+                'media_id' => $result['media_id'],
+                'url' => $result['url']
+            ], '上传成功');
         } catch (\Exception $e) {
             return $this->error('上传失败: ' . $e->getMessage());
         }
@@ -62,54 +133,227 @@ class WechatMaterialController extends \app\BaseController
                 return $this->error('请先配置微信公众号参数');
             }
 
-            $accessToken = $this->getAccessToken($config);
-            if (!$accessToken) {
-                return $this->error('获取微信access_token失败，请检查配置');
+            $wechatApi = $this->getWechatApi();
+
+            $types = ['image', 'voice', 'video'];
+            $totalCount = 0;
+
+            foreach ($types as $type) {
+                $offset = 0;
+                $count = 20;
+                $hasMore = true;
+
+                while ($hasMore) {
+                    // 复用 WechatApi 服务的 request 方法，
+                    // 内部已处理 access_token 拼接、统一错误返回和 token 失效重试
+                    $result = $wechatApi->request(
+                        '/cgi-bin/material/batchget_material',
+                        'POST',
+                        [
+                            'type'   => $type,
+                            'offset' => $offset,
+                            'count'  => $count,
+                        ]
+                    );
+
+                    if ($result['errcode'] !== 0) {
+                        break;
+                    }
+
+                    $data = $result['data'] ?? [];
+                    $items = $data['item'] ?? [];
+                    $itemCount = count($items);
+
+                    foreach ($items as $item) {
+                        $exists = Db::name('wechat_material')
+                            ->where('media_id', $item['media_id'])
+                            ->find();
+
+                        if (!$exists) {
+                            $content = $item['content'] ?? [];
+                            Db::name('wechat_material')->insert([
+                                'title' => $content['title'] ?? $item['name'] ?? '未命名素材',
+                                'type' => $type,
+                                'url' => $content['url'] ?? ($item['url'] ?? ''),
+                                'media_id' => $item['media_id'] ?? '',
+                                'thumb_url' => $content['url'] ?? ($item['url'] ?? ''),
+                                'create_time' => date('Y-m-d H:i:s'),
+                                'update_time' => date('Y-m-d H:i:s'),
+                            ]);
+                            $totalCount++;
+                        } else {
+                            // 更新已有记录的 url（微信图片 url 会过期，需刷新）
+                            $newUrl = $content['url'] ?? ($item['url'] ?? '');
+                            if (!empty($newUrl) && $newUrl !== $exists['url']) {
+                                Db::name('wechat_material')
+                                    ->where('media_id', $item['media_id'])
+                                    ->update([
+                                        'url' => $newUrl,
+                                        'thumb_url' => $newUrl,
+                                        'update_time' => date('Y-m-d H:i:s'),
+                                    ]);
+                            }
+                        }
+                    }
+
+                    $offset += $itemCount;
+                    $hasMore = $itemCount >= $count;
+                }
             }
 
-            return $this->success(null, '同步成功');
+            return $this->success(['synced' => $totalCount], "同步成功，新增 {$totalCount} 条素材");
         } catch (\Exception $e) {
             return $this->error('同步失败: ' . $e->getMessage());
         }
     }
 
-    protected function getWechatConfig(): array
+    /**
+     * 获取素材列表（供自动回复选择使用）
+     */
+    public function getMaterialList()
     {
-        return [
-            'appid' => \app\model\Config::getValue('wechat_appid', ''),
-            'appsecret' => \app\model\Config::getValue('wechat_appsecret', ''),
-            'token' => \app\model\Config::getValue('wechat_token', ''),
-        ];
+        try {
+            $type = request()->get('type', 'image');
+            $limit = (int)request()->get('limit', 100);
+
+            $list = Db::name('wechat_material')
+                ->where('type', $type)
+                ->order('id', 'desc')
+                ->limit($limit)
+                ->select();
+
+            $result = [];
+            foreach ($list as $item) {
+                $result[] = [
+                    'id' => $item['id'],
+                    'title' => $item['title'] ?? '',
+                    'media_id' => $item['media_id'] ?? '',
+                    'url' => $item['url'] ?? '',
+                    'thumb_url' => $item['thumb_url'] ?? '',
+                    'type' => $item['type'] ?? '',
+                ];
+            }
+
+            return $this->success($result);
+        } catch (\Exception $e) {
+            return $this->error('获取素材列表失败: ' . $e->getMessage());
+        }
     }
 
-    protected function getAccessToken(array $config): ?string
+    /**
+     * 从微信素材库同步图片列表
+     */
+    public function syncFromWechat()
     {
-        $cacheKey = 'wechat_access_token';
-        $token = \think\facade\Cache::get($cacheKey);
+        try {
+            $config = $this->getWechatConfig();
+            if (empty($config['appid']) || empty($config['appsecret'])) {
+                return $this->error('请先配置微信公众号参数');
+            }
 
-        if ($token) {
-            return $token;
+            // 复用 WechatApi 服务，规避重复的 access_token / curl 逻辑
+            $result = $this->getWechatApi()->request(
+                '/cgi-bin/material/batchget_material',
+                'POST',
+                [
+                    'type'   => 'image',
+                    'offset' => 0,
+                    'count'  => 20,
+                ]
+            );
+
+            if ($result['errcode'] !== 0) {
+                return $this->error('获取微信素材失败: ' . ($result['errmsg'] ?? '未知错误'));
+            }
+
+            $data = $result['data'] ?? [];
+            $count = 0;
+            if (!empty($data['item'])) {
+                foreach ($data['item'] as $item) {
+                    $exists = Db::name('wechat_material')
+                        ->where('media_id', $item['media_id'])
+                        ->find();
+
+                    if (!$exists) {
+                        $content = $item['content'] ?? [];
+                        Db::name('wechat_material')->insert([
+                            'title' => $content['title'] ?? $item['name'] ?? '未命名素材',
+                            'type' => 'image',
+                            'url' => $content['url'] ?? '',
+                            'media_id' => $item['media_id'] ?? '',
+                            'thumb_url' => $content['url'] ?? '',
+                            'create_time' => date('Y-m-d H:i:s'),
+                            'update_time' => date('Y-m-d H:i:s'),
+                        ]);
+                        $count++;
+                    }
+                }
+            }
+
+            return $this->success(['synced' => $count], "同步成功，新增 {$count} 条素材");
+        } catch (\Exception $e) {
+            return $this->error('同步失败: ' . $e->getMessage());
         }
+    }
 
-        $url = sprintf(
-            'https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=%s&secret=%s',
-            $config['appid'],
-            $config['appsecret']
-        );
+    /**
+     * 上传图片到微信临时素材
+     */
+    protected function uploadToWechat(string $filePath, string $ext): ?array
+    {
+        $wechatApi = $this->getWechatApi();
+        $api = '/cgi-bin/media/upload?type=image';
 
-        $response = @file_get_contents($url);
-        if (!$response) {
-            return null;
-        }
+        $result = $wechatApi->request($api, 'UPLOAD', $filePath);
 
-        $data = json_decode($response, true);
-        if (isset($data['access_token'])) {
-            $token = $data['access_token'];
-            $expiresIn = $data['expires_in'] ?? 7200;
-            \think\facade\Cache::set($cacheKey, $token, $expiresIn - 300);
-            return $token;
+        if (($result['errcode'] ?? -1) === 0
+            && isset($result['data']['media_id'])
+            && $result['data']['media_id']
+        ) {
+            return [
+                'media_id' => $result['data']['media_id'],
+                'url'      => $result['data']['url'] ?? '',
+            ];
         }
 
         return null;
+    }
+
+    /**
+     * 上传素材到微信永久素材库
+     */
+    protected function uploadToWechatPermanent(string $filePath, string $type = 'image'): ?array
+    {
+        $wechatApi = $this->getWechatApi();
+        $api = '/cgi-bin/material/add_material?type=' . $type;
+
+        $result = $wechatApi->request($api, 'UPLOAD', $filePath);
+
+        if (($result['errcode'] ?? -1) === 0
+            && isset($result['data']['media_id'])
+            && $result['data']['media_id']
+        ) {
+            return [
+                'media_id' => $result['data']['media_id'],
+                'url'      => $result['data']['url'] ?? '',
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * 获取微信配置（appid / appsecret / token）
+     *
+     * 注意：access_token 已统一由 WechatApi 服务管理，
+     * 本方法仅返回公众号基础配置，用于运行前的配置完整性校验。
+     */
+    protected function getWechatConfig(): array
+    {
+        return [
+            'appid' => ConfigModel::getValue('wechat_appid', ''),
+            'appsecret' => ConfigModel::getValue('wechat_appsecret', ''),
+            'token' => ConfigModel::getValue('wechat_token', ''),
+        ];
     }
 }

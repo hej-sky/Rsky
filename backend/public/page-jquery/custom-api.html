@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>万能 API 调用 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* 场景卡片 */
+    .scenario-card {
+      border: none;
+      border-radius: 8px;
+      margin-bottom: 24px;
+    }
+    .scenario-card .card-header {
+      background: #fff;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .scenario-card .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #303133;
+      margin: 0;
+    }
+    .scenario-card .card-desc {
+      color: #909399;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    /* 参数输入：紧凑网格 */
+    .param-row {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .param-row label {
+      font-size: 13px;
+      color: #606266;
+      margin: 0;
+    }
+    /* 结果表格 */
+    .result-table {
+      width: 100%;
+      font-size: 13px;
+    }
+    .result-table th {
+      background: #f5f7fa;
+      padding: 8px;
+      text-align: left;
+      font-weight: 600;
+      color: #303133;
+      border-bottom: 1px solid #e4e7ed;
+    }
+    .result-table td {
+      padding: 8px;
+      border-bottom: 1px solid #f0f0f0;
+      color: #606266;
+      word-break: break-word;
+    }
+    /* 代码块 */
+    pre.code-block {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      padding: 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      line-height: 1.6;
+      max-height: 500px;
+      overflow: auto;
+      font-family: Consolas, Monaco, monospace;
+    }
+  </style>
+</head>
+<body>
+  <!--
+    页面：万能 API 调用展示 (custom-api.html)
+    用途：通过前端调用后端的自定义 API 规则，并展示返回结果
+    接口：GET /api/v1/custom-api/:rule_key
+    说明：
+      - 内置 3 个示例场景：latest-news / category-articles / search-articles
+      - 每个场景卡片可输入 rule_key 与 params（JSON 格式），点"调用 API" 拉取
+      - 结果使用 Bootstrap table 展示（只展示前 N 个字段，避免表格过宽）
+      - "查看代码" 弹窗显示调用代码（fetch 写法）
+      - "复制代码" 按钮调用 navigator.clipboard.writeText
+  -->
+  <div style="min-height:100vh;display:flex;flex-direction:column;">
+    <header class="header" id="siteHeader"></header>
+    <main class="main">
+      <div class="breadcrumb-bar">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">首页</a></li>
+            <li class="breadcrumb-item active">万能 API</li>
+          </ol>
+        </nav>
+      </div>
+
+      <!-- 页面标题 -->
+      <div class="text-center mb-4">
+        <h2 style="font-size:26px;font-weight:600;color:#303133;">万能 API 调用</h2>
+        <p class="text-muted">通过自定义规则键（rule_key）调用后端封装的 API，并可视化展示结果</p>
+      </div>
+
+      <!-- 场景 1：最新文章 -->
+      <div class="card scenario-card" id="scenarioLatest">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">1. 获取最新文章</h3>
+            <p class="card-desc">演示按时间倒序获取最新的 N 条内容</p>
+          </div>
+          <div>
+            <button class="btn btn-sm btn-outline-info" data-scenario="latest-news">查看代码</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="param-row">
+            <label>rule_key</label>
+            <input type="text" class="form-control" data-param="rule_key" value="latest-news">
+          </div>
+          <div class="param-row">
+            <label>limit</label>
+            <input type="number" class="form-control" data-param="limit" value="10">
+          </div>
+          <div class="text-end mt-3">
+            <button type="button" class="btn btn-primary callBtn" data-scenario="latest-news">调用 API</button>
+          </div>
+          <hr>
+          <h6 style="font-size:14px;font-weight:600;">响应结果：</h6>
+          <div class="table-responsive">
+            <table class="result-table" id="result-latest-news">
+              <thead><tr><th>字段</th><th>值</th></tr></thead>
+              <tbody><tr><td colspan="2" class="text-muted text-center">点击"调用 API"以获取数据</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 场景 2：按分类获取文章 -->
+      <div class="card scenario-card" id="scenarioCategory">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">2. 按分类获取文章</h3>
+            <p class="card-desc">演示按 category_id 过滤内容</p>
+          </div>
+          <div>
+            <button class="btn btn-sm btn-outline-info" data-scenario="category-articles">查看代码</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="param-row">
+            <label>rule_key</label>
+            <input type="text" class="form-control" data-param="rule_key" value="category-articles">
+          </div>
+          <div class="param-row">
+            <label>category_id</label>
+            <input type="number" class="form-control" data-param="category_id" value="1">
+          </div>
+          <div class="param-row">
+            <label>limit</label>
+            <input type="number" class="form-control" data-param="limit" value="5">
+          </div>
+          <div class="text-end mt-3">
+            <button type="button" class="btn btn-primary callBtn" data-scenario="category-articles">调用 API</button>
+          </div>
+          <hr>
+          <h6 style="font-size:14px;font-weight:600;">响应结果：</h6>
+          <div class="table-responsive">
+            <table class="result-table" id="result-category-articles">
+              <thead><tr><th>字段</th><th>值</th></tr></thead>
+              <tbody><tr><td colspan="2" class="text-muted text-center">点击"调用 API"以获取数据</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 场景 3：搜索文章 -->
+      <div class="card scenario-card" id="scenarioSearch">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">3. 关键词搜索</h3>
+            <p class="card-desc">演示按关键词搜索内容</p>
+          </div>
+          <div>
+            <button class="btn btn-sm btn-outline-info" data-scenario="search-articles">查看代码</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="param-row">
+            <label>rule_key</label>
+            <input type="text" class="form-control" data-param="rule_key" value="search-articles">
+          </div>
+          <div class="param-row">
+            <label>keyword</label>
+            <input type="text" class="form-control" data-param="keyword" value="">
+          </div>
+          <div class="text-end mt-3">
+            <button type="button" class="btn btn-primary callBtn" data-scenario="search-articles">调用 API</button>
+          </div>
+          <hr>
+          <h6 style="font-size:14px;font-weight:600;">响应结果：</h6>
+          <div class="table-responsive">
+            <table class="result-table" id="result-search-articles">
+              <thead><tr><th>字段</th><th>值</th></tr></thead>
+              <tbody><tr><td colspan="2" class="text-muted text-center">点击"调用 API"以获取数据</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+    <footer class="footer" id="siteFooter"></footer>
+  </div>
+
+  <!-- 代码预览 Modal -->
+  <div class="modal fade" id="codeModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">调用代码示例</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted">下面是使用 fetch 调用的代码示例，复制后可在任意前端项目使用：</p>
+          <pre class="code-block" id="codeBlock">// ...</pre>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+          <button type="button" class="btn btn-primary" id="copyCodeBtn">复制代码</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/libs/jQuery/3.7.1/jquery.min.js"></script>
+  <script src="/static/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ajax.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+  $(function() {
+    var ajax = RskyCMS.ajax;
+    var common = RskyCMS.common;
+    var siteConfig = { siteName: 'RskyCMS', siteDescription: '', siteCopyright: '' };
+
+    // 1. 加载站点配置
+    common.loadSiteConfig(function(cfg) {
+      siteConfig = cfg;
+      document.title = '万能 API - ' + siteConfig.siteName;
+      common.renderHeader($('#siteHeader'), siteConfig.siteName, '');
+      common.renderFooter($('#siteFooter'), siteConfig.siteName, siteConfig.siteCopyright);
+    });
+
+    // 2. 调用 API 通用函数
+    // 流程：
+    //  a) 在指定 scenario 卡片中读取用户输入的 rule_key 与 params
+    //  b) 调用 GET /api/v1/custom-api/:rule_key
+    //  c) 把结果渲染为 字段-值 表格（数组/对象友好）
+    function callApi(scenario) {
+      // 找到对应卡片下的所有输入
+      var $card = $('#scenario' + capitalize(scenario));
+      var ruleKey = $card.find('input[data-param="rule_key"]').val().trim();
+      if (!ruleKey) {
+        ajax.showMessage('请填写 rule_key', 'warning');
+        return;
+      }
+
+      // 收集其他 params：跳过 rule_key
+      var params = {};
+      $card.find('input[data-param]').each(function() {
+        var name = $(this).data('param');
+        if (name === 'rule_key') return;
+        var val = $(this).val();
+        // 数字类型自动转 number
+        if ($(this).attr('type') === 'number' && val !== '') {
+          params[name] = Number(val);
+        } else if (val !== '') {
+          params[name] = val;
+        }
+      });
+
+      // 显示 loading：先清空表格
+      var $tbody = $('#result-' + scenario).find('tbody');
+      $tbody.html('<tr><td colspan="2" class="text-muted text-center">加载中...</td></tr>');
+
+      // 接口：GET /api/v1/custom-api/:rule_key
+      // URL 路径参数为 rule_key，query 参数为 params
+      ajax.get('/custom-api/' + ruleKey, params)
+        .done(function(res) {
+          // 把响应数据展平为键值对表格
+          renderResult($tbody, res);
+        })
+        .fail(function() {
+          $tbody.html('<tr><td colspan="2" class="text-danger text-center">调用失败</td></tr>');
+        });
+    }
+
+    // 3. 渲染结果到表格
+    // res.data 可能是对象、数组、字符串、数字等
+    // 对数组：每行展示一条记录（最多 5 行，超出提示）
+    // 对对象：每个 key 一行
+    function renderResult($tbody, res) {
+      var data = res.data;
+
+      // 3.1 数组类型
+      if (Array.isArray(data)) {
+        if (data.length === 0) {
+          $tbody.html('<tr><td colspan="2" class="text-muted text-center">数据为空数组</td></tr>');
+          return;
+        }
+        var html = '';
+        var max = Math.min(data.length, 5);
+        // 表头：第 0 项的 keys
+        var keys = Object.keys(data[0] || {}).slice(0, 5);
+        // 重新构造表头
+        $tbody.closest('table').find('thead').html(
+          '<tr>' + keys.map(function(k) { return '<th>' + k + '</th>'; }).join('') + '</tr>'
+        );
+        // 行
+        for (var i = 0; i < max; i++) {
+          html += '<tr>';
+          keys.forEach(function(k) {
+            var v = data[i][k];
+            if (v && typeof v === 'object') v = JSON.stringify(v);
+            html += '<td>' + (v == null ? '-' : String(v).slice(0, 100)) + '</td>';
+          });
+          html += '</tr>';
+        }
+        if (data.length > max) {
+          html += '<tr><td colspan="' + keys.length + '" class="text-muted text-center">仅显示前 ' + max + ' 条，共 ' + data.length + ' 条</td></tr>';
+        }
+        $tbody.html(html);
+        return;
+      }
+
+      // 3.2 对象类型
+      if (data && typeof data === 'object') {
+        $tbody.closest('table').find('thead').html('<tr><th>字段</th><th>值</th></tr>');
+        var html = '';
+        var keys = Object.keys(data);
+        if (keys.length === 0) {
+          $tbody.html('<tr><td colspan="2" class="text-muted text-center">空对象</td></tr>');
+          return;
+        }
+        keys.forEach(function(k) {
+          var v = data[k];
+          if (v && typeof v === 'object') v = JSON.stringify(v);
+          html += '<tr><td><strong>' + k + '</strong></td><td>' + (v == null ? '-' : String(v).slice(0, 200)) + '</td></tr>';
+        });
+        $tbody.html(html);
+        return;
+      }
+
+      // 3.3 标量类型
+      $tbody.closest('table').find('thead').html('<tr><th>字段</th><th>值</th></tr>');
+      $tbody.html('<tr><td><strong>value</strong></td><td>' + (data == null ? 'null' : String(data)) + '</td></tr>');
+    }
+
+    // 4. 字符串首字母大写
+    function capitalize(s) {
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+
+    // 5. 绑定"调用 API"按钮
+    // 使用事件委托，data-scenario 标识场景名
+    $('.callBtn').on('click', function() {
+      var scenario = $(this).data('scenario');
+      callApi(scenario);
+    });
+
+    // 6. "查看代码"按钮
+    // 打开 modal 展示当前场景的 fetch 代码
+    $('button[data-scenario]').filter(function() {
+      return $(this).text() === '查看代码';
+    }).on('click', function() {
+      var scenario = $(this).data('scenario');
+      var code = generateCodeSnippet(scenario);
+      $('#codeBlock').text(code);
+      new bootstrap.Modal(document.getElementById('codeModal')).show();
+    });
+
+    // 7. 生成 fetch 代码片段
+    // 拼接用户当前输入的参数，便于复制后直接使用
+    function generateCodeSnippet(scenario) {
+      var $card = $('#scenario' + capitalize(scenario));
+      var ruleKey = $card.find('input[data-param="rule_key"]').val().trim();
+      var params = {};
+      $card.find('input[data-param]').each(function() {
+        var name = $(this).data('param');
+        if (name === 'rule_key') return;
+        var val = $(this).val();
+        if (val !== '') params[name] = val;
+      });
+
+      // 构造 query string
+      var queryStr = Object.keys(params).map(function(k) {
+        return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+      }).join('&');
+      var url = '/api/v1/custom-api/' + ruleKey + (queryStr ? '?' + queryStr : '');
+
+      return [
+        '// 场景：' + scenario,
+        '// 使用 fetch 调用万能 API',
+        'fetch(\'' + url + '\', {',
+        '  method: \'GET\',',
+        '  headers: { \'Content-Type\': \'application/json\' }',
+        '})',
+        '  .then(function(res) { return res.json(); })',
+        '  .then(function(data) {',
+        '    console.log(\'API 响应：\', data);',
+        '    // 在这里处理返回数据',
+        '  })',
+        '  .catch(function(err) {',
+        '    console.error(\'请求失败：\', err);',
+        '  });'
+      ].join('\n');
+    }
+
+    // 8. 复制代码到剪贴板
+    // 使用 navigator.clipboard.writeText 异步 API
+    $('#copyCodeBtn').on('click', function() {
+      var code = $('#codeBlock').text();
+      // 优先用 Clipboard API；不支持时降级使用 textarea + execCommand
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(function() {
+          ajax.showMessage('代码已复制到剪贴板', 'success');
+        }).catch(function() {
+          fallbackCopy(code);
+        });
+      } else {
+        fallbackCopy(code);
+      }
+
+      // 降级复制方案
+      function fallbackCopy(text) {
+        var $ta = $('<textarea>').val(text).css({ position: 'fixed', top: '-1000px' }).appendTo('body');
+        $ta[0].select();
+        try {
+          document.execCommand('copy');
+          ajax.showMessage('代码已复制到剪贴板', 'success');
+        } catch (e) {
+          ajax.showMessage('复制失败，请手动选择', 'danger');
+        }
+        $ta.remove();
+      }
+    });
+  });
+  </script>
+</body>
+</html>

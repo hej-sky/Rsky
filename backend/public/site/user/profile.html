@@ -1,0 +1,48 @@
+{extend name="_layout/layout" /}
+
+{block name="title"}用户中心 - {$site.name}{/block}
+
+{block name="content"}
+<div class="container py-5">
+    <section class="user-header text-center mb-5">
+        <h1 class="display-5 fw-bold">用户中心</h1>
+        {if $user.is_login}<p class="lead text-muted">欢迎回来，{$user.nickname}</p>{else/}<p class="lead text-muted">请先登录以查看个人信息</p>{/if}
+    </section>
+    {if $flash}<div class="alert alert-{$flash.type} text-center">{$flash.msg}</div>{/if}
+    {if $user.is_login}
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="text-center mb-4">
+                        <div class="avatar-circle bg-primary text-white mx-auto mb-3" style="width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:bold;">{$initial}</div>
+                        <h2 class="h4 mb-1">{$user.nickname}</h2>
+                        <span class="badge bg-success">{$user.level}</span>
+                    </div>
+                    <table class="table table-borderless">
+                        <tr><th class="text-muted" style="width:100px">用户ID</th><td>{$user.id}</td></tr>
+                        <tr><th class="text-muted">邮箱</th><td>{$user.email|default='未绑定'}</td></tr>
+                        <tr><th class="text-muted">手机</th><td>{$user.phone|default='未绑定'}</td></tr>
+                        <tr><th class="text-muted">注册时间</th><td>{$user.regtime|default='未知'}</td></tr>
+                    </table>
+                    <div class="d-grid gap-2 mt-4"><a href="/site/user/profile?logout=1" class="btn btn-outline-danger">退出登录</a></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {else/}
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body p-5">
+                    <div class="avatar-circle bg-secondary text-white mx-auto mb-3" style="width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;">?</div>
+                    <h2 class="h4 mb-3">您当前以游客身份浏览</h2>
+                    <p class="text-muted mb-4">登录后可以查看完整的个人信息和管理账户设置</p>
+                    <div class="d-grid gap-2"><a href="/site/user/profile?demo_login=1" class="btn btn-primary">演示登录</a></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {/if}
+</div>
+{/block}
