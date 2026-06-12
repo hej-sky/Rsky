@@ -7,7 +7,7 @@
             <span class="card-title">单页面管理</span>
             <span class="card-desc">管理独立页面内容，如关于我们、联系方式等</span>
           </div>
-          <el-button type="primary" @click="handleAdd">
+          <el-button type="primary" @click="handleAdd" v-permission="'page:add'">
             <el-icon><Plus /></el-icon>新增
           </el-button>
         </div>
@@ -25,8 +25,8 @@
       </div>
       <div v-if="selectedRows.length > 0" class="batch-action-bar">
         <span class="batch-tip">已选择 {{ selectedRows.length }} 项</span>
-        <el-button type="danger" size="small" @click="handleBatchDelete">批量删除</el-button>
-        <el-button type="info" size="small" @click="accessDialogVisible = true">设置权限</el-button>
+        <el-button type="danger" size="small" @click="handleBatchDelete" v-permission="'page:batchDelete'">批量删除</el-button>
+        <el-button type="info" size="small" @click="accessDialogVisible = true" v-permission="'page:setAccess'">设置权限</el-button>
         <el-button size="small" @click="clearSelection">取消选择</el-button>
       </div>
       <el-table :data="tableData" style="width: 100%" stripe @selection-change="handleSelectionChange">

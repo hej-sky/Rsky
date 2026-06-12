@@ -8,7 +8,7 @@
             <span class="card-desc">管理微信公众号关注粉丝</span>
           </div>
           <div class="card-actions">
-            <el-button type="primary" @click="handleSync">
+            <el-button type="primary" @click="handleSync" v-permission="'wechatuser:sync'">
               <el-icon><Refresh /></el-icon>同步粉丝
             </el-button>
           </div>
@@ -57,7 +57,7 @@
             <div v-if="row.bound_user" class="bound-user-cell">
               <el-icon color="#67C23A"><Link /></el-icon>
               <span class="bound-user-name">{{ row.bound_user.nickname || row.bound_user.username }}</span>
-              <el-button type="primary" size="small" link @click="handleUnbind(row)">解绑</el-button>
+              <el-button type="primary" size="small" link @click="handleUnbind(row)" v-permission="'wechatuser:unbind'">解绑</el-button>
             </div>
             <el-tag v-else type="info" size="small" effect="plain">未关联</el-tag>
           </template>
@@ -66,7 +66,7 @@
           <template #default="{ row }">
             <el-button type="primary" size="small" link @click="handleView(row)">查看</el-button>
             <el-divider direction="vertical" />
-            <el-button v-if="!row.bound_user" type="success" size="small" link @click="handleBind(row)">关联</el-button>
+            <el-button v-if="!row.bound_user" type="success" size="small" link @click="handleBind(row)" v-permission="'wechatuser:bind'">关联</el-button>
           </template>
         </el-table-column>
       </el-table>

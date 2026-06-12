@@ -64,7 +64,7 @@
       </el-form>
       <template #footer>
         <el-button @click="replyDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSendReply">发送</el-button>
+        <el-button type="primary" @click="handleSendReply" v-permission="'wechat-message:reply'">发送</el-button>
       </template>
     </el-dialog>
   </div>

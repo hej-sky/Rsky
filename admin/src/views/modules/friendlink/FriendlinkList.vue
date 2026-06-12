@@ -11,7 +11,7 @@
             <el-button type="default" @click="handleCategoryManage">
               <el-icon><Setting /></el-icon>分类管理
             </el-button>
-            <el-button type="primary" @click="handleAdd">
+            <el-button type="primary" @click="handleAdd" v-permission="'friendlink:add'">
               <el-icon><Plus /></el-icon>新增链接
             </el-button>
           </div>
@@ -60,9 +60,9 @@
         </el-table-column>
         <el-table-column label="操作" width="160" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'friendlink:edit'">编辑</el-button>
             <el-divider direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'friendlink:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

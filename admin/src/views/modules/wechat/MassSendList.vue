@@ -31,9 +31,9 @@
         <el-table-column prop="create_time" label="创建时间" width="180" />
         <el-table-column label="操作" width="160" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'masssend:edit'">编辑</el-button>
             <el-divider direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'masssend:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -78,7 +78,7 @@
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmit">确定</el-button>
+        <el-button type="primary" @click="handleSubmit" v-permission="'masssend:edit'">确定</el-button>
       </template>
     </el-dialog>
   </div>

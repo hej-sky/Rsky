@@ -7,7 +7,7 @@
             <span class="card-title">会员组管理</span>
             <span class="card-desc">管理会员组、等级和价格配置</span>
           </div>
-          <el-button type="primary" @click="handleAdd">
+          <el-button type="primary" @click="handleAdd" v-permission="'user-group:add'">
             <el-icon><Plus /></el-icon>新增会员组
           </el-button>
         </div>
@@ -32,7 +32,7 @@
       </div>
       <div v-if="selectedRows.length > 0" class="batch-action-bar">
         <span class="batch-tip">已选择 {{ selectedRows.length }} 项</span>
-        <el-button type="danger" size="small" @click="handleBatchDelete">批量删除</el-button>
+        <el-button type="danger" size="small" @click="handleBatchDelete" v-permission="'user-group:batchDelete'">批量删除</el-button>
         <el-button size="small" @click="clearSelection">取消选择</el-button>
       </div>
       <el-table :data="tableData" style="width: 100%" stripe @selection-change="handleSelectionChange">
@@ -68,13 +68,13 @@
         </el-table-column>
         <el-table-column label="操作" width="200" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'user-group:edit'">编辑</el-button>
             <el-divider direction="vertical" />
-            <el-button :type="row.status === 1 ? 'warning' : 'success'" size="small" link @click="handleToggleStatus(row)">
+            <el-button :type="row.status === 1 ? 'warning' : 'success'" size="small" link @click="handleToggleStatus(row)" v-permission="'user-group:updateStatus'">
               {{ row.status === 1 ? '禁用' : '启用' }}
             </el-button>
             <el-divider direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'user-group:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

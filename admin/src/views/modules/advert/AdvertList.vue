@@ -8,10 +8,10 @@
             <span class="card-desc">管理广告内容，支持图片、文字、代码广告</span>
           </div>
           <div class="card-actions">
-            <el-button type="default" @click="handlePositionManage">
+            <el-button type="default" @click="handlePositionManage" v-permission="'advert-position:list'">
               <el-icon><Setting /></el-icon>广告位管理
             </el-button>
-            <el-button type="primary" @click="handleAdd">
+            <el-button type="primary" @click="handleAdd" v-permission="'advert:add'">
               <el-icon><Plus /></el-icon>新增广告
             </el-button>
           </div>
@@ -90,9 +90,9 @@
         </el-table-column>
         <el-table-column label="操作" width="160" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'advert:edit'">编辑</el-button>
             <el-divider direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'advert:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

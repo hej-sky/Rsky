@@ -7,7 +7,7 @@
             <span class="card-title">微信场景</span>
             <span class="card-desc">管理微信场景营销</span>
           </div>
-          <el-button type="primary" @click="handleAdd">
+          <el-button type="primary" @click="handleAdd" v-permission="'wechat-scene:add'">
             <el-icon><Plus /></el-icon>新增场景
           </el-button>
         </div>
@@ -62,7 +62,7 @@
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmit">确定</el-button>
+        <el-button type="primary" @click="handleSubmit" v-permission="'wechat-scene:edit'">确定</el-button>
       </template>
     </el-dialog>
 

@@ -7,7 +7,7 @@
             <span class="card-title">角色管理</span>
             <span class="card-desc">管理系统角色及权限配置</span>
           </div>
-          <el-button type="primary" @click="handleAdd">
+          <el-button type="primary" @click="handleAdd" v-permission="'role:add'">
             <el-icon><Plus /></el-icon>新增
           </el-button>
         </div>
@@ -26,13 +26,13 @@
         <el-table-column prop="create_time" label="创建时间" min-width="180" />
         <el-table-column label="操作" width="280" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'role:edit'">编辑</el-button>
             <el-divider direction="vertical" />
-            <el-button type="success" size="small" link @click="handlePermission(row)">权限</el-button>
+            <el-button type="success" size="small" link @click="handlePermission(row)" v-permission="'role:permission'">权限</el-button>
             <el-divider direction="vertical" />
-            <el-button type="warning" size="small" link @click="handleModulePermission(row)">模块权限</el-button>
+            <el-button type="warning" size="small" link @click="handleModulePermission(row)" v-permission="'role:modulePermission'">模块权限</el-button>
             <el-divider direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'role:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -71,7 +71,11 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="permissionDialogVisible" title="权限设置" width="600px" destroy-on-close>
+    <el-dialog v-model="permissionDialogVisible" title="权限设置" width="700px" destroy-on-close>
+      <div class="permission-tip">
+        <el-icon><InfoFilled /></el-icon>
+        <span>勾选菜单权限可访问对应模块，勾选操作权限可使用添加、编辑、删除等功能</span>
+      </div>
       <el-tree
         ref="permissionTreeRef"
         :data="permissionTree"
@@ -81,7 +85,23 @@
         :default-expanded-keys="expandedKeys"
         :default-checked-keys="checkedKeys"
         class="permission-tree"
-      />
+      >
+        <template #default="{ node, data }">
+          <div class="permission-node">
+            <div class="permission-node-label">
+              <el-icon v-if="data.type === 'menu'" class="permission-node-icon menu-icon">
+                <Folder />
+              </el-icon>
+              <el-icon v-else class="permission-node-icon button-icon">
+                <Operation />
+              </el-icon>
+              <span>{{ node.label }}</span>
+            </div>
+            <el-tag v-if="data.type === 'menu'" size="small" type="primary" effect="plain" class="permission-node-tag">菜单</el-tag>
+            <el-tag v-else size="small" type="warning" effect="plain" class="permission-node-tag">操作</el-tag>
+          </div>
+        </template>
+      </el-tree>
       <template #footer>
         <el-button @click="permissionDialogVisible = false">取消</el-button>
         <el-button type="primary" @click="handleSavePermission">确定</el-button>
@@ -122,7 +142,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, InfoFilled, Folder, Operation } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
 const tableData = ref<any[]>([])
@@ -175,7 +195,8 @@ const loadData = async () => {
 
 const loadPermissionTree = async () => {
   try {
-    const res = await request.get('/menu/tree')
+    // 调用新的权限树接口，包含菜单权限和操作权限
+    const res = await request.get('/role/permissionTree')
     if (res.code === 0 || res.code === 200) {
       permissionTree.value = res.data || []
       expandedKeys.value = getAllKeys(res.data || [])
@@ -389,8 +410,54 @@ onMounted(() => {
 }
 
 .permission-tree {
-  max-height: 400px;
+  max-height: 500px;
   overflow-y: auto;
+}
+
+.permission-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  margin-bottom: 16px;
+  background-color: #ecf5ff;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #409eff;
+}
+
+.permission-tip .el-icon {
+  font-size: 16px;
+}
+
+.permission-node {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding-right: 8px;
+}
+
+.permission-node-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.permission-node-icon {
+  font-size: 14px;
+}
+
+.permission-node-icon.menu-icon {
+  color: #409eff;
+}
+
+.permission-node-icon.button-icon {
+  color: #e6a23c;
+}
+
+.permission-node-tag {
+  margin-left: 8px;
 }
 
 .module-perm-tip {

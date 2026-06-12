@@ -7,7 +7,7 @@
             <span class="card-title">页面列表</span>
             <span class="card-desc">管理小程序中展示的页面，支持原生页和 H5 webview 页</span>
           </div>
-          <el-button type="primary" @click="handleAdd">新增页面</el-button>
+          <el-button type="primary" @click="handleAdd" v-permission="'miniapp-page:add'">新增页面</el-button>
         </div>
       </template>
 
@@ -30,7 +30,7 @@
 
       <!-- 批量操作 -->
       <div class="batch-actions" v-if="selectedIds.length > 0">
-        <el-button type="danger" @click="handleBatchDelete">批量删除（{{ selectedIds.length }}）</el-button>
+        <el-button type="danger" @click="handleBatchDelete" v-permission="'miniapp-page:batchDelete'">批量删除（{{ selectedIds.length }}）</el-button>
       </div>
 
       <!-- 表格 -->
@@ -56,13 +56,13 @@
         <el-table-column prop="sort" label="排序" width="70" />
         <el-table-column prop="status" label="状态" width="80">
           <template #default="{ row }">
-            <el-switch :model-value="row.status === 1" @change="(val) => handleUpdateStatus(row, val)" />
+            <el-switch :model-value="row.status === 1" @change="(val) => handleUpdateStatus(row, val)" v-permission="'miniapp-page:updateStatus'" />
           </template>
         </el-table-column>
         <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" link size="small" @click="handleEdit(row)">编辑</el-button>
-            <el-button type="danger" link size="small" @click="handleDelete(row)">删除</el-button>
+            <el-button type="primary" link size="small" @click="handleEdit(row)" v-permission="'miniapp-page:edit'">编辑</el-button>
+            <el-button type="danger" link size="small" @click="handleDelete(row)" v-permission="'miniapp-page:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

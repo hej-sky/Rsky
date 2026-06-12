@@ -7,7 +7,7 @@
             <span class="card-title">系统配置</span>
             <span class="card-desc">管理系统全局配置参数</span>
           </div>
-          <el-button type="primary" @click="handleSave">
+          <el-button type="primary" @click="handleSave" v-permission="'config:save'">
             <el-icon><Check /></el-icon>保存配置
           </el-button>
         </div>

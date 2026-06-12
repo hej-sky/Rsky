@@ -7,7 +7,7 @@
             <span class="card-title">广告位管理</span>
             <span class="card-desc">管理网站广告位</span>
           </div>
-          <el-button type="primary" @click="handleAdd">
+          <el-button type="primary" @click="handleAdd" v-permission="'advert-position:add'">
             <el-icon><Plus /></el-icon>新增广告位
           </el-button>
         </div>
@@ -32,9 +32,9 @@
         </el-table-column>
         <el-table-column label="操作" width="160" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'advert-position:edit'">编辑</el-button>
             <el-divider direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'advert-position:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

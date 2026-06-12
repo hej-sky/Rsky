@@ -523,6 +523,7 @@ Route::group($adminPrefix, function () {
         Route::get('role/list', '\\app\\controller\\admin\\RoleController/list');
         Route::get('role/all', '\\app\\controller\\admin\\RoleController/all');
         Route::get('role/detail/:id', '\\app\\controller\\admin\\RoleController/detail');
+        Route::get('role/permissionTree', '\\app\\controller\\admin\\RoleController/getPermissionTree');
         Route::post('role/add', '\\app\\controller\\admin\\RoleController/add');
         Route::post('role/edit/:id', '\\app\\controller\\admin\\RoleController/edit');
         Route::post('role/delete/:id', '\\app\\controller\\admin\\RoleController/delete');
@@ -530,6 +531,14 @@ Route::group($adminPrefix, function () {
         Route::post('role/permission/:id', '\\app\\controller\\admin\\RoleController/setPermission');
         Route::get('role/modulePermission/:id', '\\app\\controller\\admin\\RoleController/getModulePermission');
         Route::post('role/modulePermission/:id', '\\app\\controller\\admin\\RoleController/setModulePermission');
+
+        // 操作日志管理
+        Route::get('operation-log/list', '\\app\\controller\\admin\\OperationLogController/list');
+        Route::get('operation-log/detail/:id', '\\app\\controller\\admin\\OperationLogController/detail');
+        Route::post('operation-log/clean', '\\app\\controller\\admin\\OperationLogController/clean');
+        Route::get('operation-log/stats', '\\app\\controller\\admin\\OperationLogController/stats');
+        Route::get('operation-log/modules', '\\app\\controller\\admin\\OperationLogController/modules');
+        Route::get('operation-log/operationTypes', '\\app\\controller\\admin\\OperationLogController/operationTypes');
 
         // 菜单管理
         Route::get('menu/list', '\\app\\controller\\admin\\MenuController/list');
@@ -1241,6 +1250,7 @@ Route::group($adminPrefix, function () {
         \app\middleware\Auth::class,
         \app\middleware\Csrf::class,       // CSRF 防护：写操作校验 X-CSRF-Token
         \app\middleware\PermissionCheck::class,
+        \app\middleware\OperationLog::class,  // 操作日志记录
     ]);
 });
 

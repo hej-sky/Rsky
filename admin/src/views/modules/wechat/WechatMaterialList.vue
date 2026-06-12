@@ -8,7 +8,7 @@
             <span class="card-desc">管理微信公众号素材</span>
           </div>
           <div class="card-actions">
-            <el-button type="primary" @click="handleUpload">
+            <el-button type="primary" @click="handleUpload" v-permission="'wechat-material:upload'">
               <el-icon><Upload /></el-icon>上传素材
             </el-button>
             <el-button type="default" @click="handleSync">
@@ -90,7 +90,7 @@
       </el-form>
       <template #footer>
         <el-button @click="uploadDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmitUpload">上传</el-button>
+        <el-button type="primary" @click="handleSubmitUpload" v-permission="'wechat-material:upload'">上传</el-button>
       </template>
     </el-dialog>
 

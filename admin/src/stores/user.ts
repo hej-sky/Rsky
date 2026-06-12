@@ -10,6 +10,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { clearAuthCache } from '@/router'
+import { clearPermissions } from '@/utils/permission'
 
 /**
  * 管理员用户信息结构（与后端 /admin/info 保持一致）
@@ -62,11 +63,14 @@ export const useUserStore = defineStore('user', () => {
    * 登出用户
    *
    * 修复 P0-8: 同时清空路由鉴权缓存，避免下次进入时仍用旧缓存
+   * 修复：登出时清空权限数据
    */
   const logout = () => {
     token.value = ''
     userInfo.value = null
     localStorage.removeItem('token')
+    // 清空权限数据
+    clearPermissions()
     // 修复 P0-8: 清空路由鉴权缓存
     clearAuthCache()
   }

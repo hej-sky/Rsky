@@ -30,7 +30,7 @@
       <template #header>
         <div style="display: flex; justify-content: space-between; align-items: center">
           <span style="font-weight: 600">{{ tabTitle }}</span>
-          <el-button type="primary" size="small" @click="handleAdd">添加</el-button>
+          <el-button type="primary" size="small" @click="handleAdd" v-permission="'wechat-autoreply:add'">添加</el-button>
         </div>
       </template>
 
@@ -51,10 +51,10 @@
         </el-table-column>
         <el-table-column label="操作" width="160" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" @click="handleEdit(row)" v-permission="'wechat-autoreply:edit'">编辑</el-button>
             <el-popconfirm title="确定要删除吗？" @confirm="handleDelete(row.id)">
               <template #reference>
-                <el-button type="danger" size="small">删除</el-button>
+                <el-button type="danger" size="small" v-permission="'wechat-autoreply:delete'">删除</el-button>
               </template>
             </el-popconfirm>
           </template>
@@ -189,7 +189,7 @@
 
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmit" :loading="submitLoading">保存</el-button>
+        <el-button type="primary" @click="handleSubmit" :loading="submitLoading" v-permission="'wechat-autoreply:edit'">保存</el-button>
       </template>
     </el-dialog>
 

@@ -138,6 +138,7 @@ import { ElMessage } from 'element-plus'
 import { Refresh, User, Lock, Key } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import request from '@/utils/request'
+import { setPermissions } from '@/utils/permission'
 import type { FormInstance, FormRules } from 'element-plus'
 import config from '@/config'
 
@@ -193,6 +194,15 @@ const handleLogin = async () => {
       // 保存登录凭证和用户信息
       userStore.setToken(res.data.token)
       userStore.setUserInfo(res.data.user)
+      // 获取用户权限信息并存储到 localStorage
+      try {
+        const infoRes = await request.get('/auth/info')
+        if (infoRes.data && infoRes.data.permissions) {
+          setPermissions(infoRes.data.permissions)
+        }
+      } catch (err) {
+        console.error('获取权限信息失败', err)
+      }
       ElMessage.success('登录成功')
       // 跳转到首页
       router.push('/')

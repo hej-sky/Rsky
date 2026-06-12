@@ -86,6 +86,13 @@ const manualBaseRoutes: RouteRecordRaw[] = [
         component: () => import('../views/UserList.vue'),
         meta: { title: '用户管理' }
       },
+      // 操作日志页
+      {
+        path: 'operation-log/list',
+        name: 'OperationLogList',
+        component: () => import('../views/OperationLogList.vue'),
+        meta: { title: '操作日志' }
+      },
       // 系统用户页（重定向到用户管理）
       {
         path: 'system/user',

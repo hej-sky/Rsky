@@ -8,7 +8,7 @@
             <span class="card-desc">管理微信公众号菜单</span>
           </div>
           <div class="card-actions">
-            <el-button type="primary" @click="handleAdd">
+            <el-button type="primary" @click="handleAdd" v-permission="'wechat-menu:add'">
               <el-icon><Plus /></el-icon>新增菜单
             </el-button>
             <el-button type="default" @click="handleSync">
@@ -32,9 +32,9 @@
         <el-table-column prop="sort" label="排序" width="100" align="center" />
         <el-table-column label="操作" width="160" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'wechat-menu:edit'">编辑</el-button>
             <el-divider direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'wechat-menu:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -86,7 +86,7 @@
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmit">确定</el-button>
+        <el-button type="primary" @click="handleSubmit" v-permission="'wechat-menu:edit'">确定</el-button>
       </template>
     </el-dialog>
   </div>

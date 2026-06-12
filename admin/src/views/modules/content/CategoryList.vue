@@ -7,7 +7,7 @@
             <span class="card-title">分类管理</span>
             <span class="card-desc">管理内容分类及排序，支持多级分类</span>
           </div>
-          <el-button type="primary" @click="handleAdd(null)">
+          <el-button type="primary" @click="handleAdd(null)" v-permission="'category:add'">
             <el-icon><Plus /></el-icon>新增
           </el-button>
         </div>
@@ -57,13 +57,13 @@
         <el-table-column prop="create_time" label="创建时间" min-width="180" />
         <el-table-column label="操作" width="240" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="success" size="small" link @click="handleAddChild(row)" :disabled="row.parent_id !== 0">
+            <el-button type="success" size="small" link @click="handleAddChild(row)" :disabled="row.parent_id !== 0" v-permission="'category:add'">
               <el-icon><Plus /></el-icon>子类
             </el-button>
             <el-divider direction="vertical" />
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'category:edit'">编辑</el-button>
             <el-divider direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'category:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

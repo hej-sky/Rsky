@@ -7,7 +7,7 @@
             <span class="card-title">内容管理</span>
             <span class="card-desc">管理文章、新闻等内容发布</span>
           </div>
-          <el-button type="primary" @click="handleAdd">
+          <el-button type="primary" @click="handleAdd" v-permission="'content:add'">
             <el-icon><Plus /></el-icon>新增
           </el-button>
         </div>
@@ -48,7 +48,7 @@
       </div>
       <div v-if="selectedRows.length > 0" class="batch-action-bar">
         <span class="batch-tip">已选择 {{ selectedRows.length }} 项</span>
-        <el-button type="danger" size="small" @click="handleBatchDelete">批量删除</el-button>
+        <el-button type="danger" size="small" @click="handleBatchDelete" v-permission="'content:batchDelete'">批量删除</el-button>
         <el-button type="primary" size="small" @click="moveCategoryDialogVisible = true">移动分类</el-button>
         <el-button type="success" size="small" @click="addFlagDialogVisible = true">增加属性</el-button>
         <el-button type="warning" size="small" @click="removeFlagDialogVisible = true">删除属性</el-button>
@@ -102,7 +102,7 @@
         </el-table-column>
         <el-table-column label="操作" width="320" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'content:edit'">编辑</el-button>
             <el-divider direction="vertical" />
             <el-button type="success" size="small" link @click="handlePreview(row)">预览</el-button>
             <el-divider direction="vertical" />
@@ -110,7 +110,7 @@
             <el-divider direction="vertical" />
             <el-button type="info" size="small" link @click="handleShare(row)">分享</el-button>
             <el-divider direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'content:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

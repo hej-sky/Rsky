@@ -7,7 +7,7 @@
             <span class="card-title">万能API接口管理</span>
             <span class="card-desc">自定义SQL查询接口，通过配置SQL模板动态返回数据库数据</span>
           </div>
-          <el-button type="primary" @click="handleAdd">
+          <el-button type="primary" @click="handleAdd" v-permission="'custom-api-rule:add'">
             <el-icon><Plus /></el-icon>新增接口
           </el-button>
         </div>
@@ -67,6 +67,7 @@
               :active-value="1"
               :inactive-value="0"
               @change="handleToggleStatus(row)"
+              v-permission="'custom-api-rule:toggleStatus'"
             />
           </template>
         </el-table-column>
@@ -74,11 +75,11 @@
         <el-table-column prop="update_time" label="更新时间" min-width="170" />
         <el-table-column label="操作" width="240" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'custom-api-rule:edit'">编辑</el-button>
             <el-divider direction="vertical" />
             <el-button type="success" size="small" link @click="handleCopy(row)">复制</el-button>
             <el-divider direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'custom-api-rule:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

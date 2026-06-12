@@ -40,9 +40,9 @@
       </div>
       <div v-if="selectedRows.length > 0" class="batch-action-bar">
         <span class="batch-tip">已选择 {{ selectedRows.length }} 项</span>
-        <el-button type="danger" size="small" @click="handleBatchDelete">批量删除</el-button>
-        <el-button type="success" size="small" @click="handleBatchCheck(1)">审核通过</el-button>
-        <el-button type="warning" size="small" @click="handleBatchCheck(0)">取消审核</el-button>
+        <el-button type="danger" size="small" @click="handleBatchDelete" v-permission="'guestbook:batchDelete'">批量删除</el-button>
+        <el-button type="success" size="small" @click="handleBatchCheck(1)" v-permission="'guestbook:check'">审核通过</el-button>
+        <el-button type="warning" size="small" @click="handleBatchCheck(0)" v-permission="'guestbook:check'">取消审核</el-button>
         <el-button size="small" @click="clearSelection">取消选择</el-button>
       </div>
       <el-table :data="tableData" style="width: 100%" stripe @selection-change="handleSelectionChange">
@@ -63,9 +63,9 @@
           <template #default="{ row }">
             <el-button type="primary" size="small" link @click="handleDetail(row)">详情</el-button>
             <el-divider direction="vertical" />
-            <el-button type="success" size="small" link @click="handleReply(row)">回复</el-button>
+            <el-button type="success" size="small" link @click="handleReply(row)" v-permission="'guestbook:reply'">回复</el-button>
             <el-divider direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'guestbook:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

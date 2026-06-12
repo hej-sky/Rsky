@@ -14,6 +14,7 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router'
 import pinia from './stores'
+import { permission } from './directives/permission'
 // 修复 P1-16: 使用预编译 CSS（已预处理的 chunk CSS），按需组件的 CSS 由构建工具自动注入
 import 'element-plus/theme-chalk/index.css'
 // 中文语言包：在 App.vue 中通过 el-config-provider 全局配置
@@ -22,4 +23,5 @@ const app = createApp(App)
 
 app.use(router)
 app.use(pinia)
+app.directive('permission', permission)
 app.mount('#app')

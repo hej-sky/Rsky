@@ -7,7 +7,7 @@
             <span class="card-title">用户管理</span>
             <span class="card-desc">管理前台注册用户信息</span>
           </div>
-          <el-button type="primary" @click="handleAdd">
+          <el-button type="primary" @click="handleAdd" v-permission="'user:add'">
             <el-icon><Plus /></el-icon>新增
           </el-button>
         </div>
@@ -41,13 +41,13 @@
           <template #default="{ row }">
             <el-button type="primary" size="small" link @click="handleView(row)">查看</el-button>
             <el-divider direction="vertical" />
-            <el-button type="warning" size="small" link @click="handleChangePassword(row)">改密</el-button>
+            <el-button type="warning" size="small" link @click="handleChangePassword(row)" v-permission="'user:password'">改密</el-button>
             <el-divider direction="vertical" />
             <el-button v-if="wechatModuleInstalled && wechatServiceEnabled" type="success" size="small" link @click="handleBindWechat(row)" :loading="bindingRow === row.id">
               <el-icon><ChatDotRound /></el-icon>{{ row.wechat_fan ? '查看' : '关联' }}微信
             </el-button>
             <el-divider v-if="wechatModuleInstalled && wechatServiceEnabled" direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'user:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -99,11 +99,11 @@
     <!-- 查看/编辑用户对话框 -->
     <el-dialog v-model="viewDialogVisible" title="用户详情" width="720px" destroy-on-close @closed="onViewDialogClosed">
       <div class="view-toolbar">
-        <el-button v-if="!isEditing" type="primary" @click="startEdit">
+        <el-button v-if="!isEditing" type="primary" @click="startEdit" v-permission="'user:edit'">
           <el-icon><Edit /></el-icon>编辑
         </el-button>
         <template v-else>
-          <el-button type="primary" @click="submitEdit" :loading="editLoading">保存</el-button>
+          <el-button type="primary" @click="submitEdit" :loading="editLoading" v-permission="'user:edit'">保存</el-button>
           <el-button @click="cancelEdit">取消</el-button>
         </template>
       </div>

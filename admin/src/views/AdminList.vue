@@ -7,7 +7,7 @@
             <span class="card-title">管理员管理</span>
             <span class="card-desc">管理系统管理员账号及权限分配</span>
           </div>
-          <el-button type="primary" @click="handleAdd">
+          <el-button type="primary" @click="handleAdd" v-permission="'admin:add'">
             <el-icon><Plus /></el-icon>新增
           </el-button>
         </div>
@@ -42,13 +42,13 @@
         <el-table-column prop="create_time" label="创建时间" min-width="180" />
         <el-table-column label="操作" width="280" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'admin:edit'">编辑</el-button>
             <el-divider direction="vertical" />
-            <el-button v-if="isSuperAdmin && row.id !== 1" type="warning" size="small" link @click="handleChangePassword(row)">改密</el-button>
+            <el-button v-if="isSuperAdmin && row.id !== 1" type="warning" size="small" link @click="handleChangePassword(row)" v-permission="'admin:password'">改密</el-button>
             <el-divider v-if="isSuperAdmin && row.id !== 1" direction="vertical" />
-            <el-button v-if="isSuperAdmin && row.id !== 1" type="info" size="small" link @click="handleResetPassword(row)">重置密码</el-button>
+            <el-button v-if="isSuperAdmin && row.id !== 1" type="info" size="small" link @click="handleResetPassword(row)" v-permission="'admin:resetPassword'">重置密码</el-button>
             <el-divider v-if="isSuperAdmin && row.id !== 1" direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'admin:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

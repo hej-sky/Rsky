@@ -7,7 +7,7 @@
             <span class="card-title">菜单管理</span>
             <span class="card-desc">管理系统导航菜单，支持内链/外链、排序、无限子类</span>
           </div>
-          <el-button type="primary" @click="handleAdd">
+          <el-button type="primary" @click="handleAdd" v-permission="'menu:add'">
             <el-icon><Plus /></el-icon>新增
           </el-button>
         </div>
@@ -43,9 +43,9 @@
         </el-table-column>
         <el-table-column label="操作" width="160" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'menu:edit'">编辑</el-button>
             <el-divider direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'menu:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

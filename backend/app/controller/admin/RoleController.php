@@ -6,7 +6,9 @@ use app\model\Admin;
 use app\model\Menu;
 use app\model\Module as ModuleModel;
 use app\model\ModulePermission;
+use app\model\Permission;
 use app\model\Role;
+use app\service\PermissionService;
 class RoleController extends BaseController
 {
     protected string $modelName = Role::class;
@@ -219,5 +221,37 @@ class RoleController extends BaseController
 
         ModulePermission::setRolePermissions((int) $id, $filteredPermissions);
         return $this->success(null, '模块权限设置成功');
+    }
+
+    /**
+     * 获取权限树（菜单权限+操作权限）
+     */
+    public function getPermissionTree()
+    {
+        $permissionService = new PermissionService();
+        $tree = $permissionService->getPermissionTree();
+        return $this->success($tree);
+    }
+
+    protected function validatePermissionIds($permissionIds)
+    {
+        if (empty($permissionIds) || $permissionIds === '*') {
+            return [];
+        }
+
+        $ids = explode(',', $permissionIds);
+        $ids = array_map('intval', $ids);
+        $ids = array_filter($ids);
+
+        if (empty($ids)) {
+            return [];
+        }
+
+        // 同时验证 menu 表和 permission 表中的 ID
+        $validMenuIds = Menu::whereIn('id', $ids)->column('id');
+        $validPermissionIds = Permission::whereIn('id', $ids)->column('id');
+        $validIds = array_unique(array_merge($validMenuIds, $validPermissionIds));
+        $invalidIds = array_diff($ids, $validIds);
+        return array_values($invalidIds);
     }
 }

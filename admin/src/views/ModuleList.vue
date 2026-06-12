@@ -7,7 +7,7 @@
             <span class="card-title">模块管理</span>
             <span class="card-desc">管理系统模块，支持安装和卸载插件</span>
           </div>
-          <el-button type="primary" @click="handleSync">
+          <el-button type="primary" @click="handleSync" v-permission="'module:sync'">
             <el-icon><Refresh /></el-icon>同步模块
           </el-button>
         </div>
@@ -35,12 +35,12 @@
                 <div class="module-actions">
                   <el-button v-if="item.is_system" type="info" size="small" disabled>不可卸载</el-button>
                   <template v-else-if="item.is_installed">
-                    <el-button type="danger" size="small" @click="handleUninstall(item)" :disabled="!canUninstall(item.code)">
+                    <el-button type="danger" size="small" @click="handleUninstall(item)" :disabled="!canUninstall(item.code)" v-permission="'module:uninstall'">
                       卸载
                     </el-button>
                   </template>
                   <template v-else>
-                    <el-button type="primary" size="small" @click="handleInstall(item)" :disabled="!canInstall(item.code)">
+                    <el-button type="primary" size="small" @click="handleInstall(item)" :disabled="!canInstall(item.code)" v-permission="'module:install'">
                       安装
                     </el-button>
                   </template>

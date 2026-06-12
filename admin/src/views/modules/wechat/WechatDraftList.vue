@@ -43,11 +43,11 @@
           <template #default="{ row }">
             <el-button type="primary" size="small" link @click="handleView(row)">查看</el-button>
             <el-divider direction="vertical" />
-            <el-button type="success" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="success" size="small" link @click="handleEdit(row)" v-permission="'wechat-draft:edit'">编辑</el-button>
             <el-divider direction="vertical" />
-            <el-button type="warning" size="small" link @click="handlePublish(row)">发布</el-button>
+            <el-button type="warning" size="small" link @click="handlePublish(row)" v-permission="'wechat-draft:publish'">发布</el-button>
             <el-divider direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'wechat-draft:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -113,7 +113,7 @@
       </el-form>
       <template #footer>
         <el-button @click="draftDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitDraftForm" :loading="draftSubmitting">确定</el-button>
+        <el-button type="primary" @click="submitDraftForm" :loading="draftSubmitting" v-permission="'wechat-draft:edit'">确定</el-button>
       </template>
     </el-dialog>
 

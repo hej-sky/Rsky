@@ -8,7 +8,7 @@
             <span class="card-desc">管理微信公众号粉丝标签</span>
           </div>
           <div class="card-actions">
-            <el-button type="primary" @click="handleSync">
+            <el-button type="primary" @click="handleSync" v-permission="'wechat-tag:sync'">
               <el-icon><Refresh /></el-icon>同步标签
             </el-button>
             <el-button type="success" @click="handleCreate">
@@ -27,7 +27,7 @@
         <el-table-column prop="updated_at" label="更新时间" width="180" />
         <el-table-column label="操作" width="260" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'wechat-tag:edit'">编辑</el-button>
             <el-divider direction="vertical" />
             <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
             <el-divider direction="vertical" />
@@ -72,7 +72,7 @@
       </el-form>
       <template #footer>
         <el-button @click="tagDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitTagForm" :loading="tagSubmitting">确定</el-button>
+        <el-button type="primary" @click="submitTagForm" :loading="tagSubmitting" v-permission="'wechat-tag:edit'">确定</el-button>
       </template>
     </el-dialog>
 

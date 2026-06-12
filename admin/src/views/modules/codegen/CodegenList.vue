@@ -7,7 +7,7 @@
             <span class="card-title">代码生成器</span>
             <span class="card-desc">管理代码生成配置，一键生成模块代码</span>
           </div>
-          <el-button type="primary" @click="handleAdd">
+          <el-button type="primary" @click="handleAdd" v-permission="'codegen:add'">
             <el-icon><Plus /></el-icon>添加配置
           </el-button>
         </div>
@@ -41,24 +41,24 @@
         <el-table-column prop="generate_time" label="生成时间" width="170" align="center" />
         <el-table-column label="操作" width="300" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'codegen:edit'">编辑</el-button>
             <el-divider direction="vertical" />
             <el-button type="success" size="small" link @click="handlePreview(row)">预览代码</el-button>
             <template v-if="row.status === 0">
               <el-divider direction="vertical" />
-              <el-button type="warning" size="small" link @click="handleGenerate(row)">生成代码</el-button>
+              <el-button type="warning" size="small" link @click="handleGenerate(row)" v-permission="'codegen:generate'">生成代码</el-button>
               <el-divider direction="vertical" />
               <el-button type="info" size="small" link @click="handleCleanup(row)">清理</el-button>
               <el-divider direction="vertical" />
-              <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+              <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'codegen:delete'">删除</el-button>
             </template>
             <template v-if="row.status === 1">
               <el-divider direction="vertical" />
-              <el-button type="danger" size="small" link @click="handleUninstall(row)">卸载</el-button>
+              <el-button type="danger" size="small" link @click="handleUninstall(row)" v-permission="'codegen:uninstall'">卸载</el-button>
             </template>
             <template v-if="row.status === 2">
               <el-divider direction="vertical" />
-              <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+              <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'codegen:delete'">删除</el-button>
               <el-divider direction="vertical" />
               <el-button type="info" size="small" link @click="handleCleanup(row)">清理</el-button>
             </template>

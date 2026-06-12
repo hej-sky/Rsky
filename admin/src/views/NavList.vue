@@ -7,7 +7,7 @@
             <span class="card-title">栏目管理</span>
             <span class="card-desc">管理前端导航栏目结构</span>
           </div>
-          <el-button type="primary" @click="handleAdd(null)">
+          <el-button type="primary" @click="handleAdd(null)" v-permission="'nav:add'">
             <el-icon><Plus /></el-icon>新增
           </el-button>
         </div>
@@ -46,13 +46,13 @@
         <el-table-column prop="pclink" label="PC链接" min-width="150" show-overflow-tooltip />
         <el-table-column label="操作" width="240" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="success" size="small" link @click="handleAddChild(row)" :disabled="row.parentid !== 0">
+            <el-button type="success" size="small" link @click="handleAddChild(row)" :disabled="row.parentid !== 0" v-permission="'nav:add'">
               <el-icon><Plus /></el-icon>子类
             </el-button>
             <el-divider direction="vertical" />
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'nav:edit'">编辑</el-button>
             <el-divider direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'nav:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

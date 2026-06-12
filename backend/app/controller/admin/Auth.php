@@ -151,6 +151,37 @@ class Auth extends BaseController
         $adminId = $this->getAdminId();
         $admin = \app\model\Admin::with('role')->find($adminId);
         $admin->hidden(['password']);
-        return $this->success($admin);
+        
+        // 获取用户权限编码列表
+        $permissions = [];
+        if ($admin->role) {
+            if ($admin->role->permission_ids === '*') {
+                // 超级管理员拥有所有权限
+                $permissions = ['*'];
+            } elseif (!empty($admin->role->permission_ids)) {
+                // 获取角色拥有的权限ID列表
+                $permissionIds = array_filter(array_map('intval', explode(',', $admin->role->permission_ids)));
+                if (!empty($permissionIds)) {
+                    // 使用 PermissionService 获取操作权限编码
+                    $permissionService = new \app\service\PermissionService();
+                    $permissions = $permissionService->getOperationPermissions($permissionIds);
+                    
+                    // 同时获取菜单权限编码
+                    $menuPermissions = \app\model\Permission::where('status', 1)
+                        ->where('type', 'menu')
+                        ->whereIn('id', $permissionIds)
+                        ->column('code');
+                    
+                    // 合并菜单权限和操作权限
+                    $permissions = array_unique(array_merge($permissions, $menuPermissions));
+                    $permissions = array_values($permissions);
+                }
+            }
+        }
+        
+        $data = $admin->toArray();
+        $data['permissions'] = $permissions;
+        
+        return $this->success($data);
     }
 }

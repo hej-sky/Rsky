@@ -7,7 +7,7 @@
             <span class="card-title">API规则管理</span>
             <span class="card-desc">管理内容API接口规则，配置字段、查询条件与缓存策略</span>
           </div>
-          <el-button type="primary" @click="handleAdd">
+          <el-button type="primary" @click="handleAdd" v-permission="'content-api-rules:add'">
             <el-icon><Plus /></el-icon>新增规则
           </el-button>
         </div>
@@ -61,6 +61,7 @@
               :active-value="1"
               :inactive-value="0"
               @change="handleToggleStatus(row)"
+              v-permission="'content-api-rules:toggleStatus'"
             />
           </template>
         </el-table-column>
@@ -68,11 +69,11 @@
         <el-table-column prop="update_time" label="更新时间" min-width="170" />
         <el-table-column label="操作" width="200" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'content-api-rules:edit'">编辑</el-button>
             <el-divider direction="vertical" />
             <el-button type="warning" size="small" link @click="handleCopy(row)">复制</el-button>
             <el-divider direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'content-api-rules:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

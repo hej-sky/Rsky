@@ -7,7 +7,7 @@
             <span class="card-title">标签管理</span>
             <span class="card-desc">管理全局自定义标签，在内容中使用 {标签别名} 格式，前端渲染时自动替换为对应的值</span>
           </div>
-          <el-button type="primary" @click="handleAdd">
+          <el-button type="primary" @click="handleAdd" v-permission="'tag:add'">
             <el-icon><Plus /></el-icon>新增标签
           </el-button>
         </div>
@@ -32,9 +32,9 @@
         </el-table-column>
         <el-table-column label="操作" width="160" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'tag:edit'">编辑</el-button>
             <el-divider direction="vertical" />
-            <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'tag:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

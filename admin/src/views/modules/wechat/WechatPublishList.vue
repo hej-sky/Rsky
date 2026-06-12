@@ -24,7 +24,7 @@
         <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="handleViewStatus(row)">查看状态</el-button>
-            <el-button v-if="row.article_id" link type="danger" @click="handleDelete(row)">删除</el-button>
+            <el-button v-if="row.article_id" link type="danger" @click="handleDelete(row)" v-permission="'wechat-publish:delete'">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
