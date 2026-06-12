@@ -138,25 +138,6 @@ class RoleController extends BaseController
         return $this->success(['role_id' => $id, 'permission_ids' => $permissions]);
     }
 
-    protected function validatePermissionIds($permissionIds)
-    {
-        if (empty($permissionIds) || $permissionIds === '*') {
-            return [];
-        }
-
-        $ids = explode(',', $permissionIds);
-        $ids = array_map('intval', $ids);
-        $ids = array_filter($ids);
-
-        if (empty($ids)) {
-            return [];
-        }
-
-        $validIds = Menu::whereIn('id', $ids)->column('id');
-        $invalidIds = array_diff($ids, $validIds);
-        return array_values($invalidIds);
-    }
-
     /**
      * 获取角色的模块操作权限
      */

@@ -1,17 +1,17 @@
 /*
  Navicat Premium Dump SQL
 
- Source Server         : cms_rsky_cn
+ Source Server         : 127.0.0.1_localhost
  Source Server Type    : MySQL
- Source Server Version : 50740 (5.7.40-log)
- Source Host           : 182.92.64.75:3306
+ Source Server Version : 50744 (5.7.44-log)
+ Source Host           : localhost:3306
  Source Schema         : cms_rsky_cn
 
  Target Server Type    : MySQL
- Target Server Version : 50740 (5.7.40-log)
+ Target Server Version : 50744 (5.7.44-log)
  File Encoding         : 65001
 
- Date: 04/06/2026 22:26:24
+ Date: 13/06/2026 00:20:23
 */
 
 SET NAMES utf8mb4;
@@ -43,7 +43,38 @@ CREATE TABLE `admin`  (
 -- Records of admin
 -- ----------------------------
 INSERT INTO `admin` VALUES (1, 'admin', '超级管理员', '$2y$12$AiZzBU3YtECAl2qedIqHPOGcH5D0tNqzNy/PzB.W1nM.wb2KeXJhS', '', '', '', 1, 1, NULL, '', '2026-05-26 20:08:28', '2026-06-02 22:37:53');
-INSERT INTO `admin` VALUES (2, 'badboy', '随心所欲', '$2y$12$0SX.LKV8pSLzf4yQLzamtOk7N1ksVnq4S8OF6pHqyVaPCp0KQ2UZa', '', '', '', 2, 1, NULL, '', '2026-06-02 21:11:49', '2026-06-02 22:36:54');
+INSERT INTO `admin` VALUES (2, 'badboy', '随心所欲', '$2y$12$Ztc/7q9Zh7Rr4azPcDc5aOqs8caSFmEduHPi5ZcN7.L1a2Y0fG5DO', '', '', '', 2, 1, NULL, '', '2026-06-02 21:11:49', '2026-06-04 21:11:21');
+
+-- ----------------------------
+-- Table structure for admin_operation_log
+-- ----------------------------
+DROP TABLE IF EXISTS `admin_operation_log`;
+CREATE TABLE `admin_operation_log`  (
+  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '日志ID',
+  `admin_id` int(11) NOT NULL COMMENT '操作人ID',
+  `admin_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '操作人姓名',
+  `operation_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '操作类型：login/logout/add/edit/delete/config/other',
+  `module` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '操作模块',
+  `action` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '操作动作',
+  `request_url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '请求URL',
+  `request_method` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '请求方法',
+  `request_data` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '请求数据（JSON）',
+  `ip` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT 'IP地址',
+  `user_agent` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '' COMMENT '用户代理',
+  `status` tinyint(1) NOT NULL DEFAULT 1 COMMENT '操作结果 1成功 0失败',
+  `error_message` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '错误信息',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '操作时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_admin_id`(`admin_id`) USING BTREE,
+  INDEX `idx_operation_type`(`operation_type`) USING BTREE,
+  INDEX `idx_module`(`module`) USING BTREE,
+  INDEX `idx_create_time`(`create_time`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '后台操作日志表' ROW_FORMAT = Dynamic;
+
+-- ----------------------------
+-- Records of admin_operation_log
+-- ----------------------------
+INSERT INTO `admin_operation_log` VALUES (1, 1, 'Unknown', 'other', 'admin', 'tree', '/api/admin/v1/menu/tree', 'GET', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36', 1, NULL, '2026-06-13 00:15:37');
 
 -- ----------------------------
 -- Table structure for advert
@@ -69,7 +100,7 @@ CREATE TABLE `advert`  (
   INDEX `position_id`(`position_id`) USING BTREE,
   INDEX `status`(`status`) USING BTREE,
   INDEX `type`(`type`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '广告表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '广告表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of advert
@@ -94,7 +125,7 @@ CREATE TABLE `advert_position`  (
   `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `slug`(`slug`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '广告位表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '广告位表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of advert_position
@@ -204,7 +235,7 @@ CREATE TABLE `code_generator`  (
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `name_en`(`name_en`) USING BTREE,
   UNIQUE INDEX `table_name`(`table_name`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '代码生成配置表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '代码生成配置表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of code_generator
@@ -234,7 +265,7 @@ CREATE TABLE `code_generator_field`  (
   `sort` int(5) NULL DEFAULT 0 COMMENT '排序',
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `generator_id`(`generator_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '代码生成字段配置表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '代码生成字段配置表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of code_generator_field
@@ -258,7 +289,7 @@ CREATE TABLE `code_generator_injection`  (
   `create_time` datetime NULL DEFAULT NULL,
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `generator_id`(`generator_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '代码生成注入记录表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '代码生成注入记录表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of code_generator_injection
@@ -280,7 +311,7 @@ CREATE TABLE `config`  (
   `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `group_key`(`group`, `key`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 27 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '系统配置表' ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB AUTO_INCREMENT = 77 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '系统配置表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of config
@@ -292,20 +323,31 @@ INSERT INTO `config` VALUES (4, 'cms', 'site_description', 'RskyCMS内容管理�
 INSERT INTO `config` VALUES (5, 'cms', 'site_copyright', 'Rsky', '版权信息', 'text', 5, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
 INSERT INTO `config` VALUES (6, 'cms', 'admin_email', 'hejmail@qq.com', '管理员邮箱', 'text', 6, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
 INSERT INTO `config` VALUES (7, 'cms', 'icp', '京ICP备10039013号-1', 'ICP备案号', 'text', 7, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
-INSERT INTO `config` VALUES (8, 'cms', 'upload_type', 'local', '上传方式', 'select', 8, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `config` VALUES (8, 'cms', 'upload_type', 'local', '存储驱动: local=本地 / oss=阿里云OSS / cos=腾讯云COS / qiniu=七牛云 / s3=标准S3/飞牛', 'select', 8, '2026-05-26 20:08:28', '2026-06-08 20:28:23');
 INSERT INTO `config` VALUES (9, 'cms', 'upload_max_size', '10', '上传大小限制(MB)', 'number', 9, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `config` VALUES (10, 'cms', 'upload_allow_ext', 'jpg,jpeg,png,gif,bmp,webp,svg', '允许上传类型', 'text', 10, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `config` VALUES (10, 'cms', 'upload_allow_ext', 'jpg,jpeg,png,gif,bmp,webp', '允许的文件扩展名（逗号分隔），不含 svg', 'text', 10, '2026-05-26 20:08:28', '2026-06-08 20:28:23');
 INSERT INTO `config` VALUES (11, 'cms', 'admin_ui_type', 'element', '后台UI主题', 'select', 11, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `config` VALUES (17, 'wechat', 'wechat_appid', 'wx0501eb4ac50b4b3c', 'AppID', 'text', 1, '2026-06-02 21:01:38', '2026-06-02 21:26:54');
-INSERT INTO `config` VALUES (18, 'wechat', 'wechat_appsecret', 'b8f7a52e4d774558eb99fe2e46966ab7', 'AppSecret', 'text', 2, '2026-06-02 21:01:38', '2026-06-02 21:26:54');
-INSERT INTO `config` VALUES (19, 'wechat', 'wechat_token', 'rskycms_token_2026', 'Token', 'text', 3, '2026-06-02 21:01:38', '2026-06-02 21:26:54');
-INSERT INTO `config` VALUES (20, 'wechat', 'wechat_aes_key', '', 'EncodingAESKey', 'text', 4, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
-INSERT INTO `config` VALUES (21, 'wechat', 'wechat_enabled', '0', '启用微信登录', 'boolean', 5, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
-INSERT INTO `config` VALUES (22, 'wechat', 'wechat_service_enabled', '1', '', 'text', 0, '2026-06-02 21:26:54', '2026-06-02 21:50:25');
-INSERT INTO `config` VALUES (23, 'wechat', 'wechat_login_enabled', '1', '', 'text', 0, '2026-06-02 21:26:54', '2026-06-02 21:50:25');
-INSERT INTO `config` VALUES (24, 'wechat', 'wechat_web_auth_enabled', '1', '', 'text', 0, '2026-06-02 21:26:54', '2026-06-02 21:50:25');
-INSERT INTO `config` VALUES (25, 'wechat', 'wechat_encoding_aes_key', '', '', 'text', 0, '2026-06-02 21:26:54', '2026-06-02 21:26:54');
-INSERT INTO `config` VALUES (26, 'wechat', 'wechat_auth_scope', 'snsapi_userinfo', '', 'text', 0, '2026-06-02 21:26:54', '2026-06-02 21:26:54');
+INSERT INTO `config` VALUES (43, 'wechat', 'wechat_appid', 'wx0501eb4ac50b4b3c', 'AppID', 'text', 1, '2026-06-04 21:24:46', '2026-06-04 22:13:27');
+INSERT INTO `config` VALUES (44, 'wechat', 'wechat_appsecret', 'b8f7a52e4d774558eb99fe2e46966ab7', 'AppSecret', 'text', 2, '2026-06-04 21:24:46', '2026-06-04 22:13:27');
+INSERT INTO `config` VALUES (45, 'wechat', 'wechat_token', 'rskycms_token_2026', 'Token', 'text', 3, '2026-06-04 21:24:46', '2026-06-04 22:13:27');
+INSERT INTO `config` VALUES (46, 'wechat', 'wechat_encoding_aes_key', '', 'EncodingAESKey', 'text', 4, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
+INSERT INTO `config` VALUES (47, 'wechat', 'wechat_service_enabled', '0', '启用微信公众号服务（总开关）', 'boolean', 5, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
+INSERT INTO `config` VALUES (48, 'wechat', 'wechat_login_enabled', '0', '启用微信快捷登录', 'boolean', 6, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
+INSERT INTO `config` VALUES (49, 'wechat', 'wechat_web_auth_enabled', '0', '启用网页授权', 'boolean', 7, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
+INSERT INTO `config` VALUES (50, 'wechat', 'wechat_auth_scope', 'snsapi_userinfo', '网页授权Scope', 'text', 8, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
+INSERT INTO `config` VALUES (51, 'cms', 'storage_access_key', '', 'S3 协议 AccessKey（阿里 OSS / 腾讯 COS / 标准 S3 / 飞牛 共用）', 'text', 12, '2026-06-08 20:28:23', '2026-06-08 20:28:23');
+INSERT INTO `config` VALUES (52, 'cms', 'storage_secret_key', '', 'S3 协议 SecretKey（同上）', 'password', 13, '2026-06-08 20:28:23', '2026-06-08 20:28:23');
+INSERT INTO `config` VALUES (53, 'cms', 'storage_endpoint', '', 'S3 协议 Endpoint；阿里/腾讯/飞牛 必填（如 https://oss-cn-hangzhou.aliyuncs.com），标准 AWS 留空', 'text', 14, '2026-06-08 20:28:23', '2026-06-08 20:28:23');
+INSERT INTO `config` VALUES (54, 'cms', 'storage_region', '', 'S3 协议 Region；标准 AWS 必填（如 us-east-1），其他可选', 'text', 15, '2026-06-08 20:28:23', '2026-06-08 20:28:23');
+INSERT INTO `config` VALUES (55, 'cms', 'storage_bucket', '', 'S3 协议 Bucket / 存储桶名称', 'text', 16, '2026-06-08 20:28:23', '2026-06-08 20:28:23');
+INSERT INTO `config` VALUES (56, 'cms', 'storage_cdn_domain', '', 'S3 协议 CDN 加速域名（选填，配置后 URL 优先使用此域名）', 'text', 17, '2026-06-08 20:28:23', '2026-06-08 20:28:23');
+INSERT INTO `config` VALUES (57, 'cms', 'storage_prefix', 'images/', 'S3 协议 路径前缀（默认 images/，按天分目录）', 'text', 18, '2026-06-08 20:28:23', '2026-06-08 20:28:23');
+INSERT INTO `config` VALUES (58, 'cms', 'qiniu_access_key', '', '七牛云 AccessKey', 'text', 19, '2026-06-08 20:28:23', '2026-06-08 20:28:23');
+INSERT INTO `config` VALUES (59, 'cms', 'qiniu_secret_key', '', '七牛云 SecretKey', 'password', 20, '2026-06-08 20:28:23', '2026-06-08 20:28:23');
+INSERT INTO `config` VALUES (60, 'cms', 'qiniu_bucket', '', '七牛云 存储桶名称', 'text', 21, '2026-06-08 20:28:23', '2026-06-08 20:28:23');
+INSERT INTO `config` VALUES (61, 'cms', 'qiniu_region', 'z0', '七牛云 区域代号: z0=华东 / z1=华北 / z2=华南 / na0=北美 / as0=东南亚', 'select', 22, '2026-06-08 20:28:23', '2026-06-08 20:28:23');
+INSERT INTO `config` VALUES (62, 'cms', 'qiniu_cdn_domain', '', '七牛云 CDN 加速域名（必填，否则无法生成可访问 URL）', 'text', 23, '2026-06-08 20:28:23', '2026-06-08 20:28:23');
+INSERT INTO `config` VALUES (63, 'cms', 'qiniu_prefix', 'images/', '七牛云 路径前缀（默认 images/）', 'text', 24, '2026-06-08 20:28:23', '2026-06-08 20:28:23');
 
 -- ----------------------------
 -- Table structure for content
@@ -349,7 +391,7 @@ CREATE TABLE `content`  (
 -- ----------------------------
 -- Records of content
 -- ----------------------------
-INSERT INTO `content` VALUES (1, '6fe802209450a36be634a3731f957be2', '6529991d', 1, 0, '', '', '新站上线', '新站上线', '', 1780406698, 1780406698, '', '新站上线', 0, '<p>新站上线</p>', '', '', '', '1,2,3,4,5', 1, 0, 1, '0', 0, 0);
+INSERT INTO `content` VALUES (1, '6fe802209450a36be634a3731f957be2', '6529991d', 1, 0, '', '', '新站上线', '新站上线', '', 1780406698, 1780667492, '', '新站上线', 0, '<p>新站上线</p>', '', '', '', '1,2,3,4,5', 1, 0, 1, '0', 0, 0);
 
 -- ----------------------------
 -- Table structure for content_access_control
@@ -372,11 +414,13 @@ CREATE TABLE `content_access_control`  (
   INDEX `idx_target_id`(`target_id`) USING BTREE,
   INDEX `idx_target_type`(`target_type`) USING BTREE,
   INDEX `idx_access_type`(`access_type`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '内容访问权限配置表' ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '内容访问权限配置表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of content_access_control
 -- ----------------------------
+INSERT INTO `content_access_control` VALUES (1, 'content', 1, 'content', 'member', '[]', 1, 200, '2026-06-05 21:28:22', '2026-06-05 21:51:33');
+INSERT INTO `content_access_control` VALUES (2, 'page', 1, 'page', 'member', '[]', 1, 200, '2026-06-05 21:45:51', '2026-06-05 21:54:12');
 
 -- ----------------------------
 -- Table structure for friendlink
@@ -395,7 +439,7 @@ CREATE TABLE `friendlink`  (
   `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `category_id`(`category_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '友情链接表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '友情链接表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of friendlink
@@ -414,7 +458,7 @@ CREATE TABLE `friendlink_category`  (
   `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
   `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '友情链接分类表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '友情链接分类表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of friendlink_category
@@ -450,7 +494,7 @@ CREATE TABLE `guestbook`  (
   INDEX `index_booktime`(`booktime`) USING BTREE,
   INDEX `index_ischeck`(`ischeck`) USING BTREE,
   INDEX `index_replyid`(`replyid`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '留言表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '留言表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of guestbook
@@ -472,7 +516,7 @@ CREATE TABLE `menu`  (
   `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
   `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 56 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '菜单表' ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB AUTO_INCREMENT = 57 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '菜单表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of menu
@@ -532,76 +576,7 @@ INSERT INTO `menu` VALUES (52, '草稿箱', NULL, '/module/wechat/drafts', 'Wech
 INSERT INTO `menu` VALUES (53, '发布管理', NULL, '/module/wechat/publishes', 'WechatPublishList', 38, 14, 1, '2026-06-04 21:24:46', '2026-06-04 22:09:17');
 INSERT INTO `menu` VALUES (54, '数据统计', NULL, '/module/wechat/stats', 'WechatStats', 38, 15, 1, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
 INSERT INTO `menu` VALUES (55, '辅助工具', NULL, '/module/wechat/helper', 'WechatHelper', 38, 16, 1, '2026-06-04 21:24:46', '2026-06-04 21:24:46');
-
--- ----------------------------
--- Table structure for menu_copy1
--- ----------------------------
-DROP TABLE IF EXISTS `menu_copy1`;
-CREATE TABLE `menu_copy1`  (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '菜单名称',
-  `icon` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '图标',
-  `path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '路由路径',
-  `component` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '组件路径',
-  `parent_id` int(11) NULL DEFAULT 0 COMMENT '父级ID',
-  `sort` int(11) NULL DEFAULT 0 COMMENT '排序',
-  `status` tinyint(1) NULL DEFAULT 1 COMMENT '状态 1显示 0隐藏',
-  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
-  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 49 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '菜单表' ROW_FORMAT = DYNAMIC;
-
--- ----------------------------
--- Records of menu_copy1
--- ----------------------------
-INSERT INTO `menu_copy1` VALUES (1, '仪表盘', 'House', '/dashboard', 'Dashboard', 0, 1, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `menu_copy1` VALUES (2, '系统管理', 'Setting', '', '', 0, 2, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `menu_copy1` VALUES (3, '管理员管理', '', '/admin/list', 'AdminList', 2, 1, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `menu_copy1` VALUES (4, '角色管理', '', '/role/list', 'RoleList', 2, 2, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `menu_copy1` VALUES (5, '菜单管理', '', '/menu/list', 'MenuList', 2, 3, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `menu_copy1` VALUES (6, '前端导航', 'Navigation', '/nav/list', 'NavList', 0, 5, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `menu_copy1` VALUES (7, '模块管理', 'Grid', '', '', 0, 5, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `menu_copy1` VALUES (8, '模块列表', 'Grid', '/module/list', 'ModuleList', 7, 0, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `menu_copy1` VALUES (9, '系统配置', '', '/config/list', 'ConfigList', 2, 4, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `menu_copy1` VALUES (10, '用户管理', 'User', '/system/user', 'UserList', 0, 4, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `menu_copy1` VALUES (11, '万能API接口', 'Connection', '/module/customapi/list', 'CustomApiRuleList', 0, 11, 1, '2026-06-02 21:01:09', '2026-06-02 21:01:09');
-INSERT INTO `menu_copy1` VALUES (12, '接口管理', NULL, '/module/customapi/list', 'CustomApiRuleList', 11, 1, 1, '2026-06-02 21:01:09', '2026-06-02 21:01:09');
-INSERT INTO `menu_copy1` VALUES (13, '代码生成器', 'MagicStick', '/module/codegen/list', 'CodegenList', 0, 12, 1, '2026-06-02 21:01:13', '2026-06-02 21:01:13');
-INSERT INTO `menu_copy1` VALUES (14, '代码生成器', NULL, '/module/codegen/list', 'CodegenList', 13, 1, 1, '2026-06-02 21:01:13', '2026-06-02 21:01:13');
-INSERT INTO `menu_copy1` VALUES (15, '添加生成配置', NULL, '/module/codegen/add', 'CodegenAdd', 13, 2, 1, '2026-06-02 21:01:13', '2026-06-02 21:01:13');
-INSERT INTO `menu_copy1` VALUES (16, '标签管理', 'Goods', '/module/tag/config', 'ModuleConfig', 0, 13, 1, '2026-06-02 21:01:16', '2026-06-02 21:01:16');
-INSERT INTO `menu_copy1` VALUES (17, '模块配置', NULL, '/module/tag/config', 'ModuleConfig', 16, 0, 1, '2026-06-02 21:01:16', '2026-06-02 21:01:16');
-INSERT INTO `menu_copy1` VALUES (18, '标签管理', NULL, '/module/tag/list', 'TagList', 16, 0, 1, '2026-06-02 21:01:16', '2026-06-02 21:01:16');
-INSERT INTO `menu_copy1` VALUES (19, '广告管理', 'Ad', '/module/advert/config', 'ModuleConfig', 0, 14, 1, '2026-06-02 21:01:20', '2026-06-02 21:01:20');
-INSERT INTO `menu_copy1` VALUES (20, '模块配置', NULL, '/module/advert/config', 'ModuleConfig', 19, 0, 1, '2026-06-02 21:01:20', '2026-06-02 21:01:20');
-INSERT INTO `menu_copy1` VALUES (21, '广告位管理', NULL, '/module/advert/position/list', 'AdvertPositionList', 19, 0, 1, '2026-06-02 21:01:20', '2026-06-02 21:01:20');
-INSERT INTO `menu_copy1` VALUES (22, '广告列表', NULL, '/module/advert/list', 'AdvertList', 19, 0, 1, '2026-06-02 21:01:20', '2026-06-02 21:01:20');
-INSERT INTO `menu_copy1` VALUES (23, '友情链接', 'Link', '/module/friendlink/config', 'ModuleConfig', 0, 15, 1, '2026-06-02 21:01:24', '2026-06-02 21:01:24');
-INSERT INTO `menu_copy1` VALUES (24, '模块配置', NULL, '/module/friendlink/config', 'ModuleConfig', 23, 0, 1, '2026-06-02 21:01:24', '2026-06-02 21:01:24');
-INSERT INTO `menu_copy1` VALUES (25, '分类管理', NULL, '/module/friendlink/category/list', 'FriendlinkCategoryList', 23, 0, 1, '2026-06-02 21:01:24', '2026-06-02 21:01:24');
-INSERT INTO `menu_copy1` VALUES (26, '链接管理', NULL, '/module/friendlink/list', 'FriendlinkList', 23, 0, 1, '2026-06-02 21:01:24', '2026-06-02 21:01:24');
-INSERT INTO `menu_copy1` VALUES (27, '留言管理', 'Setting', '/module/guestbook/config', 'ModuleConfig', 0, 16, 1, '2026-06-02 21:01:27', '2026-06-02 21:01:27');
-INSERT INTO `menu_copy1` VALUES (28, '模块配置', NULL, '/module/guestbook/config', 'ModuleConfig', 27, 0, 1, '2026-06-02 21:01:27', '2026-06-02 21:01:27');
-INSERT INTO `menu_copy1` VALUES (29, '留言列表', NULL, '/module/guestbook/list', 'GuestbookList', 27, 0, 1, '2026-06-02 21:01:27', '2026-06-02 21:01:27');
-INSERT INTO `menu_copy1` VALUES (30, '单页面管理', 'Document', '/module/page/config', 'ModuleConfig', 0, 17, 1, '2026-06-02 21:01:31', '2026-06-02 21:01:31');
-INSERT INTO `menu_copy1` VALUES (31, '模块配置', NULL, '/module/page/config', 'ModuleConfig', 30, 0, 1, '2026-06-02 21:01:31', '2026-06-02 21:01:31');
-INSERT INTO `menu_copy1` VALUES (32, '单页面列表', NULL, '/module/page/list', 'PageList', 30, 1, 1, '2026-06-02 21:01:31', '2026-06-02 21:01:31');
-INSERT INTO `menu_copy1` VALUES (33, '内容管理', 'Document', '/module/content/config', 'ModuleConfig', 0, 18, 1, '2026-06-02 21:01:34', '2026-06-02 21:01:34');
-INSERT INTO `menu_copy1` VALUES (34, '模块配置', NULL, '/module/content/config', 'ModuleConfig', 33, 0, 1, '2026-06-02 21:01:34', '2026-06-02 21:01:34');
-INSERT INTO `menu_copy1` VALUES (35, '内容列表', NULL, '/module/content/list', 'ContentList', 33, 1, 1, '2026-06-02 21:01:34', '2026-06-02 21:01:34');
-INSERT INTO `menu_copy1` VALUES (36, '分类管理', NULL, '/module/content/category/list', 'CategoryList', 33, 2, 1, '2026-06-02 21:01:34', '2026-06-02 21:01:34');
-INSERT INTO `menu_copy1` VALUES (37, '接口规则', NULL, '/module/content/api-rules', 'ApiRuleList', 33, 3, 1, '2026-06-02 21:01:34', '2026-06-02 21:01:34');
-INSERT INTO `menu_copy1` VALUES (38, '微信管理', 'Tickets', '/module/wechat/config-base', 'ModuleConfig', 0, 19, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
-INSERT INTO `menu_copy1` VALUES (39, '模块配置', NULL, '/module/wechat/config-base', 'ModuleConfig', 38, 0, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
-INSERT INTO `menu_copy1` VALUES (40, '微信配置', NULL, '/module/wechat/config', 'WechatConfig', 38, 1, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
-INSERT INTO `menu_copy1` VALUES (41, '分组管理', NULL, '/module/wechat/groups', 'WechatGroupList', 38, 2, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
-INSERT INTO `menu_copy1` VALUES (42, '微信菜单', NULL, '/module/wechat/menu', 'WechatMenuList', 38, 3, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
-INSERT INTO `menu_copy1` VALUES (43, '消息回复', NULL, '/module/wechat/auto-reply', 'AutoReplyList', 38, 4, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
-INSERT INTO `menu_copy1` VALUES (44, '消息管理', NULL, '/module/wechat/messages', 'WechatMessageList', 38, 5, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
-INSERT INTO `menu_copy1` VALUES (45, '微信场景', NULL, '/module/wechat/scenes', 'WechatSceneList', 38, 6, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
-INSERT INTO `menu_copy1` VALUES (46, '素材管理', NULL, '/module/wechat/material', 'WechatMaterialList', 38, 7, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
-INSERT INTO `menu_copy1` VALUES (47, '高级群发', NULL, '/module/wechat/mass-send', 'MassSendList', 38, 8, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
-INSERT INTO `menu_copy1` VALUES (48, '粉丝管理', NULL, '/module/wechat/users', 'WechatUserList', 38, 9, 1, '2026-06-02 21:01:38', '2026-06-02 21:01:38');
+INSERT INTO `menu` VALUES (56, '操作日志', 'Document', '/operation-log/list', 'OperationLogList', 2, 5, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
 
 -- ----------------------------
 -- Table structure for module
@@ -638,7 +613,36 @@ INSERT INTO `module` VALUES (5, 'friendlink', '友情链接', '友情链接管�
 INSERT INTO `module` VALUES (6, 'guestbook', '留言管理', '留言管理模块，提供用户提交留言、后台审核管理、留言回复、联系方式记录及IP防刷机制', '1.0.0', 'RskyCMS', 'Setting', 0, 1, 1, 16, '2026-06-02 21:01:27', NULL, '2026-06-02 20:56:20', '2026-06-02 21:49:57');
 INSERT INTO `module` VALUES (7, 'page', '单页面管理', '单页面管理模块，提供关于我们/联系方式等独立页面的增删改查、SEO优化、内容编辑及访问权限控制', '1.0.0', 'RskyCMS', 'Document', 0, 1, 1, 17, '2026-06-02 21:01:31', NULL, '2026-06-02 20:56:20', '2026-06-02 21:49:57');
 INSERT INTO `module` VALUES (8, 'content', '内容管理', '内容管理模块，提供文章/新闻等内容的增删改查、栏目管理、API输出规则、会员组访问权限控制及UUID/Slug防爬取机制', '1.0.0', 'RskyCMS', 'Document', 0, 1, 1, 18, '2026-06-02 21:01:34', NULL, '2026-06-02 20:56:20', '2026-06-02 21:49:57');
-INSERT INTO `module` VALUES (9, 'wechat', '微信管理', '微信公众号管理模块，提供微信配置、OAuth授权登录、自定义菜单、素材管理、自动回复、粉丝管理、群发消息及场景二维码功能', '1.0.0', 'RskyCMS', 'Tickets', 0, 1, 1, 19, '2026-06-02 21:01:38', NULL, '2026-06-02 20:56:20', '2026-06-02 21:49:57');
+INSERT INTO `module` VALUES (9, 'wechat', '微信管理', '微信公众号管理模块，提供微信配置、OAuth授权登录、自定义菜单、素材管理、自动回复、粉丝管理、群发消息及场景二维码功能', '1.0.0', 'RskyCMS', 'Tickets', 0, 1, 1, 19, '2026-06-04 21:24:46', '2026-06-04 21:23:32', '2026-06-02 20:56:20', '2026-06-04 21:24:46');
+
+-- ----------------------------
+-- Table structure for module_permission
+-- ----------------------------
+DROP TABLE IF EXISTS `module_permission`;
+CREATE TABLE `module_permission`  (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `role_id` int(11) NOT NULL COMMENT '角色ID',
+  `module_code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '模块代码',
+  `can_install` tinyint(1) NOT NULL DEFAULT 0 COMMENT '允许安装 1是 0否',
+  `can_uninstall` tinyint(1) NOT NULL DEFAULT 0 COMMENT '允许卸载 1是 0否',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `role_module`(`role_id`, `module_code`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 10 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '模块操作权限表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Records of module_permission
+-- ----------------------------
+INSERT INTO `module_permission` VALUES (1, 2, 'customapi', 1, 0, '2026-06-04 21:06:42', '2026-06-04 21:06:42');
+INSERT INTO `module_permission` VALUES (2, 2, 'codegen', 1, 0, '2026-06-04 21:06:42', '2026-06-04 21:06:42');
+INSERT INTO `module_permission` VALUES (3, 2, 'tag', 1, 0, '2026-06-04 21:06:42', '2026-06-04 21:06:42');
+INSERT INTO `module_permission` VALUES (4, 2, 'advert', 1, 0, '2026-06-04 21:06:42', '2026-06-04 21:06:42');
+INSERT INTO `module_permission` VALUES (5, 2, 'friendlink', 1, 0, '2026-06-04 21:06:42', '2026-06-04 21:06:42');
+INSERT INTO `module_permission` VALUES (6, 2, 'guestbook', 1, 0, '2026-06-04 21:06:42', '2026-06-04 21:06:42');
+INSERT INTO `module_permission` VALUES (7, 2, 'page', 1, 0, '2026-06-04 21:06:42', '2026-06-04 21:06:42');
+INSERT INTO `module_permission` VALUES (8, 2, 'content', 1, 0, '2026-06-04 21:06:42', '2026-06-04 21:06:42');
+INSERT INTO `module_permission` VALUES (9, 2, 'wechat', 1, 0, '2026-06-04 21:06:42', '2026-06-04 21:06:42');
 
 -- ----------------------------
 -- Table structure for nav
@@ -698,12 +702,12 @@ CREATE TABLE `page`  (
   UNIQUE INDEX `uk_uuid`(`uuid`) USING BTREE,
   UNIQUE INDEX `uk_slug`(`slug`) USING BTREE,
   INDEX `catid`(`catid`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '单页面表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '单页面表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of page
 -- ----------------------------
-INSERT INTO `page` VALUES (1, '108a049dae926536045e97af22053968', 'cda5e391', 1, 1, '关于我们', 'about', '关于我们', '关于我们', '<p>关于我们</p>', 1780406625, 'free', '', '', 0, 0);
+INSERT INTO `page` VALUES (1, '108a049dae926536045e97af22053968', 'cda5e391', 1, 1, '关于我们', 'about', '关于我们', '关于我们', '<p>关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们关于我们</p>', 1780667197, 'free', '', '', 0, 0);
 
 -- ----------------------------
 -- Table structure for permission
@@ -713,7 +717,10 @@ CREATE TABLE `permission`  (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '权限名称',
   `code` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '权限代码',
-  `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'menu' COMMENT '类型 menu|button',
+  `action` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'list' COMMENT '操作类型：list/add/edit/delete/config',
+  `route_pattern` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '路由匹配模式，如 admin/add',
+  `module_code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT '所属模块代码',
+  `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'menu' COMMENT '类型 menu=菜单 button=操作按钮',
   `parent_id` int(11) NULL DEFAULT 0 COMMENT '父级ID',
   `sort` int(11) NULL DEFAULT 0 COMMENT '排序',
   `status` tinyint(1) NULL DEFAULT 1 COMMENT '状态 1正常 0禁用',
@@ -721,16 +728,158 @@ CREATE TABLE `permission`  (
   `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `code`(`code`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 6 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '权限表' ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB AUTO_INCREMENT = 242 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '权限表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of permission
 -- ----------------------------
-INSERT INTO `permission` VALUES (1, '系统管理', 'system', 'menu', 0, 1, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `permission` VALUES (2, '管理员管理', 'admin:list', 'menu', 1, 1, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `permission` VALUES (3, '角色管理', 'role:list', 'menu', 1, 2, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `permission` VALUES (4, '权限管理', 'permission:list', 'menu', 1, 3, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `permission` VALUES (5, '菜单管理', 'menu:list', 'menu', 1, 4, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `permission` VALUES (1, '系统管理', 'system', 'list', NULL, NULL, 'menu', 0, 1, 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
+INSERT INTO `permission` VALUES (2, '管理员管理', 'admin:list', 'list', 'admin/list', 'admin', 'menu', 1, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (3, '角色管理', 'role:list', 'list', 'role/list', 'role', 'menu', 1, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (4, '菜单管理', 'menu:list', 'list', 'menu/list', 'menu', 'menu', 1, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (5, '系统配置', 'config:list', 'list', 'config/list', 'config', 'menu', 1, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (10, '添加管理员', 'admin:add', 'add', 'admin/add', 'admin', 'button', 2, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (11, '编辑管理员', 'admin:edit', 'edit', 'admin/edit', 'admin', 'button', 2, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (12, '删除管理员', 'admin:delete', 'delete', 'admin/delete', 'admin', 'button', 2, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (13, '修改密码', 'admin:password', 'config', 'admin/password', 'admin', 'button', 2, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (14, '重置密码', 'admin:resetPassword', 'config', 'admin/resetPassword', 'admin', 'button', 2, 5, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (15, '更新状态', 'admin:updateStatus', 'config', 'admin/updateStatus', 'admin', 'button', 2, 6, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (20, '添加角色', 'role:add', 'add', 'role/add', 'role', 'button', 3, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (21, '编辑角色', 'role:edit', 'edit', 'role/edit', 'role', 'button', 3, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (22, '删除角色', 'role:delete', 'delete', 'role/delete', 'role', 'button', 3, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (23, '设置权限', 'role:setPermission', 'config', 'role/permission', 'role', 'button', 3, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (24, '设置模块权限', 'role:setModulePermission', 'config', 'role/modulePermission', 'role', 'button', 3, 5, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (30, '添加菜单', 'menu:add', 'add', 'menu/add', 'menu', 'button', 4, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (31, '编辑菜单', 'menu:edit', 'edit', 'menu/edit', 'menu', 'button', 4, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (32, '删除菜单', 'menu:delete', 'delete', 'menu/delete', 'menu', 'button', 4, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (33, '更新排序', 'menu:updateSort', 'config', 'menu/updateSort', 'menu', 'button', 4, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (40, '保存配置', 'config:save', 'config', 'config/save', 'config', 'button', 5, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (50, '用户管理', 'user:list', 'list', 'user/list', 'user', 'menu', 0, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (51, '添加用户', 'user:add', 'add', 'user/add', 'user', 'button', 50, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (52, '编辑用户', 'user:edit', 'edit', 'user/edit', 'user', 'button', 50, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (53, '删除用户', 'user:delete', 'delete', 'user/delete', 'user', 'button', 50, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (54, '修改密码', 'user:password', 'config', 'user/changePassword', 'user', 'button', 50, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (55, '重置密码', 'user:resetPassword', 'config', 'user/resetPassword', 'user', 'button', 50, 5, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (56, '绑定微信', 'user:bindWechat', 'config', 'user/bindWechat', 'user', 'button', 50, 6, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (57, '解绑微信', 'user:unbindWechat', 'config', 'user/unbindWechat', 'user', 'button', 50, 7, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (58, '分配会员组', 'user:assignGroup', 'config', 'user/assign-group', 'user', 'button', 50, 8, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (59, '移除会员组', 'user:removeGroup', 'config', 'user/remove-group', 'user', 'button', 50, 9, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (60, '会员组管理', 'user-group:list', 'list', 'user-group/list', 'user-group', 'menu', 0, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (61, '添加会员组', 'user-group:add', 'add', 'user-group/add', 'user-group', 'button', 60, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (62, '编辑会员组', 'user-group:edit', 'edit', 'user-group/edit', 'user-group', 'button', 60, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (63, '删除会员组', 'user-group:delete', 'delete', 'user-group/delete', 'user-group', 'button', 60, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (64, '批量删除', 'user-group:batchDelete', 'delete', 'user-group/batch-delete', 'user-group', 'button', 60, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (65, '更新状态', 'user-group:updateStatus', 'config', 'user-group/update-status', 'user-group', 'button', 60, 5, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (70, '分类管理', 'category:list', 'list', 'category/list', 'category', 'menu', 0, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (71, '添加分类', 'category:add', 'add', 'category/add', 'category', 'button', 70, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (72, '编辑分类', 'category:edit', 'edit', 'category/edit', 'category', 'button', 70, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (73, '删除分类', 'category:delete', 'delete', 'category/delete', 'category', 'button', 70, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (80, '导航管理', 'nav:list', 'list', 'nav/list', 'nav', 'menu', 0, 5, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (81, '添加导航', 'nav:add', 'add', 'nav/add', 'nav', 'button', 80, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (82, '编辑导航', 'nav:edit', 'edit', 'nav/edit', 'nav', 'button', 80, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (83, '删除导航', 'nav:delete', 'delete', 'nav/delete', 'nav', 'button', 80, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (90, '模块管理', 'module:list', 'list', 'module/list', 'module', 'menu', 0, 6, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (91, '安装模块', 'module:install', 'config', 'module/install', 'module', 'button', 90, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (92, '卸载模块', 'module:uninstall', 'config', 'module/uninstall', 'module', 'button', 90, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (93, '保存模块配置', 'module:saveConfig', 'config', 'module/config', 'module', 'button', 90, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (100, '内容管理', 'content:list', 'list', 'content/list', 'content', 'menu', 0, 10, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (101, '添加内容', 'content:add', 'add', 'content/add', 'content', 'button', 100, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (102, '编辑内容', 'content:edit', 'edit', 'content/edit', 'content', 'button', 100, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (103, '删除内容', 'content:delete', 'delete', 'content/delete', 'content', 'button', 100, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (104, '批量删除', 'content:batchDelete', 'delete', 'content/batchDelete', 'content', 'button', 100, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (105, '批量移动分类', 'content:batchMoveCategory', 'config', 'content/batchMoveCategory', 'content', 'button', 100, 5, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (106, '保存内容配置', 'content:saveConfig', 'config', 'content/saveConfig', 'content', 'button', 100, 6, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (110, '单页管理', 'page:list', 'list', 'page/list', 'page', 'menu', 0, 11, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (111, '添加单页', 'page:add', 'add', 'page/add', 'page', 'button', 110, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (112, '编辑单页', 'page:edit', 'edit', 'page/edit', 'page', 'button', 110, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (113, '删除单页', 'page:delete', 'delete', 'page/delete', 'page', 'button', 110, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (114, '保存单页配置', 'page:saveConfig', 'config', 'page/saveConfig', 'page', 'button', 110, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (120, '标签管理', 'tag:list', 'list', 'tag/list', 'tag', 'menu', 0, 12, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (121, '添加标签', 'tag:add', 'add', 'tag/add', 'tag', 'button', 120, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (122, '编辑标签', 'tag:edit', 'edit', 'tag/edit', 'tag', 'button', 120, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (123, '删除标签', 'tag:delete', 'delete', 'tag/delete', 'tag', 'button', 120, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (124, '保存标签配置', 'tag:saveConfig', 'config', 'tag/saveConfig', 'tag', 'button', 120, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (130, '广告管理', 'advert:list', 'list', 'advert/list', 'advert', 'menu', 0, 13, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (131, '添加广告', 'advert:add', 'add', 'advert/add', 'advert', 'button', 130, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (132, '编辑广告', 'advert:edit', 'edit', 'advert/edit', 'advert', 'button', 130, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (133, '删除广告', 'advert:delete', 'delete', 'advert/delete', 'advert', 'button', 130, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (134, '保存广告配置', 'advert:saveConfig', 'config', 'advert/saveConfig', 'advert', 'button', 130, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (135, '广告位管理', 'advert-position:list', 'list', 'advert/position/list', 'advert-position', 'menu', 130, 5, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (136, '添加广告位', 'advert-position:add', 'add', 'advert/position/add', 'advert-position', 'button', 135, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (137, '编辑广告位', 'advert-position:edit', 'edit', 'advert/position/edit', 'advert-position', 'button', 135, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (138, '删除广告位', 'advert-position:delete', 'delete', 'advert/position/delete', 'advert-position', 'button', 135, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (140, '友情链接管理', 'friendlink:list', 'list', 'friendlink/list', 'friendlink', 'menu', 0, 14, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (141, '添加友情链接', 'friendlink:add', 'add', 'friendlink/add', 'friendlink', 'button', 140, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (142, '编辑友情链接', 'friendlink:edit', 'edit', 'friendlink/edit', 'friendlink', 'button', 140, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (143, '删除友情链接', 'friendlink:delete', 'delete', 'friendlink/delete', 'friendlink', 'button', 140, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (144, '保存友情链接配置', 'friendlink:saveConfig', 'config', 'friendlink/saveConfig', 'friendlink', 'button', 140, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (145, '友情链接分类', 'friendlink-category:list', 'list', 'friendlinkcategory/list', 'friendlink-category', 'menu', 140, 5, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (146, '添加友情链接分类', 'friendlink-category:add', 'add', 'friendlinkcategory/add', 'friendlink-category', 'button', 145, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (147, '编辑友情链接分类', 'friendlink-category:edit', 'edit', 'friendlinkcategory/edit', 'friendlink-category', 'button', 145, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (148, '删除友情链接分类', 'friendlink-category:delete', 'delete', 'friendlinkcategory/delete', 'friendlink-category', 'button', 145, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (150, '留言管理', 'guestbook:list', 'list', 'guestbook/list', 'guestbook', 'menu', 0, 15, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (151, '编辑留言', 'guestbook:edit', 'edit', 'guestbook/edit', 'guestbook', 'button', 150, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (152, '删除留言', 'guestbook:delete', 'delete', 'guestbook/delete', 'guestbook', 'button', 150, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (153, '审核留言', 'guestbook:check', 'config', 'guestbook/check', 'guestbook', 'button', 150, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (154, '批量审核', 'guestbook:batchCheck', 'config', 'guestbook/batchCheck', 'guestbook', 'button', 150, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (155, '批量删除', 'guestbook:batchDelete', 'delete', 'guestbook/batchDelete', 'guestbook', 'button', 150, 5, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (156, '保存留言配置', 'guestbook:saveConfig', 'config', 'guestbook/saveConfig', 'guestbook', 'button', 150, 6, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (160, '微信管理', 'wechat:list', 'list', 'wechat/config', 'wechat', 'menu', 0, 20, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (161, '保存微信配置', 'wechat:saveSettings', 'config', 'wechat/saveSettings', 'wechat', 'button', 160, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (162, '自动回复管理', 'wechat-autoreply:list', 'list', 'wechatautoreply/list', 'wechat-autoreply', 'menu', 160, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (163, '添加自动回复', 'wechat-autoreply:add', 'add', 'wechatautoreply/add', 'wechat-autoreply', 'button', 162, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (164, '编辑自动回复', 'wechat-autoreply:edit', 'edit', 'wechatautoreply/edit', 'wechat-autoreply', 'button', 162, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (165, '删除自动回复', 'wechat-autoreply:delete', 'delete', 'wechatautoreply/delete', 'wechat-autoreply', 'button', 162, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (166, '微信用户管理', 'wechatuser:list', 'list', 'wechatuser/list', 'wechatuser', 'menu', 160, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (167, '同步微信用户', 'wechatuser:sync', 'config', 'wechatuser/sync', 'wechatuser', 'button', 166, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (168, '微信分组管理', 'wechat-group:list', 'list', 'wechat/group/list', 'wechat-group', 'menu', 160, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (169, '添加微信分组', 'wechat-group:add', 'add', 'wechat/group/add', 'wechat-group', 'button', 168, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (170, '编辑微信分组', 'wechat-group:edit', 'edit', 'wechat/group/edit', 'wechat-group', 'button', 168, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (171, '删除微信分组', 'wechat-group:delete', 'delete', 'wechat/group/delete', 'wechat-group', 'button', 168, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (172, '微信菜单管理', 'wechat-menu:list', 'list', 'wechat/menu/list', 'wechat-menu', 'menu', 160, 5, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (173, '添加微信菜单', 'wechat-menu:add', 'add', 'wechat/menu/add', 'wechat-menu', 'button', 172, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (174, '编辑微信菜单', 'wechat-menu:edit', 'edit', 'wechat/menu/edit', 'wechat-menu', 'button', 172, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (175, '删除微信菜单', 'wechat-menu:delete', 'delete', 'wechat/menu/delete', 'wechat-menu', 'button', 172, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (176, '同步微信菜单', 'wechat-menu:sync', 'config', 'wechat/menu/sync', 'wechat-menu', 'button', 172, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (177, '微信消息管理', 'wechat-message:list', 'list', 'wechat/message/list', 'wechat-message', 'menu', 160, 6, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (178, '回复微信消息', 'wechat-message:reply', 'config', 'wechat/message/reply', 'wechat-message', 'button', 177, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (179, '微信素材管理', 'wechat-material:list', 'list', 'wechat/material/list', 'wechat-material', 'menu', 160, 7, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (180, '上传微信素材', 'wechat-material:upload', 'config', 'wechat/material/upload', 'wechat-material', 'button', 179, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (181, '删除微信素材', 'wechat-material:delete', 'delete', 'wechat/material/delete', 'wechat-material', 'button', 179, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (182, '微信群发管理', 'masssend:list', 'list', 'masssend/list', 'masssend', 'menu', 160, 8, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (183, '添加微信群发', 'masssend:add', 'add', 'masssend/add', 'masssend', 'button', 182, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (184, '编辑微信群发', 'masssend:edit', 'edit', 'masssend/edit', 'masssend', 'button', 182, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (185, '删除微信群发', 'masssend:delete', 'delete', 'masssend/delete', 'masssend', 'button', 182, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (186, '发送微信群发', 'masssend:send', 'config', 'masssend/send', 'masssend', 'button', 182, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (190, '小程序管理', 'miniapp:list', 'list', 'miniappconfig/getConfig', 'miniapp', 'menu', 0, 21, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (191, '保存小程序配置', 'miniapp:saveConfig', 'config', 'miniappconfig/saveConfig', 'miniapp', 'button', 190, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (192, '小程序页面管理', 'miniapp-page:list', 'list', 'miniapppage/list', 'miniapp-page', 'menu', 190, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (193, '添加小程序页面', 'miniapp-page:add', 'add', 'miniapppage/add', 'miniapp-page', 'button', 192, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (194, '编辑小程序页面', 'miniapp-page:edit', 'edit', 'miniapppage/edit', 'miniapp-page', 'button', 192, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (195, '删除小程序页面', 'miniapp-page:delete', 'delete', 'miniapppage/delete', 'miniapp-page', 'button', 192, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (196, '小程序用户管理', 'miniapp-user:list', 'list', 'miniappuser/list', 'miniapp-user', 'menu', 190, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (197, '删除小程序用户', 'miniapp-user:delete', 'delete', 'miniappuser/delete', 'miniapp-user', 'button', 196, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (200, '代码生成', 'codegen:list', 'list', 'codegen/list', 'codegen', 'menu', 0, 30, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (201, '添加代码生成', 'codegen:add', 'add', 'codegen/add', 'codegen', 'button', 200, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (202, '编辑代码生成', 'codegen:edit', 'edit', 'codegen/edit', 'codegen', 'button', 200, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (203, '删除代码生成', 'codegen:delete', 'delete', 'codegen/delete', 'codegen', 'button', 200, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (204, '生成代码', 'codegen:generate', 'config', 'codegen/generate', 'codegen', 'button', 200, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (205, '卸载代码', 'codegen:uninstall', 'config', 'codegen/uninstall', 'codegen', 'button', 200, 5, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (210, '万能API管理', 'custom-api-rule:list', 'list', 'custom-api-rule/list', 'custom-api-rule', 'menu', 0, 31, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (211, '添加万能API', 'custom-api-rule:add', 'add', 'custom-api-rule/add', 'custom-api-rule', 'button', 210, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (212, '编辑万能API', 'custom-api-rule:edit', 'edit', 'custom-api-rule/edit', 'custom-api-rule', 'button', 210, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (213, '删除万能API', 'custom-api-rule:delete', 'delete', 'custom-api-rule/delete', 'custom-api-rule', 'button', 210, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (214, '切换状态', 'custom-api-rule:toggleStatus', 'config', 'custom-api-rule/toggleStatus', 'custom-api-rule', 'button', 210, 4, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (220, '内容访问控制', 'content-access:list', 'list', 'content-access/list', 'content-access', 'menu', 0, 10, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (221, '保存访问控制', 'content-access:save', 'config', 'content-access/save', 'content-access', 'button', 220, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (222, '删除访问控制', 'content-access:delete', 'delete', 'content-access/delete', 'content-access', 'button', 220, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (223, '批量设置', 'content-access:batchSet', 'config', 'content-access/batch-set', 'content-access', 'button', 220, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (230, 'API输出规则', 'content-api-rules:list', 'list', 'content/api-rules', 'content-api-rules', 'menu', 0, 10, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (231, '添加API输出规则', 'content-api-rules:add', 'add', 'content/api-rules/add', 'content-api-rules', 'button', 230, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (232, '编辑API输出规则', 'content-api-rules:edit', 'edit', 'content/api-rules/edit', 'content-api-rules', 'button', 230, 2, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (233, '删除API输出规则', 'content-api-rules:delete', 'delete', 'content/api-rules/delete', 'content-api-rules', 'button', 230, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (240, '操作日志', 'operation-log:list', 'list', 'operation-log/list', 'operation-log', 'menu', 0, 50, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+INSERT INTO `permission` VALUES (241, '清理操作日志', 'operation-log:clean', 'config', 'operation-log/clean', 'operation-log', 'button', 240, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
 
 -- ----------------------------
 -- Table structure for role
@@ -751,7 +900,7 @@ CREATE TABLE `role`  (
 -- Records of role
 -- ----------------------------
 INSERT INTO `role` VALUES (1, '超级管理员', '拥有所有权限', '*', 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `role` VALUES (2, '开发者', '开发者', NULL, 1, '2026-06-02 21:11:29', '2026-06-02 21:11:29');
+INSERT INTO `role` VALUES (2, '开发者', '开发者', '1,5,9,10,6,8,12,14,15,18,21,22,25,26,29,32,35,36,37,40,41,42,43,44,45,46,47,48', 1, '2026-06-02 21:11:29', '2026-06-04 21:11:05');
 
 -- ----------------------------
 -- Table structure for tag
@@ -769,7 +918,7 @@ CREATE TABLE `tag`  (
   `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `slug`(`slug`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '标签表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '标签表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of tag
@@ -903,14 +1052,12 @@ CREATE TABLE `wechat_auto_reply`  (
   INDEX `status`(`status`) USING BTREE,
   INDEX `idx_link_type`(`link_type`) USING BTREE,
   INDEX `idx_link_id`(`link_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 4 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '自动回复规则表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '自动回复规则表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_auto_reply
 -- ----------------------------
-INSERT INTO `wechat_auto_reply` VALUES (1, 'subscribe', 0, 'text', '欢迎关注', '', 'page', 1, 1, '2026-06-02 22:25:27', '2026-06-02 22:25:27');
-INSERT INTO `wechat_auto_reply` VALUES (2, 'default', 0, 'text', '你好', '', 'page', 1, 1, '2026-06-02 22:25:49', '2026-06-02 22:25:49');
-INSERT INTO `wechat_auto_reply` VALUES (3, '1', 0, 'text', '你好', '', '', 0, 1, '2026-06-02 22:26:02', '2026-06-02 22:26:02');
+INSERT INTO `wechat_auto_reply` VALUES (1, 'subscribe', 0, 'text', '欢迎关注！', '', '', 0, 1, '2026-06-04 22:14:26', '2026-06-04 22:14:26');
 
 -- ----------------------------
 -- Table structure for wechat_draft
@@ -931,7 +1078,7 @@ CREATE TABLE `wechat_draft`  (
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信草稿表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信草稿表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_draft
@@ -948,7 +1095,7 @@ CREATE TABLE `wechat_group`  (
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信粉丝分组表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信粉丝分组表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_group
@@ -961,13 +1108,13 @@ DROP TABLE IF EXISTS `wechat_mass_send`;
 CREATE TABLE `wechat_mass_send`  (
   `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
   `title` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '消息标题',
-  `msg_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'text' COMMENT '消息类型 text image news',
+  `msg_type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'text' COMMENT '消息类型 text image news mpnews',
   `content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '消息内容',
   `media_id` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '微信媒体ID',
   `send_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发送时间',
-  `status` tinyint(4) NOT NULL DEFAULT 0 COMMENT '状态 0未发送 1已发送 2发送中 3发送失败',
+  `status` tinyint(4) NOT NULL DEFAULT 0 COMMENT '状态 0未发送 1已发送 2发送中 3发送失败 4已撤销',
   `tag_id` int(10) UNSIGNED NOT NULL DEFAULT 0 COMMENT '按标签群发',
-  `openids` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '按openid列表',
+  `openids` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '按openid列表（逗号分隔）',
   `msg_data_id` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '消息数据ID',
   `msg_index` int(11) NOT NULL DEFAULT 0 COMMENT '文章在图文中的位置',
   `preview_openid` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '预览openid',
@@ -976,8 +1123,9 @@ CREATE TABLE `wechat_mass_send`  (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `msg_type`(`msg_type`) USING BTREE,
-  INDEX `status`(`status`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信群发消息记录表' ROW_FORMAT = Dynamic;
+  INDEX `status`(`status`) USING BTREE,
+  INDEX `tag_id`(`tag_id`) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信群发消息记录表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_mass_send
@@ -1004,7 +1152,7 @@ CREATE TABLE `wechat_material`  (
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `type`(`type`) USING BTREE,
   INDEX `media_id`(`media_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信素材表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信素材表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_material
@@ -1021,19 +1169,19 @@ CREATE TABLE `wechat_menu`  (
   `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'click' COMMENT '菜单类型',
   `key` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '菜单KEY',
   `url` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '跳转链接',
+  `media_id` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '素材media_id',
+  `appid` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '小程序appid',
+  `pagepath` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL DEFAULT '' COMMENT '小程序页面路径',
   `sort` int(11) NOT NULL DEFAULT 0 COMMENT '排序',
   `status` tinyint(4) NOT NULL DEFAULT 1 COMMENT '状态 1启用 0禁用',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 4 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信菜单表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信菜单表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_menu
 -- ----------------------------
-INSERT INTO `wechat_menu` VALUES (1, 0, '黄金价格', 'view', '', 'https://gold.rsky.cn/', 1, 1, '2026-06-02 22:22:41', '2026-06-02 22:22:41');
-INSERT INTO `wechat_menu` VALUES (2, 0, 'RskyCMS', 'click', '', 'https://cms.rsky.cn/', 2, 1, '2026-06-02 22:23:04', '2026-06-02 22:23:43');
-INSERT INTO `wechat_menu` VALUES (3, 0, '我的菜单', 'click', '', '', 3, 1, '2026-06-02 22:23:55', '2026-06-02 22:23:55');
 
 -- ----------------------------
 -- Table structure for wechat_message
@@ -1055,19 +1203,11 @@ CREATE TABLE `wechat_message`  (
   INDEX `from_username`(`from_username`) USING BTREE,
   INDEX `msg_type`(`msg_type`) USING BTREE,
   INDEX `idx_openid`(`openid`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 9 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信消息表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信消息表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_message
 -- ----------------------------
-INSERT INTO `wechat_message` VALUES (1, 'oOd-q2EwyzPvVod7Pzcem4nPy340', '', 'gh_ed477385fda2', 'event', '事件: LOCATION', '', '', 1, '2026-06-03 06:45:48', '2026-06-03 06:45:48');
-INSERT INTO `wechat_message` VALUES (2, 'oOd-q2EwyzPvVod7Pzcem4nPy340', '', 'gh_ed477385fda2', 'event', '事件: CLICK | 按钮KEY: default_key', '', '', 1, '2026-06-03 06:45:58', '2026-06-03 06:45:58');
-INSERT INTO `wechat_message` VALUES (3, 'oOd-q2EwyzPvVod7Pzcem4nPy340', '', 'gh_ed477385fda2', 'event', '事件: CLICK | 按钮KEY: default_key', '', '', 1, '2026-06-03 06:46:04', '2026-06-03 06:46:04');
-INSERT INTO `wechat_message` VALUES (4, 'oOd-q2EwyzPvVod7Pzcem4nPy340', '', 'gh_ed477385fda2', 'event', '事件: LOCATION', '', '', 1, '2026-06-03 22:57:36', '2026-06-03 22:57:36');
-INSERT INTO `wechat_message` VALUES (5, 'oOd-q2EwyzPvVod7Pzcem4nPy340', '', 'gh_ed477385fda2', 'event', '事件: VIEW | 链接: https://gold.rsky.cn/', '', '', 1, '2026-06-03 22:57:40', '2026-06-03 22:57:40');
-INSERT INTO `wechat_message` VALUES (6, 'oOd-q2EwyzPvVod7Pzcem4nPy340', '', 'gh_ed477385fda2', 'event', '事件: CLICK | 按钮KEY: default_key', '', '', 1, '2026-06-03 22:57:42', '2026-06-03 22:57:42');
-INSERT INTO `wechat_message` VALUES (7, 'oOd-q2EwyzPvVod7Pzcem4nPy340', '', 'gh_ed477385fda2', 'event', '事件: CLICK | 按钮KEY: default_key', '', '', 1, '2026-06-03 22:57:45', '2026-06-03 22:57:45');
-INSERT INTO `wechat_message` VALUES (8, 'oOd-q2EwyzPvVod7Pzcem4nPy340', '', 'gh_ed477385fda2', 'event', '事件: LOCATION', '', '', 1, '2026-06-03 22:59:56', '2026-06-03 22:59:56');
 
 -- ----------------------------
 -- Table structure for wechat_publish
@@ -1085,7 +1225,7 @@ CREATE TABLE `wechat_publish`  (
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `draft_id`(`draft_id`) USING BTREE,
   INDEX `article_id`(`article_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信发布记录表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信发布记录表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_publish
@@ -1109,7 +1249,7 @@ CREATE TABLE `wechat_scene`  (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `scene_id`(`scene_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信场景表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信场景表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_scene
@@ -1128,7 +1268,7 @@ CREATE TABLE `wechat_tag`  (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `tag_id`(`tag_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信用户标签表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信用户标签表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_tag
@@ -1149,7 +1289,7 @@ CREATE TABLE `wechat_template`  (
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `template_id`(`template_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信模板消息表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信模板消息表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_template
@@ -1172,7 +1312,7 @@ CREATE TABLE `wechat_template_log`  (
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `openid`(`openid`) USING BTREE,
   INDEX `template_id`(`template_id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信模板发送记录表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信模板发送记录表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_template_log
@@ -1214,11 +1354,10 @@ CREATE TABLE `wechat_user`  (
   INDEX `idx_ac`(`acid`) USING BTREE,
   INDEX `idx_update_time`(`update_time`) USING BTREE,
   INDEX `idx_nickname`(`nickname`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 2 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信粉丝表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '微信粉丝表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of wechat_user
 -- ----------------------------
-INSERT INTO `wechat_user` VALUES (1, 1, 'oOd-q2EwyzPvVod7Pzcem4nPy340', '', '微信用户_oOd-q2', 0, '', '', '', 'zh_CN', '', '2026-05-31 12:12:39', '', '', '', 1, '', '', '', 0, 0, '', '2026-06-02 21:50:54', '2026-06-03 06:45:49');
 
 SET FOREIGN_KEY_CHECKS = 1;

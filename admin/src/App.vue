@@ -282,8 +282,7 @@ html, body, #app {
   }
 }
 
-/* 路由切换过渡动画由 Layout.vue scoped 样式控制，此处不再全局定义
-   避免与 Layout.vue 的 .fade-* 样式冲突导致闪屏白屏 */
+/* 路由切换由 Layout.vue 中的 Suspense + :key 直接替换，无过渡动画，避免闪屏白屏 */
 
 /* 侧边栏菜单项文字颜色 */
 .el-menu-item {

@@ -20,11 +20,7 @@
         <span class="logo-text" v-show="!settingsStore.sidebarCollapsed">RskyCMS</span>
         <span class="logo-text-mini" v-show="settingsStore.sidebarCollapsed">R</span>
       </div>
-      <!-- 侧边栏导航菜单：支持多级菜单、路由跳转、折叠模式
-           说明：Element Plus 2.10 的 el-menu-item 实际渲染 <li>（不是 <a>），
-           所以"整页刷新"问题不在 el-menu 本身。闪屏根因是下方 router-view 的
-           transition mode="out-in" 会让旧组件先完全 leave 再 enter 新组件，
-           造成 0.6s 串行白屏。已通过移除 out-in + 缩短 transition 时长修复。 -->
+      <!-- 侧边栏导航菜单：支持多级菜单、路由跳转、折叠模式 -->
       <el-menu
         :default-active="activeMenu"
         :collapse="!isMobile && settingsStore.sidebarCollapsed"
@@ -127,24 +123,22 @@
       </el-header>
       <!-- 标签页导航：多标签页切换 -->
       <Tabs v-if="settingsStore.showTagsView" />
-      <!-- 页面主内容区：路由视图 + 过渡动画
+      <!-- 页面主内容区：路由视图
            修复"闪屏白屏"：
-           1. 使用 Suspense 包裹组件，懒加载期间显示 loading 指示器，避免空白闪烁
-           2. 不设 transition mode，新旧组件同时切换，避免串行白屏
-           3. transition 时长 0.15s，视觉上几乎无感 -->
+           1. 移除 transition/suspense，避免 opacity 动画和 suspense 错误传播导致白屏
+           2. 添加 onErrorCaptured 错误边界，组件渲染出错时显示错误提示而非白屏
+           3. :key="route.path" 确保路由切换时组件正确替换 -->
       <el-main class="layout-content">
-        <router-view v-slot="{ Component }">
-          <transition name="fade">
-            <suspense>
-              <component :is="Component" />
-              <template #fallback>
-                <div class="route-loading">
-                  <el-icon class="route-loading-icon"><Loading /></el-icon>
-                  <span>加载中...</span>
-                </div>
-              </template>
-            </suspense>
-          </transition>
+        <!-- 组件渲染错误提示 -->
+        <el-result v-if="componentError" icon="error" title="页面加载失败" :sub-title="componentError.message">
+          <template #extra>
+            <el-button type="primary" @click="retryComponent">重试</el-button>
+            <el-button @click="router.push('/dashboard')">返回首页</el-button>
+          </template>
+        </el-result>
+        <!-- 正常路由视图 -->
+        <router-view v-else v-slot="{ Component }">
+          <component :is="Component" :key="route.path" />
         </router-view>
       </el-main>
     </el-container>
@@ -153,13 +147,13 @@
 
 <script setup lang="ts">
 // Vue 核心依赖
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, onErrorCaptured } from 'vue'
 // 路由相关
 import { useRouter, useRoute } from 'vue-router'
 // Element Plus 消息提示组件
 import { ElMessage, ElMessageBox } from 'element-plus'
 // Element Plus 内置图标
-import { Fold, Expand, ArrowDown, User, SwitchButton, Document, Refresh, HomeFilled, Loading } from '@element-plus/icons-vue'
+import { Fold, Expand, ArrowDown, User, SwitchButton, Document, Refresh, HomeFilled } from '@element-plus/icons-vue'
 // Element Plus 图标全集，用于动态图标解析
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 // 用户状态管理
@@ -191,6 +185,43 @@ const settingsStore = useSettingsStore()
 const menuList = ref<any[]>([])
 // 移动端检测：窗口宽度小于768px视为移动端
 const isMobile = ref(false)
+
+// 组件渲染错误状态（用于错误边界，防止白屏）
+const componentError = ref<Error | null>(null)
+
+// 捕获子组件渲染错误，阻止错误传播导致整页白屏
+// 注意：只捕获真正的渲染错误（如模板编译错误、响应式数据异常），
+// 不捕获异步业务错误（如 API 请求失败），后者由各组件自行处理
+onErrorCaptured((err) => {
+  // 跳过异步业务错误：这些错误由各组件的 try/catch 处理，
+  // 不应触发错误边界导致整个路由视图被卸载
+  const msg = err?.message || ''
+  if (
+    msg.includes('请求失败') ||
+    msg.includes('网络错误') ||
+    msg.includes('加载失败') ||
+    msg.includes('timeout') ||
+    msg.includes('服务器') ||
+    err?.name === 'AxiosError'
+  ) {
+    return false // 阻止向上传播，但不触发错误边界
+  }
+
+  console.error('[Layout] 组件渲染错误:', err)
+  componentError.value = err
+  return false // 阻止错误继续向上传播
+})
+
+// 路由变化时重置错误状态，允许新页面正常渲染
+watch(() => route.path, () => {
+  componentError.value = null
+})
+
+// 重试：清除错误状态并重新导航到当前页面
+const retryComponent = () => {
+  componentError.value = null
+  router.push(route.fullPath)
+}
 
 // 侧边栏宽度计算：移动端固定220px，桌面端根据折叠状态切换64px/220px
 const asideWidth = computed(() => {
@@ -230,10 +261,6 @@ const getMenuNameByPath = (path: string, menus: any[]): string => {
 }
 
 // 菜单选中事件处理：区分外部链接与内部路由
-// Element Plus 2.10 的 el-menu-item 实际渲染为 <li>（不是 <a>），点击触发
-// rootMenu.handleMenuItemClick → emit('select') → 此处接管导航。
-// 外部链接（http/https/mailto 等带协议的 URL）使用新窗口打开；
-// 内部路径走 SPA 路由跳转。
 const handleMenuSelect = (index: string | number) => {
   const path = String(index || '').trim()
   if (!path) return
@@ -661,34 +688,6 @@ onUnmounted(() => {
   }
 }
 
-/* 路由切换过渡动画：fade 淡入淡出
-   不设 mode，新旧组件同时切换，动画时长 0.15s，视觉上几乎无感 */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.15s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
+/* 路由切换：无过渡动画，组件直接替换，配合 onErrorCaptured 错误边界防止白屏 */
 
-/* 懒加载组件 loading 指示器 */
-.route-loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 200px;
-  color: var(--rs-text-secondary, #909399);
-  font-size: 14px;
-  gap: 12px;
-}
-.route-loading-icon {
-  font-size: 24px;
-  animation: spin 1s linear infinite;
-}
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
 </style>
