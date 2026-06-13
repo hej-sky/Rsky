@@ -57,6 +57,14 @@
         <div class="form-tip">
           支持动态参数：<code>{{ paramExample }}</code> 必填参数，<code>{{ paramWithDefaultExample }}</code> 可选参数（带默认值）
         </div>
+        <el-collapse class="sql-examples-collapse">
+          <el-collapse-item title="SQL模板示例" name="examples">
+            <div v-pre class="sql-example-item"><code>SELECT content FROM content WHERE id= {{id|1}}</code></div>
+            <div v-pre class="sql-example-item"><code>SELECT id, title, click FROM content WHERE status= {{status|1}} ORDER BY click DESC LIMIT 10</code></div>
+            <div v-pre class="sql-example-item"><code>SELECT id, title, description FROM content WHERE catid= {{catid|0}} AND status= {{status|1}} ORDER BY inputtime DESC</code></div>
+            <div v-pre class="sql-example-note">参数格式：<code>{{参数名|默认值}}</code>，如 <code>{{id|1}}</code> 表示参数名id，默认值1</div>
+          </el-collapse-item>
+        </el-collapse>
       </el-form-item>
 
       <el-form-item label="数据库表参考">
@@ -355,6 +363,51 @@ const handleSubmit = async () => {
   font-size: 12px;
   color: #909399;
   line-height: 1.4;
+}
+
+.sql-examples-collapse {
+  margin-top: 8px;
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+}
+
+.sql-examples-collapse :deep(.el-collapse-item__header) {
+  height: 36px;
+  line-height: 36px;
+  font-size: 12px;
+  color: #606266;
+  background: #f5f7fa;
+  padding: 0 12px;
+}
+
+.sql-examples-collapse :deep(.el-collapse-item__wrap) {
+  padding: 8px 12px;
+  background: #fafafa;
+}
+
+.sql-examples-collapse :deep(.el-collapse-item__content) {
+  padding-bottom: 8px;
+}
+
+.sql-example-item {
+  margin: 4px 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.sql-example-note {
+  margin-top: 6px;
+  color: #909399;
+  font-size: 12px;
+}
+
+.sql-example-item code,
+.sql-example-note code {
+  background: #e8eaed;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-size: 11px;
 }
 
 .sql-editor-wrapper {

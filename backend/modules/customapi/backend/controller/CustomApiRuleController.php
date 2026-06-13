@@ -180,7 +180,12 @@ class CustomApiRuleController extends BaseController
 
     public function testSql()
     {
-        $sql = Request::get('sql', '');
+        // 从 POST 请求体获取参数（前端发送的是 POST 请求）
+        $sql = Request::post('sql_template', '');
+        if (empty($sql)) {
+            // 兼容 GET 参数（向后兼容）
+            $sql = Request::get('sql', '');
+        }
         if (empty($sql)) {
             return $this->error('SQL语句不能为空');
         }
@@ -190,7 +195,8 @@ class CustomApiRuleController extends BaseController
             return $this->error('SQL安全校验失败: ' . $validation['message']);
         }
 
-        $requestParams = Request::except(['s', 'sql']);
+        // 获取额外参数用于 SQL 模板绑定
+        $requestParams = Request::except(['s', 'sql', 'sql_template']);
         $buildResult = CustomApiRuleModel::buildBoundSql($sql, $requestParams);
         if (!$buildResult['success']) {
             return $this->error($buildResult['message']);

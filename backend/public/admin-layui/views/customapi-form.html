@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -50,6 +50,14 @@
               <textarea name="sql_template" id="sqlTemplate" lay-verify="required" placeholder="如: SELECT * FROM {table} WHERE status = 1 ORDER BY sort ASC LIMIT {max_rows}" class="layui-textarea" style="max-width: 600px; height: 150px; font-family: Consolas, monospace;"></textarea>
               <div class="layui-form-mid layui-word-aux">
                 支持占位符：{table}=数据表名, {max_rows}=最大行数, {offset}=偏移量
+              </div>
+              <div style="margin-top:12px;padding:12px;background:#f5f7fa;border-radius:4px;font-size:12px;color:#606266;line-height:1.8;">
+                <div style="font-weight:bold;margin-bottom:6px;color:#303133;">SQL模板示例：</div>
+                <div>• 查询单个字段：<code>SELECT content FROM content WHERE id= {{id|1}}</code></div>
+                <div>• 查询多个字段：<code>SELECT id, title, content, click FROM content WHERE id= {{id|1}}</code></div>
+                <div>• 带排序和限制：<code>SELECT id, title, click, inputtime FROM content WHERE status= {{status|1}} ORDER BY click DESC LIMIT 10</code></div>
+                <div>• 多参数查询：<code>SELECT id, title, description FROM content WHERE catid= {{catid|0}} AND status= {{status|1}} ORDER BY inputtime DESC</code></div>
+                <div style="margin-top:6px;color:#909399;">参数格式：<code>{{参数名|默认值}}</code>，如 <code>{{id|1}}</code> 表示参数名id，默认值1</div>
               </div>
             </div>
           </div>

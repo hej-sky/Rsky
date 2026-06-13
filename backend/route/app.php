@@ -1141,7 +1141,7 @@ Route::group($adminPrefix, function () {
         Route::post('custom-api-rule/delete/:id', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/delete');
         Route::post('custom-api-rule/toggleStatus/:id', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/toggleStatus');
         Route::post('custom-api-rule/copy/:id', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/copy');
-        Route::post('custom-api-rule/testSql', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/testSql');
+        Route::rule('custom-api-rule/testSql', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/testSql', 'GET|POST');
         Route::get('custom-api-rule/getTableList', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/getTableList');
         Route::get('custom-api-rule/getTableFields', '\\app\\modules\\customapi\\backend\\controller\\CustomApiRuleController/getTableFields');
 

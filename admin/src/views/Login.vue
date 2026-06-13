@@ -204,8 +204,11 @@ const handleLogin = async () => {
         console.error('获取权限信息失败', err)
       }
       ElMessage.success('登录成功')
-      // 跳转到首页
-      router.push('/')
+      // 跳转到首页，使用 replace 避免历史栈问题
+      // 延迟跳转确保权限数据已保存
+      setTimeout(() => {
+        router.replace('/')
+      }, 100)
     }
   } catch (error: any) {
     console.error(error)

@@ -342,22 +342,32 @@ const handleClearCache = async () => {
   try {
     const res = await request.post('/system/clearCache')
     if (res.code === 200) {
+      // 保留 token 和权限数据，只清除其他缓存
       const token = localStorage.getItem('token')
+      const permissions = localStorage.getItem('admin_permissions')
       localStorage.clear()
       sessionStorage.clear()
       if (token) {
         localStorage.setItem('token', token)
+      }
+      if (permissions) {
+        localStorage.setItem('admin_permissions', permissions)
       }
       ElMessage.success('缓存已清除')
     } else {
       ElMessage.error(res.message || '清除缓存失败')
     }
   } catch (error) {
+    // 清除失败时也保留权限数据
     const token = localStorage.getItem('token')
+    const permissions = localStorage.getItem('admin_permissions')
     localStorage.clear()
     sessionStorage.clear()
     if (token) {
       localStorage.setItem('token', token)
+    }
+    if (permissions) {
+      localStorage.setItem('admin_permissions', permissions)
     }
     ElMessage.success('本地缓存已清除')
   }

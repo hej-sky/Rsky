@@ -26,8 +26,8 @@ class CustomApiRule extends Model
         'INSERT', 'UPDATE', 'DELETE', 'DROP', 'ALTER', 'CREATE',
         'TRUNCATE', 'RENAME', 'GRANT', 'REVOKE',
         'REPLACE', 'INTO', 'SET', 'CALL', 'HANDLER',
-        // 元数据查询
-        'SHOW', 'DESC', 'DESCRIBE', 'EXPLAIN', 'USE',
+        // 元数据查询（移除 DESC，因为 ORDER BY ... DESC 是合法用法，且 SQL 必须以 SELECT 开头）
+        'DESCRIBE', 'EXPLAIN', 'USE',
         // 时间盲注
         'SLEEP', 'BENCHMARK', 'WAITFOR', 'DBMS_LOCK',
         // 命令执行
