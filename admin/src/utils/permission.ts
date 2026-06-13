@@ -34,6 +34,10 @@ export function getPermissions(): string[] {
  */
 export function hasPermission(code: string): boolean {
   const permissions = getPermissions()
+  // 超级管理员拥有所有权限
+  if (permissions.includes('*')) {
+    return true
+  }
   return permissions.includes(code)
 }
 

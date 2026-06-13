@@ -28,9 +28,9 @@
           <template #default="{ row }">
             <el-button type="primary" size="small" link @click="handleEdit(row)" v-permission="'role:edit'">编辑</el-button>
             <el-divider direction="vertical" />
-            <el-button type="success" size="small" link @click="handlePermission(row)" v-permission="'role:permission'">权限</el-button>
+            <el-button type="success" size="small" link @click="handlePermission(row)" v-permission="'role:setPermission'">权限</el-button>
             <el-divider direction="vertical" />
-            <el-button type="warning" size="small" link @click="handleModulePermission(row)" v-permission="'role:modulePermission'">模块权限</el-button>
+            <el-button type="warning" size="small" link @click="handleModulePermission(row)" v-permission="'role:setModulePermission'">模块权限</el-button>
             <el-divider direction="vertical" />
             <el-button type="danger" size="small" link @click="handleDelete(row)" v-permission="'role:delete'">删除</el-button>
           </template>

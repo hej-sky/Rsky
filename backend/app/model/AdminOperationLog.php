@@ -39,6 +39,14 @@ class AdminOperationLog extends Model
     ];
     
     /**
+     * 获取操作类型映射
+     */
+    public static function getTypeMap(): array
+    {
+        return self::$typeMap;
+    }
+    
+    /**
      * 获取操作类型文本
      */
     public function getOperationTypeTextAttr($value, $data)

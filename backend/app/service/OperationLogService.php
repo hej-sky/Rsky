@@ -89,7 +89,7 @@ class OperationLogService
         
         // 添加操作类型文本和状态文本
         foreach ($list as &$item) {
-            $item['operation_type_text'] = AdminOperationLog::$typeMap[$item['operation_type']] ?? '未知';
+            $item['operation_type_text'] = AdminOperationLog::getTypeMap()[$item['operation_type']] ?? '未知';
             $item['status_text'] = $item['status'] == 1 ? '成功' : '失败';
         }
         
@@ -115,7 +115,7 @@ class OperationLogService
         }
         
         $data = $log->toArray();
-        $data['operation_type_text'] = AdminOperationLog::$typeMap[$data['operation_type']] ?? '未知';
+        $data['operation_type_text'] = AdminOperationLog::getTypeMap()[$data['operation_type']] ?? '未知';
         $data['status_text'] = $data['status'] == 1 ? '成功' : '失败';
         
         // 解析请求数据JSON
@@ -175,6 +175,6 @@ class OperationLogService
      */
     public function getOperationTypes(): array
     {
-        return AdminOperationLog::$typeMap;
+        return AdminOperationLog::getTypeMap();
     }
 }
