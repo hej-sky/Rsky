@@ -125,20 +125,29 @@
       <Tabs v-if="settingsStore.showTagsView" />
       <!-- 页面主内容区：路由视图
            修复"闪屏白屏"：
-           1. 移除 transition/suspense，避免 opacity 动画和 suspense 错误传播导致白屏
-           2. 添加 onErrorCaptured 错误边界，组件渲染出错时显示错误提示而非白屏
-           3. :key="route.path" 确保路由切换时组件正确替换 -->
+           1. 移除 :key="route.path"，让 Vue 复用组件，避免强制销毁重建导致白屏
+           2. 添加 KeepAlive 缓存页面，避免重复渲染
+           3. 添加 NProgress 进度条，提供视觉反馈
+           4. 添加 onErrorCaptured 错误边界，组件渲染出错时显示错误提示而非白屏
+           5. 移除 v-if/v-else 切换，避免组件销毁重建导致的闪烁 -->
       <el-main class="layout-content">
-        <!-- 组件渲染错误提示 -->
+        <!-- 路由切换 Loading 条（绝对定位，不影响内容区） -->
+        <div v-if="isRouteLoading" class="route-loading-bar"></div>
+        
+        <!-- 组件渲染错误提示（仅在有错误时显示） -->
         <el-result v-if="componentError" icon="error" title="页面加载失败" :sub-title="componentError.message">
           <template #extra>
             <el-button type="primary" @click="retryComponent">重试</el-button>
             <el-button @click="router.push('/dashboard')">返回首页</el-button>
           </template>
         </el-result>
-        <!-- 正常路由视图 -->
-        <router-view v-else v-slot="{ Component }">
-          <component :is="Component" :key="route.path" />
+        
+        <!-- 正常路由视图：使用 KeepAlive 缓存所有页面，避免重复渲染和闪烁
+             注意：不再使用 v-else，避免与错误状态切换导致的组件销毁 -->
+        <router-view v-show="!componentError" v-slot="{ Component }">
+          <keep-alive>
+            <component :is="Component" />
+          </keep-alive>
         </router-view>
       </el-main>
     </el-container>
@@ -150,6 +159,8 @@
 import { ref, computed, watch, onMounted, onUnmounted, onErrorCaptured } from 'vue'
 // 路由相关
 import { useRouter, useRoute } from 'vue-router'
+// 路由加载状态
+import { routeLoading } from '@/router'
 // Element Plus 消息提示组件
 import { ElMessage, ElMessageBox } from 'element-plus'
 // Element Plus 内置图标
@@ -185,6 +196,9 @@ const settingsStore = useSettingsStore()
 const menuList = ref<any[]>([])
 // 移动端检测：窗口宽度小于768px视为移动端
 const isMobile = ref(false)
+
+// 路由加载状态（计算属性）
+const isRouteLoading = computed(() => routeLoading.value)
 
 // 组件渲染错误状态（用于错误边界，防止白屏）
 const componentError = ref<Error | null>(null)
@@ -645,11 +659,12 @@ onUnmounted(() => {
   font-weight: 500;
 }
 
-/* 页面主内容区：内边距 + 可滚动 */
+/* 页面主内容区：内边距 + 可滚动 + 相对定位（用于 loading bar 定位） */
 .layout-content {
   padding: 20px;
   overflow-y: auto;
   background-color: var(--rs-main-bg, #f0f2f5);
+  position: relative;
 }
 
 /* 响应式：平板端适配（≤992px） */
@@ -689,5 +704,32 @@ onUnmounted(() => {
 }
 
 /* 路由切换：无过渡动画，组件直接替换，配合 onErrorCaptured 错误边界防止白屏 */
+
+/* 路由切换 Loading 条 */
+.route-loading-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--rs-primary, #667eea), transparent);
+  animation: route-loading-slide 1.2s ease-in-out infinite;
+  z-index: 10;
+}
+
+@keyframes route-loading-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* NProgress 进度条样式 */
+#nprogress .bar {
+  background: var(--rs-primary, #667eea) !important;
+  height: 3px !important;
+}
+
+#nprogress .peg {
+  box-shadow: 0 0 10px var(--rs-primary, #667eea), 0 0 5px var(--rs-primary, #667eea) !important;
+}
 
 </style>

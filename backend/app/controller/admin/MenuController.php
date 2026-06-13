@@ -27,6 +27,10 @@ class MenuController extends BaseController
         $adminId = $this->getAdminId();
         $admin = Admin::with('role')->find($adminId);
 
+        if (!$admin) {
+            return $this->error('管理员不存在或未登录');
+        }
+
         $menus = Menu::where('status', 1)->order('sort', 'asc')->order('id', 'asc')->select()->toArray();
 
         if ($admin->id == 1 || ($admin->role && $admin->role->permission_ids === '*')) {

@@ -2,10 +2,18 @@
 
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
-import { ref } from 'vue'
+import NProgress from 'nprogress'
+import 'nprogress/nprogress.css'
 import axios from 'axios'
 import config from '@/config'
 import { generateAdminAutoRoutes } from './auto-routes'
+
+// NProgress 配置
+NProgress.configure({ 
+  showSpinner: false,
+  speed: 800,
+  minimum: 0.1
+})
 
 // 手动定义的基础路由
 const manualBaseRoutes: RouteRecordRaw[] = [
@@ -217,8 +225,11 @@ let routeLoading = ref(false)
 
 // 全局前置守卫：处理权限验证
 router.beforeEach(async (to, _from, next) => {
-  // 标记路由正在加载
+  // 设置路由加载状态
   routeLoading.value = true
+  // 启动 NProgress
+  NProgress.start()
+  
   // 公开页面直接放行，无需认证
   if (to.meta.public) {
     next()
@@ -255,8 +266,11 @@ router.beforeEach(async (to, _from, next) => {
 
 // 全局后置钩子：更新页面标题
 router.afterEach((to, _from) => {
-  // 路由加载完成
+  // 完成 NProgress
+  NProgress.done()
+  // 重置路由加载状态
   routeLoading.value = false
+  
   // 根据路由meta中的title设置浏览器标签页标题
   const title = to.meta?.title
   if (title) {

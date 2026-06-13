@@ -93,7 +93,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onActivated } from 'vue'
 import { Plus, Refresh } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import request from '@/utils/request'
@@ -179,10 +179,14 @@ const getTypeTagType = (type: string) => {
 const loadData = async () => {
   try {
     const res = await request.get('/wechat/menu/list')
-    tableData.value = res.data.list || res.data
+    // 修复：优先使用 list 字段，确保是数组格式
+    const list = res.data?.list ?? res.data ?? []
+    tableData.value = Array.isArray(list) ? list : []
     parentMenuList.value = tableData.value.filter(item => !item.parent_id)
   } catch (error) {
-    console.error(error)
+    console.error('加载微信菜单失败:', error)
+    tableData.value = []
+    parentMenuList.value = []
   }
 }
 
@@ -247,6 +251,11 @@ const handleSubmit = async () => {
 }
 
 onMounted(() => {
+  loadData()
+})
+
+// KeepAlive 缓存恢复时刷新数据
+onActivated(() => {
   loadData()
 })
 </script>
