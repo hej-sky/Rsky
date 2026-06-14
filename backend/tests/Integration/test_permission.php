@@ -2,7 +2,7 @@
 /**
  * RskyCMS 权限控制验证测试脚本
  * 功能：验证权限细化和操作日志功能是否正常工作
- * 使用方法：php test_permission.php
+ * 使用方法：cd backend && php tests/Integration/test_permission.php
  */
 
 error_reporting(E_ALL);
@@ -22,16 +22,16 @@ line();
 echo "\n";
 
 // 检查是否在正确的目录
-if (!file_exists(__DIR__ . '/vendor/autoload.php')) {
+if (!file_exists(__DIR__ . '/../../vendor/autoload.php')) {
     error("请在 backend 目录下执行此脚本");
     exit(1);
 }
 
 // 加载 ThinkPHP
-require __DIR__ . '/vendor/autoload.php';
+require __DIR__ . '/../../vendor/autoload.php';
 
 // 初始化应用
-$app = new \think\App();
+$app = new \think\App(__DIR__ . '/../../');
 $app->initialize();
 
 // 获取数据库配置
@@ -294,7 +294,7 @@ echo "测试场景 6: 中间件配置验证\n";
 line();
 
 // 6.1 检查 PermissionCheck 中间件
-$middlewareFile = __DIR__ . '/app/middleware/PermissionCheck.php';
+$middlewareFile = __DIR__ . '/../../app/middleware/PermissionCheck.php';
 test("PermissionCheck 中间件文件存在", file_exists($middlewareFile));
 
 if (file_exists($middlewareFile)) {
@@ -303,11 +303,11 @@ if (file_exists($middlewareFile)) {
 }
 
 // 6.2 检查 OperationLog 中间件
-$logMiddlewareFile = __DIR__ . '/app/middleware/OperationLog.php';
+$logMiddlewareFile = __DIR__ . '/../../app/middleware/OperationLog.php';
 test("OperationLog 中间件文件存在", file_exists($logMiddlewareFile));
 
 // 6.3 检查路由配置
-$routeFile = __DIR__ . '/route/app.php';
+$routeFile = __DIR__ . '/../../route/app.php';
 if (file_exists($routeFile)) {
     $content = file_get_contents($routeFile);
     test("路由文件包含权限树接口", strpos($content, 'permissionTree') !== false);
@@ -322,7 +322,7 @@ line();
 echo "测试场景 7: 前端文件验证\n";
 line();
 
-$adminPath = dirname(__DIR__) . '/admin/src';
+$adminPath = dirname(__DIR__, 2) . '/admin/src';
 
 // 7.1 检查权限指令文件
 $permissionDirective = $adminPath . '/directives/permission.ts';

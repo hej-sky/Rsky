@@ -41,6 +41,8 @@ RskyCMS/
 │   │   ├── customapi/   # 万能API接口插件
 │   │   ├── friendlink/   # 友情链接插件
 │   │   ├── guestbook/    # 留言管理插件
+│   │   ├── miniapp/     # 微信小程序插件
+│   │   ├── order/       # 订单系统插件
 │   │   ├── page/        # 单页插件
 │   │   ├── tag/          # 标签管理插件
 │   │   └── wechat/      # 微信管理插件
@@ -172,6 +174,8 @@ RskyCMS/
 | guestbook  | 留言管理（前台留言提交、后台审核回复）                |
 | content    | 内容管理（分类管理、内容管理）                    |
 | page       | 单页管理（单页面创建、内容管理）                   |
+| order      | 订单系统（商品管理、订单管理、微信支付一体化）           |
+| miniapp    | 微信小程序（页面配置、用户管理、分享功能、支持uni-app + Vue3） |
 
 ### 前端展示功能
 
@@ -451,6 +455,29 @@ ROUTE_PREFIX_ADMIN = api/admin/v1
 | wechat\_scene       | 微信场景表   |
 | wechat\_user        | 微信粉丝表   |
 
+### 订单相关表
+
+| 表名                  | 说明      |
+| ------------------- | ------- |
+| order\_info         | 订单信息表   |
+| order\_item         | 订单商品项表  |
+| order\_payment      | 订单支付记录表 |
+| product             | 商品信息表   |
+
+### 小程序相关表
+
+| 表名                  | 说明      |
+| ------------------- | ------- |
+| miniapp\_page       | 小程序页面表  |
+| miniapp\_user       | 小程序用户表  |
+
+### 权限与日志表
+
+| 表名                    | 说明      |
+| ------------------- | ------- |
+| permission            | 权限表（细化到按钮级别） |
+| admin\_operation\_log | 管理员操作日志表 |
+
 ## Redis 智能缓存系统
 
 RskyCMS 采用智能 Redis 缓存驱动（AutoRedis），自动在 Redis 可用时提供高性能缓存，不可用时自动降级到 File 缓存，确保系统高可用性。
@@ -621,6 +648,59 @@ Enter target directory [default: W:\RskyCMS]:
 - 复制完成后等待用户确认才关闭窗口
 
 ## 更新日志
+
+### v3.7.0 (2026-06)
+
+**权限管理细化到按钮级别：**
+
+- 权限系统从菜单级细化到按钮级，支持 add/edit/delete 等操作权限控制
+- 新增 `PermissionCheck` 中间件，基于路由前缀匹配进行权限校验
+- 新增 `PermissionService` 权限服务类，提供统一权限校验方法
+- 角色权限配置支持树形结构展示，菜单权限下展开操作权限
+- 前端按钮级权限控制指令 `v-permission="'module:action'"`
+
+**操作日志功能：**
+
+- 新增 `admin_operation_log` 表，记录后台人员所有操作日志
+- 新增 `OperationLogController` 操作日志控制器
+- 新增 `AdminOperationLog` 模型
+- 日志记录包括登录、查看、添加、编辑、删除等全部操作
+- 日志查询接口：列表、详情、清理旧日志
+- 前端日志列表页面，支持筛选条件（操作人、操作类型、时间范围）
+
+**订单系统插件（Order）：**
+
+- 新增订单系统模块，商品管理、订单管理、微信支付一体化
+- 商品管理（Product）：商品列表、详情、添加、编辑、删除
+- 订单管理（Order）：订单列表、详情、状态管理
+- 微信支付（WechatPayService）：签名生成、XML转换、回调验证
+- 支付回调中间件（PaymentNotify）：处理支付结果回调
+- 订单超时自动关闭功能
+- 依赖 wechat 模块
+
+**微信小程序插件（Miniapp）：**
+
+- 新增微信小程序模块，提供页面配置、用户管理、分享功能
+- 支持 uni-app + Vue3 + uView Pro + 无界微前端
+- 小程序页面管理（MiniappPage）：页面列表、配置
+- 小程序用户管理（MiniappUser）：用户信息、OpenID关联
+- 小程序配置管理：appid、appsecret 等参数配置
+
+**测试体系重构：**
+
+- 统一测试目录结构：`tests/Unit`（单元测试）、`tests/Integration`（集成测试）
+- 新增订单模块单元测试：OrderServiceTest、WechatPayServiceTest、OrderIntegrationTest
+- 新增集成测试：订单集成测试、权限集成测试
+- 更新 PHPUnit 配置，支持 Unit 和 Integration 测试套件
+- 测试文件整理到 `tests/` 目录，删除旧的 `test/` 目录
+
+**运维脚本整理：**
+
+- 新增 `scripts/` 目录，集中管理运维脚本
+- `deploy.php`：一键部署（数据库迁移、缓存清理、权限重置）
+- `fix_permissions.php`：权限修复脚本
+- `init_permissions.php`：权限初始化脚本
+- 所有脚本路径引用已更新，支持在 `backend/` 目录下执行
 
 ### v3.6.0 (2026-05)
 

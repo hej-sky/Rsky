@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace app\modules\order\backend\test;
+namespace app\tests\Unit\Modules\Order;
 
 use PHPUnit\Framework\TestCase;
 use app\modules\order\backend\service\OrderService;

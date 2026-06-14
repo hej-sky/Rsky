@@ -8,13 +8,13 @@
  * 3. 金额不一致拦截
  * 4. 订单状态验证
  *
- * 运行方式：cd backend && php test/Mock/order_mock_test.php
+ * 运行方式：cd backend && php tests/Integration/Order/order_mock_test.php
  */
 
 declare(strict_types=1);
 
 // 引导 ThinkPHP 应用
-require __DIR__ . '/../../vendor/autoload.php';
+require __DIR__ . '/../../../vendor/autoload.php';
 
 use think\App;
 use app\modules\order\backend\model\Product;
@@ -26,7 +26,7 @@ use app\modules\order\backend\service\WechatPayService;
 use think\facade\Db;
 
 // 初始化应用
-$app = new App(dirname(__DIR__, 2) . '/');
+$app = new App(dirname(__DIR__, 3) . '/');
 $app->initialize();
 
 echo "===========================================\n";

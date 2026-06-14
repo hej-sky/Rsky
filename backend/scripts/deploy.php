@@ -2,7 +2,7 @@
 /**
  * RskyCMS 一键部署脚本
  * 功能：执行数据库迁移、清理缓存、重置权限
- * 使用方法：php deploy.php
+ * 使用方法：cd backend && php scripts/deploy.php
  */
 
 // 设置错误报告
@@ -23,13 +23,13 @@ line();
 echo "\n";
 
 // 检查是否在正确的目录
-if (!file_exists(__DIR__ . '/vendor/autoload.php')) {
+if (!file_exists(__DIR__ . '/../vendor/autoload.php')) {
     error("请在 backend 目录下执行此脚本");
     exit(1);
 }
 
 // 加载 ThinkPHP
-require __DIR__ . '/vendor/autoload.php';
+require __DIR__ . '/../vendor/autoload.php';
 
 // 初始化应用
 $app = new \think\App();
@@ -71,7 +71,7 @@ line();
 echo "步骤 2/5: 执行权限迁移脚本\n";
 line();
 
-$permissionSql = __DIR__ . '/sql/migration_permission_refinement_20260612.sql';
+$permissionSql = __DIR__ . '/../sql/fix_permission_init_20260612.sql';
 if (!file_exists($permissionSql)) {
     error("权限迁移脚本不存在：{$permissionSql}");
     exit(1);
@@ -105,7 +105,7 @@ line();
 echo "步骤 3/5: 执行操作日志迁移脚本\n";
 line();
 
-$logSql = __DIR__ . '/sql/migration_operation_log_20260612.sql';
+$logSql = __DIR__ . '/../sql/fix_permission_init_20260612.sql';
 if (!file_exists($logSql)) {
     error("操作日志迁移脚本不存在：{$logSql}");
     exit(1);
@@ -138,7 +138,7 @@ line();
 
 try {
     // 清理 ThinkPHP 缓存
-    $runtimePath = __DIR__ . '/runtime';
+    $runtimePath = __DIR__ . '/../runtime';
     if (is_dir($runtimePath)) {
         $files = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($runtimePath, RecursiveDirectoryIterator::SKIP_DOTS),
@@ -220,5 +220,5 @@ echo "2. 进入 系统管理 -> 角色管理\n";
 echo "3. 为各角色重新分配权限（包括操作权限）\n";
 echo "4. 进入 系统管理 -> 操作日志 查看日志功能\n";
 echo "\n";
-info("如需测试权限控制，请运行：php test_permission.php");
+info("如需测试权限控制，请运行：php tests/Integration/test_permission.php");
 echo "\n";

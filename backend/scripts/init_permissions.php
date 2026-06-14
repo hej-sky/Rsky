@@ -2,7 +2,7 @@
 /**
  * RskyCMS 权限初始化脚本
  * 功能：为所有角色初始化完整的权限配置（包括菜单权限和操作权限）
- * 使用方法：php init_permissions.php
+ * 使用方法：cd backend && php scripts/init_permissions.php
  */
 
 error_reporting(E_ALL);
@@ -22,13 +22,13 @@ line();
 echo "\n";
 
 // 检查是否在正确的目录
-if (!file_exists(__DIR__ . '/vendor/autoload.php')) {
+if (!file_exists(__DIR__ . '/../vendor/autoload.php')) {
     error("请在 backend 目录下执行此脚本");
     exit(1);
 }
 
 // 加载 ThinkPHP
-require __DIR__ . '/vendor/autoload.php';
+require __DIR__ . '/../vendor/autoload.php';
 
 // 初始化应用
 $app = new \think\App();
@@ -58,13 +58,13 @@ try {
     $stmt = $pdo->query("SELECT id FROM permission WHERE status = 1 ORDER BY id");
     $allPermission = $stmt->fetchAll(PDO::FETCH_COLUMN);
     
-    if (empty($allPermissions)) {
+    if (empty($allPermission)) {
         error("权限表为空，请先执行 deploy.php");
         exit(1);
     }
     
-    $allPermissionIds = implode(',', $allPermissions);
-    success("获取到 " . count($allPermissions) . " 个权限");
+    $allPermissionIds = implode(',', $allPermission);
+    success("获取到 " . count($allPermission) . " 个权限");
     
 } catch (PDOException $e) {
     error("获取权限失败：" . $e->getMessage());
@@ -140,7 +140,7 @@ line();
 
 try {
     // 清理 ThinkPHP 缓存
-    $runtimePath = __DIR__ . '/runtime';
+    $runtimePath = __DIR__ . '/../runtime';
     if (is_dir($runtimePath)) {
         $files = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($runtimePath, RecursiveDirectoryIterator::SKIP_DOTS),

@@ -36,6 +36,20 @@ RskyCMS 内容管理系统后端服务，基于 ThinkPHP 8 + PHP 8 构建的 RES
 | **wechat** | 微信用户、自动回复、素材管理、菜单管理 |
 | **content** | 内容管理、分类管理 |
 | **page** | 单页管理、页面内容 |
+| **order** | 订单系统（商品管理、订单管理、微信支付一体化） |
+| **miniapp** | 微信小程序（页面配置、用户管理、分享功能） |
+
+### 权限管理
+- **按钮级权限控制**：权限细化到 add/edit/delete 操作级别
+- **权限中间件**：`PermissionCheck` 基于路由前缀匹配校验
+- **权限服务**：`PermissionService` 提供统一权限校验方法
+- **角色权限配置**：树形结构展示，菜单权限下展开操作权限
+
+### 操作日志
+- **操作记录**：记录后台人员所有操作（登录、查看、添加、编辑、删除）
+- **日志模型**：`AdminOperationLog` 存储操作日志
+- **日志控制器**：`OperationLogController` 提供日志查询接口
+- **日志接口**：列表、详情、清理旧日志
 
 ## 技术栈
 
@@ -142,8 +156,22 @@ backend/
 │   ├── codegen/             # 代码生成器模块
 │   ├── friendlink/          # 友情链接模块
 │   ├── guestbook/           # 留言模块
+│   ├── miniapp/             # 微信小程序模块
+│   ├── order/               # 订单系统模块
 │   ├── tag/                 # 标签模块
 │   └── wechat/              # 微信模块
+├── tests/                   # 测试目录
+│   ├── Unit/                # 单元测试（无数据库依赖）
+│   │   └── Modules/Order/   # 订单模块单元测试
+│   ├── Integration/         # 集成测试（模块协作测试）
+│   │   ├── Order/           # 订单集成测试
+│   │   └── test_permission.php # 权限集成测试
+│   └── README.md            # 测试说明文档
+├── scripts/                 # 运维脚本目录
+│   ├── deploy.php           # 一键部署（数据库迁移、缓存清理）
+│   ├── fix_permissions.php  # 权限修复脚本
+│   ├── init_permissions.php # 权限初始化脚本
+│   └── README.md            # 脚本说明文档
 ├── public/                  # 公共目录
 │   ├── index.php            # 入口文件
 │   ├── router.php           # 路由入口

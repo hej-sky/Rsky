@@ -7,17 +7,17 @@
  * 
  * 使用方法：
  * cd backend
- * php test/Mock/order_integration_test.php
+ * php tests/Integration/Order/order_integration_test.php
  */
 
-require __DIR__ . '/../../vendor/autoload.php';
+require __DIR__ . '/../../../vendor/autoload.php';
 
 use think\App;
 use think\facade\Db;
 use think\facade\Log;
 
 // 初始化应用
-$app = new App(__DIR__ . '/../../');
+$app = new App(__DIR__ . '/../../../');
 $app->initialize();
 
 use app\modules\order\backend\service\OrderService;

@@ -2,7 +2,7 @@
 /**
  * RskyCMS 权限初始化修复脚本
  * 功能：修复权限迁移后角色缺少按钮权限的问题
- * 使用方法：php fix_permissions.php
+ * 使用方法：cd backend && php scripts/fix_permissions.php
  */
 
 error_reporting(E_ALL);
@@ -22,13 +22,13 @@ line();
 echo "\n";
 
 // 检查是否在正确的目录
-if (!file_exists(__DIR__ . '/vendor/autoload.php')) {
+if (!file_exists(__DIR__ . '/../vendor/autoload.php')) {
     error("请在 backend 目录下执行此脚本");
     exit(1);
 }
 
 // 加载 ThinkPHP
-require __DIR__ . '/vendor/autoload.php';
+require __DIR__ . '/../vendor/autoload.php';
 
 // 初始化应用
 $app = new \think\App();
@@ -219,7 +219,7 @@ echo "\n步骤 7: 清理系统缓存\n";
 line();
 
 try {
-    $runtimePath = __DIR__ . '/runtime';
+    $runtimePath = __DIR__ . '/../runtime';
     if (is_dir($runtimePath)) {
         $files = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($runtimePath, RecursiveDirectoryIterator::SKIP_DOTS),

@@ -24,9 +24,10 @@ rsky-cms/
 │   ├── app/                          # 应用代码
 │   ├── config/                       # 配置（含 route-prefix.php、cors.php）
 │   ├── route/app.php                 # 路由（混合模式：手动+自动）
-│   ├── modules/                      # 9 个插件模块
+│   ├── modules/                      # 11 个插件模块
 │   │   ├── advert/    content/    customapi/    friendlink/
-│   │   ├── guestbook/ page/       tag/          wechat/
+│   │   ├── guestbook/ miniapp/   order/       page/
+│   │   ├── tag/          wechat/
 │   │   └── codegen/                 # 代码生成器
 │   ├── sql/                          # 数据库脚本
 │   └── public/                       # 入口目录
@@ -41,7 +42,7 @@ rsky-cms/
     └── documents/                    # 详细技术文档
 ```
 
-### 1.2 内置模块
+### 1.2 内置模块（11 个）
 
 | 模块代码 | 名称 | 说明 |
 |---------|------|------|
@@ -54,6 +55,41 @@ rsky-cms/
 | `friendlink` | 友情链接 | 分类 + 链接管理 |
 | `guestbook` | 留言管理 | 前台提交 + 后台审核 |
 | `customapi` | 万能 API | 自定义接口输出规则 |
+| `order` | 订单系统 | 商品管理、订单管理、微信支付一体化 |
+| `miniapp` | 微信小程序 | 页面配置、用户管理、分享功能 |
+
+### 1.3 权限管理（按钮级）
+
+权限系统从菜单级细化到按钮级，支持 add/edit/delete 等操作权限控制：
+
+| 组件 | 位置 | 说明 |
+|------|------|------|
+| `PermissionCheck` | `app/middleware/PermissionCheck.php` | 权限校验中间件，基于路由前缀匹配 |
+| `PermissionService` | `app/service/PermissionService.php` | 统一权限校验方法 |
+| `Permission` | `app/model/Permission.php` | 权限模型 |
+| `ModulePermission` | `app/model/ModulePermission.php` | 模块权限模型 |
+
+**权限编码规范**：`模块名:操作`（如 `admin:add`、`content:edit`、`order:delete`）
+
+### 1.4 操作日志
+
+| 组件 | 位置 | 说明 |
+|------|------|------|
+| `AdminOperationLog` | `app/model/AdminOperationLog.php` | 操作日志模型 |
+| `OperationLogController` | `app/controller/admin/OperationLogController.php` | 日志控制器 |
+
+**日志接口**：
+- `GET /api/admin/v1/operation-log/list` - 日志列表
+- `GET /api/admin/v1/operation-log/detail/:id` - 日志详情
+- `POST /api/admin/v1/operation-log/clean` - 清理旧日志
+
+### 1.5 测试与运维
+
+| 目录 | 说明 |
+|------|------|
+| `tests/Unit/` | 单元测试（无数据库依赖） |
+| `tests/Integration/` | 集成测试（模块协作测试） |
+| `scripts/` | 运维脚本（deploy.php、fix_permissions.php、init_permissions.php） |
 
 ---
 

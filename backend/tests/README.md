@@ -21,9 +21,20 @@ tests/
 │   │   │   └── WechatMessageControllerTest.php   # 微信消息控制器测试
 │   │   └── service/
 │   │       └── WechatApiRetryTest.php            # ⭐ WechatApi token 自动重试测试
+│   ├── Modules/
+│   │   └── Order/
+│   │       ├── OrderIntegrationTest.php          # 订单系统集成测试
+│   │       ├── OrderServiceTest.php              # 订单服务单元测试
+│   │       └── WechatPayServiceTest.php          # 微信支付服务单元测试
 │   ├── CsrfMiddlewareTest.php             # CSRF 中间件测试
 │   ├── HardeningTest.php                  # 安全加固功能测试
 │   └── RateLimitMiddlewareTest.php        # 频率限制中间件测试
+│
+├── Integration/                           # 集成测试（验证模块间协作）
+│   ├── test_permission.php                # 权限细化与操作日志测试
+│   └── Order/
+│       ├── order_integration_test.php     # 订单到支付成功流程集成测试
+│       └── order_mock_test.php            # 支付回调逻辑测试
 │
 └── e2e/                                   # 端到端测试（jsdom 模拟浏览器）
     ├── README.md                          # E2E 测试详细说明
@@ -219,9 +230,9 @@ npm test -- wechat-page-integration.test.mjs
 
 ---
 
-## 四、运行全部测试
+## 五、运行全部测试
 
-### 4.1 一键运行
+### 5.1 一键运行
 
 ```bash
 cd backend
@@ -233,7 +244,7 @@ php vendor/bin/phpunit
 cd tests/e2e && npm test
 ```
 
-### 4.2 指定运行
+### 5.2 指定运行
 
 ```bash
 # 只运行微信相关测试
@@ -249,7 +260,24 @@ npm test -- wechat-share.test.mjs
 npm test -- wechat-page-integration.test.mjs
 ```
 
-### 4.3 运行结果示例
+### 5.3 运行集成测试
+
+```bash
+cd backend
+
+# 运行全部集成测试
+php vendor/bin/phpunit --testsuite=Integration
+
+# 运行订单集成测试
+php vendor/bin/phpunit tests/Integration/Order/
+
+# 运行单个集成测试文件
+php vendor/bin/phpunit tests/Integration/Order/order_integration_test.php
+php vendor/bin/phpunit tests/Integration/Order/order_mock_test.php
+php vendor/bin/phpunit tests/Integration/test_permission.php
+```
+
+### 5.4 运行结果示例
 
 **PHPUnit**:
 ```
@@ -298,31 +326,31 @@ OK (18 tests, 31 assertions)
 
 ---
 
-## 五、测试体系概览
+## 六、测试体系概览
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                     RskyCMS 测试体系                         │
 ├──────────────┬──────────────────────────────────────────────┤
 │ 单元测试      │ WechatApiRetryTest.php（18 个测试）            │
-│ (PHPUnit)    │ 验证 access_token 过期自动重试逻辑              │
-│              │ 不依赖真实数据库 / 真实微信 API                  │
+│ (PHPUnit)    │ OrderServiceTest.php / WechatPayServiceTest.php │
+│              │ 验证 access_token 过期自动重试、订单服务逻辑     │
+├──────────────┼──────────────────────────────────────────────┤
+│ 集成测试      │ order_integration_test.php / order_mock_test.php │
+│ (PHPUnit)    │ 验证订单到支付流程、支付回调处理                  │
 ├──────────────┼──────────────────────────────────────────────┤
 │ E2E 测试      │ wechat-share.test.mjs（13 个测试）             │
 │ (jsdom)      │ 验证微信分享 API 触发、签名 URL、数据合并        │
-│              │ 模拟微信浏览器 UA + wx 桩 + fetch 桩            │
 ├──────────────┼──────────────────────────────────────────────┤
-│ 集成测试      │ wechat-page-integration.test.mjs（7 个测试）   │
+│ 页面集成测试  │ wechat-page-integration.test.mjs（7 个测试）   │
 │ (jsdom)      │ 模拟 Vue CDN 页面完整生命周期                    │
-│              │ 验证内容数据注入微信分享的正确性                   │
 ├──────────────┼──────────────────────────────────────────────┤
 │ 手动验证      │ wechat-share-demo.html                        │
 │ (浏览器)     │ 可视化调试页面                                  │
-│              │ 支持微信开发者工具 / Chrome / 真机微信           │
 └──────────────┴──────────────────────────────────────────────┘
 ```
 
-## 六、常见问题
+## 七、常见问题
 
 ### Q1: 测试失败 `Cache 不可用，跳过此测试`
 **原因**: 测试环境 ThinkPHP Cache 未正确初始化（如没有运行 `bootstrap.php`）。
