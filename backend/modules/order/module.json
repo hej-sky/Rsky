@@ -1,0 +1,41 @@
+{
+    "code": "order",
+    "name": "订单系统",
+    "description": "商品管理、订单管理、微信支付一体化模块",
+    "version": "1.0.0",
+    "author": "RskyCMS",
+    "icon": "ShoppingCart",
+    "is_system": false,
+    "sort": 22,
+    "dependencies": ["wechat"],
+    "config": {
+        "frontend_domain": "http://localhost",
+        "detail_path": "/h5/order/detail.html?id=",
+        "mch_id": "",
+        "mch_key": "",
+        "cert_path": "",
+        "key_path": "",
+        "pay_notify_url": "",
+        "order_timeout_minutes": 30
+    },
+    "menus": [
+        {
+            "name": "模块配置",
+            "path": "/module/order/config",
+            "component": "PaymentConfig",
+            "sort": 0
+        },
+        {
+            "name": "商品管理",
+            "path": "/module/order/product/list",
+            "component": "ProductList",
+            "sort": 1
+        },
+        {
+            "name": "订单管理",
+            "path": "/module/order/list",
+            "component": "OrderList",
+            "sort": 2
+        }
+    ]
+}

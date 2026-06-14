@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="format-detection" content="telephone=no">
+  <title>商品详情</title>
+  
+  <!-- 调试工具 -->
+  <script src="/static/libs/devtools/devtools-loader.js"></script>
+  
+  <!-- Bootstrap 5 CSS -->
+  <link href="/static/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+  
+  <!-- AUI 样式 -->
+  <link href="/static/libs/aui/css/aui.css" rel="stylesheet">
+  
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f5;
+      padding-bottom: 80px;
+    }
+    
+    /* 商品大图 */
+    .product-image-wrapper {
+      width: 100%;
+      height: 375px;
+      background: #f0f0f0;
+      overflow: hidden;
+    }
+    
+    .product-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    
+    /* 商品信息 */
+    .product-info {
+      background: #fff;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    
+    .product-name {
+      font-size: 18px;
+      color: #333;
+      font-weight: 600;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+    
+    .product-price-box {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    
+    .price-current {
+      font-size: 28px;
+      color: #ff6b6b;
+      font-weight: 600;
+    }
+    
+    .price-original {
+      font-size: 16px;
+      color: #999;
+      text-decoration: line-through;
+    }
+    
+    .product-stock {
+      font-size: 14px;
+      color: #999;
+    }
+    
+    /* 数量选择器 */
+    .quantity-section {
+      background: #fff;
+      padding: 16px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    .quantity-label {
+      font-size: 16px;
+      color: #333;
+    }
+    
+    .quantity-control {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    
+    .quantity-btn {
+      width: 32px;
+      height: 32px;
+      border: 1px solid #ddd;
+      background: #fff;
+      border-radius: 4px;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .quantity-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .quantity-input {
+      width: 60px;
+      height: 32px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      text-align: center;
+      font-size: 16px;
+    }
+    
+    /* 底部操作栏 */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      padding: 12px 16px;
+      box-shadow: 0 -2px 8px rgba(0,0,0,0.1);
+      display: flex;
+      gap: 12px;
+    }
+    
+    .btn-buy {
+      flex: 1;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    
+    .btn-buy:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    
+    /* 加载状态 */
+    .loading-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 200px;
+    }
+    
+    .loading-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #667eea;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    /* 错误状态 */
+    .error-container {
+      text-align: center;
+      padding: 60px 20px;
+      color: #999;
+    }
+  </style>
+</head>
+<body>
+  <!-- 加载状态 -->
+  <div id="loadingBox" class="loading-container">
+    <div class="loading-spinner"></div>
+  </div>
+  
+  <!-- 错误状态 -->
+  <div id="errorBox" class="error-container" style="display: none;">
+    <div style="font-size: 48px; margin-bottom: 16px;">⚠️</div>
+    <div>商品加载失败</div>
+  </div>
+  
+  <!-- 商品内容 -->
+  <div id="productContent" style="display: none;">
+    <!-- 商品大图 -->
+    <div class="product-image-wrapper">
+      <img id="productImage" class="product-image" src="" alt="">
+    </div>
+    
+    <!-- 商品信息 -->
+    <div class="product-info">
+      <div id="productName" class="product-name"></div>
+      <div class="product-price-box">
+        <span id="priceCurrent" class="price-current"></span>
+        <span id="priceOriginal" class="price-original" style="display: none;"></span>
+      </div>
+      <div id="productStock" class="product-stock"></div>
+    </div>
+    
+    <!-- 数量选择 -->
+    <div class="quantity-section">
+      <div class="quantity-label">购买数量</div>
+      <div class="quantity-control">
+        <button id="btnMinus" class="quantity-btn" onclick="decreaseQty()">-</button>
+        <input id="quantityInput" class="quantity-input" type="number" value="1" min="1" readonly>
+        <button id="btnPlus" class="quantity-btn" onclick="increaseQty()">+</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 底部操作栏 -->
+  <div id="bottomBar" class="bottom-bar" style="display: none;">
+    <button id="btnBuy" class="btn-buy" onclick="goToOrder()">立即购买</button>
+  </div>
+
+  <!-- jQuery -->
+  <script src="/static/libs/jQuery/3.7.1/jquery.min.js"></script>
+  
+  <!-- Axios -->
+  <script src="/static/libs/axios/axios.min.js"></script>
+  
+  <!-- AUI Toast -->
+  <script src="/static/libs/aui/script/aui-toast.js"></script>
+  
+  <script>
+    // 全局变量
+    let productId = null;
+    let productData = null;
+    let quantity = 1;
+    
+    // 页面加载完成后初始化
+    $(document).ready(function() {
+      // 获取商品ID
+      const urlParams = new URLSearchParams(window.location.search);
+      productId = urlParams.get('id');
+      
+      if (!productId) {
+        showError('商品ID不存在');
+        return;
+      }
+      
+      loadProductDetail();
+    });
+    
+    // 加载商品详情
+    function loadProductDetail() {
+      axios.get(`/api/v1/orderindex/product/${productId}`)
+        .then(function(response) {
+          const res = response.data;
+          
+          if (res.code === 200 && res.data) {
+            productData = res.data;
+            renderProduct();
+            showContent();
+          } else {
+            showError(res.msg || '商品不存在');
+          }
+        })
+        .catch(function(error) {
+          console.error('加载商品详情失败:', error);
+          showError('网络错误，请稍后重试');
+        });
+    }
+    
+    // 渲染商品信息
+    function renderProduct() {
+      $('#productImage').attr('src', productData.image || '/static/images/default-product.png');
+      $('#productName').text(productData.name);
+      $('#priceCurrent').text(`¥${formatPrice(productData.price)}`);
+      
+      if (productData.original_price) {
+        $('#priceOriginal').text(`¥${formatPrice(productData.original_price)}`).show();
+      }
+      
+      $('#productStock').text(`库存: ${productData.stock || 0}`);
+      
+      // 设置数量上限
+      const maxQty = productData.stock || 1;
+      $('#quantityInput').attr('max', maxQty);
+      updateQuantityButtons();
+    }
+    
+    // 显示内容
+    function showContent() {
+      $('#loadingBox').hide();
+      $('#productContent').show();
+      $('#bottomBar').show();
+    }
+    
+    // 显示错误
+    function showError(msg) {
+      $('#loadingBox').hide();
+      $('#errorBox').show().find('div:last').text(msg);
+    }
+    
+    // 减少数量
+    function decreaseQty() {
+      if (quantity > 1) {
+        quantity--;
+        $('#quantityInput').val(quantity);
+        updateQuantityButtons();
+      }
+    }
+    
+    // 增加数量
+    function increaseQty() {
+      const maxQty = productData.stock || 1;
+      if (quantity < maxQty) {
+        quantity++;
+        $('#quantityInput').val(quantity);
+        updateQuantityButtons();
+      }
+    }
+    
+    // 更新数量按钮状态
+    function updateQuantityButtons() {
+      const maxQty = productData.stock || 1;
+      $('#btnMinus').prop('disabled', quantity <= 1);
+      $('#btnPlus').prop('disabled', quantity >= maxQty);
+    }
+    
+    // 跳转到下单页面
+    function goToOrder() {
+      if (!productData.stock || productData.stock <= 0) {
+        aui.toast({ title: '商品已售罄', duration: 2000 });
+        return;
+      }
+      
+      window.location.href = `order.html?id=${productId}&qty=${quantity}`;
+    }
+    
+    // 格式化价格
+    function formatPrice(price) {
+      if (!price) return '0.00';
+      return parseFloat(price).toFixed(2);
+    }
+  </script>
+</body>
+</html>

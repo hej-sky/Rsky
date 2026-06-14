@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="format-detection" content="telephone=no">
+  <title>订单支付</title>
+  
+  <!-- 调试工具 -->
+  <script src="/static/libs/devtools/devtools-loader.js"></script>
+  
+  <!-- Bootstrap 5 CSS -->
+  <link href="/static/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+  
+  <!-- AUI 样式 -->
+  <link href="/static/libs/aui/css/aui.css" rel="stylesheet">
+  
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f5;
+    }
+    
+    /* 顶部导航 */
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      padding: 16px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 500;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    
+    /* 订单信息卡片 */
+    .order-info {
+      background: #fff;
+      padding: 24px 16px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    
+    .order-amount {
+      font-size: 32px;
+      color: #ff6b6b;
+      font-weight: 600;
+      margin: 16px 0;
+    }
+    
+    .order-status {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    
+    .status-pending {
+      background: #fff3e0;
+      color: #ff9800;
+    }
+    
+    .status-paid {
+      background: #e8f5e9;
+      color: #4caf50;
+    }
+    
+    .status-cancelled {
+      background: #ffebee;
+      color: #f44336;
+    }
+    
+    /* 订单详情 */
+    .order-detail {
+      background: #fff;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .detail-row:last-child {
+      border-bottom: none;
+    }
+    
+    .detail-label {
+      font-size: 14px;
+      color: #666;
+    }
+    
+    .detail-value {
+      font-size: 14px;
+      color: #333;
+      font-weight: 500;
+    }
+    
+    /* 支付方式选择 */
+    .payment-methods {
+      background: #fff;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    
+    .section-title {
+      font-size: 16px;
+      color: #333;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    
+    .method-item {
+      display: flex;
+      align-items: center;
+      padding: 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .method-item.active {
+      border-color: #667eea;
+      background: #f8f9ff;
+    }
+    
+    .method-icon {
+      width: 40px;
+      height: 40px;
+      margin-right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+    
+    .method-info {
+      flex: 1;
+    }
+    
+    .method-name {
+      font-size: 15px;
+      color: #333;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    
+    .method-desc {
+      font-size: 12px;
+      color: #999;
+    }
+    
+    .method-radio {
+      width: 20px;
+      height: 20px;
+      border: 2px solid #ddd;
+      border-radius: 50%;
+      position: relative;
+    }
+    
+    .method-item.active .method-radio {
+      border-color: #667eea;
+    }
+    
+    .method-item.active .method-radio::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 10px;
+      height: 10px;
+      background: #667eea;
+      border-radius: 50%;
+    }
+    
+    /* 支付按钮 */
+    .pay-button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 500;
+      width: 100%;
+      cursor: pointer;
+      margin: 16px;
+    }
+    
+    .pay-button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    
+    /* 二维码容器 */
+    .qrcode-container {
+      background: #fff;
+      padding: 24px;
+      margin: 16px;
+      border-radius: 8px;
+      text-align: center;
+      display: none;
+    }
+    
+    .qrcode-title {
+      font-size: 16px;
+      color: #333;
+      margin-bottom: 16px;
+    }
+    
+    .qrcode-box {
+      display: inline-block;
+      padding: 16px;
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+    }
+    
+    .qrcode-tip {
+      font-size: 13px;
+      color: #999;
+      margin-top: 12px;
+    }
+    
+    /* 支付状态轮询提示 */
+    .polling-tip {
+      text-align: center;
+      padding: 16px;
+      color: #667eea;
+      font-size: 14px;
+      display: none;
+    }
+    
+    .polling-spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #f3f3f3;
+      border-top: 2px solid #667eea;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    /* 加载状态 */
+    .loading-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 300px;
+    }
+    
+    .loading-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #667eea;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+  </style>
+</head>
+<body>
+  <!-- 顶部标题 -->
+  <div class="header">订单支付</div>
+  
+  <!-- 加载状态 -->
+  <div id="loadingBox" class="loading-container">
+    <div class="loading-spinner"></div>
+  </div>
+  
+  <!-- 支付内容 -->
+  <div id="payContent" style="display: none;">
+    <!-- 订单金额 -->
+    <div class="order-info">
+      <div style="font-size: 14px; color: #666;">待支付金额</div>
+      <div id="orderAmount" class="order-amount"></div>
+      <div id="orderStatus" class="order-status status-pending">待支付</div>
+    </div>
+    
+    <!-- 订单详情 -->
+    <div class="order-detail">
+      <div class="detail-row">
+        <span class="detail-label">订单编号</span>
+        <span id="orderNo" class="detail-value"></span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">下单时间</span>
+        <span id="orderTime" class="detail-value"></span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">商品名称</span>
+        <span id="productName" class="detail-value"></span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">购买数量</span>
+        <span id="productQty" class="detail-value"></span>
+      </div>
+    </div>
+    
+    <!-- 支付方式选择 -->
+    <div class="payment-methods">
+      <div class="section-title">选择支付方式</div>
+      
+      <div class="method-item active" data-method="jsapi" onclick="selectMethod('jsapi')">
+        <div class="method-icon">💳</div>
+        <div class="method-info">
+          <div class="method-name">微信支付(JSAPI)</div>
+          <div class="method-desc">在微信内直接支付</div>
+        </div>
+        <div class="method-radio"></div>
+      </div>
+      
+      <div class="method-item" data-method="h5" onclick="selectMethod('h5')">
+        <div class="method-icon">📱</div>
+        <div class="method-info">
+          <div class="method-name">微信H5支付</div>
+          <div class="method-desc">在外部浏览器调用微信支付</div>
+        </div>
+        <div class="method-radio"></div>
+      </div>
+      
+      <div class="method-item" data-method="native" onclick="selectMethod('native')">
+        <div class="method-icon">🔲</div>
+        <div class="method-info">
+          <div class="method-name">扫码支付(Native)</div>
+          <div class="method-desc">扫描二维码完成支付</div>
+        </div>
+        <div class="method-radio"></div>
+      </div>
+    </div>
+    
+    <!-- 二维码展示 -->
+    <div id="qrcodeContainer" class="qrcode-container">
+      <div class="qrcode-title">请使用微信扫描二维码</div>
+      <div id="qrcodeBox" class="qrcode-box"></div>
+      <div class="qrcode-tip">扫描二维码后，请在手机上完成支付</div>
+    </div>
+    
+    <!-- 支付按钮 -->
+    <button id="btnPay" class="pay-button" onclick="startPay()">立即支付</button>
+    
+    <!-- 轮询提示 -->
+    <div id="pollingTip" class="polling-tip">
+      <span class="polling-spinner"></span>
+      <span>正在查询支付状态...</span>
+    </div>
+  </div>
+
+  <!-- jQuery -->
+  <script src="/static/libs/jQuery/3.7.1/jquery.min.js"></script>
+  
+  <!-- Axios -->
+  <script src="/static/libs/axios/axios.min.js"></script>
+  
+  <!-- AUI Toast -->
+  <script src="/static/libs/aui/script/aui-toast.js"></script>
+  
+  <!-- 微信 JS-SDK -->
+  <script src="https://res.wx.qq.com/open/js/jweixin-1.6.0.js"></script>
+  <script src="/static/libs/wechat/wechat.js"></script>
+  
+  <!-- 二维码生成库 -->
+  <script src="/static/libs/qrcode/qrcode.min.js"></script>
+  
+  <script>
+    // 全局变量
+    let orderId = null;
+    let orderData = null;
+    let payMethod = 'jsapi';
+    let pollingTimer = null;
+    
+    // 页面加载完成后初始化
+    $(document).ready(function() {
+      // 获取订单ID
+      const urlParams = new URLSearchParams(window.location.search);
+      orderId = urlParams.get('orderId');
+      
+      if (!orderId) {
+        aui.toast({ title: '订单ID不存在', duration: 2000 });
+        setTimeout(() => {
+          window.location.href = 'index.html';
+        }, 2000);
+        return;
+      }
+      
+      loadOrderInfo();
+    });
+    
+    // 加载订单信息
+    function loadOrderInfo() {
+      axios.get(`/api/v1/orderindex/status/${orderId}`)
+        .then(function(response) {
+          const res = response.data;
+          
+          if (res.code === 200 && res.data) {
+            orderData = res.data;
+            renderOrderInfo();
+            showContent();
+            
+            // 如果已支付，直接显示成功状态
+            if (orderData.status === 'paid' || orderData.status === 2) {
+              showPaidStatus();
+            }
+          } else {
+            aui.toast({ title: res.msg || '订单不存在', duration: 2000 });
+            setTimeout(() => {
+              window.location.href = 'index.html';
+            }, 2000);
+          }
+        })
+        .catch(function(error) {
+          console.error('加载订单信息失败:', error);
+          aui.toast({ title: '网络错误', duration: 2000 });
+        });
+    }
+    
+    // 渲染订单信息
+    function renderOrderInfo() {
+      $('#orderAmount').text(`¥${formatPrice(orderData.total_amount)}`);
+      $('#orderNo').text(orderData.order_no || orderId);
+      $('#orderTime').text(formatTime(orderData.created_at));
+      $('#productName').text(orderData.product_name || '商品');
+      $('#productQty').text(`x${orderData.quantity || 1}`);
+      
+      // 设置状态
+      const statusMap = {
+        'pending': { text: '待支付', class: 'status-pending' },
+        'paid': { text: '已支付', class: 'status-paid' },
+        'cancelled': { text: '已取消', class: 'status-cancelled' },
+        0: { text: '待支付', class: 'status-pending' },
+        1: { text: '已支付', class: 'status-paid' },
+        2: { text: '已取消', class: 'status-cancelled' }
+      };
+      
+      const status = statusMap[orderData.status] || statusMap['pending'];
+      $('#orderStatus').text(status.text).attr('class', 'order-status ' + status.class);
+    }
+    
+    // 显示内容
+    function showContent() {
+      $('#loadingBox').hide();
+      $('#payContent').show();
+    }
+    
+    // 选择支付方式
+    function selectMethod(method) {
+      payMethod = method;
+      $('.method-item').removeClass('active');
+      $(`.method-item[data-method="${method}"]`).addClass('active');
+      
+      // 隐藏二维码
+      $('#qrcodeContainer').hide();
+    }
+    
+    // 发起支付
+    function startPay() {
+      $('#btnPay').prop('disabled', true);
+      
+      axios.post(`/api/v1/orderindex/pay/${orderId}`, {
+        pay_method: payMethod
+      })
+      .then(function(response) {
+        const res = response.data;
+        
+        if (res.code === 200 && res.data) {
+          const payData = res.data;
+          
+          // 根据支付方式处理
+          if (payMethod === 'jsapi') {
+            invokeWechatPay(payData);
+          } else if (payMethod === 'h5') {
+            handleH5Pay(payData);
+          } else if (payMethod === 'native') {
+            handleNativePay(payData);
+          }
+          
+          // 开始轮询支付状态
+          startPolling();
+        } else {
+          aui.toast({ title: res.msg || '发起支付失败', duration: 2000 });
+          $('#btnPay').prop('disabled', false);
+        }
+      })
+      .catch(function(error) {
+        console.error('发起支付失败:', error);
+        aui.toast({ title: '网络错误', duration: 2000 });
+        $('#btnPay').prop('disabled', false);
+      });
+    }
+    
+    // JSAPI支付 - 调用微信支付
+    function invokeWechatPay(payData) {
+      if (typeof WeixinJSBridge === 'undefined') {
+        aui.toast({ title: '请在微信中打开', duration: 2000 });
+        return;
+      }
+      
+      WeixinJSBridge.invoke('getBrandWCPayRequest', {
+        appId: payData.appId,
+        timeStamp: payData.timeStamp,
+        nonceStr: payData.nonceStr,
+        package: payData.package,
+        signType: payData.signType,
+        paySign: payData.paySign
+      }, function(res) {
+        if (res.err_msg === 'get_brand_wcpay_request:ok') {
+          // 支付成功
+          showPaidStatus();
+          aui.toast({ title: '支付成功', duration: 2000 });
+        } else if (res.err_msg === 'get_brand_wcpay_request:cancel') {
+          // 用户取消
+          aui.toast({ title: '已取消支付', duration: 2000 });
+          $('#btnPay').prop('disabled', false);
+        } else {
+          // 支付失败
+          aui.toast({ title: '支付失败', duration: 2000 });
+          $('#btnPay').prop('disabled', false);
+        }
+      });
+    }
+    
+    // H5支付 - 跳转微信
+    function handleH5Pay(payData) {
+      if (payData.h5_url) {
+        window.location.href = payData.h5_url;
+      } else {
+        aui.toast({ title: '获取支付链接失败', duration: 2000 });
+        $('#btnPay').prop('disabled', false);
+      }
+    }
+    
+    // Native支付 - 展示二维码
+    function handleNativePay(payData) {
+      if (payData.code_url) {
+        // 生成二维码
+        $('#qrcodeBox').empty();
+        new QRCode(document.getElementById('qrcodeBox'), {
+          text: payData.code_url,
+          width: 200,
+          height: 200,
+          colorDark: '#000000',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+        
+        $('#qrcodeContainer').show();
+      } else {
+        aui.toast({ title: '获取二维码失败', duration: 2000 });
+        $('#btnPay').prop('disabled', false);
+      }
+    }
+    
+    // 显示已支付状态
+    function showPaidStatus() {
+      $('#orderStatus').text('已支付').attr('class', 'order-status status-paid');
+      $('#btnPay').hide();
+      stopPolling();
+      
+      // 3秒后跳转到商品列表
+      setTimeout(() => {
+        window.location.href = 'index.html';
+      }, 3000);
+    }
+    
+    // 开始轮询支付状态
+    function startPolling() {
+      $('#pollingTip').show();
+      
+      pollingTimer = setInterval(() => {
+        checkPayStatus();
+      }, 3000); // 每3秒轮询一次
+    }
+    
+    // 停止轮询
+    function stopPolling() {
+      if (pollingTimer) {
+        clearInterval(pollingTimer);
+        pollingTimer = null;
+      }
+      $('#pollingTip').hide();
+    }
+    
+    // 检查支付状态
+    function checkPayStatus() {
+      axios.get(`/api/v1/orderindex/status/${orderId}`)
+        .then(function(response) {
+          const res = response.data;
+          
+          if (res.code === 200 && res.data) {
+            orderData = res.data;
+            
+            // 检查是否已支付
+            if (orderData.status === 'paid' || orderData.status === 1 || orderData.status === 2) {
+              showPaidStatus();
+              aui.toast({ title: '支付成功', duration: 2000 });
+            }
+          }
+        })
+        .catch(function(error) {
+          console.error('查询支付状态失败:', error);
+        });
+    }
+    
+    // 格式化价格
+    function formatPrice(price) {
+      if (!price) return '0.00';
+      return parseFloat(price).toFixed(2);
+    }
+    
+    // 格式化时间
+    function formatTime(time) {
+      if (!time) return '';
+      const date = new Date(time);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const hour = String(date.getHours()).padStart(2, '0');
+      const minute = String(date.getMinutes()).padStart(2, '0');
+      return `${year}-${month}-${day} ${hour}:${minute}`;
+    }
+  </script>
+</body>
+</html>

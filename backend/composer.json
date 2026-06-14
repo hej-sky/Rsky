@@ -107,7 +107,15 @@
       "app\\modules\\miniapp\\backend\\model\\": "modules/miniapp/backend/model/",
       "app\\modules\\miniapp\\backend\\service\\": "modules/miniapp/backend/service/",
       "app\\modules\\miniapp\\model\\": "modules/miniapp/backend/model/",
-      "app\\modules\\miniapp\\service\\": "modules/miniapp/backend/service/"
+      "app\\modules\\miniapp\\service\\": "modules/miniapp/backend/service/",
+      "app\\modules\\order\\backend\\controller\\": "modules/order/backend/controller/",
+      "app\\modules\\order\\backend\\model\\": "modules/order/backend/model/",
+      "app\\modules\\order\\backend\\service\\": "modules/order/backend/service/",
+      "app\\modules\\order\\backend\\middleware\\": "modules/order/backend/middleware/",
+      "app\\modules\\order\\controller\\": "modules/order/backend/controller/",
+      "app\\modules\\order\\model\\": "modules/order/backend/model/",
+      "app\\modules\\order\\service\\": "modules/order/backend/service/",
+      "app\\modules\\order\\middleware\\": "modules/order/backend/middleware/"
     },
     "psr-0": {
       "": "extend/"

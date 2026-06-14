@@ -173,6 +173,11 @@ Route::get('wechat/authorize', '\\app\\modules\\wechat\\backend\\controller\\Wec
 Route::get('wechat/callback', '\\app\\modules\\wechat\\backend\\controller\\WechatController/callback');
 Route::get('wechat/config', '\\app\\modules\\wechat\\backend\\controller\\WechatController/getConfig');
 
+// ========== 订单系统支付回调(微信支付异步通知)==========
+// 支付回调不需要前端鉴权，使用 PaymentNotify 中间件验证签名
+Route::post('order/index/notify', '\\app\\modules\\order\\backend\\controller\\IndexController/payNotify')
+    ->middleware('\\app\\modules\\order\\backend\\middleware\\PaymentNotify');
+
 // ============================================================================
 // 模块检查辅助函数(用于需要模块验证的手动路由)
 // ============================================================================
@@ -448,6 +453,27 @@ Route::group($frontendPrefix, function () {
     });
     Route::get('miniapp/webview-resolve', function () {
         return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\IndexController', 'webviewResolve');
+    });
+
+    // ==========================================================================
+    // 【order】- 订单系统模块(前台)
+    // ==========================================================================
+    Route::get('order/getConfig', '\\app\\modules\\order\\backend\\controller\\PaymentController/getConfig');
+    Route::post('order/saveConfig', '\\app\\modules\\order\\backend\\controller\\PaymentController/saveConfig');
+    Route::get('orderindex/products', function () {
+        return checkModule('order', '\\app\\modules\\order\\backend\\controller\\IndexController', 'productList');
+    });
+    Route::get('orderindex/product/:id', function ($id) {
+        return checkModule('order', '\\app\\modules\\order\\backend\\controller\\IndexController', 'productDetail', $id);
+    });
+    Route::post('orderindex/create', function () {
+        return checkModule('order', '\\app\\modules\\order\\backend\\controller\\IndexController', 'createOrder');
+    });
+    Route::post('orderindex/pay/:id', function ($id) {
+        return checkModule('order', '\\app\\modules\\order\\backend\\controller\\IndexController', 'payOrder', $id);
+    });
+    Route::get('orderindex/status/:id', function ($id) {
+        return checkModule('order', '\\app\\modules\\order\\backend\\controller\\IndexController', 'orderStatus', $id);
     });
 
     // ==========================================================================
@@ -1208,6 +1234,55 @@ Route::group($adminPrefix, function () {
         });
         Route::post('miniappuser/delete/:id', function ($id) {
             return checkModule('miniapp', '\\app\\modules\\miniapp\\controller\\MiniappUserController', 'delete', $id);
+        });
+
+        // ==========================================================================
+        // 【order】- 订单系统模块(后台)
+        // ==========================================================================
+        // 模块配置
+        Route::get('order/getConfig', '\\app\\modules\\order\\backend\\controller\\PaymentController/getConfig');
+        Route::post('order/saveConfig', '\\app\\modules\\order\\backend\\controller\\PaymentController/saveConfig');
+        // 商品管理
+        Route::get('orderproduct/list', function () {
+            return checkModule('order', '\\app\\modules\\order\\backend\\controller\\ProductController', 'list');
+        });
+        Route::get('orderproduct/all', function () {
+            return checkModule('order', '\\app\\modules\\order\\backend\\controller\\ProductController', 'all');
+        });
+        Route::get('orderproduct/detail/:id', function ($id) {
+            return checkModule('order', '\\app\\modules\\order\\backend\\controller\\ProductController', 'detail', $id);
+        });
+        Route::post('orderproduct/add', function () {
+            return checkModule('order', '\\app\\modules\\order\\backend\\controller\\ProductController', 'add');
+        });
+        Route::post('orderproduct/edit/:id', function ($id) {
+            return checkModule('order', '\\app\\modules\\order\\backend\\controller\\ProductController', 'edit', $id);
+        });
+        Route::post('orderproduct/delete/:id', function ($id) {
+            return checkModule('order', '\\app\\modules\\order\\backend\\controller\\ProductController', 'delete', $id);
+        });
+        Route::post('orderproduct/updateStatus/:id', function ($id) {
+            return checkModule('order', '\\app\\modules\\order\\backend\\controller\\ProductController', 'updateStatus', $id);
+        });
+        // 订单管理
+        Route::get('order/list', function () {
+            return checkModule('order', '\\app\\modules\\order\\backend\\controller\\OrderController', 'list');
+        });
+        Route::get('order/detail/:id', function ($id) {
+            return checkModule('order', '\\app\\modules\\order\\backend\\controller\\OrderController', 'detail', $id);
+        });
+        Route::post('order/cancel/:id', function ($id) {
+            return checkModule('order', '\\app\\modules\\order\\backend\\controller\\OrderController', 'cancel', $id);
+        });
+        Route::post('order/refund/:id', function ($id) {
+            return checkModule('order', '\\app\\modules\\order\\backend\\controller\\OrderController', 'refund', $id);
+        });
+        Route::get('order/statistics', function () {
+            return checkModule('order', '\\app\\modules\\order\\backend\\controller\\OrderController', 'statistics');
+        });
+        // 支付记录
+        Route::get('orderpayment/list', function () {
+            return checkModule('order', '\\app\\modules\\order\\backend\\controller\\PaymentController', 'paymentList');
         });
 
         // ==========================================================================

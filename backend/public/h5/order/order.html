@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="format-detection" content="telephone=no">
+  <title>确认订单</title>
+  
+  <!-- 调试工具 -->
+  <script src="/static/libs/devtools/devtools-loader.js"></script>
+  
+  <!-- Bootstrap 5 CSS -->
+  <link href="/static/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+  
+  <!-- AUI 样式 -->
+  <link href="/static/libs/aui/css/aui.css" rel="stylesheet">
+  
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f5;
+      padding-bottom: 80px;
+    }
+    
+    /* 顶部导航 */
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      padding: 16px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 500;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    
+    /* 商品信息卡片 */
+    .order-section {
+      background: #fff;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    
+    .section-title {
+      font-size: 16px;
+      color: #333;
+      font-weight: 600;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .product-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px 0;
+    }
+    
+    .product-image {
+      width: 80px;
+      height: 80px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #f0f0f0;
+    }
+    
+    .product-detail {
+      flex: 1;
+    }
+    
+    .product-name {
+      font-size: 14px;
+      color: #333;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+    
+    .product-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .product-price {
+      font-size: 16px;
+      color: #ff6b6b;
+      font-weight: 600;
+    }
+    
+    .product-quantity {
+      font-size: 14px;
+      color: #999;
+    }
+    
+    /* 表单样式 */
+    .form-group {
+      margin-bottom: 16px;
+    }
+    
+    .form-label {
+      display: block;
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+    
+    .form-label .required {
+      color: #ff6b6b;
+      margin-left: 2px;
+    }
+    
+    .form-input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+    
+    .form-input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    textarea.form-input {
+      min-height: 80px;
+      resize: vertical;
+    }
+    
+    /* 订单汇总 */
+    .order-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-top: 1px solid #f0f0f0;
+      margin-top: 12px;
+    }
+    
+    .summary-label {
+      font-size: 14px;
+      color: #666;
+    }
+    
+    .summary-value {
+      font-size: 20px;
+      color: #ff6b6b;
+      font-weight: 600;
+    }
+    
+    /* 底部提交按钮 */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      padding: 12px 16px;
+      box-shadow: 0 -2px 8px rgba(0,0,0,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .total-price {
+      font-size: 14px;
+      color: #666;
+    }
+    
+    .total-price .amount {
+      font-size: 20px;
+      color: #ff6b6b;
+      font-weight: 600;
+    }
+    
+    .btn-submit {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 14px 32px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    
+    .btn-submit:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    
+    /* 加载状态 */
+    .loading-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 200px;
+    }
+    
+    .loading-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #667eea;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <!-- 顶部标题 -->
+  <div class="header">确认订单</div>
+  
+  <!-- 加载状态 -->
+  <div id="loadingBox" class="loading-container">
+    <div class="loading-spinner"></div>
+  </div>
+  
+  <!-- 订单内容 -->
+  <div id="orderContent" style="display: none;">
+    <!-- 商品信息 -->
+    <div class="order-section">
+      <div class="section-title">商品信息</div>
+      <div class="product-item">
+        <img id="productImage" class="product-image" src="" alt="">
+        <div class="product-detail">
+          <div id="productName" class="product-name"></div>
+          <div class="product-meta">
+            <span id="productPrice" class="product-price"></span>
+            <span id="productQuantity" class="product-quantity"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 联系信息 -->
+    <div class="order-section">
+      <div class="section-title">联系信息</div>
+      <div class="form-group">
+        <label class="form-label">
+          姓名<span class="required">*</span>
+        </label>
+        <input id="inputName" class="form-input" type="text" placeholder="请输入您的姓名" maxlength="50">
+      </div>
+      <div class="form-group">
+        <label class="form-label">
+          电话<span class="required">*</span>
+        </label>
+        <input id="inputPhone" class="form-input" type="tel" placeholder="请输入您的手机号" maxlength="11">
+      </div>
+      <div class="form-group">
+        <label class="form-label">
+          地址<span class="required">*</span>
+        </label>
+        <textarea id="inputAddress" class="form-input" placeholder="请输入详细地址" maxlength="200"></textarea>
+      </div>
+    </div>
+    
+    <!-- 订单汇总 -->
+    <div class="order-section">
+      <div class="section-title">订单汇总</div>
+      <div class="order-summary">
+        <span class="summary-label">商品总额</span>
+        <span id="totalAmount" class="summary-value"></span>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 底部操作栏 -->
+  <div id="bottomBar" class="bottom-bar" style="display: none;">
+    <div class="total-price">
+      合计: <span id="bottomTotal" class="amount"></span>
+    </div>
+    <button id="btnSubmit" class="btn-submit" onclick="submitOrder()">提交订单</button>
+  </div>
+
+  <!-- jQuery -->
+  <script src="/static/libs/jQuery/3.7.1/jquery.min.js"></script>
+  
+  <!-- Axios -->
+  <script src="/static/libs/axios/axios.min.js"></script>
+  
+  <!-- AUI Toast -->
+  <script src="/static/libs/aui/script/aui-toast.js"></script>
+  
+  <script>
+    // 全局变量
+    let productId = null;
+    let quantity = 1;
+    let productData = null;
+    
+    // 页面加载完成后初始化
+    $(document).ready(function() {
+      // 获取参数
+      const urlParams = new URLSearchParams(window.location.search);
+      productId = urlParams.get('id');
+      quantity = parseInt(urlParams.get('qty')) || 1;
+      
+      if (!productId) {
+        aui.toast({ title: '商品ID不存在', duration: 2000 });
+        setTimeout(() => {
+          window.location.href = 'index.html';
+        }, 2000);
+        return;
+      }
+      
+      loadProductDetail();
+    });
+    
+    // 加载商品详情
+    function loadProductDetail() {
+      axios.get(`/api/v1/orderindex/product/${productId}`)
+        .then(function(response) {
+          const res = response.data;
+          
+          if (res.code === 200 && res.data) {
+            productData = res.data;
+            renderOrderInfo();
+            showContent();
+          } else {
+            aui.toast({ title: res.msg || '商品不存在', duration: 2000 });
+            setTimeout(() => {
+              window.location.href = 'index.html';
+            }, 2000);
+          }
+        })
+        .catch(function(error) {
+          console.error('加载商品信息失败:', error);
+          aui.toast({ title: '网络错误', duration: 2000 });
+        });
+    }
+    
+    // 渲染订单信息
+    function renderOrderInfo() {
+      $('#productImage').attr('src', productData.image || '/static/images/default-product.png');
+      $('#productName').text(productData.name);
+      $('#productPrice').text(`¥${formatPrice(productData.price)}`);
+      $('#productQuantity').text(`x${quantity}`);
+      
+      const total = productData.price * quantity;
+      $('#totalAmount').text(`¥${formatPrice(total)}`);
+      $('#bottomTotal').text(`¥${formatPrice(total)}`);
+    }
+    
+    // 显示内容
+    function showContent() {
+      $('#loadingBox').hide();
+      $('#orderContent').show();
+      $('#bottomBar').show();
+    }
+    
+    // 提交订单
+    function submitOrder() {
+      // 表单验证
+      const name = $('#inputName').val().trim();
+      const phone = $('#inputPhone').val().trim();
+      const address = $('#inputAddress').val().trim();
+      
+      if (!name) {
+        aui.toast({ title: '请输入姓名', duration: 2000 });
+        return;
+      }
+      
+      if (!phone) {
+        aui.toast({ title: '请输入电话', duration: 2000 });
+        return;
+      }
+      
+      // 验证手机号格式
+      const phoneRegex = /^1[3-9]\d{9}$/;
+      if (!phoneRegex.test(phone)) {
+        aui.toast({ title: '请输入正确的手机号', duration: 2000 });
+        return;
+      }
+      
+      if (!address) {
+        aui.toast({ title: '请输入地址', duration: 2000 });
+        return;
+      }
+      
+      // 禁用按钮
+      $('#btnSubmit').prop('disabled', true);
+      
+      // 提交订单
+      axios.post('/api/v1/orderindex/create', {
+        product_id: productId,
+        quantity: quantity,
+        contact_name: name,
+        contact_phone: phone,
+        contact_address: address
+      })
+      .then(function(response) {
+        const res = response.data;
+        
+        if (res.code === 200 && res.data) {
+          aui.toast({ title: '订单提交成功', duration: 1500 });
+          
+          // 跳转到支付页面
+          setTimeout(() => {
+            const orderId = res.data.order_id || res.data.id;
+            window.location.href = `pay.html?orderId=${orderId}`;
+          }, 1500);
+        } else {
+          aui.toast({ title: res.msg || '提交失败', duration: 2000 });
+          $('#btnSubmit').prop('disabled', false);
+        }
+      })
+      .catch(function(error) {
+        console.error('提交订单失败:', error);
+        aui.toast({ title: '网络错误', duration: 2000 });
+        $('#btnSubmit').prop('disabled', false);
+      });
+    }
+    
+    // 格式化价格
+    function formatPrice(price) {
+      if (!price) return '0.00';
+      return parseFloat(price).toFixed(2);
+    }
+  </script>
+</body>
+</html>
