@@ -5,6 +5,7 @@ namespace app\middleware;
 
 use app\model\Admin;
 use app\service\PermissionService;
+use app\constants\SystemConstants;
 use think\Request;
 
 /**
@@ -25,7 +26,11 @@ class PermissionCheck
 
         $admin = Admin::with('role')->find($adminId);
         if (!$admin) return json(['code' => 401, 'message' => '账号不存在', 'data' => null], 401);
-        if ($admin->id == 1) { $request->admin = $admin; return $next($request); }
+        // 超级管理员拥有所有权限，直接放行
+        if ($admin->id === SystemConstants::SUPER_ADMIN_ID) {
+            $request->admin = $admin;
+            return $next($request);
+        }
 
         $role = $admin->role;
         if (!$role) return json(['code' => 403, 'message' => '未分配角色，请联系管理员', 'data' => null], 403);

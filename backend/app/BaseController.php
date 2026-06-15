@@ -181,10 +181,9 @@ abstract class BaseController
         $page = (int) request()->get('page', 1);
         $limit = (int) request()->get('limit', 10);
         $query = new $modelClass();
+        // 合并 with() 调用，避免循环中多次调用
         if ($with) {
-            foreach ($with as $relation) {
-                $query = $query->with($relation);
-            }
+            $query = $query->with($with);
         }
         if ($orderBy) {
             foreach ($orderBy as $order) {

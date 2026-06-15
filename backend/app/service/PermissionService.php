@@ -56,7 +56,8 @@ class PermissionService
             }
         }
         $prefixes = array_values(array_unique($prefixes));
-        Cache::set($cacheKey, $prefixes, 300);
+        // 使用 tag 标记缓存，便于批量清理
+        Cache::tag('permission')->set($cacheKey, $prefixes, 300);
         return $prefixes;
     }
 
@@ -77,7 +78,8 @@ class PermissionService
             ->whereIn('id', $permissionIds)
             ->column('code');
         
-        Cache::set($cacheKey, $permissions, 300);
+        // 使用 tag 标记缓存，便于批量清理
+        Cache::tag('permission')->set($cacheKey, $permissions, 300);
         return $permissions;
     }
 
@@ -218,7 +220,8 @@ class PermissionService
             $tree[] = $node;
         }
 
-        Cache::set($cacheKey, $tree, 300);
+        // 使用 tag 标记缓存，便于批量清理
+        Cache::tag('permission')->set($cacheKey, $tree, 300);
         return $tree;
     }
 
@@ -227,18 +230,8 @@ class PermissionService
      */
     public function clearPermissionCache(): void
     {
-        // 清除所有权限相关缓存
-        Cache::delete('permission_tree');
-        // 清除所有角色的 API 前缀缓存
-        $keys = Cache::getKeysByPrefix('permission_api_prefixes:');
-        foreach ($keys as $key) {
-            Cache::delete($key);
-        }
-        // 清除所有角色的操作权限缓存
-        $keys = Cache::getKeysByPrefix('operation_permissions:');
-        foreach ($keys as $key) {
-            Cache::delete($key);
-        }
+        // 使用 Cache Tag 批量清理所有权限相关缓存
+        Cache::tag('permission')->clear();
     }
 
     protected function loadConfig(): array
