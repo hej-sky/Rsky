@@ -2,6 +2,7 @@
 
 namespace app\controller\admin;
 
+use app\constants\SystemConstants;
 use app\model\Admin;
 use app\model\Role;
 
@@ -10,6 +11,11 @@ use app\model\Role;
  *
  * 负责后台管理员账号的增删改查、密码管理、状态控制等操作。
  * 继承自 BaseController，复用通用的模型查询与响应方法。
+ *
+ * 安全规则：
+ * - 超级管理员（ID = SystemConstants::SUPER_ADMIN_ID）不可删除、不可禁用、不可被他人改密
+ * - 修改他人密码 / 重置密码仅超级管理员可执行
+ * - 密码使用 password_hash 单向哈希存储
  */
 class AdminController extends BaseController
 {
@@ -137,7 +143,7 @@ class AdminController extends BaseController
     public function delete($id)
     {
         $admin = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        if ($admin->id == 1) {
+        if ($admin->id == SystemConstants::SUPER_ADMIN_ID) {
             return $this->error('超级管理员不能删除'); // 超级管理员是系统核心账号，禁止删除
         }
         $admin->delete();
@@ -214,19 +220,20 @@ class AdminController extends BaseController
         if (!$currentAdminId) {
             return $this->error('请先登录');
         }
-        if ($currentAdminId != 1) {
+        if ($currentAdminId != SystemConstants::SUPER_ADMIN_ID) {
             return $this->error('仅超级管理员可修改其他管理员密码'); // 权限控制：只有超级管理员能改他人密码
         }
         $admin = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        if ($admin->id == 1) {
+        if ($admin->id == SystemConstants::SUPER_ADMIN_ID) {
             return $this->error('超级管理员请使用修改密码功能'); // 防止绕过原密码验证直接修改超级管理员密码
         }
         $newPassword = request()->post('new_password', '');
         if (!$newPassword) {
             return $this->error('新密码不能为空');
         }
-        if (strlen($newPassword) < 6) {
-            return $this->error('新密码长度不能少于6位');
+        $minLength = (int) env('PASSWORD_MIN_LENGTH', SystemConstants::PASSWORD_MIN_LENGTH);
+        if (strlen($newPassword) < $minLength) {
+            return $this->error("新密码长度不能少于{$minLength}位");
         }
         $admin->password = password_hash($newPassword, PASSWORD_DEFAULT);
         $admin->save();
@@ -256,11 +263,11 @@ class AdminController extends BaseController
         if (!$currentAdminId) {
             return $this->error('请先登录');
         }
-        if ($currentAdminId != 1) {
+        if ($currentAdminId != SystemConstants::SUPER_ADMIN_ID) {
             return $this->error('仅超级管理员可重置其他管理员密码'); // 权限控制：只有超级管理员能重置密码
         }
         $admin = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        if ($admin->id == 1) {
+        if ($admin->id == SystemConstants::SUPER_ADMIN_ID) {
             return $this->error('超级管理员请使用修改密码功能'); // 超级管理员必须通过原密码验证修改，防止权限滥用
         }
         $tempPassword = substr(bin2hex(random_bytes(4)), 0, 8); // 生成8位随机十六进制临时密码，避免使用可预测的硬编码默认密码
@@ -280,7 +287,7 @@ class AdminController extends BaseController
     public function updateStatus($id)
     {
         $admin = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        if ($admin->id == 1) {
+        if ($admin->id == SystemConstants::SUPER_ADMIN_ID) {
             return $this->error('超级管理员不能修改状态'); // 超级管理员必须始终保持启用，防止系统无法管理
         }
         $status = (int)request()->post('status', 0);

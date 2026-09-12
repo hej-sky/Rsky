@@ -2,6 +2,7 @@
 
 namespace app\controller\admin;
 
+use app\constants\SystemConstants;
 use app\model\Admin;
 use app\model\Menu;
 class MenuController extends BaseController
@@ -33,7 +34,7 @@ class MenuController extends BaseController
 
         $menus = Menu::where('status', 1)->order('sort', 'asc')->order('id', 'asc')->select()->toArray();
 
-        if ($admin->id == 1 || ($admin->role && $admin->role->permission_ids === '*')) {
+        if ($admin->id == SystemConstants::SUPER_ADMIN_ID || ($admin->role && $admin->role->permission_ids === '*')) {
             return $this->success($this->buildTree($menus, 0));
         }
 

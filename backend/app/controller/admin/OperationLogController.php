@@ -3,6 +3,7 @@
 namespace app\controller\admin;
 
 use app\service\OperationLogService;
+use think\App;
 use think\Request;
 
 /**
@@ -14,8 +15,9 @@ class OperationLogController extends BaseController
 {
     protected OperationLogService $service;
     
-    public function __construct()
+    public function __construct(App $app)
     {
+        parent::__construct($app);
         $this->service = new OperationLogService();
     }
     

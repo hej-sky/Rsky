@@ -2,6 +2,7 @@
 
 namespace app\controller\admin;
 
+use app\constants\SystemConstants;
 use app\model\Admin;
 use app\model\Menu;
 use app\model\Module as ModuleModel;
@@ -60,7 +61,7 @@ class RoleController extends BaseController
     {
         $role = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
 
-        if ($role->id == 1) {
+        if ($role->id == SystemConstants::SUPER_ADMIN_ROLE_ID) {
             return $this->error('超级管理员角色不能修改');
         }
 
@@ -91,7 +92,7 @@ class RoleController extends BaseController
     public function delete($id)
     {
         $role = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        if ($role->id == 1) {
+        if ($role->id == SystemConstants::SUPER_ADMIN_ROLE_ID) {
             return $this->error('超级管理员角色不能删除');
         }
 
@@ -108,7 +109,7 @@ class RoleController extends BaseController
     public function setPermission($id)
     {
         $role = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        if ($role->id == 1) {
+        if ($role->id == SystemConstants::SUPER_ADMIN_ROLE_ID) {
             return $this->error('超级管理员角色权限不需要设置');
         }
         $permission_ids = request()->post('permission_ids', '');
@@ -177,7 +178,7 @@ class RoleController extends BaseController
     public function setModulePermission($id)
     {
         $role = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        if ($role->id == 1) {
+        if ($role->id == SystemConstants::SUPER_ADMIN_ROLE_ID) {
             return $this->error('超级管理员角色权限不需要设置');
         }
 

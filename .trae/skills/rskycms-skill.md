@@ -116,15 +116,25 @@ rm -rf runtime                            # 清理 TP 缓存（PowerShell: Remov
 ./vendor/bin/phpunit tests/PhpVersionTest.php   # 兼容性验证
 ```
 
-### 2.2 路由与命名
+### 2.2 JWT 与认证
+
+- **强制**：所有 JWT 操作必须通过 `JwtService`（`app/service/JwtService.php`），**禁止**在控制器直接调用 `Firebase\JWT\JWT`
+- `JwtService` 内部校验 `JWT_SECRET` 长度 >= 32 字符，不满足抛出 `\RuntimeException`
+- Token 黑名单由 `AuthService` 管理，登出时调用 `blacklistToken()` 加入黑名单
+- 密码使用 `password_hash` / `password_verify` 单向哈希，**禁止**明文存储或可逆加密
+- 超级管理员 ID 使用 `SystemConstants::SUPER_ADMIN_ID`，**禁止硬编码 `1`**
+- 登录暴力破解防护：默认 5 次失败后锁定 900 秒（可通过 env 配置）
+
+### 2.3 路由与命名
 
 - 路由前缀：前台 `api/v1`（`ROUTE_PREFIX_FRONTEND`）、后台 `api/admin/v1`（`ROUTE_PREFIX_ADMIN`）
 - 前端菜单的 `path` 必须与路由生成的最终路径完全一致
 - 前端组件跳转插件 Demo 统一使用 `<router-link>`，不要用 `<a>`（自动处理 base URL）
 - 后端方法命名严格遵循自动路由约定（见 §3.2）
 - `CORS_ORIGINS=*` 与 `CORS_ALLOW_CREDENTIALS=true` **不可同时使用**
+- 生产环境 `CORS_ORIGINS` 禁止使用通配符 `*`，必须显式配置域名列表
 
-### 2.3 视图与模板
+### 2.4 视图与模板
 
 - 后台分页组件必须使用 Element Plus 中文模式分页
 - 非前后端分离的页面统一以 `/site` 前缀访问
@@ -134,11 +144,23 @@ rm -rf runtime                            # 清理 TP 缓存（PowerShell: Remov
 - 前端 Vue CDN 页存放在 `public/page/`，jQuery 页存放在 `public/page-jquery/`
 - 路由注册时**具体路由在前、通用路由在后**；带参数的路由必须以 `$` 结尾精确匹配
 
-### 2.4 模块安装
+### 2.5 模块安装
 
 模块安装 / 卸载 SQL **必须使用 `Db::execute()`**，不要使用 PDO 原生事务（DDL 会触发 `no active transaction` 错误）
 
-### 2.5 代码注释（强制）
+### 2.6 安全防护
+
+- **环境配置**：`.env` 文件不提交 git（`.gitignore` 已忽略），仅提交 `.env.example` 模板
+- **JWT_SECRET**：必须使用强随机密钥（>= 32 字符），生成命令 `php -r "echo bin2hex(random_bytes(32));"`
+- **文件上传**：白名单 MIME + `finfo` 真实探测 + `getimagesize` 真实图片校验 + 禁止 SVG（可含 XSS）
+- **文件名**：使用 `random_bytes` 生成，**禁止** `microtime`（可预测）
+- **CSRF 防护**：写操作必须携带 `X-CSRF-Token`，使用 `hash_equals` 防时序攻击
+- **接口限流**：登录 10 次/60 秒、验证码 30 次/60 秒、微信回调 30 次/60 秒
+- **SQL 注入**：使用 ThinkPHP 查询构建器或参数绑定，**禁止**拼接 SQL
+- **XSS 防护**：前端输出使用 Vue 自动转义，**禁止** `v-html` 渲染用户输入
+- **敏感信息**：禁止在代码、日志、响应中泄露密码 / 密钥 / Token
+
+### 2.7 代码注释（强制）
 
 | 维度 | 要求 |
 |------|------|
@@ -214,13 +236,15 @@ POST api/admin/v1/module/config/:code    # 写入 modules/{code}/module.json
 | 中间件 | 位置 | 用途 |
 |--------|------|------|
 | Auth | `app/middleware/Auth.php` | JWT 认证 |
-| Cors | `app/middleware/Cors.php` | 跨域处理 |
+| Cors | `app/middleware/Cors.php` | 跨域处理（生产环境禁止通配符 *） |
 | ModuleCheck | `app/middleware/ModuleCheck.php` | 模块启用检查 |
-| PermissionCheck | `app/middleware/PermissionCheck.php` | 权限校验 |
+| PermissionCheck | `app/middleware/PermissionCheck.php` | 权限校验（菜单级 + 按钮级） |
 | ContentAccessCheck | `app/middleware/ContentAccessCheck.php` | 内容访问控制 |
-| Csrf | `app/middleware/Csrf.php` | CSRF 防护 |
-| RateLimit | `app/middleware/RateLimit.php` | 接口限流 |
+| Csrf | `app/middleware/Csrf.php` | CSRF 防护（hash_equals 防时序攻击） |
+| RateLimit | `app/middleware/RateLimit.php` | 接口限流（固定窗口计数器） |
+| OperationLog | `app/middleware/OperationLog.php` | 操作日志记录 |
 | WechatApiCheck | `modules/wechat/backend/middleware/WechatApiCheck.php` | 微信 API 配置检查 |
+| PaymentNotify | `modules/order/backend/middleware/PaymentNotify.php` | 微信支付回调签名验证 |
 
 ### 4.3 服务层
 
@@ -229,9 +253,46 @@ POST api/admin/v1/module/config/:code    # 写入 modules/{code}/module.json
 | ModuleService | `app/service/ModuleService.php` | 模块管理（安装 / 卸载 / 同步） |
 | ModuleLoader | `app/service/ModuleLoader.php` | 模块加载 |
 | AutoRouteService | `app/service/AutoRouteService.php` | 自动路由生成 |
-| AuthService | `app/service/AuthService.php` | 认证服务 |
-| PermissionService | `app/service/PermissionService.php` | 权限服务 |
+| AuthService | `app/service/AuthService.php` | 认证服务（含 Token 黑名单） |
+| JwtService | `app/service/JwtService.php` | JWT 统一服务（生成 / 验证 / 解码 Token） |
+| PermissionService | `app/service/PermissionService.php` | 权限服务（菜单级 + 按钮级） |
 | ContentAccessService | `app/service/ContentAccessService.php` | 内容访问控制 |
+| OperationLogService | `app/service/OperationLogService.php` | 操作日志服务 |
+
+### 4.3.1 系统常量
+
+| 常量 | 位置 | 用途 |
+|------|------|------|
+| SystemConstants | `app/constants/SystemConstants.php` | 系统常量集中管理（超级管理员 ID、分页、JWT、登录策略等） |
+
+**使用规范**：
+- 超级管理员 ID：使用 `SystemConstants::SUPER_ADMIN_ID`，**禁止硬编码 `1`**
+- 超级管理员角色 ID：使用 `SystemConstants::SUPER_ADMIN_ROLE_ID`
+- JWT 默认有效期：使用 `SystemConstants::JWT_DEFAULT_EXPIRE`
+- 登录策略：使用 `SystemConstants::LOGIN_MAX_ATTEMPTS` / `LOGIN_LOCKOUT_TIME`
+- 密码长度：使用 `SystemConstants::PASSWORD_MIN_LENGTH`
+
+### 4.3.2 JWT 使用规范
+
+**强制**：所有 JWT 令牌的生成与验证必须通过 `JwtService`，**禁止**在控制器中直接调用 `Firebase\JWT\JWT`。
+
+```php
+// ✅ 正确：使用 JwtService
+$jwtService = new \app\service\JwtService();
+$token = $jwtService->generateAdminToken($adminId, $username, $roleId);
+$decoded = $jwtService->decodeFromRequest(); // 从请求头提取并解码
+
+// ❌ 错误：直接调用 JWT 类
+$token = \Firebase\JWT\JWT::encode($payload, $jwtSecret, 'HS256');
+$decoded = \Firebase\JWT\JWT::decode($token, new \Firebase\JWT\Key($jwtSecret, 'HS256'));
+```
+
+`JwtService` 提供：
+- `generateAdminToken()` - 生成管理员 Token
+- `generateUserToken()` - 生成前台用户 Token
+- `verifyToken()` - 验证并解码 Token
+- `decodeFromRequest()` - 从请求头提取并解码 Token（自动去除 Bearer 前缀）
+- `getSecret()` - 获取密钥并校验最小长度（>= 32 字符）
 
 ### 4.4 模块目录结构
 

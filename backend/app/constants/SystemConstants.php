@@ -18,6 +18,14 @@ class SystemConstants
     const SUPER_ADMIN_ID = 1;
 
     /**
+     * 超级管理员角色 ID
+     *
+     * 系统初始化时创建的第一个3第一个角色，拥有所有权限（permission_ids='*'），
+     * 不可删除、不可修改、不可重新分配权限
+     */
+    const SUPER_ADMIN_ROLE_ID = 1;
+
+    /**
      * 默认分页大小
      */
     const DEFAULT_PAGE_SIZE = 10;
@@ -56,4 +64,19 @@ class SystemConstants
      * 用户名最大长度
      */
     const USERNAME_MAX_LENGTH = 20;
+
+    /**
+     * 规范条款状态：待确认
+     */
+    const GOVERNANCE_STATUS_PENDING = 0;
+
+    /**
+     * 规范条款状态：生效
+     */
+    const GOVERNANCE_STATUS_ACTIVE = 1;
+
+    /**
+     * 规范条款状态：废弃
+     */
+    const GOVERNANCE_STATUS_DISCARDED = 2;
 }

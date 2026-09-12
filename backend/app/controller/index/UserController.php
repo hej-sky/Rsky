@@ -2,8 +2,10 @@
 
 namespace app\controller\index;
 
+use app\constants\SystemConstants;
 use app\model\User;
-use Firebase\JWT\JWT;
+use app\service\JwtService;
+use think\App;
 use think\facade\Cache;
 
 /**
@@ -12,9 +14,26 @@ use think\facade\Cache;
  * 负责前台用户的注册、登录、信息查询、信息更新、修改密码等操作。
  * 内置暴力破解防护机制，基于缓存对登录失败次数进行限制，
  * 超过最大尝试次数后锁定账号一段时间，防止密码被暴力枚举。
+ *
+ * JWT 令牌的生成与验证统一委托给 JwtService，
+ * 控制器不直接调用 Firebase\JWT\JWT 类。
  */
 class UserController extends BaseController
 {
+    /**
+     * JwtService 实例（统一 JWT 编解码）
+     */
+    private JwtService $jwtService;
+
+    /**
+     * 构造方法：初始化 JWT 服务
+     */
+    public function __construct(App $app)
+    {
+        parent::__construct($app);
+        $this->jwtService = new JwtService();
+    }
+
     /**
      * 生成登录失败次数的缓存键
      *
@@ -262,30 +281,22 @@ class UserController extends BaseController
     /**
      * 获取当前登录用户信息
      *
-     * 从请求头Authorization中提取JWT令牌，解码后查询对应用户信息返回。
+     * 从请求头 Authorization 中提取 JWT 令牌，解码后查询对应用户信息返回。
+     * 使用 JwtService 统一处理 JWT 解码（含密钥长度校验）。
      *
      * @return \think\json 用户信息或错误提示，未登录/令牌过期返回401
      */
     public function info()
     {
-        $token = request()->header('Authorization');
-        if (!$token) {
-            return $this->error('未登录', 401);
-        }
-
-        // 移除Bearer前缀，提取纯令牌字符串
-        $token = str_replace('Bearer ', '', $token);
-
         try {
-            $jwtSecret = env('JWT_SECRET');
-            $decoded = JWT::decode($token, new \Firebase\JWT\Key($jwtSecret, 'HS256'));
-
+            $decoded = $this->jwtService->decodeFromRequest();
             $user = User::find($decoded->user_id);
             if (!$user) {
                 return $this->error('用户不存在', 404);
             }
-
             return $this->success($user);
+        } catch (\RuntimeException $e) {
+            return $this->error($e->getMessage() === '未登录' ? '未登录' : '登录已过期', 401);
         } catch (\Exception $e) {
             // 令牌无效或已过期，统一返回401让前端跳转登录页
             return $this->error('登录已过期', 401);
@@ -302,18 +313,8 @@ class UserController extends BaseController
      */
     public function update()
     {
-        $token = request()->header('Authorization');
-        if (!$token) {
-            return $this->error('未登录', 401);
-        }
-
-        // 移除Bearer前缀，提取纯令牌字符串
-        $token = str_replace('Bearer ', '', $token);
-
         try {
-            $jwtSecret = env('JWT_SECRET');
-            $decoded = JWT::decode($token, new \Firebase\JWT\Key($jwtSecret, 'HS256'));
-
+            $decoded = $this->jwtService->decodeFromRequest();
             $user = User::find($decoded->user_id);
             if (!$user) {
                 return $this->error('用户不存在', 404);
@@ -323,7 +324,7 @@ class UserController extends BaseController
             // 白名单字段，只允许修改这些字段，防止越权修改status、password等敏感字段
             $allowedFields = ['nickname', 'realname', 'email', 'mobile', 'phone', 'tel', 'gender', 'birthyear', 'birthmonth', 'birthday', 'idcard', 'studentid', 'grade', 'address', 'zipcode', 'nationality', 'resideprovince', 'residecity', 'residedist', 'avatar', 'sex'];
 
-            // 仅赋值白名单中的非空字段，空值不覆盖已有数据
+            // 仅赋值白?名单中的非空字段，空值不覆盖已有数据
             foreach ($data as $key => $value) {
                 if (in_array($key, $allowedFields) && $value !== '') {
                     $user->$key = $value;
@@ -341,6 +342,8 @@ class UserController extends BaseController
             $user->save();
 
             return $this->success($user, '更新成功');
+        } catch (\RuntimeException $e) {
+            return $this->error($e->getMessage() === '未登录' ? '未登录' : '登录已过期', 401);
         } catch (\Exception $e) {
             return $this->error('登录已过期', 401);
         }
@@ -350,25 +353,15 @@ class UserController extends BaseController
      * 修改密码
      *
      * 要求用户输入旧密码进行验证，验证通过后才允许设置新密码。
-     * 旧密码验证使用password_verify进行比对，确保与存储的哈希一致。
+     * 旧密码验证使用 password_verify 进行比对，确保与存储的哈希一致。
      * 新密码需满足最低长度要求。
      *
      * @return \think\json 操作结果，成功返回提示，失败返回错误原因
      */
     public function changePassword()
     {
-        $token = request()->header('Authorization');
-        if (!$token) {
-            return $this->error('未登录', 401);
-        }
-
-        // 移除Bearer前缀，提取纯令牌字符串
-        $token = str_replace('Bearer ', '', $token);
-
         try {
-            $jwtSecret = env('JWT_SECRET');
-            $decoded = JWT::decode($token, new \Firebase\JWT\Key($jwtSecret, 'HS256'));
-
+            $decoded = $this->jwtService->decodeFromRequest();
             $user = User::find($decoded->user_id);
             if (!$user) {
                 return $this->error('用户不存在', 404);
@@ -386,47 +379,46 @@ class UserController extends BaseController
                 return $this->error('请输入新密码');
             }
             // 新密码最低长度要求，保障安全性
-            if (strlen($newPassword) < 6) {
-                return $this->error('密码长度不能少于6位');
+            $minLength = (int) env('PASSWORD_MIN_LENGTH', SystemConstants::PASSWORD_MIN_LENGTH);
+            if (strlen($newPassword) < $minLength) {
+                return $this->error("密码长度不能少于{$minLength}位");
             }
 
-            // 使用password_verify验证旧密码哈希，而非明文比对
+            // 使用 password_verify 验证旧密码哈希，而非明文比对
             // 这样即使数据库泄露，攻击者也无法直接获取原始密码
             if (!password_verify($oldPassword, $user->password)) {
                 return $this->error('旧密码不正确');
             }
 
-            // 使用PASSWORD_DEFAULT算法哈希新密码，自动跟随PHP版本升级算法
+            // 使用 PASSWORD_DEFAULT 算法哈希新密码，自动跟随 PHP 版本升级算法
             $user->password = password_hash($newPassword, PASSWORD_DEFAULT);
             $user->save();
 
             return $this->success(null, '密码修改成功');
+        } catch (\RuntimeException $e) {
+            return $this->error($e->getMessage() === '未登录' ? '未登录' : '登录已过期', 401);
         } catch (\Exception $e) {
             return $this->error('登录已过期', 401);
         }
     }
 
     /**
-     * 生成JWT令牌
+     * 生成前台用户 JWT 令牌
      *
-     * 将用户ID、用户名、昵称写入令牌载荷，并设置过期时间。
-     * 令牌使用HS256算法签名，密钥从环境变量读取。
+     * 委托给 JwtService 统一生成，确保密钥校验和编码逻辑一致。
      *
      * @param  User $user 用户模型实例
-     * @return string 生成的JWT令牌字符串
+     * @return string 生成的 JWT 令牌字符串
+     * @throws \RuntimeException JWT_SECRET 未配置或长度不足时抛出
      */
-    private function generateToken($user)
+    private function generateToken($user): string
     {
-        $jwtSecret = env('JWT_SECRET');
-        // 令牌有效期从环境变量读取，默认7200秒（2小时）
-        $jwtExpire = (int) env('JWT_EXPIRE', 7200);
-        $payload = [
-            'user_id' => $user->id,
-            'username' => $user->username,
-            'nickname' => $user->nickname,
-            // exp为JWT标准字段，用于令牌过期校验
-            'exp' => time() + $jwtExpire
-        ];
-        return JWT::encode($payload, $jwtSecret, 'HS256');
+        return $this->jwtService->generateUserToken(
+            $user->id,
+            $user->username,
+            $user->nickname,
+            (int) env('JWT_EXPIRE', 7200)
+        );
     }
 }
+

@@ -1319,6 +1319,87 @@ Route::group($adminPrefix, function () {
         Route::get('content/api-rules/tableFields', function () {
             return checkModule('content', '\\app\\modules\\content\\backend\\controller\\ApiOutputRuleController', 'getTableFields');
         });
+
+        // ==========================================================================
+        // 【governance】- 规范治理模块(后台)
+        // ==========================================================================
+        // 规范条款管理
+        Route::get('governance/standards/list', '\\app\\controller\\admin\\GovernanceStandardController/list');
+        Route::get('governance/standards/detail/:id', '\\app\\controller\\admin\\GovernanceStandardController/detail');
+        Route::post('governance/standards/add', '\\app\\controller\\admin\\GovernanceStandardController/add');
+        Route::post('governance/standards/edit/:id', '\\app\\controller\\admin\\GovernanceStandardController/edit');
+        Route::post('governance/standards/delete/:id', '\\app\\controller\\admin\\GovernanceStandardController/delete');
+        Route::post('governance/standards/update-status/:id', '\\app\\controller\\admin\\GovernanceStandardController/updateStatus');
+        Route::get('governance/standards/check-code-unique', '\\app\\controller\\admin\\GovernanceStandardController/checkCodeUnique');
+
+        // 规范分析器
+        Route::post('governance/standards/analyze', '\\app\\controller\\admin\\GovernanceAnalyzerController/analyze');
+        Route::get('governance/standards/gaps', '\\app\\controller\\admin\\GovernanceAnalyzerController/gaps');
+        Route::post('governance/standards/gaps/save', '\\app\\controller\\admin\\GovernanceAnalyzerController/saveGaps');
+
+        // 技能文件同步服务
+        Route::post('governance/standards/sync-skills', '\\app\\controller\\admin\\SkillSyncController/sync');
+        Route::get('governance/standards/sync-report', '\\app\\controller\\admin\\SkillSyncController/getReport');
+
+        // 文档校验器
+        Route::post('governance/standards/validate-docs', '\\app\\controller\\admin\\DocumentValidatorController/validate');
+        Route::get('governance/standards/validation-report', '\\app\\controller\\admin\\DocumentValidatorController/getReport');
+
+        // ==========================================================================
+        // 【governance】- 缺陷清单管理(后台)
+        // ==========================================================================
+        Route::get('governance/defects/list', '\\app\\controller\\admin\\GovernanceDefectController/list');
+        Route::get('governance/defects/detail/:id', '\\app\\controller\\admin\\GovernanceDefectController/detail');
+        Route::post('governance/defects/add', '\\app\\controller\\admin\\GovernanceDefectController/add');
+        Route::post('governance/defects/edit/:id', '\\app\\controller\\admin\\GovernanceDefectController/edit');
+        Route::post('governance/defects/delete/:id', '\\app\\controller\\admin\\GovernanceDefectController/delete');
+        Route::post('governance/defects/update-status/:id', '\\app\\controller\\admin\\GovernanceDefectController/updateStatus');
+        Route::get('governance/defects/check-code-unique', '\\app\\controller\\admin\\GovernanceDefectController/checkCodeUnique');
+
+        // 修复验证
+        Route::post('governance/defects/:id/verify', '\\app\\controller\\admin\\DefectVerifyController/verify');
+        Route::get('governance/defects/:id/records', '\\app\\controller\\admin\\DefectVerifyController/getRecords');
+        Route::post('governance/defects/:id/rollback', '\\app\\controller\\admin\\DefectVerifyController/rollback');
+
+        // 缺陷清单管理（前台）
+        Route::get('governance/defects/stats', '\\app\\controller\\admin\\GovernanceDefectController/getStats');
+
+        // ==========================================================================
+        // 【governance】- 漏洞清单管理(后台)
+        // ==========================================================================
+        Route::get('governance/vulnerabilities/list', '\\app\\controller\\admin\\GovernanceVulnerabilityController/list');
+        Route::get('governance/vulnerabilities/detail/:id', '\\app\\controller\\admin\\GovernanceVulnerabilityController/detail');
+        Route::post('governance/vulnerabilities/add', '\\app\\controller\\admin\\GovernanceVulnerabilityController/add');
+        Route::post('governance/vulnerabilities/edit/:id', '\\app\\controller\\admin\\GovernanceVulnerabilityController/edit');
+        Route::post('governance/vulnerabilities/delete/:id', '\\app\\controller\\admin\\GovernanceVulnerabilityController/delete');
+        Route::post('governance/vulnerabilities/update-status/:id', '\\app\\controller\\admin\\GovernanceVulnerabilityController/updateStatus');
+        Route::get('governance/vulnerabilities/check-code-unique', '\\app\\controller\\admin\\GovernanceVulnerabilityController/checkCodeUnique');
+        Route::get('governance/vulnerabilities/high-risk-count', '\\app\\controller\\admin\\GovernanceVulnerabilityController/getHighRiskCount');
+
+        // 安全扫描
+        Route::post('governance/vulnerabilities/detect-secrets', '\\app\\controller\\admin\\SecurityScanController/detectSecrets');
+        Route::get('governance/vulnerabilities/secrets', '\\app\\controller\\admin\\SecurityScanController/getSecretFindings');
+        Route::post('governance/vulnerabilities/secrets/save', '\\app\\controller\\admin\\SecurityScanController/saveSecretFindings');
+        Route::get('governance/vulnerabilities/detect-sql-injection', '\\app\\controller\\admin\\SecurityScanController/detectSqlInjection');
+        Route::get('governance/vulnerabilities/detect-xss', '\\app\\controller\\admin\\SecurityScanController/detectXss');
+        Route::get('governance/vulnerabilities/detect-csrf', '\\app\\controller\\admin\\SecurityScanController/detectCsrf');
+        Route::post('governance/vulnerabilities/full-scan', '\\app\\controller\\admin\\SecurityScanController/fullScan');
+
+        // ==========================================================================
+        // 【governance】- 质量门禁与交付检查(后台)
+        // ==========================================================================
+        // 质量门禁
+        Route::post('governance/delivery/gate', '\\app\\controller\\admin\\QualityGateController/execute');
+        Route::get('governance/delivery/gate-result', '\\app\\controller\\admin\\QualityGateController/getResult');
+        Route::post('governance/delivery/gate/save', '\\app\\controller\\admin\\QualityGateController/saveReport');
+
+        // 报告管理
+        Route::get('governance/delivery/reports', '\\app\\controller\\admin\\DeliveryReportController/list');
+        Route::get('governance/delivery/reports/:id', '\\app\\controller\\admin\\DeliveryReportController/detail');
+        Route::post('governance/delivery/reports/:id', '\\app\\controller\\admin\\DeliveryReportController/detail');
+        Route::post('governance/delivery/reports/delete/:id', '\\app\\controller\\admin\\DeliveryReportController/delete');
+        Route::get('governance/delivery/reports/:id/compare', '\\app\\controller\\admin\\DeliveryReportController/compare');
+        Route::get('governance/delivery/trend', '\\app\\controller\\admin\\DeliveryReportController/getTrend');
         
     })->middleware([
         \app\middleware\RateLimit::class,  // 限流：默认 60次/60秒

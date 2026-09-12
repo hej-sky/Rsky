@@ -1,7 +1,19 @@
 # 后端
 vendor/
 runtime/
-# 修复 P1-35: 显式忽略 .env / .env.local / .env.*.local 防止密钥泄露
+# ============================================================================
+# 安全：.env 文件忽略规则
+# ============================================================================
+# 后端 .env* 包含 JWT_SECRET / DB_PASS / WECHAT_APPSECRET 等敏感信息，必须忽略
+# 仅允许 .env.example（模板）被提交
+backend/.env
+backend/.env.local
+backend/.env.*.local
+backend/.env.development
+backend/.env.production
+backend/.env.test
+
+# 根目录的 .env 也忽略
 .env
 .env.local
 .env.*.local
@@ -13,7 +25,8 @@ runtime/
 node_modules/
 dist/
 
-# 修复 P1-35: 显式忽略前端 .env.* 文件，防止 API 地址泄露
+# 前端 .env 主文件包含本地代理配置可能敏感，忽略
+# 但 .env.development / .env.production 仅含公开路由前缀和域名，可提交便于团队协作
 admin/.env
 admin/.env.local
 admin/.env.*.local

@@ -6,10 +6,11 @@
   "author": "RskyCMS Team",
   "tags": ["php", "thinkphp", "vue", "element-plus", "cms"],
   "project": {
-    "rootDir": "d:\\gitee\\rsky-cms",
+    "rootDir": ".",
     "backendDir": "backend",
     "adminDir": "admin",
     "frontendDir": "frontend",
+    "miniprogramDir": "miniprogram",
     "staticFrontend": {
       "vueCdn": "backend/public/page",
       "jquery": "backend/public/page-jquery",
@@ -87,21 +88,43 @@
   },
   "middleware": {
     "Auth": "JWT 认证中间件",
-    "Cors": "跨域处理中间件",
+    "Cors": "跨域处理中间件（生产环境禁止通配符 *）",
     "ModuleCheck": "模块启用检查中间件",
-    "PermissionCheck": "权限校验中间件",
+    "PermissionCheck": "权限校验中间件（菜单级 + 按钮级）",
     "ContentAccessCheck": "内容访问控制中间件",
-    "Csrf": "CSRF 防护中间件",
-    "RateLimit": "接口限流中间件",
-    "WechatApiCheck": "微信 API 配置检查中间件（wechat 模块内）"
+    "Csrf": "CSRF 防护中间件（hash_equals 防时序攻击）",
+    "RateLimit": "接口限流中间件（固定窗口计数器）",
+    "OperationLog": "操作日志记录中间件",
+    "WechatApiCheck": "微信 API 配置检查中间件（wechat 模块内）",
+    "PaymentNotify": "微信支付回调签名验证中间件（order 模块内）"
+  },
+  "constants": {
+    "SystemConstants": {
+      "file": "backend/app/constants/SystemConstants.php",
+      "description": "系统常量集中管理，避免硬编码",
+      "constants": {
+        "SUPER_ADMIN_ID": "超级管理员 ID（=1）",
+        "SUPER_ADMIN_ROLE_ID": "超级管理员角色 ID（=1）",
+        "DEFAULT_PAGE_SIZE": "默认分页大小（=10）",
+        "MAX_PAGE_SIZE": "最大分页大小（=100）",
+        "JWT_DEFAULT_EXPIRE": "JWT Token 默认有效期（=86400 秒）",
+        "LOGIN_MAX_ATTEMPTS": "登录失败最大尝试次数（=5）",
+        "LOGIN_LOCKOUT_TIME": "登录锁定时间（=900 秒）",
+        "PASSWORD_MIN_LENGTH": "密码最小长度（=6）",
+        "USERNAME_MIN_LENGTH": "用户名最小长度（=3）",
+        "USERNAME_MAX_LENGTH": "用户名最大长度（=20）"
+      }
+    }
   },
   "services": {
     "ModuleService": "模块管理（安装/卸载/同步）",
     "ModuleLoader": "模块加载服务",
     "AutoRouteService": "自动路由生成服务",
-    "AuthService": "认证服务",
-    "PermissionService": "权限服务",
-    "ContentAccessService": "内容访问控制服务"
+    "AuthService": "认证服务（含 Token.0.0Token 黑名单）",
+    "JwtService": "JWT 统一服务（生成/验证/解码 Token）",
+    "PermissionService": "权限服务（菜单级 + 按钮级）",
+    "ContentAccessService": "内容访问控制服务",
+    "OperationLogService": "操作日志服务"
   },
   "modules": [
     {"code": "codegen", "name": "代码生成器", "description": "可视化配置自动生成 CRUD 代码与页面，零侵入安装卸载"},
@@ -112,7 +135,9 @@
     {"code": "advert", "name": "广告管理", "description": "广告位 + 广告投放"},
     {"code": "friendlink", "name": "友情链接", "description": "分类 + 链接管理"},
     {"code": "guestbook", "name": "留言管理", "description": "前台提交 + 后台审核"},
-    {"code": "customapi", "name": "万能 API", "description": "自定义接口输出规则"}
+    {"code": "customapi", "name": "万能 API", "description": "自定义接口输出规则"},
+    {"code": "miniapp", "name": "微信小程序", "description": "页面配置、用户管理、分享功能"},
+    {"code": "order", "name": "订单系统", "description": "商品管理、订单管理、微信支付一体化"}
   ],
   "routePrefix": {
     "frontend": "api/v1",

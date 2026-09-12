@@ -6,7 +6,7 @@ RskyCMS 是一个功能完善的内容管理系统，采用前后端分离架构
 
 ### 技术栈
 
-- 后端：PHP 8.0+ + ThinkPHP 8.x + MySQL 5.7+
+- 后端：PHP 8.2+ + ThinkPHP 8.x + MySQL 5.7+
 - 后台管理：Vite + Vue 3 + Element Plus（默认）
 - 前端展示：Vite + Vue 3 + Element Plus
 

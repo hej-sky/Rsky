@@ -13,9 +13,9 @@ description: "RskyCMS 项目的精简快速参考（Quick Reference）。Use thi
 - 前端：Vue 3 · TypeScript · Element Plus · Pinia · Vite
 - 静态页：Vue CDN 版（`public/page/`）· jQuery 版（`public/page-jquery/`）· H5（`public/h5/`）
 
-## 内置模块（9 个）
+## 内置模块（11 个）
 
-`codegen` · `wechat` · `content` · `page` · `tag` · `advert` · `friendlink` · `guestbook` · `customapi`
+`codegen` · `wechat` · `content` · `page` · `tag` · `advert` · `friendlink` · `guestbook` · `customapi` · `miniapp` · `order`
 
 ## 自动路由
 
@@ -96,7 +96,10 @@ npm run dev                                 # http://localhost:5174
 ## 硬性约束速记
 
 - **PHP 8.2+**：所有控制器属性**显式声明**类型；命名空间下用 `use \AllowDynamicProperties;`（带前导反斜杠）
+- **JWT 统一**：使用 `JwtService`（`app/service/JwtService.php`）生成/验证 Token，**禁止**在控制器直接调用 `Firebase\JWT\JWT`
+- **常量集中**：超级管理员 ID 等使用 `SystemConstants::SUPER_ADMIN_ID`，**禁止**硬编码 `1`
 - **路由前缀**：前台 `api/v1`、后台 `api/admin/v1`；`CORS_ORIGINS=*` 不能与 `CORS_ALLOW_CREDENTIALS=true` 同用
+- **生产环境 CORS**：禁止通配符 `*`，必须显式配置域名列表
 - **菜单路径**：前端 `module.json` 的 `path` 必须与路由生成的最终路径**完全一致**
 - **跳转链接**：前端插件 Demo 跳转用 `<router-link>`，不要 `<a>`
 - **视图**：`/site/*` 走 Think 模板（`public/site/*.html`）；`config/view.php` 必须 `type=Think` + `view_suffix=html`
@@ -107,6 +110,9 @@ npm run dev                                 # http://localhost:5174
 - **图标**：Element Plus 图标**按需 import**，不全局注册
 - **菜单缓存**：`sessionStorage:rskycms_menu_tree`（退出登录时清除）
 - **路由注册**：具体在前 / 通用在后；带参路由必须 `$` 结尾精确匹配
+- **安全**：禁止在代码中泄露密码/密钥/Token；`.env` 文件不提交 git（仅提交 `.env.example`）
+- **上传**：白名单 MIME + finfo 真实探测 + 禁止 SVG（可含 XSS）；文件名用 `random_bytes` 生成
+- **限流**：登录接口默认 10 次/60 秒；验证码 30 次/60 秒；微信回调 30 次/60 秒
 
 ## 主题预设（8 套）
 
