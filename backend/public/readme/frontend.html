@@ -462,6 +462,7 @@ export default request;
           { name: 'page',       tagType: 'primary', stack: 'Vue 3 (CDN) + Element Plus (CDN)',        build: '无需构建',         buildType: 'success', scene: '共享虚拟主机、低运维成本场景' },
           { name: 'page-jquery',tagType: 'info',    stack: 'jQuery 3.7 + Bootstrap 5.3.3',              build: '无需构建',         buildType: 'success', scene: '兼容老旧浏览器、企业内网环境' },
           { name: 'h5',         tagType: 'warning', stack: '微信 H5（继承 page 方案 + JSSDK）',        build: '无需构建',         buildType: 'success', scene: '微信公众号场景、移动端推广' },
+          { name: 'miniapp',    tagType: 'danger',  stack: '微信小程序（与 Backend API 直连）',        build: '无需构建',         buildType: 'success', scene: '微信小程序场景' },
         ];
 
         const solutionDetails = [
@@ -513,6 +514,18 @@ export default request;
             ],
             output: 'backend/public/h5/',
           },
+          {
+            name: 'miniapp', subtitle: '微信小程序方案', icon: 'MobilePhone',
+            desc: '微信小程序方案，包含配置、页面、分享、用户、Webview 等完整能力，与后端 API 直连。',
+            features: [
+              '小程序配置管理（AppID、AppSecret）',
+              '页面配置与路由映射',
+              '分享统计与用户管理',
+              'Webview 嵌入 H5 页面',
+              '与 Backend API 直连，无需额外代理',
+            ],
+            output: 'backend/public/miniapp/',
+          },
         ];
 
         const techStack = [
@@ -526,6 +539,7 @@ export default request;
           { name: 'dayjs',         version: '^1.x',  desc: '轻量级日期处理库' },
           { name: 'vue-quill',     version: '^4.x',  desc: '留言板富文本编辑器' },
           { name: '微信 JSSDK',    version: 'latest',desc: 'h5 方案专用，微信分享/支付/授权' },
+          { name: '微信小程序',    version: 'latest',desc: 'miniapp 方案专用，小程序配置/页面/分享' }
         ];
 
         const routeMapping = [

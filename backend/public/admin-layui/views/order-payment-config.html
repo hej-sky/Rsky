@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>支付配置 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <div class="page-container">
+    <div class="layui-card">
+      <div class="layui-card-header">支付配置</div>
+      <div class="layui-card-body">
+        <form class="layui-form" style="max-width:600px" lay-filter="configForm">
+          <div class="layui-form-item"><label class="layui-form-label" style="width:160px">微信商户号</label><div class="layui-input-block" style="margin-left:170px"><input name="wechat_mch_id" class="layui-input" placeholder="商户号"></div></div>
+          <div class="layui-form-item"><label class="layui-form-label" style="width:160px">微信API密钥</label><div class="layui-input-block" style="margin-left:170px"><input name="wechat_api_key" type="password" class="layui-input" placeholder="API密钥"></div></div>
+          <div class="layui-form-item"><label class="layui-form-label" style="width:160px">微信应用ID</label><div class="layui-input-block" style="margin-left:170px"><input name="wechat_app_id" class="layui-input" placeholder="应用ID"></div></div>
+          <div class="layui-form-item"><label class="layui-form-label" style="width:160px">支付宝应用ID</label><div class="layui-input-block" style="margin-left:170px"><input name="alipay_app_id" class="layui-input" placeholder="支付宝应用ID"></div></div>
+          <div class="layui-form-item"><label class="layui-form-label" style="width:160px">支付宝私钥</label><div class="layui-input-block" style="margin-left:170px"><textarea name="alipay_private_key" class="layui-textarea" rows="3" placeholder="支付宝私钥"></textarea></div></div>
+          <div class="layui-form-item"><label class="layui-form-label" style="width:160px">支付宝公钥</label><div class="layui-input-block" style="margin-left:170px"><textarea name="alipay_public_key" class="layui-textarea" rows="3" placeholder="支付宝公钥"></textarea></div></div>
+          <div class="layui-form-item"><label class="layui-form-label" style="width:160px">回调域名</label><div class="layui-input-block" style="margin-left:170px"><input name="callback_domain" class="layui-input" placeholder="如：https://cms.rsky.com"></div></div>
+          <div class="layui-form-item"><div class="layui-input-block" style="margin-left:170px"><button class="layui-btn" lay-submit lay-filter="saveConfig">保存配置</button></div></div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['form','layer'], function() {
+      var form = layui.form, layer = layui.layer;
+      var request = RskyCMSAdmin.request;
+
+      request.get('/order/getConfig').then(function(res) {
+        form.val('configForm', res.data || {});
+      }).catch(function(e){ layer.msg('加载配置失败', {icon:2}); });
+
+      form.on('submit(saveConfig)', function(d) {
+        request.post('/order/saveConfig', d.field).then(function(res) {
+          layer.msg('保存成功', {icon:1});
+        }).catch(function(e){ layer.msg(e.message || '保存失败', {icon:2}); });
+        return false;
+      });
+    });
+  </script>
+</body>
+</html>

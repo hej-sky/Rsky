@@ -231,6 +231,7 @@
             });
             RskyCMSAdmin.store.setToken(res.data.token);
             RskyCMSAdmin.store.setUserInfo(res.data.user);
+            try { await RskyCMSAdmin.request.fetchCsrfToken(); } catch (_) {}
             window.location.href = 'index.html';
           } catch (e) {
             error.value = e.message || '登录失败';

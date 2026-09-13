@@ -429,7 +429,7 @@ app.directive('permission', {
         const featureCards = [
           { icon: '\u{1F510}', color: '#409eff', title: '用户认证', desc: '登录/登出、JWT 自动刷新、RBAC 权限校验' },
           { icon: '\u{1F4CA}', color: '#67c23a', title: '控制台', desc: '统计卡片、快捷操作、系统信息' },
-          { icon: '\u{1F4C1}', color: '#e6a23c', title: '9 个插件管理', desc: 'admin 与 frontend 插件安装/卸载/同步' },
+          { icon: '\u{1F4C1}', color: '#e6a23c', title: '11 个插件管理', desc: 'admin 与 frontend 插件安装/卸载/同步，含小程序、订单、质量治理模块' },
           { icon: '\u{1F6E3}\uFE0F', color: '#f56c6c', title: '自动路由', desc: 'import.meta.glob 扫描 + 路径映射' },
           { icon: '\u{1F3A8}', color: '#909399', title: '主题系统', desc: '多主题 + 暗黑模式，CSS 变量驱动' },
           { icon: '\u{1F4F1}', color: '#409eff', title: '响应式设计', desc: 'PC/Pad/手机三端适配' },
@@ -455,8 +455,11 @@ app.directive('permission', {
           '友链模块 (友链/分类)',
           '留言模块 (审核机制)',
           '微信模块 (10 个子功能)',
+          '小程序模块 (配置/页面/分享/用户)',
+          '订单模块 (商品/订单/支付)',
           '代码生成器 (codegen)',
-          '万能 API (customapi)'
+          '万能 API (customapi)',
+          '质量治理 (规范/缺陷/漏洞/门禁/报告)'
         ];
 
         const screenshots = [

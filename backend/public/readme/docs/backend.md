@@ -98,11 +98,11 @@ JWT_EXPIRE = 7200
 LOGIN_MAX_ATTEMPTS = 5
 LOGIN_LOCKOUT_TIME = 900
 
-# 密码策略（OWASP 推荐）
-PASSWORD_MIN_LENGTH = 8
-PASSWORD_REQUIRE_SPECIAL = true
-PASSWORD_REQUIRE_NUMBER = true
-PASSWORD_REQUIRE_UPPERCASE = true
+# 密码策略
+PASSWORD_MIN_LENGTH = 6
+PASSWORD_REQUIRE_SPECIAL = false
+PASSWORD_REQUIRE_NUMBER = false
+PASSWORD_REQUIRE_UPPERCASE = false
 
 # CORS
 CORS_ORIGINS = http://localhost:5173,http://localhost:5174
@@ -145,8 +145,8 @@ php think run -p 8000
 
 | 入口 | URL |
 | :--- | :--- |
-| 后台管理 | `http://localhost:8000/manage/` |
-| 前台展示 | `http://localhost:8000/web/` |
+| 后台管理 | `http://localhost:8000/admin/` |
+| 前台展示 | `http://localhost:8000/app/` |
 | 后台 API | `http://localhost:8000/api/admin/v1/` |
 | 前台 API | `http://localhost:8000/api/v1/` |
 
@@ -177,7 +177,7 @@ backend/
 │   │   ├── Cors.php               #       跨域处理
 │   │   └── ContentAccessCheck.php #       内容访问权限
 │   ├── controller/                # 框架级控制器
-│   │   ├── admin/                 #   后台管理控制器
+│   │   ├── admin/                 #   后台管理控制器（28 个）
 │   │   │   ├── Auth.php           #       登录 / 登出 / 信息
 │   │   │   ├── BaseController.php
 │   │   │   ├── AdminController.php
@@ -193,23 +193,29 @@ backend/
 │   │   │   ├── SystemController.php
 │   │   │   ├── Upload.php
 │   │   │   ├── UserController.php
-│   │   │   └── UserGroupController.php
-│   │   └── index/                 #   前台基础控制器
+│   │   │   ├── UserGroupController.php
+│   │   │   ├── OperationLogController.php   # 操作日志
+│   │   │   ├── ShareUrlController.php       # 分享链接
+│   │   │   └── (治理模块控制器 × 11)         # 见「质量治理模块」章节
+│   │   └── index/                 #   前台基础控制器（7 个）
 │   ├── admin/                     # 后台视图层（按需启用）
 │   ├── index/                     # 前台视图层
-│   ├── model/                     # 系统级 Model
-│   ├── service/                   # 系统级 Service
+│   ├── model/                     # 系统级 Model（20 个，含治理模块 6 个）
+│   ├── service/                   # 系统级 Service（14 个）
 │   │   ├── AuthService.php
 │   │   ├── AutoRouteService.php   #   自动路由核心
 │   │   ├── ContentAccessService.php
+│   │   ├── JwtService.php
 │   │   ├── ModuleLoader.php
 │   │   ├── ModuleService.php
-│   │   └── PermissionService.php
+│   │   ├── OperationLogService.php
+│   │   ├── PermissionService.php
+│   │   └── (治理模块 Service × 6)  # 见「质量治理模块」章节
 │   ├── repository/                # 数据访问层
 │   ├── library/                   # Trait / 工具库
 │   ├── dto/                       # 数据传输对象
 │   ├── command/                   # 自定义命令
-│   └── constants/                 # 常量（错误码等）
+│   └── constants/                 # 常量（SystemConstants.php 等）
 │
 ├── config/                        # 配置目录
 │   ├── app.php
@@ -221,18 +227,24 @@ backend/
 │   ├── cache.php / log.php / session.php
 │   └── ...
 │
-├── modules/                       # 插件模块（9 个）
+├── modules/                       # 插件模块（11 个）
 │   ├── content/      page/        # 内置
 │   ├── advert/       tag/         friendlink/
 │   ├── guestbook/    wechat/
 │   ├── codegen/      customapi/
+│   ├── miniapp/      order/       # 小程序 / 订单（NEW）
+│
+├── sql/                           # 数据库脚本
+│   ├── init.sql                   # 主库初始化
+│   └── migration_*.sql            # 治理模块等增量迁移（9 个）
 │
 ├── public/                        # Web 入口
 │   ├── index.php                  # 入口文件
 │   ├── admin/                     # Admin 静态资源
 │   ├── admin-cdn/                 # Admin CDN 版
 │   ├── admin-layui/               # Admin Layui 版
-│   ├── page/                      # 前台（Vue3）
+│   ├── app/                       # 前台 SPA 构建版
+│   ├── page/                      # 前台（Vue3 无构建）
 │   ├── page-jquery/               # 前台（jQuery）
 │   ├── h5/                        # 微信 H5
 │   ├── static/                    # 公共静态资源
@@ -244,9 +256,9 @@ backend/
 └── composer.json
 ```
 
-## 五、9 个插件模块
+## 五、11 个插件模块
 
-Backend 内置 2 个 + 扩展 7 个，共 **9 个插件模块**，全部位于 `backend/modules/` 下。**每个模块自带 `module.json` 元数据 + `install.sql` / `uninstall.sql` 迁移脚本**。
+Backend 内置 2 个 + 扩展 9 个，共 **11 个插件模块**，全部位于 `backend/modules/` 下。**每个模块自带 `module.json` 元数据 + `install.sql` / `uninstall.sql` 迁移脚本**。
 
 ### 5.1 内置模块（不可卸载）
 
@@ -260,6 +272,8 @@ Backend 内置 2 个 + 扩展 7 个，共 **9 个插件模块**，全部位于 `
 | 模块 | 路径 | 控制器数 | 功能 |
 | :--- | :--- | :---: | :--- |
 | **wechat** 微信公众号 | `modules/wechat/` | 10 | 菜单 / 自动回复 / 素材 / 群发 / 场景码 / 粉丝 |
+| **miniapp** 微信小程序 | `modules/miniapp/` | 6 | 小程序配置 / 页面 / 分享 / 用户 / Webview（NEW） |
+| **order** 订单系统 | `modules/order/` | 4 | 商品 / 订单 / 支付管理（NEW） |
 | **advert** 广告 | `modules/advert/` | 2 | 广告位 + 广告内容 + 点击统计 |
 | **tag** 标签 | `modules/tag/` | 1 | 全局标签 CRUD、批量替换 |
 | **friendlink** 友情链接 | `modules/friendlink/` | 2 | 友情链接 + 友链分类 |
@@ -322,6 +336,24 @@ modules/advert/backend/controller/
 - **guestbook**：`GuestbookController.php` — 提交 + 审核 + 批量操作
 - **codegen**：`CodegenController.php` + `CodegenService.php` + `BackupService.php` + `BackendGenerator.php` / `FrontendGenerator.php` / `SqlGenerator.php`
 - **customapi**：`CustomApiController.php` + `CustomApiRuleController.php`
+
+### 5.8 miniapp / order 模块（NEW）
+
+- **miniapp**（6 控制器）：`MiniappConfigController.php`（小程序配置）、`MiniappPageController.php`（页面配置）、`MiniappShareController.php`（分享）、`MiniappUserController.php`（用户）、`MiniappWebviewController.php`（Webview）、`IndexController.php`
+- **order**（4 控制器）：`ProductController.php`（商品）、`OrderController.php`（订单）、`PaymentController.php`（支付）、`IndexController.php`
+
+## 五·补、质量治理模块（内置，43+ 接口）
+
+质量治理是 Backend 内置的核心业务模块（非插件），围绕研发交付过程提供 6 大治理能力，涉及 **11 个后台控制器、6 个 Service、6 个 Model、9 张数据表**，迁移脚本位于 `backend/sql/migration_20260912_governance_*.sql`。
+
+| 能力 | 控制器 | Service | 数据表 |
+| :--- | :--- | :--- | :--- |
+| 规范治理 | GovernanceStandardController | GovernanceAnalyzerService | governance_standards、governance_standard_gaps |
+| 缺陷管理 | GovernanceDefectController / DefectVerifyController | DefectVerifyService | governance_defects、governance_defect_verify_records |
+| 漏洞检查 | GovernanceVulnerabilityController / SecurityScanController | SecurityScanService | governance_vulnerabilities、governance_secret_detections |
+| 质量门禁 | QualityGateController | QualityGateService | governance_quality_gate_items |
+| 交付报告 | DeliveryReportController | GovernanceAnalyzerService | governance_reports |
+| 工具同步 | SkillSyncController / DocumentValidatorController / GovernanceAnalyzerController / ShareUrlController | SkillSyncService / DocumentValidatorService | — |
 
 ## 六、路由系统
 
@@ -408,16 +440,21 @@ return [
 ];
 ```
 
-## 七、中间件（共 6 个）
+## 七、中间件（共 8 个）
 
 | 中间件 | 类 | 作用 | 应用范围 |
 | :--- | :--- | :--- | :--- |
-| **Auth** | `app\middleware\Auth` | JWT 验证 + 管理员状态检查 | 后台需登录接口（`api/admin/v1/*`） |
-| **PermissionCheck** | `app\middleware\PermissionCheck` | RBAC 权限校验 | 后台受控接口 |
+| **RateLimit** | `app\middleware\RateLimit` | 接口限流（滑动窗口计数） | 全局 API（Redis 计数） |
+| **Auth** | `app\middleware\Auth` | JWT 验证 + 管理员状态检查 + Token 黑名单 | 后台需登录接口（`api/admin/v1/*`） |
+| **Csrf** | `app\middleware\Csrf` | CSRF Token 校验（写操作防护） | 后台写操作接口 |
+| **PermissionCheck** | `app\middleware\PermissionCheck` | RBAC 权限校验（admin+role 查询 60 秒缓存） | 后台受控接口 |
+| **OperationLog** | `app\middleware\OperationLog` | 操作日志审计（写库记录） | 后台写操作接口 |
 | **ModuleCheck** | `app\middleware\ModuleCheck` | 模块安装 / 启用检查 | 模块化业务接口（guestbook 等） |
 | **Cors** | `app\middleware\Cors` | 跨域处理（白名单读取 `.env`） | **全局**（`app/middleware.php` 注册） |
 | **ContentAccessCheck** | `app\middleware\ContentAccessCheck` | 内容访问权限校验 | content / page 受限内容接口 |
 | **WechatApiCheck** | `modules\wechat\backend\middleware\WechatApiCheck` | 微信 API 前置环境检查 | 微信菜单 / 素材 / 群发等接口 |
+
+后台 API 中间件链：`RateLimit → Auth → Csrf → PermissionCheck → OperationLog`。
 
 ### 7.1 Auth 中间件示例
 
@@ -672,13 +709,16 @@ ROUTE_LOG_ENABLED = false  # 是否记录路由请求日志
 2. **数据库使用专用用户**，禁止 root
 3. **JWT 密钥使用强随机字符串**（`openssl rand -base64 48`），定期更换
 4. **登录失败保护**：5 次失败锁定 900 秒
-5. **密码策略符合 OWASP**（最小 8 位 + 大写 + 数字 + 特殊字符）
+5. **密码策略**：`PASSWORD_MIN_LENGTH` 起步 6 位，生产建议 8 位 + 大写 + 数字 + 特殊字符
 6. **CORS 白名单**：精确配置 `CORS_ORIGINS`，避免 `*` 与 `Credentials` 同时使用
 7. **RBAC 权限校验**：路由 - 权限映射存储在 `config/route-permissions.json`
 8. **SQL 注入防护**：使用 ThinkORM 参数绑定，禁止拼接 SQL
 9. **XSS 过滤**：前端展示时对内容做 HTML 转义
 10. **文件上传限制**：`UPLOAD_MAX_SIZE` + `UPLOAD_ALLOW_TYPES` 双重控制
 11. **HTTPS**：生产环境强制 HTTPS，保护 Token 传输
+12. **CSRF 防护**：写操作接口强制 CSRF Token 校验（`Csrf` 中间件）
+13. **接口限流**：`RateLimit` 中间件滑动窗口限流，防止暴力破解与滥用
+14. **操作审计**：`OperationLog` 中间件记录后台写操作，`AdminOperationLog` 表可追溯
 
 ## 十五、性能优化
 
@@ -689,6 +729,10 @@ ROUTE_LOG_ENABLED = false  # 是否记录路由请求日志
 | Composer 优化 | 权威类映射 | `composer install -o` |
 | 字段缓存 | 缓存数据库表结构 | `php think optimize:schema` |
 | Redis 缓存 | 缓存热点配置 / 字典 | `CACHE_DRIVER = redis` |
+| 权限查询缓存 | PermissionCheck admin+role 查询 60 秒缓存（变更自动失效） | 内置 |
+| 前端路由守卫 | 本地 JWT 解码校验，导航零网络阻塞 | admin/src/router/index.ts |
+| 菜单预加载 | hover 菜单预取路由 chunk，gzip 预压缩 | Layout.vue / vite.config.ts |
+| API 并行化 | 页面初始化请求 Promise.all 并行 | 各列表页 |
 | 模块按需 | 禁用未使用模块 | `DISABLED_MODULES` |
 | MySQL 索引 | 业务关键字段加索引 | `EXPLAIN` 分析慢查询 |
 | OPcache 推荐配置 | `memory_consumption=128`、`max_accelerated_files=20000` | `php.ini` |
@@ -895,4 +939,4 @@ class TagController extends BaseController
 
 ---
 
-**RskyCMS Backend** — 现代化、插件化、高性能的内容管理系统后端
+**RskyCMS Backend** — 现代化、插件化、高性能的内容管理与质量治理系统后端

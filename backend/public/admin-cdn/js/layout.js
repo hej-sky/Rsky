@@ -50,7 +50,19 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   '/module/customapi/list': 'customapi-list.html',               // 万能API规则列表
   '/module/customapi/form': 'customapi-form.html',               // 万能API规则表单
   '/module/user/groups': 'user-group-list.html',                 // 会员组管理
-  '/module/config-base': 'module-config-base.html'               // 通用模块配置页（通过URL参数code区分模块）
+  '/module/config-base': 'module-config-base.html',               // 通用模块配置页（通过URL参数code区分模块）
+  // --- 订单模块 ---
+  '/module/order/product/list': 'order-product-list.html',         // 商品管理
+  '/module/order/list': 'order-list.html',                         // 订单管理
+  '/module/order/payment/config': 'order-payment-config.html',     // 支付配置
+  // --- 小程序模块 ---
+  '/module/miniapp/config': 'miniapp-config.html',                 // 小程序配置
+  '/module/miniapp/page/list': 'miniapp-page-list.html',           // 小程序页面管理
+  // --- 治理模块 ---
+  '/module/governance/standard/list': 'governance-standard-list.html',     // 规范标准管理
+  '/module/governance/defect/list': 'governance-defect-list.html',         // 缺陷清单管理
+  '/module/governance/vulnerability/list': 'governance-vulnerability-list.html', // 漏洞清单管理
+  '/module/governance/delivery/list': 'governance-delivery-list.html'     // 交付报告管理
 };
 
 (function() {
@@ -129,7 +141,19 @@ RskyCMSAdmin.PATH_FILE_MAP = {
     'customapi-list.html': ['模块', '万能API', '接口列表'],
     'customapi-form.html': ['模块', '万能API', '接口表单'],
     'user-group-list.html': ['用户管理', '会员组管理'],
-    'module-config-base.html': ['模块', '模块配置']
+    'module-config-base.html': ['模块', '模块配置'],
+    // --- 订单模块 ---
+    'order-product-list.html': ['模块', '订单管理', '商品管理'],
+    'order-list.html': ['模块', '订单管理', '订单列表'],
+    'order-payment-config.html': ['模块', '订单管理', '支付配置'],
+    // --- 小程序模块 ---
+    'miniapp-config.html': ['模块', '小程序管理', '小程序配置'],
+    'miniapp-page-list.html': ['模块', '小程序管理', '页面管理'],
+    // --- 治理模块 ---
+    'governance-standard-list.html': ['模块', '规范治理', '规范标准'],
+    'governance-defect-list.html': ['模块', '规范治理', '缺陷清单'],
+    'governance-vulnerability-list.html': ['模块', '规范治理', '漏洞清单'],
+    'governance-delivery-list.html': ['模块', '规范治理', '交付报告']
   };
 
   const currentPage = window.location.pathname.split('/').pop() || 'index.html';

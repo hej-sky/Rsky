@@ -3,17 +3,67 @@ window.RskyCMSAdmin = window.RskyCMSAdmin || {};
 (function() {
   const { config, store } = RskyCMSAdmin;
 
-  async function request(method, url, data) {
+  let csrfTokenCache = null;
+
+  function getCsrfTokenFromCookie() {
+    const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+  }
+
+  async function fetchCsrfToken() {
+    try {
+      const opts = {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include'
+      };
+      if (store._token) {
+        opts.headers['Authorization'] = 'Bearer ' + store._token;
+      }
+      const resp = await fetch(config.apiBaseURL + '/csrf-token', opts);
+      if (resp.ok) {
+        const res = await resp.json();
+        if (res.code === 200 && res.data && res.data.token) {
+          csrfTokenCache = res.data.token;
+          return csrfTokenCache;
+        }
+      }
+      const headerToken = resp.headers.get('X-CSRF-Token');
+      if (headerToken) {
+        csrfTokenCache = headerToken;
+        return csrfTokenCache;
+      }
+    } catch (e) {
+      console.error('获取CSRF Token失败:', e);
+    }
+    return getCsrfTokenFromCookie();
+  }
+
+  function getCsrfToken() {
+    return csrfTokenCache || getCsrfTokenFromCookie();
+  }
+
+  const isWriteMethod = (method) => method === 'POST' || method === 'PUT' || method === 'DELETE' || method === 'PATCH';
+
+  async function request(method, url, data, _retryCount) {
     const fullUrl = config.apiBaseURL + url;
     const options = {
       method: method,
       headers: {
         'Content-Type': 'application/json'
-      }
+      },
+      credentials: 'include'
     };
 
     if (store._token) {
       options.headers['Authorization'] = 'Bearer ' + store._token;
+    }
+
+    if (isWriteMethod(method)) {
+      const csrfToken = getCsrfToken();
+      if (csrfToken) {
+        options.headers['X-CSRF-Token'] = csrfToken;
+      }
     }
 
     if (data && (method === 'POST' || method === 'PUT')) {
@@ -28,13 +78,26 @@ window.RskyCMSAdmin = window.RskyCMSAdmin || {};
       const response = await fetch(fullUrl, options);
       clearTimeout(timeoutId);
 
-      // 处理 HTTP 状态码错误
+      const respCsrfToken = response.headers.get('X-CSRF-Token');
+      if (respCsrfToken) {
+        csrfTokenCache = respCsrfToken;
+      }
+
+      if (response.status === 419) {
+        if (_retryCount && _retryCount >= 1) {
+          ElementPlus.ElMessage.error('CSRF Token 验证失败，请刷新页面重试');
+          return Promise.reject(new Error('CSRF Token 验证失败'));
+        }
+        csrfTokenCache = null;
+        await fetchCsrfToken();
+        return request(method, url, data, 1);
+      }
+
       if (!response.ok) {
         let errorData = null;
         try {
           errorData = await response.json();
         } catch (_) {
-          // 响应体不是 JSON
         }
 
         if (errorData && (errorData.type === 'wechat_service_disabled' || errorData.type === 'wechat_config_missing')) {
@@ -93,7 +156,6 @@ window.RskyCMSAdmin = window.RskyCMSAdmin || {};
         ElementPlus.ElMessage.error('请求超时，请稍后重试');
         return Promise.reject(new Error('请求超时'));
       }
-      // 避免重复处理已在上方处理过的 HTTP 错误
       if (!error.response) {
         ElementPlus.ElMessage.error('网络连接失败，请检查网络或服务器状态');
       }
@@ -104,7 +166,6 @@ window.RskyCMSAdmin = window.RskyCMSAdmin || {};
   RskyCMSAdmin.request = {
     get(url, params) {
       if (params) {
-        // 兼容 request.get(url, { params: {...} }) 和 request.get(url, {...}) 两种调用方式
         const actualParams = params.params || params;
         const qs = new URLSearchParams();
         Object.keys(actualParams).forEach(k => {
@@ -125,6 +186,7 @@ window.RskyCMSAdmin = window.RskyCMSAdmin || {};
     },
     del(url) {
       return request('DELETE', url);
-    }
+    },
+    fetchCsrfToken: fetchCsrfToken
   };
 })();

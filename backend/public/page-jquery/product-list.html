@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>商品列表 - RskyCMS</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="header-container"></div>
+  <div class="page-container">
+    <h2>商品列表</h2>
+    <div class="search-bar">
+      <input type="text" id="searchName" placeholder="搜索商品" class="rsky-input" />
+      <button class="rsky-btn" id="btnSearch">搜索</button>
+    </div>
+    <div id="productGrid" class="product-grid"></div>
+    <div id="pagination" class="pagination-container"></div>
+  </div>
+  <script src="/static/libs/jQuery/3.7.1/jquery.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ajax.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    $(function() {
+      var currentPage = 1;
+
+      function loadData() {
+        var name = $('#searchName').val();
+        RskyCMS.ajax.get('/orderindex/products', { page: currentPage, pageSize: 12, name: name }).done(function(res) {
+          var list = res.data.list || res.data || [];
+          var html = '';
+          list.forEach(function(item) {
+            html += '<div class="product-card" data-id="' + item.id + '">'
+              + '<div class="product-image">' + (item.image ? '<img src="' + item.image + '" />' : '<span>暂无图片</span>') + '</div>'
+              + '<h3>' + item.name + '</h3>'
+              + '<div class="product-info"><span class="price">¥' + item.price + '</span>'
+              + '<span class="stock ' + (item.stock > 0 ? 'in-stock' : 'out-stock') + '">' + (item.stock > 0 ? '有货' : '缺货') + '</span></div>'
+              + '</div>';
+          });
+          $('#productGrid').html(html || '<p style="text-align:center;color:#999">暂无商品</p>');
+          $('.product-card').on('click', function() { handleDetail($(this).data('id')); });
+        }).fail(function() { RskyCMS.ajax.showMessage('加载失败', 'danger'); });
+      }
+
+      function handleDetail(id) {
+        RskyCMS.ajax.get('/orderindex/product/' + id).done(function(res) {
+          var d = res.data;
+          RskyCMS.ajax.showMessage('商品：' + d.name + ' ¥' + d.price, 'info');
+        }).fail(function() { RskyCMS.ajax.showMessage('加载详情失败', 'danger'); });
+      }
+
+      $('#btnSearch').on('click', function() { currentPage = 1; loadData(); });
+      loadData();
+    });
+  </script>
+</body>
+</html>

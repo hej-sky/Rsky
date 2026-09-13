@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>商品列表 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/element-plus/index.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app"><div id="layout-container"></div></div>
+  <script src="/static/libs/vue/3.5.34/vue.global.prod.js"></script>
+  <script src="/static/libs/element-plus/index.full.js"></script>
+  <script src="/static/libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    const { createApp, ref, reactive, onMounted } = Vue;
+    const { ElMessage } = ElementPlus;
+
+    function initPage(contentContainer) {
+      createApp({
+        template: `
+          <div class="page-container">
+            <el-card>
+              <div class="search-bar">
+                <el-form :inline="true" :model="searchForm">
+                  <el-form-item label="商品名称"><el-input v-model="searchForm.name" placeholder="搜索商品" clearable /></el-form-item>
+                  <el-form-item><el-button type="primary" @click="loadData">搜索</el-button></el-form-item>
+                </el-form>
+              </div>
+              <el-row :gutter="16" v-loading="loading">
+                <el-col :span="6" v-for="item in tableData" :key="item.id" style="margin-bottom:16px">
+                  <el-card shadow="hover" @click="handleDetail(item)">
+                    <div style="text-align:center">
+                      <img v-if="item.image" :src="item.image" style="width:100%;height:160px;object-fit:cover;border-radius:8px" />
+                      <div v-else style="width:100%;height:160px;background:#f5f7fa;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#c0c4cc">暂无图片</div>
+                    </div>
+                    <h3 style="margin:12px 0 8px">{{ item.name }}</h3>
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                      <span style="color:#f56c6c;font-size:18px;font-weight:bold">¥{{ item.price }}</span>
+                      <el-tag :type="item.stock > 0 ? 'success' : 'danger'">{{ item.stock > 0 ? '有货' : '缺货' }}</el-tag>
+                    </div>
+                  </el-card>
+                </el-col>
+              </el-row>
+              <div class="pagination-container">
+                <el-pagination v-model:current-page="pagination.page" v-model:page-size="pagination.pageSize" :total="pagination.total" layout="total,prev,pager,next" @current-change="loadData" />
+              </div>
+            </el-card>
+            <el-dialog v-model="detailVisible" title="商品详情" width="500px">
+              <el-descriptions :column="1" border>
+                <el-descriptions-item label="商品名称">{{ detailData.name }}</el-descriptions-item>
+                <el-descriptions-item label="价格">¥{{ detailData.price }}</el-descriptions-item>
+                <el-descriptions-item label="库存">{{ detailData.stock }}</el-descriptions-item>
+                <el-descriptions-item label="描述">{{ detailData.description || '-' }}</el-descriptions-item>
+              </el-descriptions>
+              <template #footer>
+                <el-button @click="detailVisible = false">关闭</el-button>
+                <el-button type="primary" :disabled="!detailData.stock || detailData.stock <= 0" @click="handleOrder">立即购买</el-button>
+              </template>
+            </el-dialog>
+          </div>
+        `,
+        setup() {
+          const loading = ref(false);
+          const tableData = ref([]);
+          const searchForm = reactive({ name: '' });
+          const pagination = reactive({ page: 1, pageSize: 12, total: 0 });
+          const detailVisible = ref(false);
+          const detailData = reactive({});
+
+          const loadData = async () => {
+            loading.value = true;
+            try {
+              const params = { page: pagination.page, pageSize: pagination.pageSize, ...searchForm };
+              const res = await RskyCMS.api.get('/orderindex/products', params);
+              if (res.code === 200 || res.code === 0) { tableData.value = res.data.list || res.data || []; pagination.total = res.data.total || 0; }
+            } catch (e) { ElMessage.error('加载失败'); } finally { loading.value = false; }
+          };
+
+          const handleDetail = async (item) => {
+            try {
+              const res = await RskyCMS.api.get('/orderindex/product/' + item.id);
+              if (res.code === 200 || res.code === 0) { Object.assign(detailData, res.data); detailVisible.value = true; }
+            } catch (e) { ElMessage.error('加载详情失败'); }
+          };
+
+          const handleOrder = async () => {
+            try {
+              const res = await RskyCMS.api.post('/orderindex/create', { product_id: detailData.id });
+              if (res.code === 200 || res.code === 0) {
+                ElMessage.success('订单创建成功');
+                const orderId = res.data.order_id || res.data.id;
+                if (orderId) {
+                  const payRes = await RskyCMS.api.post('/orderindex/pay/' + orderId);
+                  if (payRes.code === 200 || payRes.code === 0 && payRes.data.pay_url) { window.location.href = payRes.data.pay_url; }
+                }
+                detailVisible.value = false;
+              }
+            } catch (e) { ElMessage.error('创建订单失败'); }
+          };
+
+          onMounted(() => { loadData(); });
+          return { loading, tableData, searchForm, pagination, detailVisible, detailData, loadData, handleDetail, handleOrder };
+        }
+      }).use(ElementPlus).mount(contentContainer);
+    }
+
+    RskyCMS.layout.injectLayout().then(({ contentContainer }) => { initPage(contentContainer); });
+  </script>
+</body>
+</html>

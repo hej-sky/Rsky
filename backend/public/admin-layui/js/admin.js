@@ -48,7 +48,19 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   '/module/codegen/add': 'views/codegen-add.html',                     // 代码生成器添加/编辑
   '/module/customapi/list': 'views/customapi-list.html',               // 万能API规则列表
   '/module/customapi/form': 'views/customapi-form.html',               // 万能API规则表单
-  '/module/user/groups': 'views/user-group-list.html'                  // 会员组管理
+  '/module/user/groups': 'views/user-group-list.html',                  // 会员组管理
+  // --- 订单模块 ---
+  '/module/order/product/list': 'views/order-product-list.html',
+  '/module/order/list': 'views/order-list.html',
+  '/module/order/payment/config': 'views/order-payment-config.html',
+  // --- 小程序模块 ---
+  '/module/miniapp/config': 'views/miniapp-config.html',
+  '/module/miniapp/page/list': 'views/miniapp-page-list.html',
+  // --- 治理模块 ---
+  '/module/governance/standard/list': 'views/governance-standard-list.html',
+  '/module/governance/defect/list': 'views/governance-defect-list.html',
+  '/module/governance/vulnerability/list': 'views/governance-vulnerability-list.html',
+  '/module/governance/delivery/list': 'views/governance-delivery-list.html'
 };
 
 RskyCMSAdmin.BREADCRUMB_MAP = {
@@ -99,7 +111,19 @@ RskyCMSAdmin.BREADCRUMB_MAP = {
   'views/codegen-add.html': ['模块', '代码生成器', '添加/编辑'],
   'views/customapi-list.html': ['模块', '万能API', '接口列表'],
   'views/customapi-form.html': ['模块', '万能API', '接口表单'],
-  'views/user-group-list.html': ['用户管理', '会员组管理']
+  'views/user-group-list.html': ['用户管理', '会员组管理'],
+  // --- 订单模块 ---
+  'views/order-product-list.html': ['模块', '订单管理', '商品管理'],
+  'views/order-list.html': ['模块', '订单管理', '订单列表'],
+  'views/order-payment-config.html': ['模块', '订单管理', '支付配置'],
+  // --- 小程序模块 ---
+  'views/miniapp-config.html': ['模块', '小程序管理', '小程序配置'],
+  'views/miniapp-page-list.html': ['模块', '小程序管理', '页面管理'],
+  // --- 治理模块 ---
+  'views/governance-standard-list.html': ['模块', '规范治理', '规范标准'],
+  'views/governance-defect-list.html': ['模块', '规范治理', '缺陷清单'],
+  'views/governance-vulnerability-list.html': ['模块', '规范治理', '漏洞清单'],
+  'views/governance-delivery-list.html': ['模块', '规范治理', '交付报告']
 };
 
 layui.define(['element', 'layer'], function(exports) {

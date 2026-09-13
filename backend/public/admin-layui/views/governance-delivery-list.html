@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>交付报告管理 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <div class="page-container">
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <form class="layui-form" style="margin-bottom:15px">
+          <div class="layui-inline"><button class="layui-btn" id="btnGate">执行质量门禁</button><button class="layui-btn layui-btn-primary" id="btnRefresh">刷新</button></div>
+        </form>
+        <table id="dataTable" lay-filter="dataTable"></table>
+      </div>
+    </div>
+  </div>
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table','layer'], function() {
+      var table = layui.table, layer = layui.layer;
+      var request = RskyCMSAdmin.request;
+
+      table.render({
+        elem: '#dataTable', url: RskyCMSAdmin.config.apiBaseURL + '/governance/delivery/reports', method: 'get',
+        headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') },
+        parseData: function(res) { return { code: (res.code === 200 || res.code === 0) ? 0 : 1, msg: res.message || '', count: res.data.total || 0, data: res.data.list || res.data || [] }; },
+        page: true,
+        cols: [[
+          {field: 'id', title: 'ID', width: 80}, {field: 'version', title: '版本号', width: 120},
+          {field: 'gate_result', title: '门禁结果', width: 120, templet: function(d) { return d.gate_result === 'pass' ? '<span class="layui-badge layui-bg-green">通过</span>' : '<span class="layui-badge layui-bg-red">未通过</span>'; }},
+          {field: 'score', title: '质量评分', width: 100}, {field: 'defect_count', title: '缺陷数', width: 100}, {field: 'vulnerability_count', title: '漏洞数', width: 100},
+          {field: 'created_at', title: '生成时间', width: 180}, {title: '操作', width: 150, toolbar: '#opBar'}
+        ]]
+      });
+
+      table.on('tool(dataTable)', function(obj) {
+        var data = obj.data;
+        if (obj.event === 'detail') {
+          request.get('/governance/delivery/reports/' + data.id).then(function(res) {
+            var d = res.data;
+            layer.open({
+              type: 1, title: '报告详情', area: ['500px','400px'],
+              content: '<div style="padding:20px;line-height:2">'
+                + '<p>版本号：' + (d.version||'') + '</p><p>门禁结果：' + (d.gate_result==='pass'?'通过':'未通过') + '</p>'
+                + '<p>质量评分：' + (d.score||'') + '</p><p>缺陷数：' + (d.defect_count||0) + '</p>'
+                + '<p>漏洞数：' + (d.vulnerability_count||0) + '</p><p>生成时间：' + (d.created_at||'') + '</p>'
+                + '</div>'
+            });
+          }).catch(function(e){ layer.msg(e.message || '加载失败', {icon:2}); });
+        }
+        else if (obj.event === 'del') {
+          layer.confirm('确定要删除吗？', function(idx) { layer.close(idx); request.post('/governance/delivery/reports/delete/' + data.id).then(function(res) { layer.msg('删除成功', {icon:1}); table.reload('dataTable'); }).catch(function(e){ layer.msg(e.message || '删除失败', {icon:2}); }); });
+        }
+      });
+
+      document.getElementById('btnGate').addEventListener('click', function() {
+        layer.confirm('确定要执行质量门禁检查吗？', function(idx) {
+          layer.close(idx);
+          var loadIdx = layer.load(1);
+          request.post('/governance/delivery/gate').then(function(res) { layer.close(loadIdx); layer.msg('门禁检查完成', {icon:1}); table.reload('dataTable'); }).catch(function(e){ layer.close(loadIdx); layer.msg(e.message || '执行失败', {icon:2}); });
+        });
+      });
+      document.getElementById('btnRefresh').addEventListener('click', function() { table.reload('dataTable'); });
+    });
+  </script>
+  <script type="text/html" id="opBar">
+    <button class="layui-btn layui-btn-xs" lay-event="detail">详情</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
+  </script>
+</body>
+</html>

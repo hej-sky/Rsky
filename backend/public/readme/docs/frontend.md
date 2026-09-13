@@ -1,12 +1,12 @@
 # RskyCMS Frontend 使用文档
 
-> 四大前台展示方案：Vue 3 SPA / Vue 3 CDN / jQuery + Bootstrap / 微信 H5 完整使用指南
+> 五大前台展示方案：Vue 3 SPA / Vue 3 CDN / jQuery + Bootstrap / 微信 H5 / 微信小程序 完整使用指南
 
 ---
 
 ## 一、概述
 
-RskyCMS 前端由 4 套独立的前台展示方案组成，可按部署环境、技术栈偏好与功能复杂度自由选择：
+RskyCMS 前端由 **5 套** 独立的前台展示方案组成，可按部署环境、技术栈偏好与功能复杂度自由选择：
 
 | 方案 | 目录 | 技术栈 | 构建 | 适用场景 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -14,8 +14,9 @@ RskyCMS 前端由 4 套独立的前台展示方案组成，可按部署环境、
 | `page` | `backend/public/page/` | Vue 3 + Element Plus（CDN） | 无需 | 共享虚拟主机、无 Node 环境 |
 | `page-jquery` | `backend/public/page-jquery/` | jQuery 3.7 + Bootstrap 5.3.3 | 无需 | 传统项目、保守技术栈 |
 | `h5` | `backend/public/h5/` | 微信 H5 适配 + JSSDK | 无需 | 微信公众号内置浏览器 |
+| `miniapp` | `backend/public/miniapp/` | 微信小程序（与 Backend API 直连） | 无需 | 微信小程序场景 |
 
-四套方案共用同一套后端 API（`/api/v1/...`），UI 风格、用户体系、内容模型完全一致，可单独部署也可并存。
+五套方案共用同一套后端 API（`/api/v1/...`），UI 风格、用户体系、内容模型完全一致，可单独部署也可并存。
 
 ---
 
@@ -62,7 +63,14 @@ RskyCMS 前端由 4 套独立的前台展示方案组成，可按部署环境、
 - **特性**：OAuth 2.0 授权、JS-SDK 分享、扫码、支付等微信原生能力
 - **何时选**：在微信公众号内置浏览器访问、依赖微信用户体系
 
-> 四套方案都通过 `/api/v1/...` 与后端通信，认证使用统一的 JWT Token 体系。
+### 3.5 `miniapp` 方案（微信小程序）
+
+- **入口目录**：[backend/public/miniapp/](file:///d:/gitee/rsky-cms/backend/public/miniapp/)
+- **技术栈**：微信小程序（与 Backend API 直连）
+- **特性**：小程序配置管理、页面路由映射、分享统计、用户管理、Webview 嵌入 H5
+- **何时选**：微信小程序场景、需要小程序全生命周期管理
+
+> 五套方案都通过 `/api/v1/...` 与后端通信，认证使用统一的 JWT Token 体系。
 
 ---
 
@@ -212,6 +220,13 @@ frontend/
     │   │   │   └── demo/TagDemo.vue
     │   │   └── wechat/          # 微信插件示例
     │   │       └── demo/WechatDemo.vue
+    │   │   ├── miniapp/           # 小程序模块
+    │   │   │   ├── MiniappConfig.vue
+    │   │   │   ├── MiniappPage.vue
+    │   │   │   ├── MiniappShare.vue
+    │   │   │   ├── MiniappUser.vue
+    │   │   │   ├── MiniappWebview.vue
+    │   │   │   └── demo/MiniappDemo.vue
     │   ├── Home.vue             # 首页
     │   ├── Login.vue            # 登录
     │   ├── Register.vue         # 注册
@@ -401,6 +416,7 @@ const data = await getContent('news', 42)
 | 单页模块 | `/module/page/page-demo` |
 | 标签模块 | `/module/tag/tag-demo` |
 | 微信插件 | `/module/wechat/wechat-demo` |
+| 小程序模块 | `/module/miniapp/miniapp-demo` |
 | 代码生成器 | `/module/codegen/codegen-demo` |
 | 全部 Demo | `/module/demo/demo-index` |
 

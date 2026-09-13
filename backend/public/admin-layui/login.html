@@ -94,8 +94,10 @@
           layer.close(loadIndex);
           store.setToken(res.data.token);
           store.setUserInfo(res.data.user);
-          layer.msg('登录成功', { icon: 1, time: 1000 }, function() {
-            location.href = 'index.html';
+          RskyCMSAdmin.request.fetchCsrfToken().catch(function(){}).finally(function() {
+            layer.msg('登录成功', { icon: 1, time: 1000 }, function() {
+              location.href = 'index.html';
+            });
           });
         }).catch(function(err) {
           layer.close(loadIndex);

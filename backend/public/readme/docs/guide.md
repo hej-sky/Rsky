@@ -4,7 +4,7 @@
 
 ## 一、项目概述
 
-RskyCMS 是一套基于 **ThinkPHP 8 + Vue 3 + TypeScript** 的内容管理系统，采用前后端分离架构，并提供多个开箱即用的传统版本。系统由三个核心子项目组成：
+RskyCMS 是一套基于 **ThinkPHP 8 + Vue 3 + TypeScript** 的内容管理与质量治理系统，采用前后端分离架构，并提供多个开箱即用的传统版本。系统由三个核心子项目组成：
 
 - **Backend** —— 基于 ThinkPHP 8 + PHP 8.2+ 的 RESTful API 后端
 - **Admin** —— 基于 Vue 3 + Vite + TypeScript + Element Plus 的后台管理 SPA
@@ -17,7 +17,7 @@ RskyCMS 是一套基于 **ThinkPHP 8 + Vue 3 + TypeScript** 的内容管理系�
 - **Layui 版** —— 经典后台（`backend/public/admin-layui/`，使用 Layui 2.9 + jQuery 3.7.0）
 - **H5 版** —— 微信 H5 页面（`backend/public/h5/`）
 
-核心特性：JWT 鉴权、模块化插件、JWT（firebase/php-jwt）、PHPUnit ^11.0 测试、代码生成器、微信公众号管理、自定义 API、跨域配置等。
+核心特性：JWT 鉴权、模块化插件（11 个）、内置质量治理模块（规范治理/缺陷管理/漏洞检查/质量门禁/交付报告，43+ 接口）、CSRF 防护、接口限流、操作审计、PHPUnit ^11.0 测试、代码生成器、微信公众号与小程序管理、订单支付、自定义 API、跨域配置等。
 
 ## 二、环境要求
 
@@ -61,21 +61,24 @@ composer --version
 项目根/
 ├── backend/                  # PHP 后端 (ThinkPHP 8)
 │   ├── app/                  # 应用目录
-│   │   ├── controller/admin/ # 15 个核心后台控制器
-│   │   ├── service/          # 服务层
-│   │   ├── model/            # 数据模型
-│   │   ├── middleware/       # 6 个中间件
-│   │   └── traits/           # 通用 trait
-│   ├── modules/              # 9 个插件
+│   │   ├── controller/admin/ # 28 个核心后台控制器（含治理模块 11 个）
+│   │   ├── service/          # 服务层（14 个，含治理模块 6 个）
+│   │   ├── model/            # 数据模型（20 个，含治理模块 6 个）
+│   │   ├── middleware/       # 8 个中间件（含限流/CSRF/操作审计）
+│   │   └── constants/        # 常量定义
+│   ├── modules/              # 11 个插件
 │   │   ├── advert/           # 广告管理
 │   │   ├── codegen/          # 代码生成器（NEW）
 │   │   ├── content/          # 内容管理（内置）
 │   │   ├── customapi/        # 自定义 API（NEW）
 │   │   ├── friendlink/       # 友情链接
 │   │   ├── guestbook/        # 留言板
+│   │   ├── miniapp/          # 微信小程序（NEW）
+│   │   ├── order/            # 订单系统（NEW）
 │   │   ├── page/             # 单页管理（内置）
 │   │   ├── tag/              # 标签管理
 │   │   └── wechat/           # 微信公众号
+│   ├── sql/                  # init.sql + 治理模块迁移脚本（9 个）
 │   ├── public/               # 入口
 │   │   ├── admin/            # 后台 SPA（构建版）
 │   │   ├── admin-cdn/        # 后台 CDN 版
@@ -97,9 +100,12 @@ composer --version
     ├── build-deploy/         # 构建部署
     ├── mock-wechat/          # 微信 Mock
     ├── phpunit-tests/        # PHPUnit 测试
+    ├── phpunit-unit-tests/   # PHPUnit 单元测试
     ├── api-tests/            # API 接口测试
     ├── api-docs/             # API 文档生成
     ├── sql-converter/        # SQL 转换
+    ├── wechat-tests/         # 微信接口测试
+    ├── test-data/            # 测试数据
     └── tests/                # 综合测试
 ```
 
@@ -321,7 +327,7 @@ server {
 }
 ```
 
-## 八、9 个插件模块
+## 八、11 个插件模块
 
 | 模块 | 标识 | 说明 |
 | :--- | :--- | :--- |
@@ -331,9 +337,13 @@ server {
 | 自定义 API | customapi | **NEW** 灵活配置对外 API 规则 |
 | 友情链接 | friendlink | 友链分类与友链管理 |
 | 留言板 | guestbook | 访客留言与回复 |
+| 微信小程序 | miniapp | **NEW** 小程序配置/页面/分享/用户管理 |
+| 订单系统 | order | **NEW** 商品/订单/支付管理 |
 | 单页管理 | page | 内置，单页内容管理 |
 | 标签管理 | tag | 内容标签体系 |
 | 微信公众号 | wechat | 公众号菜单/素材/自动回复/用户/消息 |
+
+此外，Backend 内置**质量治理模块**（规范治理、缺陷管理、漏洞检查、质量门禁、交付报告，43+ 接口），详见 Backend 文档。
 
 ## 九、生产环境优化
 

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小程序页面 - RskyCMS</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="header-container"></div>
+  <div class="page-container">
+    <h2>小程序页面</h2>
+    <div id="pageGrid" class="content-grid"></div>
+  </div>
+  <script src="/static/libs/jQuery/3.7.1/jquery.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ajax.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    $(function() {
+      RskyCMS.ajax.get('/miniapp/pages').done(function(res) {
+        var list = res.data.list || res.data || [];
+        var html = '';
+        list.forEach(function(item) {
+          html += '<div class="content-card" data-id="' + item.id + '">'
+            + '<h3>' + item.title + '</h3>'
+            + '<p class="content-path">' + item.path + '</p>'
+            + '<p class="content-desc">' + (item.description || '暂无描述') + '</p>'
+            + '<button class="rsky-btn rsky-btn-sm" data-id="' + item.id + '">查看详情</button>'
+            + '</div>';
+        });
+        $('#pageGrid').html(html || '<p style="text-align:center;color:#999">暂无页面</p>');
+        $('.content-card button').on('click', function() {
+          var id = $(this).data('id');
+          RskyCMS.ajax.get('/miniapp/page/' + id).done(function(res) {
+            RskyCMS.ajax.showMessage(res.data.title || '页面详情', 'info');
+          }).fail(function() { RskyCMS.ajax.showMessage('加载失败', 'danger'); });
+        });
+      }).fail(function() { RskyCMS.ajax.showMessage('加载失败', 'danger'); });
+    });
+  </script>
+</body>
+</html>

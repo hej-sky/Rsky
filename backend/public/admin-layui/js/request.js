@@ -3,17 +3,67 @@ window.RskyCMSAdmin = window.RskyCMSAdmin || {};
 (function() {
   const { config, store } = RskyCMSAdmin;
 
-  async function request(method, url, data) {
+  let csrfTokenCache = null;
+
+  function getCsrfTokenFromCookie() {
+    const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+  }
+
+  async function fetchCsrfToken() {
+    try {
+      const opts = {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include'
+      };
+      if (store._token) {
+        opts.headers['Authorization'] = 'Bearer ' + store._token;
+      }
+      const resp = await fetch(config.apiBaseURL + '/csrf-token', opts);
+      if (resp.ok) {
+        const res = await resp.json();
+        if (res.code === 200 && res.data && res.data.token) {
+          csrfTokenCache = res.data.token;
+          return csrfTokenCache;
+        }
+      }
+      const headerToken = resp.headers.get('X-CSRF-Token');
+      if (headerToken) {
+        csrfTokenCache = headerToken;
+        return csrfTokenCache;
+      }
+    } catch (e) {
+      console.error('获取CSRF Token失败:', e);
+    }
+    return getCsrfTokenFromCookie();
+  }
+
+  function getCsrfToken() {
+    return csrfTokenCache || getCsrfTokenFromCookie();
+  }
+
+  const isWriteMethod = (method) => method === 'POST' || method === 'PUT' || method === 'DELETE' || method === 'PATCH';
+
+  async function request(method, url, data, _retryCount) {
     const fullUrl = config.apiBaseURL + url;
     const options = {
       method: method,
       headers: {
         'Content-Type': 'application/json'
-      }
+      },
+      credentials: 'include'
     };
 
     if (store._token) {
       options.headers['Authorization'] = 'Bearer ' + store._token;
+    }
+
+    if (isWriteMethod(method)) {
+      const csrfToken = getCsrfToken();
+      if (csrfToken) {
+        options.headers['X-CSRF-Token'] = csrfToken;
+      }
     }
 
     if (data && (method === 'POST' || method === 'PUT')) {
@@ -27,6 +77,21 @@ window.RskyCMSAdmin = window.RskyCMSAdmin || {};
 
       const response = await fetch(fullUrl, options);
       clearTimeout(timeoutId);
+
+      const respCsrfToken = response.headers.get('X-CSRF-Token');
+      if (respCsrfToken) {
+        csrfTokenCache = respCsrfToken;
+      }
+
+      if (response.status === 419) {
+        if (_retryCount && _retryCount >= 1) {
+          layer.msg('CSRF Token 验证失败，请刷新页面重试', { icon: 2 });
+          return Promise.reject(new Error('CSRF Token 验证失败'));
+        }
+        csrfTokenCache = null;
+        await fetchCsrfToken();
+        return request(method, url, data, 1);
+      }
 
       if (!response.ok) {
         let errorData = null;
@@ -128,6 +193,7 @@ window.RskyCMSAdmin = window.RskyCMSAdmin || {};
     },
     del(url) {
       return request('DELETE', url);
-    }
+    },
+    fetchCsrfToken: fetchCsrfToken
   };
 })();

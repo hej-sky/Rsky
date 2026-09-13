@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>订单管理 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <div class="page-container">
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <form class="layui-form" style="margin-bottom:15px">
+          <div class="layui-inline"><input type="text" name="order_no" placeholder="订单号" class="layui-input" style="width:180px"></div>
+          <div class="layui-inline">
+            <select name="status">
+              <option value="">全部状态</option>
+              <option value="pending">待支付</option>
+              <option value="paid">已支付</option>
+              <option value="cancelled">已取消</option>
+              <option value="refunded">已退款</option>
+            </select>
+          </div>
+          <div class="layui-inline"><button class="layui-btn" lay-submit lay-filter="search">查询</button></div>
+        </form>
+        <table id="dataTable" lay-filter="dataTable"></table>
+      </div>
+    </div>
+  </div>
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table','form','layer'], function() {
+      var table = layui.table, form = layui.form, layer = layui.layer;
+      var request = RskyCMSAdmin.request;
+
+      var statusText = { pending:'待支付', paid:'已支付', cancelled:'已取消', refunded:'已退款' };
+      var statusClass = { pending:'layui-bg-orange', paid:'layui-bg-green', cancelled:'layui-bg-gray', refunded:'layui-bg-red' };
+
+      table.render({
+        elem: '#dataTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/order/list',
+        method: 'get',
+        headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') },
+        parseData: function(res) {
+          return { code: (res.code === 200 || res.code === 0) ? 0 : 1, msg: res.message || '', count: res.data.total || 0, data: res.data.list || res.data || [] };
+        },
+        page: true,
+        cols: [[
+          {field: 'id', title: 'ID', width: 80},
+          {field: 'order_no', title: '订单号', minWidth: 180},
+          {field: 'product_name', title: '商品', minWidth: 150},
+          {field: 'amount', title: '金额', width: 120},
+          {field: 'status', title: '状态', width: 100, templet: function(d) { return '<span class="layui-badge ' + (statusClass[d.status]||'layui-bg-gray') + '">' + (statusText[d.status]||d.status) + '</span>'; }},
+          {field: 'created_at', title: '创建时间', width: 180},
+          {title: '操作', width: 200, toolbar: '#opBar'}
+        ]]
+      });
+
+      table.on('tool(dataTable)', function(obj) {
+        var data = obj.data;
+        if (obj.event === 'detail') {
+          request.get('/order/detail/' + data.id).then(function(res) {
+            var d = res.data;
+            layer.open({
+              type: 1, title: '订单详情', area: ['500px','400px'],
+              content: '<div style="padding:20px">'
+                + '<p>订单号：' + (d.order_no||'') + '</p>'
+                + '<p>状态：' + (statusText[d.status]||d.status) + '</p>'
+                + '<p>商品：' + (d.product_name||'') + '</p>'
+                + '<p>金额：' + (d.amount||'') + '</p>'
+                + '<p>下单时间：' + (d.created_at||'') + '</p>'
+                + '<p>支付时间：' + (d.paid_at||'-') + '</p>'
+                + '</div>'
+            });
+          }).catch(function(e){ layer.msg(e.message || '加载失败', {icon:2}); });
+        }
+        else if (obj.event === 'refund') {
+          layer.confirm('确定要退款吗？', function(idx) {
+            layer.close(idx);
+            request.post('/order/refund/' + data.id).then(function(res) { layer.msg('退款成功', {icon:1}); table.reload('dataTable'); }).catch(function(e){ layer.msg(e.message || '退款失败', {icon:2}); });
+          });
+        }
+        else if (obj.event === 'cancel') {
+          layer.confirm('确定要取消此订单吗？', function(idx) {
+            layer.close(idx);
+            request.post('/order/cancel/' + data.id).then(function(res) { layer.msg('取消成功', {icon:1}); table.reload('dataTable'); }).catch(function(e){ layer.msg(e.message || '取消失败', {icon:2}); });
+          });
+        }
+      });
+
+      form.on('submit(search)', function(d) {
+        table.reload('dataTable', { where: d.field, page: { curr: 1 } });
+        return false;
+      });
+    });
+  </script>
+  <script type="text/html" id="opBar">
+    <button class="layui-btn layui-btn-xs" lay-event="detail">详情</button>
+    {{# if(d.status === 'paid'){ }}}<button class="layui-btn layui-btn-xs layui-btn-warm" lay-event="refund">退款</button>{{# } }}
+    {{# if(d.status === 'pending'){ }}}<button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="cancel">取消</button>{{# } }}
+  </script>
+</body>
+</html>

@@ -372,18 +372,20 @@ realpath_cache_ttl=600</code></pre>
         ];
 
         const coreFeatures = [
-          { icon: '&#128268;', title: '插件化架构', desc: '9 个内置/可选模块，advert / codegen / content / customapi / friendlink / guestbook / page / tag / wechat 自由组合' },
+          { icon: '&#128268;', title: '插件化架构', desc: '11 个内置/可选模块，miniapp / order / advert / codegen / content / customapi / friendlink / guestbook / page / tag / wechat 自由组合' },
           { icon: '&#128640;', title: '自动路由系统', desc: '基于 PHP ReflectionClass 扫描 modules/*/backend/controller/，自动生成 RESTful 路由' },
           { icon: '&#128274;', title: 'JWT 身份认证', desc: 'firebase/php-jwt 签发，登录保护 5 次失败锁定 900 秒，支持 Token 黑名单与实时校验' },
-          { icon: '&#128230;', title: '多套静态资源方案', desc: 'admin / admin-cdn / admin-layui / app / page / page-jquery / h5 多种部署方式，灵活适配' },
-          { icon: '&#128737;', title: '完善安全体系', desc: 'CORS、JWT、RBAC 权限、SQL 注入防护、XSS 过滤、登录锁定、参数验证等 11 项安全措施' },
+          { icon: '&#128230;', title: '多套静态资源方案', desc: 'admin / admin-cdn / admin-layui / app / page / page-jquery / h5 / miniapp 多种部署方式，灵活适配' },
+          { icon: '&#128737;', title: '完善安全体系', desc: 'CORS、JWT、RBAC 权限、SQL 注入防护、XSS 过滤、登录锁定、CSRF、接口限流、操作审计等 14 项安全措施' },
           { icon: '&#128221;', title: '数据库迁移', desc: 'install.sql + uninstall.sql + module.json 三件套，DDL 与 DML 同文件管理' },
-          { icon: '&#127919;', title: 'API 设计风格', desc: 'RESTful 规范，统一响应格式 {code, msg, data}，前后台接口分离 (api/v1 / api/admin/v1)' },
-          { icon: '&#9889;', title: '性能优化', desc: 'OPcache、MySQL 查询缓存、Composer 优化自动加载、php think route:cache 路由缓存' }
+          { icon: '&#127919;', title: '质量治理模块', desc: '规范治理、缺陷管理、漏洞检查、质量门禁、交付报告，43+ 治理接口，6 大治理能力' },
+          { icon: '&#9889;', title: '性能优化', desc: 'OPcache、MySQL 查询缓存、Composer 优化自动加载、php think route:cache 路由缓存、权限查询 60 秒缓存' }
         ];
 
         const pluginModules = [
           { name: 'wechat', title: '微信公众号', desc: '菜单、自动回复、素材、群发、场景码、用户管理（含 10 个控制器、1 个中间件、1 个命令）', controllers: 10, builtin: false },
+          { name: 'miniapp', title: '微信小程序', desc: '小程序配置、页面、分享、用户、Webview 管理（含 6 个控制器，NEW）', controllers: 6, builtin: false },
+          { name: 'order', title: '订单系统', desc: '商品、订单、支付管理（含 4 个控制器，NEW）', controllers: 4, builtin: false },
           { name: 'advert', title: '广告管理', desc: '广告位与广告内容管理，支持点击统计、状态控制', controllers: 2, builtin: false },
           { name: 'tag', title: '标签管理', desc: '内容标签 CRUD、批量替换、标签与内容关联', controllers: 1, builtin: false },
           { name: 'friendlink', title: '友情链接', desc: '友情链接与分类管理，支持排序、启用控制', controllers: 2, builtin: false },
@@ -405,8 +407,11 @@ realpath_cache_ttl=600</code></pre>
         ];
 
         const middlewares = [
-          { name: 'Auth', purpose: 'JWT 验证，校验 Token 合法性、有效期、黑名单状态', applied: '后台需登录接口 (api/admin/v1/*)', tagType: 'danger' },
-          { name: 'PermissionCheck', purpose: 'RBAC 权限校验，检查当前管理员是否拥有目标接口权限', applied: '后台受控接口 (api/admin/v1/*)', tagType: 'warning' },
+          { name: 'RateLimit', purpose: '接口限流（滑动窗口计数），防止暴力破解与滥用', applied: '全局 API（Redis 计数）', tagType: 'info' },
+          { name: 'Auth', purpose: 'JWT 验证 + 管理员状态检查 + Token 黑名单', applied: '后台需登录接口 (api/admin/v1/*)', tagType: 'danger' },
+          { name: 'Csrf', purpose: 'CSRF Token 校验（写操作防护）', applied: '后台写操作接口', tagType: 'warning' },
+          { name: 'PermissionCheck', purpose: 'RBAC 权限校验（admin+role 查询 60 秒缓存，变更自动失效）', applied: '后台受控接口 (api/admin/v1/*)', tagType: 'warning' },
+          { name: 'OperationLog', purpose: '操作日志审计（写库记录，谁在何时做了什么）', applied: '后台写操作接口', tagType: 'info' },
           { name: 'ModuleCheck', purpose: '模块安装 / 启用检查，未安装模块返回 403', applied: 'guestbook 提交等模块化接口', tagType: 'info' },
           { name: 'Cors', purpose: 'CORS 跨域处理，读取 .env 中 CORS_ORIGINS 白名单', applied: '全局（app/middleware.php）', tagType: 'primary' },
           { name: 'WechatApiCheck', purpose: '微信 API 调用前环境检查，验证 AppId / AppSecret 配置', applied: '微信菜单同步、素材上传、群发等接口', tagType: 'success' },
@@ -419,7 +424,9 @@ realpath_cache_ttl=600</code></pre>
           { icon: '&#128268;', title: '路由缓存', desc: '将所有路由规则编译为单一 PHP 文件，避免每次请求重复扫描', cmd: 'php think route:cache' },
           { icon: '&#128230;', title: 'Composer 优化', desc: '使用优化版自动加载器，构建权威类映射', cmd: 'composer install -o' },
           { icon: '&#128683;', title: '模块按需加载', desc: '禁用未使用的模块，减少扫描与启动开销', cmd: '.env: DISABLED_MODULES' },
-          { icon: '&#128200;', title: '字段缓存', desc: '生成数据库字段缓存，避免运行时动态读取表结构', cmd: 'php think optimize:schema' }
+          { icon: '&#128200;', title: '字段缓存', desc: '生成数据库字段缓存，避免运行时动态读取表结构', cmd: 'php think optimize:schema' },
+          { icon: '&#128274;', title: '权限缓存', desc: 'PermissionCheck 的 admin+role 查询 60 秒缓存，变更自动失效', cmd: '内置' },
+          { icon: '&#128241;', title: '前端性能', desc: '路由守卫本地 JWT 验证零阻塞、hover 预加载、gzip 预压缩、API 并行化', cmd: 'admin/src / vite.config.ts' }
         ];
 
         return {
