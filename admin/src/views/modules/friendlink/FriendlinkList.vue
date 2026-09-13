@@ -305,11 +305,9 @@ const handleSubmit = async () => {
   })
 }
 
-// 页面挂载后先加载分类，加载完成后再加载列表
+// 页面挂载后并行加载分类和列表
 onMounted(() => {
-  loadCategoryList().then(() => {
-    loadData()
-  })
+  Promise.all([loadCategoryList(), loadData()])
 })
 </script>
 

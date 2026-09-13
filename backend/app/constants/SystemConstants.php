@@ -26,6 +26,14 @@ class SystemConstants
     const SUPER_ADMIN_ROLE_ID = 1;
 
     /**
+     * 权限检查中间件 admin+role 查询缓存时长（秒）
+     *
+     * 性能优化：PermissionCheck 中间件对每个 API 请求的 admin+role
+     * 数据库查询加缓存，权限变更最迟该时长后生效
+     */
+    const PERM_ADMIN_CACHE_TTL = 60;
+
+    /**
      * 默认分页大小
      */
     const DEFAULT_PAGE_SIZE = 10;

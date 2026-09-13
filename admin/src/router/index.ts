@@ -4,8 +4,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
-import axios from 'axios'
-import config from '@/config'
+
 import { generateAdminAutoRoutes } from './auto-routes'
 
 // NProgress 配置
@@ -162,60 +161,41 @@ const router = createRouter({
   }
 })
 
-// Token 验证结果缓存
-// 修复 P0-8: 增加 TTL，避免永久缓存导致后端吊销后用户仍可访问
-interface AuthCache {
-  valid: boolean
-  expireAt: number
-}
-let authCheckResult: AuthCache | null = null
-// 缓存有效期：5 分钟（修复 P0-8）
-const AUTH_CACHE_TTL = 5 * 60 * 1000
-
-// 跨标签页同步：监听 storage 事件，当其他标签页修改 token 时清理本标签页缓存
-// 修复 P0-8: 多标签页 token 状态保持一致
-if (typeof window !== 'undefined') {
-  window.addEventListener('storage', (e) => {
-    if (e.key === 'token') {
-      authCheckResult = null
-    }
-  })
+/**
+ * 暴露清空缓存的函数给 stores/user.ts 的 logout() 调用
+ * 兼容保留：本地解码验证无缓存，保留导出避免破坏调用方
+ */
+export function clearAuthCache(): void {
+  // 本地 JWT 解码为无状态验证，无需清理缓存
 }
 
 /**
- * 暴露清空缓存的函数给 stores/user.ts 的 logout() 调用
- * 修复 P0-8: 用户主动登出时清理缓存
+ * 本地解码 JWT 检查是否过期（同步、零网络开销）
+ *
+ * 性能优化：路由守卫不再调用 /auth/info 接口阻塞导航，
+ * 仅解析 JWT payload 的 exp 字段判断过期。
+ * 真正的鉴权（验签、黑名单、权限）仍由后端中间件在每个 API 请求中完成，
+ * Token 失效时 axios 拦截器捕获 401 并跳转登录页。
+ *
+ * @returns token 存在且未过期返回 true
  */
-export function clearAuthCache(): void {
-  authCheckResult = null
-}
-
-// 验证Token是否有效
-async function validateToken(): Promise<boolean> {
-  // 修复 P0-8: 检查缓存是否在有效期内
-  if (authCheckResult && Date.now() < authCheckResult.expireAt) {
-    return authCheckResult.valid
-  }
-
-  // 从本地存储获取Token
+function validateToken(): boolean {
   const token = localStorage.getItem('token')
-  if (!token) {
-    authCheckResult = { valid: false, expireAt: Date.now() + AUTH_CACHE_TTL }
-    return false
-  }
-
-  // 向后端发送请求验证Token有效性
+  if (!token) return false
   try {
-    const response = await axios.get(config.api.baseURL + '/auth/info', {
-      headers: { 'Authorization': `Bearer ${token}` }
-    })
-    const valid = !!(response.data && response.data.data)
-    authCheckResult = { valid, expireAt: Date.now() + AUTH_CACHE_TTL }
-    return valid
-  } catch (error) {
-    // 验证失败，清除Token并标记无效
-    authCheckResult = { valid: false, expireAt: Date.now() + AUTH_CACHE_TTL }
-    localStorage.removeItem('token')
+    const parts = token.split('.')
+    if (parts.length !== 3) return false
+    // base64url → base64 → JSON（浏览器原生 atob，兼容 - _ 字符）
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+    const payload = JSON.parse(decodeURIComponent(
+      atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')
+    ))
+    // exp 为秒级 Unix 时间戳
+    if (typeof payload.exp !== 'number' || payload.exp < Math.floor(Date.now() / 1000)) {
+      return false
+    }
+    return true
+  } catch {
     return false
   }
 }
@@ -224,44 +204,25 @@ async function validateToken(): Promise<boolean> {
 let routeLoading = ref(false)
 
 // 全局前置守卫：处理权限验证
-router.beforeEach(async (to, _from, next) => {
+// 性能优化：本地同步校验 token，不发起网络请求，路由切换零阻塞
+router.beforeEach((to, _from, next) => {
   // 设置路由加载状态
   routeLoading.value = true
   // 启动 NProgress
   NProgress.start()
-  
+
   // 公开页面直接放行，无需认证
   if (to.meta.public) {
     next()
     return
   }
-  // 检查本地是否存在Token，不存在则跳转登录页
-  const token = localStorage.getItem('token')
-  if (!token) {
-    authCheckResult = null
+  // 本地校验 Token：不存在或已过期则跳转登录页
+  if (!validateToken()) {
+    localStorage.removeItem('token')
     next('/login')
     return
   }
-  // 从登录页进入时，重置验证缓存以重新校验
-  if (_from.path === '/login') {
-    authCheckResult = null
-  }
-  // 修复 P0-8: 检查缓存有效期，过期则重置
-  if (authCheckResult && Date.now() >= authCheckResult.expireAt) {
-    authCheckResult = null
-  }
-  // 有缓存结果时直接使用，避免重复请求
-  if (authCheckResult) {
-    next(authCheckResult.valid ? undefined : '/login')
-    return
-  }
-  // 无缓存时调用接口验证Token
-  try {
-    const isValid = await validateToken()
-    next(isValid ? undefined : '/login')
-  } catch (error) {
-    next('/login')
-  }
+  next()
 })
 
 // 全局后置钩子：更新页面标题

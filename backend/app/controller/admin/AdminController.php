@@ -5,6 +5,7 @@ namespace app\controller\admin;
 use app\constants\SystemConstants;
 use app\model\Admin;
 use app\model\Role;
+use think\facade\Cache;
 
 /**
  * 管理员管理控制器
@@ -129,6 +130,7 @@ class AdminController extends BaseController
         }
 
         $admin->save($data);
+        Cache::delete('perm_admin_' . $id);
         return $this->success($admin, '编辑成功');
     }
 
@@ -147,6 +149,7 @@ class AdminController extends BaseController
             return $this->error('超级管理员不能删除'); // 超级管理员是系统核心账号，禁止删除
         }
         $admin->delete();
+        Cache::delete('perm_admin_' . $id);
         return $this->success(null, '删除成功');
     }
 
@@ -293,6 +296,7 @@ class AdminController extends BaseController
         $status = (int)request()->post('status', 0);
         $admin->status = $status;
         $admin->save();
+        Cache::delete('perm_admin_' . $id);
         return $this->success(null, '状态修改成功');
     }
 }

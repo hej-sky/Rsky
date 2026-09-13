@@ -35,7 +35,7 @@
         <!-- 一级菜单遍历：无子菜单渲染为菜单项，有子菜单渲染为子菜单组 -->
         <template v-for="item in menuList" :key="item.id">
           <!-- 叶子节点：直接渲染为可点击的菜单项 -->
-          <el-menu-item v-if="item.path && (!item.children || item.children.length === 0)" :index="item.path">
+          <el-menu-item v-if="item.path && (!item.children || item.children.length === 0)" :index="item.path" @mouseenter="prefetchRoute(item.path)">
             <el-icon><component :is="getIcon(item.icon)" /></el-icon>
             <span>{{ item.name }}</span>
           </el-menu-item>
@@ -54,12 +54,12 @@
                   <span>{{ child.name }}</span>
                 </template>
                 <!-- 三级菜单项：最深层级的叶子节点；path 为空时不渲染（避免 hash 锚点导致整页刷新） -->
-                <el-menu-item v-for="grandchild in child.children" :key="grandchild.id" v-if="grandchild.path" :index="grandchild.path">
+                <el-menu-item v-for="grandchild in child.children" :key="grandchild.id" v-if="grandchild.path" :index="grandchild.path" @mouseenter="prefetchRoute(grandchild.path)">
                   <span>{{ grandchild.name }}</span>
                 </el-menu-item>
               </el-sub-menu>
               <!-- 二级叶子节点：直接渲染为可点击的菜单项 -->
-              <el-menu-item v-else-if="child.path" :index="child.path">
+              <el-menu-item v-else-if="child.path" :index="child.path" @mouseenter="prefetchRoute(child.path)">
                 <el-icon v-if="child.icon"><component :is="getIcon(child.icon)" /></el-icon>
                 <span>{{ child.name }}</span>
               </el-menu-item>
@@ -283,6 +283,20 @@ const handleMenuSelect = (index: string | number) => {
     return
   }
   router.push(path)
+}
+
+// 路由 chunk 预加载：鼠标 hover 菜单时提前下载对应组件 JS，点击时零等待
+const prefetchedRoutes = new Set<string>()
+const prefetchRoute = (path: string) => {
+  if (!path || prefetchedRoutes.has(path)) return
+  prefetchedRoutes.add(path)
+  const resolved = router.resolve(path)
+  for (const record of resolved.matched) {
+    const component = record.components?.default
+    if (typeof component === 'function') {
+      (component as () => Promise<any>)().catch(() => {})
+    }
+  }
 }
 
 // 当前菜单名称：用于面包屑导航显示

@@ -165,10 +165,11 @@ const handleReset = () => {
 }
 
 const loadConfig = async () => {
-  // 先拉全局 frontend_domain，确保 placeholder 拿到最新值
-  await loadGlobalFrontendDomain()
   try {
-    const res = await request.get('/page/getConfig')
+    const [, res] = await Promise.all([
+      loadGlobalFrontendDomain().catch(() => {}),
+      request.get('/page/getConfig')
+    ])
     if (res.data) {
       form.name = res.data.name || '单页管理'
       form.description = res.data.description || '单页内容管理模块'

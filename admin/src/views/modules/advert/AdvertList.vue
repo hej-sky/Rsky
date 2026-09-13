@@ -477,11 +477,9 @@ const handleSubmit = async () => {
   })
 }
 
-// 页面挂载后先加载广告位，加载完成后再加载列表（避免下拉数据晚于列表渲染）
+// 页面挂载后并行加载广告位和列表
 onMounted(() => {
-  loadPositionList().then(() => {
-    loadData()
-  })
+  Promise.all([loadPositionList(), loadData()])
 })
 </script>
 

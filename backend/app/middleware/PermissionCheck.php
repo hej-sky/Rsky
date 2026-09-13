@@ -6,6 +6,7 @@ namespace app\middleware;
 use app\model\Admin;
 use app\service\PermissionService;
 use app\constants\SystemConstants;
+use think\facade\Cache;
 use think\Request;
 
 /**
@@ -24,8 +25,17 @@ class PermissionCheck
         $adminId = $request->admin_id ?? 0;
         if (!$adminId) return json(['code' => 401, 'message' => '未登录', 'data' => null], 401);
 
-        $admin = Admin::with('role')->find($adminId);
-        if (!$admin) return json(['code' => 401, 'message' => '账号不存在', 'data' => null], 401);
+        // 性能优化：60 秒缓存 admin+role 查询，避免每个 API 请求都查库
+        // （权限/角色变更最迟 PERM_ADMIN_CACHE_TTL 秒后生效）
+        $cacheKey = 'perm_admin_' . $adminId;
+        $admin = Cache::remember($cacheKey, function () use ($adminId) {
+            return Admin::with('role')->find($adminId);
+        }, SystemConstants::PERM_ADMIN_CACHE_TTL);
+        if (!$admin) {
+            // admin 不存在（如被删除）时清理缓存，避免后续请求命中空值
+            Cache::delete($cacheKey);
+            return json(['code' => 401, 'message' => '账号不存在', 'data' => null], 401);
+        }
         // 超级管理员拥有所有权限，直接放行
         if ($admin->id === SystemConstants::SUPER_ADMIN_ID) {
             $request->admin = $admin;

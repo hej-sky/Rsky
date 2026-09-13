@@ -153,10 +153,11 @@ const handleReset = () => {
 }
 
 const loadConfig = async () => {
-  // 先拉全局 frontend_domain，确保 placeholder 拿到最新值
-  await loadGlobalFrontendDomain()
   try {
-    const res = await request.get('/tag/getConfig')
+    const [, res] = await Promise.all([
+      loadGlobalFrontendDomain().catch(() => {}),
+      request.get('/tag/getConfig')
+    ])
     if (res.data) {
       form.name = res.data.name || '标签管理'
       form.description = res.data.description || '全局自定义标签管理模块'

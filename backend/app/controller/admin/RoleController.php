@@ -10,6 +10,7 @@ use app\model\ModulePermission;
 use app\model\Permission;
 use app\model\Role;
 use app\service\PermissionService;
+use think\facade\Cache;
 class RoleController extends BaseController
 {
     protected string $modelName = Role::class;
@@ -86,6 +87,7 @@ class RoleController extends BaseController
         }
 
         $role->save($data);
+        $this->clearRoleAdminCache($id);
         return $this->success($role, '编辑成功');
     }
 
@@ -123,6 +125,7 @@ class RoleController extends BaseController
 
         $role->permission_ids = $permission_ids;
         $role->save();
+        $this->clearRoleAdminCache($id);
         return $this->success($role, '权限设置成功');
     }
 
@@ -202,6 +205,7 @@ class RoleController extends BaseController
         }
 
         ModulePermission::setRolePermissions((int) $id, $filteredPermissions);
+        $this->clearRoleAdminCache($id);
         return $this->success(null, '模块权限设置成功');
     }
 
@@ -235,5 +239,13 @@ class RoleController extends BaseController
         $validIds = array_unique(array_merge($validMenuIds, $validPermissionIds));
         $invalidIds = array_diff($ids, $validIds);
         return array_values($invalidIds);
+    }
+
+    protected function clearRoleAdminCache(int $roleId): void
+    {
+        $adminIds = Admin::where('role_id', $roleId)->column('id');
+        foreach ($adminIds as $adminId) {
+            Cache::delete('perm_admin_' . $adminId);
+        }
     }
 }

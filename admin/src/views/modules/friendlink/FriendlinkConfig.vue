@@ -151,10 +151,11 @@ const handleReset = () => {
 }
 
 const loadConfig = async () => {
-  // 先拉全局 frontend_domain，确保 placeholder 拿到最新值
-  await loadGlobalFrontendDomain()
   try {
-    const res = await request.get('/friendlink/getConfig')
+    const [, res] = await Promise.all([
+      loadGlobalFrontendDomain().catch(() => {}),
+      request.get('/friendlink/getConfig')
+    ])
     if (res.data) {
       form.name = res.data.name || '友情链接管理'
       form.description = res.data.description || '友情链接管理模块'

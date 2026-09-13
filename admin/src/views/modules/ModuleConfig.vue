@@ -215,10 +215,11 @@ const handleReset = () => {
 }
 
 const loadConfig = async () => {
-  // 先拉全局 frontend_domain，确保 placeholder 拿到最新值
-  await loadGlobalFrontendDomain()
   try {
-    const res = await request.get(`/module/config/${moduleCode.value}`)
+    const [, res] = await Promise.all([
+      loadGlobalFrontendDomain().catch(() => {}),
+      request.get(`/module/config/${moduleCode.value}`)
+    ])
     if (res.data) {
       moduleName.value = res.data.name || ''
       form.name = res.data.name || ''

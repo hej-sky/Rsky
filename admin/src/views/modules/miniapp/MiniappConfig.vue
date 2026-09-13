@@ -167,9 +167,11 @@ function handleReset() {
   loadConfig()
 }
 
-onMounted(async () => {
-  await loadGlobalFrontendDomain()
-  await loadConfig()
+onMounted(() => {
+  Promise.all([
+    loadGlobalFrontendDomain().catch(() => {}),
+    loadConfig()
+  ])
 })
 </script>
 

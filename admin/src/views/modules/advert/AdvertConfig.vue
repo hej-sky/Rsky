@@ -156,10 +156,11 @@ const handleReset = () => {
 }
 
 const loadConfig = async () => {
-  // 先拉全局 frontend_domain，确保 placeholder 拿到最新值
-  await loadGlobalFrontendDomain()
   try {
-    const res = await request.get('/advert/getConfig')
+    const [, res] = await Promise.all([
+      loadGlobalFrontendDomain().catch(() => {}),
+      request.get('/advert/getConfig')
+    ])
     if (res.data) {
       form.name = res.data.name || '广告管理'
       form.description = res.data.description || '广告管理模块'
