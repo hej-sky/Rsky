@@ -68,8 +68,8 @@ import { ref, computed, watch, onMounted, nextTick } from 'vue'
 // 路由相关
 import { useRouter, useRoute } from 'vue-router'
 // 图标组件
-import { Close, More, Delete, Document, ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
-import * as ElementPlusIconsVue from '@element-plus/icons-vue'
+import { Close, More, Delete, ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
+import { resolveMenuIcon } from '@/utils/menuIcons'
 // 网络请求工具
 import request from '@/utils/request'
 
@@ -114,11 +114,7 @@ const getTitle = (path: string) => {
 
 // 根据路径获取标签页图标
 const getIcon = (path: string) => {
-  const iconName = menuData.value[path]?.icon
-  if (iconName && ElementPlusIconsVue[iconName as keyof typeof ElementPlusIconsVue]) {
-    return ElementPlusIconsVue[iconName as keyof typeof ElementPlusIconsVue]
-  }
-  return Document
+  return resolveMenuIcon(menuData.value[path]?.icon)
 }
 
 // 加载菜单数据（优先从缓存读取）
@@ -263,162 +259,160 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* 标签页容器样式 */
+/* 标签页容器：浅色底 + 细分隔线 */
 .tabs-container {
   display: flex;
   align-items: center;
-  height: 40px;
-  background-color: var(--rs-header-bg, #fff);
-  border-bottom: 1px solid var(--rs-border-light, #f0f0f0);
+  height: 46px;
   padding: 0 12px;
-  gap: 8px;
+  gap: 6px;
+  background: var(--rs-header-bg, #fff);
+  border-bottom: 1px solid var(--rs-border-light, #eef1f6);
+  user-select: none;
 }
 
-/* 左右滚动按钮样式 */
+/* 左右滚动按钮 */
 .tabs-nav-btn {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
+  border-radius: 7px;
   cursor: pointer;
-  color: var(--rs-text-secondary, #909399);
-  background-color: var(--rs-main-bg, #f5f7fa);
-  transition: all 0.2s ease;
-  flex-shrink: 0;
+  color: var(--rs-text-secondary, #6b7280);
+  background: transparent;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
-/* 滚动按钮悬停样式 */
 .tabs-nav-btn:hover {
-  background-color: var(--rs-primary-light, rgba(102, 126, 234, 0.08));
   color: var(--rs-primary, #667eea);
+  background: var(--rs-primary-light, rgba(102, 126, 234, 0.1));
 }
 
-/* 标签页滚动区域样式 */
+/* 滚动区域 */
 .tabs-scroll {
   flex: 1;
+  min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
+  scrollbar-width: none;
 }
 
-/* 隐藏滚动条 */
 .tabs-scroll::-webkit-scrollbar {
-  display: none;
+  height: 0;
 }
 
-/* 标签页列表样式 */
 .tabs-list {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px 0;
-}
-
-/* 单个标签页样式 */
-.tab-item {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: 6px;
+  width: max-content;
+  padding: 6px 2px;
+}
+
+/* 标签页：默认胶囊 */
+.tab-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 12.5px;
+  color: var(--rs-text-secondary, #6b7280);
   cursor: pointer;
-  background-color: var(--rs-main-bg, #f5f7fa);
-  transition: all 0.2s ease;
-  font-size: 13px;
-  color: var(--rs-text-regular, #606266);
   white-space: nowrap;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
-/* 标签页悬停样式 */
 .tab-item:hover {
-  background-color: var(--rs-primary-light, rgba(102, 126, 234, 0.08));
+  color: var(--rs-text-primary, #1f2937);
+  background: var(--rs-primary-light, rgba(102, 126, 234, 0.07));
 }
 
-/* 当前激活标签页样式 */
+/* 激活态：白底卡片 + 主色文字 + 轻阴影 */
 .tab-item.active {
-  background-color: var(--rs-primary, #667eea);
-  color: #fff;
+  color: var(--rs-primary, #667eea);
+  font-weight: 600;
+  background: var(--rs-card-bg, #fff);
+  border-color: var(--rs-primary-light, rgba(102, 126, 234, 0.25));
+  box-shadow: var(--rs-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.05));
 }
 
-/* 标签页图标样式 */
+/* 激活态底部指示条 */
+.tab-item.active::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--rs-primary, #667eea), var(--rs-primary-dark, #764ba2));
+}
+
 .tab-icon {
+  display: flex;
+  align-items: center;
   font-size: 14px;
+  opacity: 0.85;
 }
 
-/* 标签页标题样式 */
+.tab-item.active .tab-icon {
+  opacity: 1;
+}
+
 .tab-title {
-  max-width: 120px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1;
 }
 
-/* 标签页关闭按钮样式 */
+/* 关闭按钮 */
 .tab-close {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
+  margin-left: 1px;
   border-radius: 50%;
-  opacity: 0.6;
-  transition: all 0.2s ease;
-  font-size: 12px;
+  font-size: 11px;
+  color: inherit;
+  opacity: 0.55;
+  transition: background-color 0.16s ease, opacity 0.16s ease;
 }
 
-/* 悬停标签页时关闭按钮可见 */
-.tab-item:hover .tab-close {
-  opacity: 1;
-}
-
-/* 关闭按钮悬停样式 */
 .tab-close:hover {
-  background-color: rgba(0, 0, 0, 0.15);
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.08);
 }
 
-/* 激活标签页的关闭按钮悬停样式 */
-.tab-item.active .tab-close:hover {
-  background-color: rgba(255, 255, 255, 0.2);
-}
-
-/* 标签页操作区域样式 */
+/* 右侧操作 */
 .tabs-actions {
   flex-shrink: 0;
+  padding-left: 4px;
+  border-left: 1px solid var(--rs-border-light, #eef1f6);
 }
 
-/* 操作按钮样式 */
 .actions-btn {
-  padding: 4px;
-  color: var(--rs-text-secondary, #909399);
+  color: var(--rs-text-secondary, #6b7280);
 }
 
-/* 操作按钮悬停样式 */
 .actions-btn:hover {
   color: var(--rs-primary, #667eea);
-  background-color: var(--rs-primary-light, rgba(102, 126, 234, 0.08));
 }
 
-/* 平板端适配样式 */
 @media (max-width: 768px) {
   .tabs-container {
+    height: 42px;
     padding: 0 8px;
   }
-  .tab-item {
-    padding: 5px 8px;
-    font-size: 12px;
-  }
-  .tab-title {
-    max-width: 80px;
-  }
-  .tab-icon {
-    display: none;
-  }
-}
-
-/* 手机端适配样式 */
-@media (max-width: 480px) {
-  .tab-title {
-    max-width: 60px;
+  .tabs-list {
+    padding: 4px 0;
   }
 }
 </style>

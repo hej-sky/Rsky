@@ -118,7 +118,7 @@
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Monitor, Link, Grid, Document, Folder, Refresh, Goods, Tickets, Setting } from '@element-plus/icons-vue'
-import * as ElementPlusIconsVue from '@element-plus/icons-vue'
+import { resolveMenuIcon } from '@/utils/menuIcons'
 import request from '@/utils/request'
 
 const activeTab = ref('all')
@@ -157,10 +157,7 @@ const getIcon = (iconName?: string) => {
   if (iconName && iconMap[iconName]) {
     return iconMap[iconName]
   }
-  if (iconName && ElementPlusIconsVue[iconName as keyof typeof ElementPlusIconsVue]) {
-    return ElementPlusIconsVue[iconName as keyof typeof ElementPlusIconsVue]
-  }
-  return Document
+  return resolveMenuIcon(iconName)
 }
 
 const loadAll = async () => {

@@ -62,8 +62,8 @@
 <script setup lang="ts">
 import { ref, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Search, ArrowRight, Document } from '@element-plus/icons-vue'
-import * as ElementPlusIconsVue from '@element-plus/icons-vue'
+import { Search, ArrowRight } from '@element-plus/icons-vue'
+import { resolveMenuIcon } from '@/utils/menuIcons'
 import request from '@/utils/request'
 
 // 路由实例
@@ -89,12 +89,8 @@ const menuItems = ref<SearchItem[]>([])
 // 搜索过滤后的结果列表
 const results = ref<SearchItem[]>([])
 
-// 根据图标名称获取对应的 Element Plus 图标组件
-const getIcon = (iconName?: string) => {
-  if (!iconName) return Document
-  const icon = ElementPlusIconsVue[iconName as keyof typeof ElementPlusIconsVue]
-  return icon || Document
-}
+// 根据图标名称解析图标组件（白名单，未命中回退 Document）
+const getIcon = (iconName?: string) => resolveMenuIcon(iconName)
 
 // 从后端加载菜单树并扁平化为搜索项
 const loadMenuItems = async () => {

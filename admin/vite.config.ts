@@ -74,22 +74,19 @@ export default defineConfig(({ command, mode }) => {
                     pure_funcs: isProd ? ['console.log', 'console.warn', 'console.info', 'console.debug'] : []
                 }
             },
+            // 资源体积阈值：小图内联，减少额外请求
+            assetsInlineLimit: 4096,
+            // 现代浏览器目标，减少不必要的语法降级
+            target: 'es2019',
+            // 关闭 modulepreload 的 polyfill（目标浏览器均已原生支持）
+            modulePreload: { polyfill: false },
             rollupOptions: {
                 output: {
-                    // 修复 P1-17: 细粒度分包，减少首屏 JS 体积
-                    manualChunks: (id) => {
-                        if (id.includes('node_modules')) {
-                            if (id.includes('element-plus')) return 'element-plus'
-                            if (id.includes('@vue') || id.includes('/vue/') || id.includes('vue-router') || id.includes('pinia') || id.includes('vue-demi')) return 'vue'
-                            if (id.includes('axios')) return 'axios'
-                            if (id.includes('dompurify')) return 'dompurify'
-                            if (id.includes('echarts') || id.includes('chart')) return 'chart'
-                            return 'vendor'
-                        }
-                    }
+                    // 交给 Rollup / Vite 自动拆分：手动 chunks 容易在库之间造成循环依赖
+                    // （例如 icons 与 vue 互相引用），进而触发 TDZ 初始化错误。
                 }
             },
-            chunkSizeWarningLimit: 1000
+            chunkSizeWarningLimit: 800
         },
         server: {
             port: 5173,

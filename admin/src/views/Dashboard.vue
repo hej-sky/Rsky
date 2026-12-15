@@ -346,18 +346,19 @@ onMounted(() => {
 /* 统计卡片 */
 .stat-card {
   background: var(--rs-card-bg, #fff);
-  border-radius: 12px;
+  border: 1px solid var(--rs-border-light, #eef1f6);
+  border-radius: var(--rs-radius-lg, 14px);
   padding: 20px 24px;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 1px 4px var(--rs-shadow, rgba(0, 0, 0, 0.06));
-  transition: all 0.3s ease;
+  box-shadow: var(--rs-shadow-sm, 0 1px 3px rgba(15, 23, 42, 0.06));
+  transition: transform 0.24s ease, box-shadow 0.24s ease;
   cursor: default;
 }
 
 .stat-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px var(--rs-shadow, rgba(0, 0, 0, 0.1));
+  transform: translateY(-3px);
+  box-shadow: var(--rs-shadow-md, 0 8px 24px rgba(15, 23, 42, 0.1));
 }
 
 /* 统计卡片内容布局 */
@@ -400,12 +401,22 @@ onMounted(() => {
 }
 
 /* 统计卡片背景大图标 */
+/* 卡片右下角柔光球（纯装饰，弱化到不干扰文字） */
 .stat-bg-icon {
   position: absolute;
-  right: -8px;
-  bottom: -12px;
-  color: color-mix(in srgb, var(--accent) 8%, transparent);
+  right: -40px;
+  bottom: -46px;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 72%);
+  opacity: 0.7;
   z-index: 0;
+  pointer-events: none;
+}
+
+.stat-bg-icon .el-icon {
+  display: none;
 }
 
 /* 信息卡片 */

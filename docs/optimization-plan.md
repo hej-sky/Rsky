@@ -502,6 +502,43 @@ cd frontend && npx vitest run
 
 ---
 
+## 第五阶段：后台 UI 现代化与首屏性能（2026-12-15，已完成）
+
+参考 vue-pure-admin / Geeker-Admin / vue-element-plus-admin 的通用做法（设计令牌、卡片化、标签页、暗黑模式、按需加载、路由预取），对后台做了一轮「视觉 + 加载链路」升级，不改变业务交互。
+
+### 13. 视觉系统
+
+| 改动 | 说明 |
+| --- | --- |
+| 设计令牌 | 新增 `admin/src/styles/index.css`，统一 `--rs-radius-*`、`--rs-shadow-*`、`--rs-space-*`、布局尺寸 |
+| 侧边栏 | 品牌区（名称+副标题）、菜单分组标题、渐变激活胶囊、底部收起按钮；折叠态居中 |
+| 顶栏 | 轻玻璃质感、面包屑支持多级菜单、用户信息胶囊、图标按钮统一 36px |
+| 标签页 | 白底卡片 + 主色底边指示条 + 悬停/关闭反馈 |
+| 动效 | 路由切换 `fade-slide`、卡片悬停轻抬升、回到顶部按钮 |
+| 登录页 | 右侧表单改为悬浮卡片，配合品牌插画区 |
+
+### 14. 首屏性能
+
+| 指标 | 优化前 | 优化后 |
+| --- | --- | --- |
+| 首屏 JS + CSS（未压缩） | ≈ 1.74 MB | ≈ 258 KB |
+| 首屏 JS + CSS（gzip） | ≈ 473 KB | ≈ 81 KB |
+| Element Plus JS chunk | 929 KB | 按路由自动拆分 |
+| 全量 theme-chalk CSS | 358 KB | 按需组件样式 |
+| 图标 chunk | 165 KB（全量图标） | 37 KB（菜单白名单） |
+
+关键做法：
+
+1. 移除 `import * as ElementPlusIconsVue`，新增 `resolveMenuIcon()` 白名单解析。
+2. 移除 `manualChunks` 对 Element Plus 的强制合并（此前会把所有懒加载页面的组件提前打进首屏）。
+3. 移除 `element-plus/theme-chalk/index.css` 全量样式，仅补充 `message/message-box/notification/loading` 等函数式组件样式。
+4. 路由空闲预取前 6 个菜单 chunk；`KeepAlive` 增加 `max=12`；NProgress `onError` 兜底。
+5. `index.html` 增加首屏占位与加载失败提示。
+
+> 分包交由 Rollup 自动处理：手动把 `icons` 与 `vue` 分成互相引用的 chunk 会触发 `Cannot access 'x' before initialization`。
+
+---
+
 ## 后续建议
 
 ### 长期规划（未实施）

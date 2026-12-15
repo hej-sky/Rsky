@@ -8,10 +8,11 @@ import 'nprogress/nprogress.css'
 import { generateAdminAutoRoutes } from './auto-routes'
 
 // NProgress 配置
-NProgress.configure({ 
+NProgress.configure({
   showSpinner: false,
-  speed: 800,
-  minimum: 0.1
+  trickleSpeed: 120,
+  speed: 360,
+  minimum: 0.12
 })
 
 // 手动定义的基础路由
@@ -223,6 +224,12 @@ router.beforeEach((to, _from, next) => {
     return
   }
   next()
+})
+
+// 导航异常（如 chunk 加载失败）时结束进度条，避免一直转圈
+router.onError(() => {
+  NProgress.done()
+  routeLoading.value = false
 })
 
 // 全局后置钩子：更新页面标题

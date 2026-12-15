@@ -15,9 +15,14 @@ import App from './App.vue'
 import router from './router'
 import pinia from './stores'
 import { permission } from './directives/permission'
-// 修复 P1-16: 使用预编译 CSS（已预处理的 chunk CSS），按需组件的 CSS 由构建工具自动注入
-import 'element-plus/theme-chalk/index.css'
-// 中文语言包：在 App.vue 中通过 el-config-provider 全局配置
+// 全局样式（设计令牌 + Element Plus 视觉规范）
+import './styles/index.css'
+// Element Plus 按需模式：模板中使用的组件由 unplugin-vue-components 自动注入 CSS，
+// 这里只补充「以函数方式调用」的组件样式，避免全量引入 360KB 的 theme-chalk/index.css。
+import 'element-plus/es/components/message/style/css'
+import 'element-plus/es/components/message-box/style/css'
+import 'element-plus/es/components/notification/style/css'
+import 'element-plus/es/components/loading/style/css'
 
 const app = createApp(App)
 

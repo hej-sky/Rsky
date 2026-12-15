@@ -445,15 +445,22 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
   position: relative;
+  background:
+    radial-gradient(600px 320px at 100% 0%, rgba(102, 126, 234, 0.1), transparent 60%),
+    radial-gradient(520px 300px at 0% 100%, rgba(118, 75, 162, 0.08), transparent 55%),
+    #f6f8fc;
 }
 
 /* 表单容器 */
 .form-wrapper {
   width: 100%;
-  max-width: 380px;
-  padding: 40px 0;
+  max-width: 400px;
+  padding: 40px 36px;
+  background: #fff;
+  border: 1px solid #eef1f6;
+  border-radius: 20px;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 /* 移动端Logo（PC端隐藏） */

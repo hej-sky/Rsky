@@ -40,32 +40,32 @@ export interface ThemePreset {
 /** 亮色模式基础色板，所有亮色主题共享这些通用颜色 */
 const lightBase: Partial<ThemeColors> = {
   headerBg: '#ffffff',
-  headerText: '#606266',
-  mainBg: '#f0f2f5',
+  headerText: '#4b5563',
+  mainBg: '#f5f7fb',
   cardBg: '#ffffff',
-  textPrimary: '#303133',
-  textRegular: '#606266',
-  textSecondary: '#909399',
-  textPlaceholder: '#c0c4cc',
-  border: '#e4e7ed',
-  borderLight: '#f0f0f0',
-  shadow: 'rgba(0, 0, 0, 0.06)',
+  textPrimary: '#1f2937',
+  textRegular: '#4b5563',
+  textSecondary: '#6b7280',
+  textPlaceholder: '#9ca3af',
+  border: '#e5e7eb',
+  borderLight: '#eef1f6',
+  shadow: 'rgba(15, 23, 42, 0.06)',
   dialogHeaderText: '#ffffff',
 }
 
 /** 暗色模式基础色板，所有暗色主题共享这些通用颜色 */
 const darkBase: Partial<ThemeColors> = {
-  headerBg: '#1f1f1f',
+  headerBg: '#171a21',
   headerText: '#cfd3dc',
-  mainBg: '#141414',
-  cardBg: '#1d1d1d',
+  mainBg: '#0f1115',
+  cardBg: '#171a21',
   textPrimary: '#e5eaf3',
   textRegular: '#cfd3dc',
   textSecondary: '#a3a6ad',
   textPlaceholder: '#6c6e72',
-  border: '#414243',
-  borderLight: '#363637',
-  shadow: 'rgba(0, 0, 0, 0.3)',
+  border: '#2b3038',
+  borderLight: '#22262e',
+  shadow: 'rgba(0, 0, 0, 0.45)',
   dialogHeaderText: '#ffffff',
 }
 
