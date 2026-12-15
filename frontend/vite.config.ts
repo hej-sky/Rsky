@@ -63,16 +63,9 @@ export default defineConfig(({ command, mode }) => {
       },
       rollupOptions: {
         output: {
-          // 修复 P1-17: 细粒度分包
-          manualChunks: (id) => {
-            if (id.includes('node_modules')) {
-              if (id.includes('element-plus')) return 'element-plus'
-              if (id.includes('@vue') || id.includes('/vue/') || id.includes('vue-router') || id.includes('pinia') || id.includes('vue-demi')) return 'vue'
-              if (id.includes('axios')) return 'axios'
-              if (id.includes('dompurify')) return 'dompurify'
-              return 'vendor'
-            }
-          }
+          // 交给 Rollup / Vite 自动拆分：
+          // 手动 chunks 容易在库之间造成循环依赖（如 element-plus 与 vue），
+          // 进而触发 TDZ 初始化错误；自动拆分按路由懒加载，效果更好。
         }
       },
       chunkSizeWarningLimit: 1000

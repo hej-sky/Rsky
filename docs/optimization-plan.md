@@ -433,6 +433,28 @@ final class QueryHelper
 
 ---
 
+## 第五阶段：依赖升级到最新（2026-12-15，已完成）
+
+**目标**：把三个前端的依赖统一升级到各自生态的最新稳定版，并保持构建/测试全部通过。
+
+| 类别 | 升级结果 | 说明 |
+| --- | --- | --- |
+| 构建链 | Vite 5 → 8.4.3、plugin-vue 6.1.1 | Vite 8 使用 Rolldown，构建耗时明显下降 |
+| 运行时 | Vue 3.5.47、Pinia 4.1.0、vue-router 5.7.1、Element Plus 2.14.9 | 均满足新 peer 约束 |
+| 工程化 | unplugin-* 21/32、visualizer 7.3.0、vue-tsc 3.4.1 | 自动生成 d.ts 已同步 |
+| TypeScript | 5 → 6.0.3 | 7.x 原生版与 vue-tsc 不兼容，暂用 6.x 最新 |
+| 小程序 | uni-app 3.0.0-5030920261208003 | DCloud vue3 通道最新；vite 固定 5.2.8（官方 peer 要求） |
+
+**必要的代码适配**：
+
+1. `tsconfig.json` 删除 `baseUrl`：TypeScript 6 已废弃，`paths` 改为相对 tsconfig 解析。
+2. 移除 `manualChunks`：Vite 8/Rolldown 下强制分包会造成库之间循环引用，运行时报 “Cannot access before initialization”。
+3. `miniprogram/src/pages/webview/webview.vue`：`defineOptions()` 会被提升到模块作用域，不能引用 `<script setup>` 局部变量，改用普通 `<script>` 的模块级变量中转。
+
+**验证**：admin/frontend `vue-tsc` 均 0 错误；两端生产构建通过；frontend Vitest 91/91；小程序 mp-weixin 构建通过（仅 uview-pro 的 Sass `@import` 弃用警告，不影响产物）。
+
+---
+
 ## 测试验证
 
 ### 单元测试结果

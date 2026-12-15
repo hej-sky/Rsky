@@ -51,7 +51,7 @@
         </template>
       </div>
 
-      <el-form :model="editForm" ref="editFormRef" label-width="90px" :class="{ 'is-readonly': !isEditing }">
+      <el-form :model="editForm" label-width="90px" :class="{ 'is-readonly': !isEditing }">
         <el-divider content-position="left">基本信息</el-divider>
         <el-row :gutter="16">
           <el-col :span="12">
@@ -242,8 +242,6 @@ const editForm = reactive({
   residecity: '',
   residedist: ''
 })
-
-const editFormRef = ref<FormInstance>()
 
 const changePasswordVisible = ref(false)
 const changePasswordLoading = ref(false)

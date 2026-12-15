@@ -17,6 +17,15 @@
   </view>
 </template>
 
+<script>
+/**
+ * 模块级变量：页面级分享回调需要读取当前页面 ID。
+ * defineOptions() 会被提升到模块作用域，不能直接引用 <script setup> 内的局部变量，
+ * 因此用模块级变量中转，onLoad 时写入。
+ */
+let sharePageId = ''
+</script>
+
 <script setup>
 /**
  * webview 页面 - H5 容器
@@ -51,6 +60,7 @@ onLoad(async (query) => {
   }
 
   pageId.value = query.id
+  sharePageId = query.id
 
   try {
     // 关键代码：从后端获取 webview URL 和无界配置
@@ -100,7 +110,12 @@ function initWujie(config) {
 // #endif
 
 // 关键代码：页面级分享（复用工具函数）
-defineOptions(useShareMessage(() => pageId.value))
+// 注意：回调中只能引用模块级变量（defineOptions 会被提升到模块作用域）
+defineOptions({
+  onShareAppMessage() {
+    return useShareMessage(() => sharePageId).onShareAppMessage()
+  }
+})
 </script>
 
 <style scoped lang="scss">

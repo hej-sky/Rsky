@@ -9,22 +9,22 @@
     "build:h5": "uni build"
   },
   "dependencies": {
-    "@dcloudio/uni-app": "3.0.0-4060620250520001",
-    "@dcloudio/uni-app-plus": "3.0.0-4060620250520001",
-    "@dcloudio/uni-components": "3.0.0-4060620250520001",
-    "@dcloudio/uni-h5": "3.0.0-4060620250520001",
-    "@dcloudio/uni-mp-weixin": "3.0.0-4060620250520001",
+    "@dcloudio/uni-app": "^3.0.0-5030920261208003",
+    "@dcloudio/uni-app-plus": "^3.0.0-5030920261208003",
+    "@dcloudio/uni-components": "^3.0.0-5030920261208003",
+    "@dcloudio/uni-h5": "^3.0.0-5030920261208003",
+    "@dcloudio/uni-mp-weixin": "^3.0.0-5030920261208003",
+    "uview-pro": "^0.6.24",
     "vue": "^3.4.21",
-    "uview-pro": "^0.6.5",
-    "wujie": "^1.0.22"
+    "wujie": "^2.1.1"
   },
   "devDependencies": {
-    "@dcloudio/types": "^3.4.8",
-    "@dcloudio/uni-automator": "3.0.0-4060620250520001",
-    "@dcloudio/uni-cli-shared": "3.0.0-4060620250520001",
-    "@dcloudio/vite-plugin-uni": "3.0.0-4060620250520001",
-    "sass": "1.63.2",
+    "@dcloudio/types": "^3.4.32",
+    "@dcloudio/uni-automator": "^3.0.0-5030920261208003",
+    "@dcloudio/uni-cli-shared": "^3.0.0-5030920261208003",
+    "@dcloudio/vite-plugin-uni": "^3.0.0-5030920261208003",
+    "sass": "^1.109.0",
     "sass-loader": "10.4.1",
-    "vite": "^5.2.0"
+    "vite": "^5.2.8"
   }
 }

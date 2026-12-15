@@ -705,6 +705,21 @@ Enter target directory [default: W:\RskyCMS]:
 
 ## 更新日志
 
+### v3.9.1 (2026-12-15)
+
+**依赖升级到最新（admin / frontend / miniprogram）：**
+
+- 构建链：Vite 5 → **8.4.3**（Rolldown 内核）、`@vitejs/plugin-vue` 6.1.1、`vue-tsc` 3.4.1
+- 框架：Vue 3.5.47、Pinia 2 → **4.1.0**、vue-router 4 → **5.7.1**、Element Plus 2.14.9
+- 工程：unplugin-auto-import 21.1.0、unplugin-vue-components 32.1.0、rollup-plugin-visualizer 7.3.0
+- TypeScript 使用 **6.0.3**（7.x 原生版与 vue-tsc 3 尚不兼容：`typescript/lib/tsc` 不再导出）
+- 小程序：uni-app 全家桶 → `3.0.0-5030920261208003`（官方 vue3 通道）、uview-pro 0.6.24、wujie 2.1.1
+- 适配改动：
+  - `tsconfig.json` 移除已废弃的 `baseUrl`（TS 6 起 paths 相对 tsconfig 解析）
+  - 移除 `manualChunks` 强制分包，交给 Vite/Rolldown 自动拆分（避免库之间循环依赖触发 TDZ）
+  - 修复 `webview.vue` 中 `defineOptions()` 引用 setup 局部变量的问题（改用普通 `<script>` 模块级变量中转）
+- 验证：admin/frontend `vue-tsc` 0 错误、两端生产构建通过、frontend Vitest 91/91、小程序 `build:mp-weixin` 通过
+
 ### v3.9.0 (2026-12-15)
 
 **后台 UI 现代化与首屏性能优化：**
