@@ -3,7 +3,7 @@
  * 
  * 提供前端端用于检查内容权限、处理预览、格式化权限信息等工具方法
  */
-import type { AccessType, AccessCheckResult, ContentAccessInfo, ContentItem, UserGroup } from '@/types/access'
+import type { ContentAccessInfo, ContentItem, UserGroup } from '@/types/access'
 
 /**
  * 获取访问类型标签类型（用于Element Plus标签颜色）

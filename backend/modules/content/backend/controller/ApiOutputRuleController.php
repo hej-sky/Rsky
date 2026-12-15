@@ -4,6 +4,7 @@ namespace app\modules\content\backend\controller;
 
 use app\modules\content\model\ApiOutputRule as ApiOutputRuleModel;
 use app\controller\admin\BaseController;
+use app\library\QueryHelper;
 /**
  * API输出规则后台管理控制器
  * 提供规则的增删改查、状态切换、复制等管理功能
@@ -40,7 +41,7 @@ class ApiOutputRuleController extends BaseController
         // 关键词搜索：同时匹配name和rule_key字段
         if ($keyword !== '') {
             // 转义SQL like通配符，防止特殊字符导致非预期查询
-            $escapedKeyword = str_replace(['%', '_'], ['\%', '\_'], $keyword);
+            $escapedKeyword = QueryHelper::escapeLike($keyword);
             $query = $query->where(function ($q) use ($escapedKeyword) {
                 $q->where('name', 'like', '%' . $escapedKeyword . '%')
                   ->whereOr('rule_key', 'like', '%' . $escapedKeyword . '%');

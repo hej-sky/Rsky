@@ -82,7 +82,7 @@
             <el-tag v-if="hasFlag(row.flag, '3')" type="primary" effect="dark" size="small" round style="margin-right: 4px">特荐</el-tag>
             <el-tag v-if="hasFlag(row.flag, '4')" type="success" effect="dark" size="small" round style="margin-right: 4px">推荐</el-tag>
             <el-tag v-if="hasFlag(row.flag, '5')" type="info" effect="dark" size="small" round style="margin-right: 4px">热点</el-tag>
-            <el-tag v-if="hasFlag(row.flag, '6')" type="" effect="dark" size="small" round style="margin-right: 4px">幻灯</el-tag>
+            <el-tag v-if="hasFlag(row.flag, '6')" type="info" effect="plain" size="small" round style="margin-right: 4px">幻灯</el-tag>
             <el-tag v-if="hasFlag(row.flag, '7')" type="warning" effect="plain" size="small" round>跳转</el-tag>
             <span v-if="!row.flag" class="text-muted">-</span>
           </template>

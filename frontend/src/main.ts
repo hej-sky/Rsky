@@ -12,15 +12,20 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router'
 import pinia from './stores'
+import { setRouter } from './utils/navigation'
 // 修复 P1-23: 预编译 CSS，按需组件的 CSS 由构建工具自动注入
 import 'element-plus/theme-chalk/index.css'
 // 修复 P1-23: 中文语言包（按需引入模式下需要显式 provide）
-import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
+// 使用 es 目录下的 mjs 语言包（带类型声明），避免 dist 目录缺少 .d.ts
+import zhCn from 'element-plus/es/locale/lang/zh-cn.mjs'
 
 const app = createApp(App)
 
 // 修复 P1-23: 仅注册语言包（按需模式下无需 app.use(ElementPlus)）
 app.provide('locale', zhCn)
+
+// 注入 router 供 request 拦截器跳转使用（打破循环依赖）
+setRouter(router)
 
 app.use(router)
 app.use(pinia)

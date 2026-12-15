@@ -16,6 +16,18 @@ RskyCMS 是一个功能完善的内容管理系统，采用前后端分离架构
 - ✅ Linux (Ubuntu/Debian/CentOS)
 - ✅ macOS
 
+## 文档索引
+
+| 文档 | 内容 |
+|---|---|
+| [README.md](./README.md) | 项目介绍、功能列表、快速开始、目录结构、更新日志 |
+| [DEPLOY.md](./DEPLOY.md) | 三个子项目的独立部署、Nginx/PHP-FPM 配置、Docker 参考模板、部署检查清单 |
+| [code-wiki/](./code-wiki/README.md) | 代码级说明：架构、后端核心模块、前端架构、插件系统、数据库、API、安全、部署、类与函数速查 |
+| [docs/optimization-plan.md](./docs/optimization-plan.md) | 历次优化方案与收益汇总（三阶段） |
+| [docs/project-audit-2026-12.md](./docs/project-audit-2026-12.md) | 2026-12 全量审查报告：问题分级、改动明细、验证记录、待办事项 |
+| [tool/README.md](./tool/README.md) | 开发/测试/部署/维护工具说明 |
+| `.trae/documents/` | 权限细化、操作日志、验证清单等专项实施文档 |
+
 ## 项目结构
 
 ```
@@ -76,17 +88,42 @@ RskyCMS/
 │               ├── tag/       # 标签插件
 │               └── wechat/    # 微信插件
 ├── .trae/            # IDE 配置和文档
-│   ├── documents/    # 项目文档
+│   ├── documents/    # 专项实施文档（权限、日志、验证清单）
 │   └── skills/       # 自定义技能
-├── cms_rsky_cn.sql  # 数据库初始化脚本
-├── DEPLOY.md        # 部署文档
-├── adminLayui.md    # Layui 后台说明
-├── build-and-deploy.ps1  # 自动化部署脚本
-├── start-dev.bat    # Windows 开发启动脚本
-├── start-dev.sh     # Linux/macOS 开发启动脚本
-├── start-dev.py     # 跨平台启动脚本 (推荐)
+├── docs/              # 优化方案与审查报告
+│   ├── optimization-plan.md       # 历次优化方案
+│   └── project-audit-2026-12.md   # 2026-12 全量审查报告
+├── code-wiki/         # 代码级文档（架构 / 模块 / API / 安全 / 部署）
+├── tool/              # 开发、测试、部署、维护工具集
+│   ├── start-dev/         # 一键启动开发环境（start-dev.py / .bat / .sh）
+│   ├── build-deploy/      # 一键打包部署（build-and-deploy.ps1）
+│   ├── api-tests/         # Postman 接口集合
+│   ├── phpunit-tests/     # 插件集成测试
+│   ├── phpunit-unit-tests/# 纯单元测试
+│   ├── wechat-tests/      # 微信插件测试脚本
+│   ├── mock-wechat/       # 本地模拟微信授权
+│   ├── rename_cms/        # 项目改名工具
+│   ├── sql-converter/     # MySQL 5.7 → 5.5 兼容转换
+│   └── tests/             # 全量检查脚本
+├── miniprogram/       # 微信小程序端
+├── DEPLOY.md          # 部署文档
 └── README.md
 ```
+
+### 关键路径速查
+
+| 内容 | 路径 |
+| --- | --- |
+| 数据库完整初始化脚本 | `backend/sql/cms_rsky_cn.sql` |
+| 数据库结构脚本（不含数据） | `backend/sql/init.sql` |
+| 环境变量模板 | `backend/.example.env` |
+| 后端入口 | `backend/public/index.php` |
+| 路由定义 | `backend/route/app.php` |
+| 插件目录 | `backend/modules/{module}/backend/{controller,model,service}` |
+| 前台插件组件 | `frontend/src/views/modules/{module}/` |
+| 后台插件页面 | `admin/src/views/modules/{module}/` |
+| 规范治理页面 | `admin/src/views/modules/governance/` |
+| 规范治理接口 | `backend/app/controller/admin/Governance*.php` |
 
 ## 自动路由系统
 
@@ -161,6 +198,7 @@ RskyCMS/
 9. **路由鉴权** - 敏感接口统一通过 Auth 中间件保护
 10. **错误信息脱敏** - 生产环境不暴露内部错误详情
 11. **上传安全** - 文件类型白名单、大小限制、需登录鉴权
+12. **敏感配置隔离** - 前台配置接口自动剥离 `password` 类型与密钥类配置项
 
 ### 插件模块
 
@@ -177,6 +215,19 @@ RskyCMS/
 | order      | 订单系统（商品管理、订单管理、微信支付一体化）           |
 | miniapp    | 微信小程序（页面配置、用户管理、分享功能、支持uni-app + Vue3） |
 
+### 规范治理（后台）
+
+| 能力 | 说明 |
+| --- | --- |
+| 规范条款 | 条款编号、适用范围、正/反示例、状态管理 |
+| 规范分析 | 扫描代码/路由/插件结构，对比成文规范生成差距清单 |
+| 缺陷清单 | 缺陷登记、状态流转、修复验证记录、回退 |
+| 漏洞与密钥扫描 | 敏感信息、SQL 注入、XSS、CSRF 检测 |
+| 质量门禁 | 聚合规范符合性、静态检查、高危漏洞、文档一致性、回归验证 |
+| 交付报告 | 门禁历史、基线对比、趋势统计 |
+
+> 治理页面位于后台项目 `admin/src/views/modules/governance/`，路由由后台自动路由生成（`/module/governance/*`）；首次使用需在「菜单管理」中挂载菜单入口。
+
 ### 前端展示功能
 
 1. **动态栏目导航** - 根据后台栏目配置动态渲染导航菜单，支持多级栏目
@@ -192,9 +243,10 @@ RskyCMS/
 
 ### UI主题支持
 
-| 主题               | 技术栈                  | 端口   | 说明        |
+| 主题               | 技术栈                  | 开发端口 | 说明        |
 | ---------------- | -------------------- | ---- | --------- |
-| Element Plus（默认） | Vue 3 + Element Plus | 5173 | 功能完善，推荐使用 |
+| 后台管理（Element Plus） | Vue 3 + Element Plus | 5173 | 功能完善，推荐使用 |
+| 前台展示（Element Plus） | Vue 3 + Element Plus | 5174 | 前台展示站点 |
 
 ### 前后端分离静态资源模块
 
@@ -229,9 +281,18 @@ RskyCMS/
 
 ### 1. 数据库配置
 
-1. 创建数据库，导入 `database.sql`
+```bash
+# 新建数据库后导入完整初始化脚本（含基础数据、菜单、权限）
+mysql -u root -p cms_rsky_cn < backend/sql/cms_rsky_cn.sql
+
+# 如需不同库名，先改 SQL 文件头部或使用命令行指定库
+```
+
+1. 创建数据库，导入 `backend/sql/cms_rsky_cn.sql`（仅需表结构时用 `backend/sql/init.sql`）
 2. 复制 `backend/.example.env` 为 `backend/.env`
 3. 修改 `backend/.env` 文件配置数据库连接、JWT 密钥等参数
+
+> `.env` 为本地配置（已在 `.gitignore` 中），`.env.development` / `.env.production` 用于分层覆盖；模板见 `backend/.example.env`。
 
 ### 2. 安装依赖
 
@@ -249,24 +310,27 @@ cd ../frontend && npm install
 
 ### 3. 快速启动（推荐）
 
-项目提供三种启动方式，推荐使用跨平台 Python 脚本：
+启动脚本位于 `tool/start-dev/`，可自动同时拉起后端（8000）、后台（5173）、前台（5174）三个服务：
 
 #### 方式一：跨平台 Python 脚本（推荐）
 
 ```bash
+cd tool/start-dev
 # Windows / Linux / macOS 通用
 python start-dev.py
 ```
 
 #### 方式二：Windows 批处理脚本
 
-```bash
+```bat
+cd tool\start-dev
 start-dev.bat
 ```
 
 #### 方式三：Linux/macOS Shell 脚本
 
 ```bash
+cd tool/start-dev
 bash start-dev.sh
 ```
 
@@ -546,11 +610,12 @@ Redis 不可用 → 自动降级到 File 缓存
 
 | 脚本文件 | 功能说明 |
 |---------|---------|
-| build-and-deploy.ps1 | Windows PowerShell 脚本，一键构建并部署 admin 和 frontend |
+| `tool/build-deploy/build-and-deploy.ps1` | Windows PowerShell 脚本，一键构建并部署 admin 和 frontend |
 
 #### 使用方法
 
 ```powershell
+cd tool\build-deploy
 .\build-and-deploy.ps1
 ```
 
@@ -571,15 +636,17 @@ Redis 不可用 → 自动降级到 File 缓存
 
 > **注意**：脚本会先清空目标目录再复制文件，请确保目标目录无重要数据。
 
+前端生产构建会额外生成 `.gz` 预压缩文件（配合 Nginx `gzip_static on;`），静态资源目录为 `static/`。
+
 ## 开发启动脚本说明
 
-项目提供三种启动脚本，均使用相对路径，可在任意位置运行：
+启动脚本位于 `tool/start-dev/`，均使用相对路径，可在任意位置运行：
 
 | 脚本文件 | 适用平台 | 说明 |
 |---------|---------|------|
-| start-dev.py | Windows / Linux / macOS | 跨平台 Python 脚本（推荐），自动检测操作系统 |
-| start-dev.bat | Windows | 批处理脚本，使用 `%~dp0` 获取脚本目录 |
-| start-dev.sh | Linux / macOS | Shell 脚本，使用 `dirname` 获取脚本目录 |
+| `tool/start-dev/start-dev.py` | Windows / Linux / macOS | 跨平台 Python 脚本（推荐），自动检测操作系统 |
+| `tool/start-dev/start-dev.bat` | Windows | 批处理脚本，使用 `%~dp0` 获取脚本目录 |
+| `tool/start-dev/start-dev.sh` | Linux / macOS | Shell 脚本，使用 `dirname` 获取脚本目录 |
 
 ### 跨平台脚本特性
 
@@ -592,28 +659,17 @@ Redis 不可用 → 自动降级到 File 缓存
 
 项目提供以下实用脚本：
 
-### 开发启动脚本
+### 运维脚本（backend/script）
 
-| 脚本文件 | 适用平台 | 说明 |
-|---------|---------|------|
-| start-dev.py | Windows / Linux / macOS | 跨平台 Python 脚本（推荐），自动检测操作系统 |
-| start-dev.bat | Windows | 批处理脚本，使用 `%~dp0` 获取脚本目录 |
-| start-dev.sh | Linux / macOS | Shell 脚本，使用 `dirname` 获取脚本目录 |
-
-### 部署脚本
-
-| 脚本文件 | 功能说明 |
-|---------|---------|
-| build-and-deploy.ps1 | Windows PowerShell 脚本，一键构建并部署 admin 和 frontend |
-
-### 维护工具
-
-| 工具文件 | 功能说明 | 使用命令 |
+| 脚本文件 | 功能说明 | 使用命令 |
 |---------|---------|---------|
-| diagnose_module.php | 模块诊断工具 | `php public/diagnose_module.php` |
-| test_plugin_structure.php | 插件结构验证工具 | `php public/test_plugin_structure.php` |
-| plugin_structure_report.php | 项目结构报告工具 | `php public/plugin_structure_report.php` |
+| `backend/scripts/deploy.php` | 一键部署（数据库迁移、缓存清理、权限重置） | `cd backend && php scripts/deploy.php` |
+| `backend/scripts/fix_permissions.php` | 权限数据修复 | `php scripts/fix_permissions.php` |
+| `backend/scripts/init_permissions.php` | 权限初始化 | `php scripts/init_permissions.php` |
+| `backend/script/backfill_uuid_slug.php` | 为历史内容回填 uuid / slug | `php script/backfill_uuid_slug.php` |
+| `backend/script/seed_upload_drivers.php` | 初始化上传驱动配置 | `php script/seed_upload_drivers.php` |
 
+> 更多工具说明见 [`tool/README.md`](./tool/README.md)（含 API 测试集合、Mock 微信授权、SQL 兼容转换、项目改名等）。
 ### 批量复制工具
 
 | 工具文件 | 功能说明 |
@@ -648,6 +704,35 @@ Enter target directory [default: W:\RskyCMS]:
 - 复制完成后等待用户确认才关闭窗口
 
 ## 更新日志
+
+### v3.8.1 (2026-12-15)
+
+**与远程合并后的复核与治理模块整改（详见 [docs/project-audit-2026-12.md](docs/project-audit-2026-12.md) 第九节）：**
+
+- 逐文件比对合并后差异，确认远程新增内容未被覆盖，保留上一轮全部修复
+- 治理模块可运行化：修正 Service 错误基类、补齐 3 个缺失模型、修复批次 ID 溢出
+- 新增 `app\library\ProjectRoot` 与 `app\library\FileScanner`，修复治理扫描路径与递归扫描
+- 治理页面/接口从 `frontend` 迁入 `admin`，URL 改为 `/governance/*`，修复页面调用与列表数据字段
+- 新增 `frontend/src/utils/navigation.ts` 打破 `request ↔ router` 循环依赖
+- 前台 `request` 类型与运行时对齐；补全 `ContentItem` 字段
+- 质量闸门：`admin` / `frontend` 的 `vue-tsc` 均为 0 条错误，`vitest` 91/91 通过，`php -l` 全量通过
+
+### v3.8.0 (2026-12)
+
+**全量审查与缺陷修复（详见 [docs/project-audit-2026-12.md](docs/project-audit-2026-12.md)）：**
+
+- 修复后台三级菜单渲染崩溃（`v-if` 与 `v-for` 同元素导致引用未定义变量）
+- 修复单页列表「删除」按钮调用未定义方法
+- 修复权限指令使用非法 `activated` 钩子导致 KeepAlive 恢复后不再校验
+- 修复小程序配置页 placeholder 恒空（解构了 composable 未返回的字段）
+- 收敛安全暴露面：前台配置接口过滤 `type=password` 与密钥类配置，后台 `config/all|getValue` 移入鉴权组
+- 新增 `QueryHelper` 统一 LIKE 转义（含反斜杠），替换 11 处重复实现，代码生成器模板同步更新
+- 分页 `limit` 钳制为 1–100，防全表扫描
+- 8 个模块配置页重复的域名提示/预览逻辑收敛到 `useGlobalFrontendDomain` composable
+- 移除调试路由 `/test`、`/demo`
+- 新增 `backend/.example.env` 环境变量模板
+- 文档同步：修正 README 目录树/数据库路径/脚本位置，重写 DEPLOY 的 Nginx 与构建说明，新增文档索引
+- 类型收敛：admin `vue-tsc` 错误 40 → 27；前端响应拦截器增加空 header 容错
 
 ### v3.7.0 (2026-06)
 
@@ -906,3 +991,16 @@ Enter target directory [default: W:\RskyCMS]:
 
 MIT License
 
+
+内容由AI生成
+
+---
+AIGC:
+  Label: "1"
+  ContentProducer: 001191340100MA8QP9WJ5400000
+  ProduceID: 1be6aa43-23fe-437e-a7c2-5d6a1d0a9041:a7f01e12-747d-4837-8bb7-91c24a5886c5
+  ReservedCode1: ""
+  ContentPropagator: 001191340100MA8QP9WJ5400000
+  PropagateID: 1be6aa43-23fe-437e-a7c2-5d6a1d0a9041:a7f01e12-747d-4837-8bb7-91c24a5886c5
+  ReservedCode2: ""
+---

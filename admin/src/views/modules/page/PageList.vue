@@ -386,6 +386,23 @@ const handleBatchDelete = async () => {
   }
 }
 
+const handleDelete = async (row: any) => {
+  try {
+    await ElMessageBox.confirm(`确定要删除单页「${row.title || row.id}」吗？`, '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+    await request.post(`/page/delete/${row.id}`)
+    ElMessage.success('删除成功')
+    loadData()
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error(error)
+    }
+  }
+}
+
 const loadGroups = async () => {
   try {
     const res = await request.get('/user-group/list', { params: { page: 1, limit: 100 } })

@@ -2,7 +2,10 @@
 
 ## 概述
 
-本文档记录了 RskyCMS 项目的代码优化方案，包括立即可做和短期优化两个阶段的全部改动。每项优化都说明了改动原因、具体实现和预期收益。
+本文档记录了 RskyCMS 项目的代码优化方案，包括立即可做、短期优化和 2026-12 全量审查三个阶段的主要改动。每项优化都说明了改动原因、具体实现和预期收益。
+
+> 第三阶段的完整审查结论、问题分级与验证记录见 [`docs/project-audit-2026-12.md`](./project-audit-2026-12.md)。
+
 
 ---
 
@@ -278,6 +281,158 @@ if ($with) {
 
 ---
 
+## 第三阶段：全量审查与缺陷修复（2026-12，已完成）
+
+本轮以「审查 → 修复 → 验证 → 对齐文档」为闭环，先做全量静态/构建/类型/测试基线，再按 P0→P2 优先级修复。详细问题清单见 `docs/project-audit-2026-12.md`。
+
+### 8. 修复后台三级菜单渲染崩溃
+
+**文件位置**：`admin/src/views/Layout.vue`
+
+**问题原因**：`v-if` 与 `v-for` 写在同一元素上。Vue 3 中 `v-if` 优先级高于 `v-for`，编译产物引用了作用域外的 `_ctx.grandchild`，只要存在三级菜单即抛 `TypeError`，侧边栏整体白屏。
+
+**具体实现**：
+```html
+<!-- 优化前：同一元素上同时使用 v-if 与 v-for -->
+<el-menu-item v-for="grandchild in child.children" :key="grandchild.id" v-if="grandchild.path" :index="grandchild.path">{{ grandchild.name }}</el-menu-item>
+
+<!-- 优化后：template 承载 v-for，v-if 在内层元素 -->
+<template v-for="grandchild in child.children" :key="grandchild.id">
+  <el-menu-item v-if="grandchild.path" :index="grandchild.path">{{ grandchild.name }}</el-menu-item>
+</template>
+```
+
+**收益**：
+- ✅ 三级菜单从「渲染崩溃」恢复为可用
+- ✅ 构建产物不再引用未定义变量
+
+### 9. 收敛敏感配置的暴露面
+
+**文件位置**：`backend/app/controller/index/ConfigController.php`、`backend/route/app.php`
+
+**问题原因**：
+- 前台 `config/list|all|getValue` 返回全表配置，含 `type=password`、`wechat_appsecret`、`qiniu_secret_key` 等
+- 后台 `config/all`、`config/getValue` 注册在鉴权组之外，匿名可读
+
+**具体实现**：
+- 前台配置接口增加敏感项过滤：`type === 'password'` 或键名命中 `/(secret|passwd|password|token|access_key|aes_key)/i` 一律剔除；`getValue` 命中敏感键直接返回 403 业务码
+- 后台两个配置接口移入带 `Auth / Csrf / PermissionCheck / OperationLog` 的鉴权组
+
+**收益**：
+- ✅ 未登录访客无法再获取任何密钥类配置
+- ✅ 后台配置读取纳入权限与操作日志审计
+
+### 10. 统一 LIKE 通配符转义
+
+**文件位置**：`backend/app/library/QueryHelper.php`（新增）+ 8 个调用方
+
+**问题原因**：`str_replace(['%','_'], ...)` 在 11 处重复，且未转义反斜杠本身，关键字含 `\` 时匹配语义不正确。
+
+**具体实现**：
+```php
+final class QueryHelper
+{
+    public static function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $value);
+    }
+
+    public static function contains(string $value): string
+    {
+        return '%' . self::escapeLike($value) . '%';
+    }
+}
+```
+
+**收益**：
+- ✅ 11 处重复实现收敛为 1 处
+- ✅ 补上反斜杠转义，避免 `_` / `%` / `\` 的语义偏差
+- ✅ 代码生成器模板同步更新，新生成模块自动遵循
+
+### 11. 修复单页列表删除按钮
+
+**文件位置**：`admin/src/views/modules/page/PageList.vue`
+
+**问题原因**：模板调用 `handleDelete(row)`，脚本中从未定义该方法，点击即 `TypeError`。
+
+**具体实现**：补上「确认弹窗 → `POST /page/delete/{id}` → 刷新列表」的标准实现。
+
+**收益**：
+- ✅ 单页管理删除功能恢复可用
+
+### 12. 修复权限指令的非法钩子
+
+**文件位置**：`admin/src/directives/permission.ts`
+
+**问题原因**：Vue 3 自定义指令没有 `activated` 钩子（那是 KeepAlive 的组件钩子），该分支永不执行，注释声称的「缓存恢复后重新校验」实际无效。
+
+**具体实现**：移除 `activated`，保留 `mounted` / `updated`，并补充实现说明。
+
+**收益**：
+- ✅ 消除静默失效的逻辑与 TS 错误
+- ✅ KeepAlive 场景由 `updated` 正常承担
+
+### 13. 收敛模块配置页的重复逻辑
+
+**文件位置**：`admin/src/composables/useGlobalFrontendDomain.ts` + 7 个配置页
+
+**具体实现**：composable 新增 `frontendDomainPlaceholder`、`resolveFrontendDomain()`，8 个文件删除本地重复 computed，预览域名统一按「模块覆盖 > 全局配置 > 浏览器 origin」解析。
+
+**收益**：
+- ✅ 每个配置文件减少约 10 行重复代码
+- ✅ 修复 `MiniappConfig.vue` 解构不存在字段导致的 placeholder 为空
+
+### 14. 其他缺陷与类型收敛
+
+| 改动 | 文件 | 说明 |
+| --- | --- | --- |
+| 分页 limit 钳制 1–100 | `admin/UserController`、`guestbook/GuestbookController` | 防 `?limit=999999` 全表扫描 |
+| `next(undefined)` 改分支 | `admin/src/router/index.ts` | 符合 vue-router 4 类型 |
+| 路由名 `String(...)` | admin/frontend 路由与调试模块 | 防 symbol 隐式转换 |
+| 会员等级空值比较 | `frontend/src/utils/accessGuard.ts` | 避免正常会员被误拦 |
+| CSRF 响应头空值防护 | `admin|frontend/src/utils/csrf.ts` | 非标准响应不再中断主流程 |
+| 移除调试路由 `/test`、`/demo` | `backend/route/app.php` | 收缩暴露面 |
+
+---
+
+## 第四阶段：合并后复核与治理模块整改（2026-12-15，已完成）
+
+本轮处理「与远程合并后仍存在的本地差异」，并顺带修复了远程新增治理模块的运行时缺陷。逐文件取舍结论见 `docs/project-audit-2026-12.md` 第九节。
+
+### 9. 合并差异取舍
+
+- 工作区 41 个文件与 `origin/main` 的差异，全部为第三阶段的修复；经逐条比对，远程没有更新内容被覆盖，统一保留本地版本。
+- 远程新增的多模板（`admin-cdn` / `admin-layui`）、数据库优化、路由预取等改动完整保留。
+
+### 10. 治理模块可运行化
+
+| 改动 | 说明 |
+| --- | --- |
+| 服务基类 | 6 个治理 Service 误继承 `think\Service`（构造函数需注入 `App`），改为普通领域服务 |
+| 缺失模型 | 补齐 `GovernanceStandardGaps`、`GovernanceDefectVerifyRecord`、`GovernanceSecretDetection` |
+| 批次 ID | `analysis_id` 由 14 位 `YmdHis` 改为 10 位 `time()`，避免 `int(10) unsigned` 溢出 |
+| 路径解析 | 新增 `app\library\ProjectRoot`，修正 `backend/backend/app` 这类错误路径 |
+| 递归扫描 | 新增 `app\library\FileScanner`，替代 PHP 不支持的双星号 glob |
+| 前端归位 | 治理页面/接口从 `frontend` 迁入 `admin`，URL 改为相对 `/governance/*` |
+| 页面缺陷 | 修复 `filteredGaps` 当函数调用、`res.data.data`、`page_size`、定时器泄漏等 |
+
+### 11. 修复合并后暴露的后端加载级缺陷
+
+| 改动 | 说明 |
+| --- | --- |
+| 模块命名空间映射 | 补齐 `miniapp`、`codegen`、`tag`、`wechat` 共 7 条缺失的 PSR-4 映射，修复小程序/代码生成器/标签/微信部分接口 500 |
+| 重复 `buildTree()` | 删除内容分类控制器中与父类签名不兼容的实现，统一使用 `TreeBuilderTrait` |
+| `validate()` 命名冲突 | 文档校验控制器方法改名 `validateDocs()`，避免与 ThinkPHP 基类 `validate()` 冲突 |
+
+### 12. 消灭前端类型债与循环依赖
+
+- 新增 `frontend/src/utils/navigation.ts`，401 跳转不再静态依赖 router，打破 `request ↔ router` 循环。
+- `request` 增加 `ApiResponse<T>` / `RequestInstance` 类型，与实际运行时返回一致。
+- 补全 `ContentItem` 的后端真实字段；修正 Element Plus 插槽 `row` 类型、标签 `type`、`rows` 等。
+- 结果：`admin` 与 `frontend` 的 `vue-tsc` 均降为 **0 条错误**；`vitest` **91/91 通过**。
+
+---
+
 ## 测试验证
 
 ### 单元测试结果
@@ -288,19 +443,28 @@ cd backend
 php vendor/bin/phpunit
 ```
 
-**结果**：
+**结果**（2026-12-15 复测）：
 - 总测试数：124
-- 通过测试：67
-- 错误测试：57（全部为环境问题，与本次优化无关）
-- 跳过测试：6
+- 断言数：340
+- 错误测试：18（全部为环境问题，与代码逻辑无关）
+- 通过率受 MySQL / Redis 未启动影响，无法作为本地完整回归依据
 
 **错误原因分析**：
 - MySQL 未启动：`SQLSTATE[HY000] [2002] 由于目标计算机积极拒绝，无法连接`
 - Redis 未启动：`Predis\Connection\Resource\Exception\StreamInitException: 连接尝试失败`
 
 **结论**：
-- 所有错误均为环境依赖问题，与本次优化代码无关
-- 优化后的代码逻辑正确，未引入新的 Bug
+- 错误均为环境依赖问题（启动 MySQL/Redis 后可复测）
+- 静态检查（`php -l` 全量）、两个前端构建、admin `vue-tsc` 均已复测通过
+
+### 前端测试（2026-12）
+
+```bash
+cd frontend && npx vitest run
+```
+
+- 用例 91，**通过 91，失败 0**
+- 本轮已同步过期用例（401 改为 `router.replace`、403 统一提示），并通过 `navigation.ts` 打破循环依赖，修复 `router.test.ts` 导入超时
 
 ---
 
@@ -333,6 +497,8 @@ php vendor/bin/phpunit
 - ✅ 系统常量集中管理
 - ✅ CSRF 工具函数统一封装
 - ✅ JWT 服务层独立
+- ✅ （第三阶段）LIKE 转义与模块配置页重复逻辑收敛，共减少 14 处重复实现
+- ✅ （第三阶段）安全敏感配置不再通过前台公开接口输出
 
 ---
 
@@ -354,17 +520,27 @@ php vendor/bin/phpunit
    - 为所有控制器属性添加显式类型声明
    - 收益：提升代码类型安全性
 
+4. **（第三阶段新增）密钥轮换与 Git 历史清理**
+   - 仓库内已提交过真实 `WECHAT_APPSECRET` / `JWT_SECRET`
+   - 需重置 AppSecret、重新生成 JWT 密钥，并用 `git filter-repo` 清理历史
+   - 详见 `docs/project-audit-2026-12.md` 第七节
+
+5. **（第四阶段更新）类型债收敛**
+   - admin 与 frontend 的 `vue-tsc` 已降为 **0 条错误**，`vitest` 91/91 通过
+   - 建议在 CI 中启用 `php -l`、`vue-tsc --noEmit`、`vitest run` 作为质量闸门
+   - 治理模块需在「菜单管理」中挂载入口后即可使用
+
 ---
 
 ## 附录：文件变更清单
 
-### 新增文件（4 个）
+### 第一阶段 / 第二阶段新增文件（4 个）
 - `backend/app/service/JwtService.php`
 - `backend/app/constants/SystemConstants.php`
 - `admin/src/utils/csrf.ts`
 - `frontend/src/utils/csrf.ts`
 
-### 修改文件（6 个）
+### 第一阶段 / 第二阶段修改文件（8 个）
 - `backend/app/service/AuthService.php`
 - `backend/app/middleware/PermissionCheck.php`
 - `backend/app/middleware/Cors.php`
@@ -374,8 +550,71 @@ php vendor/bin/phpunit
 - `admin/src/utils/request.ts`
 - `frontend/src/utils/request.ts`
 
+### 第三阶段新增文件（2 个）
+- `backend/app/library/QueryHelper.php`
+- `backend/.example.env`
+
+### 第三阶段修改文件（26 个）
+
+**后端（12）**
+- `backend/app/BaseController.php`
+- `backend/app/controller/admin/NavController.php`
+- `backend/app/controller/admin/UserController.php`
+- `backend/app/controller/index/ConfigController.php`
+- `backend/app/index/controller/View.php`
+- `backend/app/repository/ContentRepository.php`
+- `backend/modules/content/backend/controller/IndexController.php`
+- `backend/modules/content/backend/controller/ApiOutputRuleController.php`
+- `backend/modules/customapi/backend/controller/CustomApiRuleController.php`
+- `backend/modules/codegen/backend/controller/CodegenController.php`
+- `backend/modules/codegen/backend/generator/BackendGenerator.php`
+- `backend/modules/guestbook/backend/controller/GuestbookController.php`
+- `backend/route/app.php`
+
+**后台前端（10）**
+- `admin/src/composables/useGlobalFrontendDomain.ts`
+- `admin/src/directives/permission.ts`
+- `admin/src/router/index.ts`
+- `admin/src/router/auto-routes.ts`
+- `admin/src/utils/csrf.ts`
+- `admin/src/views/Layout.vue`
+- `admin/src/views/modules/ModuleConfig.vue`
+- `admin/src/views/modules/{advert,content,friendlink,guestbook,page,tag}/*Config.vue`（6 个）
+- `admin/src/views/modules/page/PageList.vue`
+- `admin/src/views/modules/content/ContentList.vue`
+- `admin/src/views/modules/miniapp/MiniappPageConfig.vue`
+- `admin/src/views/modules/miniapp/MiniappPageList.vue`
+
+**展示前端（5）**
+- `frontend/src/utils/csrf.ts`
+- `frontend/src/utils/accessGuard.ts`
+- `frontend/src/utils/access.ts`
+- `frontend/src/router/index.ts`
+- `frontend/src/router/debug.ts`
+- `frontend/src/router/auto-routes.ts`
+
+**文档（4）**
+- `README.md`
+- `DEPLOY.md`
+- `docs/optimization-plan.md`
+- `docs/project-audit-2026-12.md`（新增）
+- `code-wiki/docs/09-部署与运行.md`
+
 ---
 
-**文档版本**：v1.0  
+**文档版本**：v2.0  
 **创建日期**：2026-06-15  
-**最后更新**：2026-06-15
+**最后更新**：2026-12-15（补充第三阶段：全量审查与缺陷修复）
+
+内容由AI生成
+
+---
+AIGC:
+  Label: "1"
+  ContentProducer: 001191340100MA8QP9WJ5400000
+  ProduceID: 1be6aa43-23fe-437e-a7c2-5d6a1d0a9041:04ca3509-89b9-4c98-a979-d4c5ae7c047b
+  ReservedCode1: ""
+  ContentPropagator: 001191340100MA8QP9WJ5400000
+  PropagateID: 1be6aa43-23fe-437e-a7c2-5d6a1d0a9041:04ca3509-89b9-4c98-a979-d4c5ae7c047b
+  ReservedCode2: ""
+---

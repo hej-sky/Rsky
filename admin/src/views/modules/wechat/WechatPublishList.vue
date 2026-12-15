@@ -191,13 +191,13 @@ const handleDelete = async (row: any) => {
 }
 
 /** 获取状态类型 */
-const getStatusType = (status: number) => {
-  const map: Record<number, string> = { 0: 'info', 1: 'success', 2: 'danger' }
+const getStatusType = (status: number): 'success' | 'primary' | 'warning' | 'info' | 'danger' => {
+  const map: Record<number, 'success' | 'primary' | 'warning' | 'info' | 'danger'> = { 0: 'info', 1: 'success', 2: 'danger' }
   return map[status] || 'info'
 }
 
 /** 获取状态文本 */
-const getStatusText = (status: number) => {
+const getStatusText = (status: number): string => {
   const map: Record<number, string> = { 0: '待发布', 1: '已发布', 2: '发布失败' }
   return map[status] || '未知'
 }

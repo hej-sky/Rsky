@@ -9,7 +9,7 @@ import request from '@/utils/request'
  */
 export function executeQualityGate(data: Record<string, any>) {
   return request({
-    url: '/api/admin/v1/governance/delivery/gate',
+    url: '/governance/delivery/gate',
     method: 'post',
     data
   })
@@ -20,7 +20,7 @@ export function executeQualityGate(data: Record<string, any>) {
  */
 export function getQualityGateResult(params: Record<string, any>) {
   return request({
-    url: '/api/admin/v1/governance/delivery/gate-result',
+    url: '/governance/delivery/gate-result',
     method: 'get',
     params
   })
@@ -31,7 +31,7 @@ export function getQualityGateResult(params: Record<string, any>) {
  */
 export function saveQualityGateReport(data: Record<string, any>) {
   return request({
-    url: '/api/admin/v1/governance/delivery/gate/save',
+    url: '/governance/delivery/gate/save',
     method: 'post',
     data
   })
@@ -42,7 +42,7 @@ export function saveQualityGateReport(data: Record<string, any>) {
  */
 export function getReportList(params: Record<string, any>) {
   return request({
-    url: '/api/admin/v1/governance/delivery/reports',
+    url: '/governance/delivery/reports',
     method: 'get',
     params
   })
@@ -53,7 +53,7 @@ export function getReportList(params: Record<string, any>) {
  */
 export function getReportDetail(id: number) {
   return request({
-    url: `/api/admin/v1/governance/delivery/reports/${id}`,
+    url: `/governance/delivery/reports/${id}`,
     method: 'get'
   })
 }
@@ -63,7 +63,7 @@ export function getReportDetail(id: number) {
  */
 export function deleteReport(id: number) {
   return request({
-    url: `/api/admin/v1/governance/delivery/reports/delete/${id}`,
+    url: `/governance/delivery/reports/delete/${id}`,
     method: 'post'
   })
 }
@@ -73,7 +73,7 @@ export function deleteReport(id: number) {
  */
 export function compareReport(id: number) {
   return request({
-    url: `/api/admin/v1/governance/delivery/reports/${id}/compare`,
+    url: `/governance/delivery/reports/${id}/compare`,
     method: 'get'
   })
 }
@@ -83,7 +83,7 @@ export function compareReport(id: number) {
  */
 export function getQualityTrend() {
   return request({
-    url: '/api/admin/v1/governance/delivery/trend',
+    url: '/governance/delivery/trend',
     method: 'get'
   })
 }

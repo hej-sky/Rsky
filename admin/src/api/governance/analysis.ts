@@ -9,7 +9,7 @@ import request from '@/utils/request'
  */
 export function analyzeStandards(data: Record<string, any>) {
   return request({
-    url: '/api/admin/v1/governance/standards/analyze',
+    url: '/governance/standards/analyze',
     method: 'post',
     data
   })
@@ -20,7 +20,7 @@ export function analyzeStandards(data: Record<string, any>) {
  */
 export function getGaps(params: Record<string, any>) {
   return request({
-    url: '/api/admin/v1/governance/standards/gaps',
+    url: '/governance/standards/gaps',
     method: 'get',
     params
   })
@@ -31,7 +31,7 @@ export function getGaps(params: Record<string, any>) {
  */
 export function saveGaps(data: Record<string, any>) {
   return request({
-    url: '/api/admin/v1/governance/standards/gaps/save',
+    url: '/governance/standards/gaps/save',
     method: 'post',
     data
   })
@@ -42,7 +42,7 @@ export function saveGaps(data: Record<string, any>) {
  */
 export function syncSkills(data: Record<string, any>) {
   return request({
-    url: '/api/admin/v1/governance/standards/sync-skills',
+    url: '/governance/standards/sync-skills',
     method: 'post',
     data
   })
@@ -53,7 +53,7 @@ export function syncSkills(data: Record<string, any>) {
  */
 export function getSyncReport(reportId: number) {
   return request({
-    url: '/api/admin/v1/governance/standards/sync-report',
+    url: '/governance/standards/sync-report',
     method: 'get',
     params: { report_id: reportId }
   })
@@ -64,7 +64,7 @@ export function getSyncReport(reportId: number) {
  */
 export function validateDocs() {
   return request({
-    url: '/api/admin/v1/governance/standards/validate-docs',
+    url: '/governance/standards/validate-docs',
     method: 'post'
   })
 }
@@ -74,7 +74,7 @@ export function validateDocs() {
  */
 export function getValidationReport(reportId: number) {
   return request({
-    url: '/api/admin/v1/governance/standards/validation-report',
+    url: '/governance/standards/validation-report',
     method: 'get',
     params: { report_id: reportId }
   })

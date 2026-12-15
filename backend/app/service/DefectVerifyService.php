@@ -5,14 +5,13 @@ namespace app\service;
 
 use app\model\GovernanceDefect;
 use app\model\GovernanceDefectVerifyRecord;
-use think\Service;
 
 /**
  * 缺陷验证服务
  *
  * 负责修复验证流程，记录修复前后的对照结果。
  */
-class DefectVerifyService extends Service
+class DefectVerifyService
 {
     /**
      * 执行修复验证

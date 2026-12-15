@@ -9,7 +9,7 @@ import request from '@/utils/request'
  */
 export function getStandardList(params: Record<string, any>) {
   return request({
-    url: '/api/admin/v1/governance/standards/list',
+    url: '/governance/standards/list',
     method: 'get',
     params
   })
@@ -20,7 +20,7 @@ export function getStandardList(params: Record<string, any>) {
  */
 export function getStandardDetail(id: number) {
   return request({
-    url: `/api/admin/v1/governance/standards/detail/${id}`,
+    url: `/governance/standards/detail/${id}`,
     method: 'get'
   })
 }
@@ -30,7 +30,7 @@ export function getStandardDetail(id: number) {
  */
 export function addStandard(data: Record<string, any>) {
   return request({
-    url: '/api/admin/v1/governance/standards/add',
+    url: '/governance/standards/add',
     method: 'post',
     data
   })
@@ -41,7 +41,7 @@ export function addStandard(data: Record<string, any>) {
  */
 export function editStandard(id: number, data: Record<string, any>) {
   return request({
-    url: `/api/admin/v1/governance/standards/edit/${id}`,
+    url: `/governance/standards/edit/${id}`,
     method: 'post',
     data
   })
@@ -52,7 +52,7 @@ export function editStandard(id: number, data: Record<string, any>) {
  */
 export function deleteStandard(id: number) {
   return request({
-    url: `/api/admin/v1/governance/standards/delete/${id}`,
+    url: `/governance/standards/delete/${id}`,
     method: 'post'
   })
 }
@@ -62,7 +62,7 @@ export function deleteStandard(id: number) {
  */
 export function updateStandardStatus(id: number, status: number) {
   return request({
-    url: `/api/admin/v1/governance/standards/update-status/${id}`,
+    url: `/governance/standards/update-status/${id}`,
     method: 'post',
     data: { status }
   })
@@ -73,7 +73,7 @@ export function updateStandardStatus(id: number, status: number) {
  */
 export function checkCodeUnique(code: string) {
   return request({
-    url: '/api/admin/v1/governance/standards/check-code-unique',
+    url: '/governance/standards/check-code-unique',
     method: 'get',
     params: { code }
   })
@@ -84,7 +84,7 @@ export function checkCodeUnique(code: string) {
  */
 export function analyzeStandards(data: Record<string, any>) {
   return request({
-    url: '/api/admin/v1/governance/standards/analyze',
+    url: '/governance/standards/analyze',
     method: 'post',
     data
   })
@@ -95,7 +95,7 @@ export function analyzeStandards(data: Record<string, any>) {
  */
 export function getGaps(params: Record<string, any>) {
   return request({
-    url: '/api/admin/v1/governance/standards/gaps',
+    url: '/governance/standards/gaps',
     method: 'get',
     params
   })
@@ -106,7 +106,7 @@ export function getGaps(params: Record<string, any>) {
  */
 export function syncSkills(dryRun: boolean = false) {
   return request({
-    url: '/api/admin/v1/governance/standards/sync-skills',
+    url: '/governance/standards/sync-skills',
     method: 'post',
     data: { dry_run: dryRun }
   })
@@ -117,7 +117,7 @@ export function syncSkills(dryRun: boolean = false) {
  */
 export function validateDocs() {
   return request({
-    url: '/api/admin/v1/governance/standards/validate-docs',
+    url: '/governance/standards/validate-docs',
     method: 'post'
   })
 }

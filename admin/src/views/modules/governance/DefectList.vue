@@ -103,13 +103,13 @@
           </el-select>
         </el-form-item>
         <el-form-item label="现象描述" prop="phenomenon">
-          <el-input v-model="form.phenomenon" type="textarea" rows="3" placeholder="请输入现象描述" />
+          <el-input v-model="form.phenomenon" type="textarea" :rows="3" placeholder="请输入现象描述" />
         </el-form-item>
         <el-form-item label="影响范围">
-          <el-input v-model="form.impact" type="textarea" rows="2" placeholder="请输入影响范围" />
+          <el-input v-model="form.impact" type="textarea" :rows="2" placeholder="请输入影响范围" />
         </el-form-item>
         <el-form-item label="修复建议">
-          <el-input v-model="form.suggestion" type="textarea" rows="3" placeholder="请输入修复建议" />
+          <el-input v-model="form.suggestion" type="textarea" :rows="3" placeholder="请输入修复建议" />
         </el-form-item>
         <el-form-item label="状态">
           <el-radio-group v-model="form.status">
@@ -133,13 +133,13 @@
     <el-dialog v-model="verifyDialogVisible" title="修复验证" width="600px">
       <el-form :model="verifyForm" label-width="120px" size="small" :rules="verifyRules" ref="verifyFormRef">
         <el-form-item label="修复前结果" prop="before_result">
-          <el-input v-model="verifyForm.before_result" type="textarea" rows="3" placeholder="请输入修复前的结果" />
+          <el-input v-model="verifyForm.before_result" type="textarea" :rows="3" placeholder="请输入修复前的结果" />
         </el-form-item>
         <el-form-item label="修复后结果" prop="after_result">
-          <el-input v-model="verifyForm.after_result" type="textarea" rows="3" placeholder="请输入修复后的结果" />
+          <el-input v-model="verifyForm.after_result" type="textarea" :rows="3" placeholder="请输入修复后的结果" />
         </el-form-item>
         <el-form-item label="验证步骤" prop="verify_steps">
-          <el-input v-model="verifyForm.verify_steps" type="textarea" rows="3" placeholder="请输入验证步骤" />
+          <el-input v-model="verifyForm.verify_steps" type="textarea" :rows="3" placeholder="请输入验证步骤" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -158,7 +158,6 @@ import {
   addDefect,
   editDefect,
   deleteDefect,
-  updateDefectStatus,
   checkDefectCodeUnique,
   verifyDefect
 } from '@/api/governance/defect'
@@ -239,8 +238,8 @@ const verifyRules = {
 
 const dialogTitle = computed(() => isEdit.value ? '编辑缺陷' : '添加缺陷')
 
-function getSeverityType(severity: number) {
-  const map: Record<number, string> = {
+function getSeverityType(severity: number): 'success' | 'primary' | 'warning' | 'info' | 'danger' {
+  const map: Record<number, 'success' | 'primary' | 'warning' | 'info' | 'danger'> = {
     0: 'info',
     1: 'warning',
     2: 'danger',
@@ -259,8 +258,8 @@ function getSeverityLabel(severity: number) {
   return map[severity] || '未知'
 }
 
-function getStatusType(status: number) {
-  const map: Record<number, string> = {
+function getStatusType(status: number): 'success' | 'primary' | 'warning' | 'info' | 'danger' {
+  const map: Record<number, 'success' | 'primary' | 'warning' | 'info' | 'danger'> = {
     0: 'info',
     1: 'primary',
     2: 'warning',
@@ -285,7 +284,7 @@ function getStatusLabel(status: number) {
   return map[status] || '未知'
 }
 
-async function validateCode(rule: any, value: string, callback: any) {
+async function validateCode(_rule: any, value: string, callback: any) {
   if (!value) {
     return callback(new Error('请输入缺陷编号'))
   }
@@ -309,10 +308,10 @@ async function fetchData() {
   try {
     const res = await getDefectList({
       page: pagination.page,
-      page_size: pagination.pageSize,
+      limit: pagination.pageSize,
       ...searchForm
     })
-    tableData.value = res.data.data || []
+    tableData.value = res.data.list || []
     pagination.total = res.data.total || 0
   } catch (error) {
     console.error(error)

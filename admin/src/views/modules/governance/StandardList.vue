@@ -89,16 +89,16 @@
           </el-select>
         </el-form-item>
         <el-form-item label="条款内容" prop="content">
-          <el-input v-model="form.content" type="textarea" rows="5" placeholder="请输入条款内容" />
+          <el-input v-model="form.content" type="textarea" :rows="5" placeholder="请输入条款内容" />
         </el-form-item>
         <el-form-item label="正面示例">
-          <el-input v-model="form.positive_example" type="textarea" rows="3" placeholder="请输入正面示例代码" />
+          <el-input v-model="form.positive_example" type="textarea" :rows="3" placeholder="请输入正面示例代码" />
         </el-form-item>
         <el-form-item label="反面示例">
-          <el-input v-model="form.negative_example" type="textarea" rows="3" placeholder="请输入反面示例代码" />
+          <el-input v-model="form.negative_example" type="textarea" :rows="3" placeholder="请输入反面示例代码" />
         </el-form-item>
         <el-form-item label="条款依据">
-          <el-input v-model="form.rationale" type="textarea" rows="3" placeholder="请输入条款依据" />
+          <el-input v-model="form.rationale" type="textarea" :rows="3" placeholder="请输入条款依据" />
         </el-form-item>
         <el-form-item label="状态">
           <el-radio-group v-model="form.status">
@@ -167,8 +167,8 @@ const rules = {
 
 const dialogTitle = computed(() => isEdit.value ? '编辑规范条款' : '添加规范条款')
 
-function getScopeType(scope: string) {
-  const map: Record<string, string> = {
+function getScopeType(scope: string): 'success' | 'primary' | 'warning' | 'info' | 'danger' {
+  const map: Record<string, 'success' | 'primary' | 'warning' | 'info' | 'danger'> = {
     all: 'info',
     backend: 'primary',
     frontend: 'success',
@@ -187,8 +187,8 @@ function getScopeLabel(scope: string) {
   return map[scope] || scope
 }
 
-function getStatusType(status: number) {
-  const map: Record<number, string> = {
+function getStatusType(status: number): 'success' | 'primary' | 'warning' | 'info' | 'danger' {
+  const map: Record<number, 'success' | 'primary' | 'warning' | 'info' | 'danger'> = {
     0: 'info',
     1: 'success',
     2: 'danger'
@@ -205,7 +205,7 @@ function getStatusLabel(status: number) {
   return map[status] || '未知'
 }
 
-async function validateCode(rule: any, value: string, callback: any) {
+async function validateCode(_rule: any, value: string, callback: any) {
   if (!value) {
     return callback(new Error('请输入条款编号'))
   }
@@ -229,10 +229,10 @@ async function fetchData() {
   try {
     const res = await getStandardList({
       page: pagination.page,
-      page_size: pagination.pageSize,
+      limit: pagination.pageSize,
       ...searchForm
     })
-    tableData.value = res.data.data || []
+    tableData.value = res.data.list || []
     pagination.total = res.data.total || 0
   } catch (error) {
     console.error(error)

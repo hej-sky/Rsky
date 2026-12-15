@@ -9,6 +9,7 @@ use think\Validate;
 use app\library\ResponseTrait;
 use app\library\TreeBuilderTrait;
 use app\library\PaginatorTrait;
+use app\library\QueryHelper;
 
 // 引入 PHP 8.2+ 内置的全局属性类（用于兼容历史未显式声明属性的子类）
 // 注意：属性名解析时不会自动回退到全局命名空间，必须显式 use 全局类（带前导反斜杠）
@@ -206,7 +207,7 @@ abstract class BaseController
                     continue;
                 }
                 // 转义 LIKE 通配符 % 和 _，避免用户输入被解释为通配符
-                $escapedValue = str_replace(['%', '_'], ['\%', '\_'], $searchValue);
+                $escapedValue = QueryHelper::escapeLike($searchValue);
                 $query = $query->where(function ($q) use ($fields, $escapedValue) {
                     foreach ($fields as $i => $f) {
                         if ($i === 0) {
@@ -217,7 +218,7 @@ abstract class BaseController
                     }
                 });
             } elseif ($type === 'like') {
-                $escapedParam = str_replace(['%', '_'], ['\%', '\_'], (string) $param);
+                $escapedParam = QueryHelper::escapeLike((string) $param);
                 $query = $query->where($field, 'like', '%' . $escapedParam . '%');
             } else {
                 $query = $query->where($field, $param);

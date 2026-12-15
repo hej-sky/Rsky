@@ -58,16 +58,6 @@ Route::get('/', function() {
     return redirect('/app/');
 });
 
-// 测试路由
-Route::get('test', function () {
-    return '<p>测试</p>';
-});
-
-// 演示路由
-Route::get('demo', function () {
-    return '<p>演示</p>';
-});
-
 // 视图示例路由 - 后台示例(因为admin分配给前端的,所以路由后台路由命名manage)
 Route::get('manage/view-example/index', function () {
     return app('\\app\\admin\\controller\\ViewExample')->index();
@@ -500,9 +490,6 @@ Route::group($adminPrefix, function () {
         ->middleware(\app\middleware\RateLimit::class,
             (string)Config::get('rate_limit.captcha.limit', 30),
             (string)Config::get('rate_limit.captcha.window', 60));
-    Route::get('config/all', '\\app\\controller\\admin\\ConfigController/all');
-    Route::get('config/getValue', '\\app\\controller\\admin\\ConfigController/getValue');
-
     // 需要登录的接口
     Route::group(function () {
         Route::post('auth/logout', '\\app\\controller\\admin\\Auth/logout');
@@ -576,6 +563,8 @@ Route::group($adminPrefix, function () {
 
         // 系统配置
         Route::get('config/list', '\\app\\controller\\admin\\ConfigController/list');
+        Route::get('config/all', '\\app\\controller\\admin\\ConfigController/all');
+        Route::get('config/getValue', '\\app\\controller\\admin\\ConfigController/getValue');
         Route::post('config/save', '\\app\\controller\\admin\\ConfigController/save');
         Route::get('config/adminUiType', '\\app\\controller\\admin\\ConfigController/getAdminUiType');
 
@@ -1342,7 +1331,7 @@ Route::group($adminPrefix, function () {
         Route::get('governance/standards/sync-report', '\\app\\controller\\admin\\SkillSyncController/getReport');
 
         // 文档校验器
-        Route::post('governance/standards/validate-docs', '\\app\\controller\\admin\\DocumentValidatorController/validate');
+        Route::post('governance/standards/validate-docs', '\\app\\controller\\admin\\DocumentValidatorController/validateDocs');
         Route::get('governance/standards/validation-report', '\\app\\controller\\admin\\DocumentValidatorController/getReport');
 
         // ==========================================================================

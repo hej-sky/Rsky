@@ -3,16 +3,17 @@ declare (strict_types = 1);
 
 namespace app\service;
 
+use app\library\FileScanner;
+use app\library\ProjectRoot;
 use app\model\GovernanceStandard;
 use app\model\GovernanceStandardGaps;
-use think\Service;
 
 /**
  * 规范分析器服务
  *
  * 扫描代码结构、路由、插件约定，与成文规范对比，生成差距清单。
  */
-class GovernanceAnalyzerService extends Service
+class GovernanceAnalyzerService
 {
     /**
      * 执行规范分析
@@ -44,7 +45,7 @@ class GovernanceAnalyzerService extends Service
         $duration = round($endTime - $startTime, 2);
 
         return [
-            'analysis_id' => date('YmdHis'),
+            'analysis_id' => time(),
             'scope' => $scope,
             'total_gaps' => count($gaps),
             'duration' => $duration,
@@ -82,10 +83,10 @@ class GovernanceAnalyzerService extends Service
     private function scanPhpNamingConvention(): array
     {
         $gaps = [];
-        $backendPath = app()->getRootPath() . 'backend/app/';
+        $backendPath = ProjectRoot::path('backend/app/');
 
         // 扫描类文件命名
-        $files = glob($backendPath . '**/*.php');
+        $files = FileScanner::files($backendPath, ['php']);
         foreach ($files as $file) {
             $content = file_get_contents($file);
             $relativePath = str_replace($backendPath, '', $file);
@@ -115,10 +116,10 @@ class GovernanceAnalyzerService extends Service
     private function scanPsr12Compliance(): array
     {
         $gaps = [];
-        $backendPath = app()->getRootPath() . 'backend/app/';
+        $backendPath = ProjectRoot::path('backend/app/');
 
         // 检查文件编码
-        $files = glob($backendPath . '**/*.php');
+        $files = FileScanner::files($backendPath, ['php']);
         foreach ($files as $file) {
             $content = file_get_contents($file);
 
@@ -152,10 +153,10 @@ class GovernanceAnalyzerService extends Service
     private function scanDocumentationConsistency(): array
     {
         $gaps = [];
-        $docsPath = app()->getRootPath() . 'docs/';
+        $docsPath = ProjectRoot::path('docs/');
 
         // 检查文档中的路径引用
-        $files = glob($docsPath . '**/*.md');
+        $files = FileScanner::files($docsPath, ['md']);
         foreach ($files as $file) {
             $content = file_get_contents($file);
             $relativePath = str_replace($docsPath, '', $file);
@@ -163,7 +164,7 @@ class GovernanceAnalyzerService extends Service
             // 提取文档中的路径引用
             if (preg_match_all('/`([^`]+\.php)`/', $content, $matches)) {
                 foreach ($matches[1] as $path) {
-                    $fullPath = app()->getRootPath() . $path;
+                    $fullPath = ProjectRoot::path($path);
                     if (!file_exists($fullPath)) {
                         $gaps[] = [
                             'type' => 2, // 缺失项
@@ -185,7 +186,7 @@ class GovernanceAnalyzerService extends Service
     private function scanRouteConventions(): array
     {
         $gaps = [];
-        $routePath = app()->getRootPath() . 'backend/route/app.php';
+        $routePath = ProjectRoot::path('backend/route/app.php');
 
         if (file_exists($routePath)) {
             $content = file_get_contents($routePath);
@@ -203,7 +204,7 @@ class GovernanceAnalyzerService extends Service
     private function scanPluginConventions(): array
     {
         $gaps = [];
-        $modulesPath = app()->getRootPath() . 'backend/app/modules/';
+        $modulesPath = ProjectRoot::path('backend/modules/');
 
         if (is_dir($modulesPath)) {
             $modules = scandir($modulesPath);

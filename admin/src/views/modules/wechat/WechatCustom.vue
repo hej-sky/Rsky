@@ -315,12 +315,12 @@ const typeMap: Record<string, string> = {
   news: '图文'
 }
 
-const getTypeName = (type: string) => typeMap[type] || type
+const getTypeName = (type: string): string => typeMap[type] || type
 
 // 修复 el-tag type 校验：未匹配的消息类型必须返回合法默认值
 // （不能返回空字符串 ''，否则触发 Element Plus "Invalid prop: type" 警告）
-const getTypeTagType = (type: string) => {
-  const map: Record<string, string> = {
+const getTypeTagType = (type: string): 'success' | 'primary' | 'warning' | 'info' | 'danger' => {
+  const map: Record<string, 'success' | 'primary' | 'warning' | 'info' | 'danger'> = {
     text: 'success',
     image: 'warning',
     voice: 'danger',

@@ -4,6 +4,7 @@ namespace app\modules\customapi\backend\controller;
 
 use app\modules\customapi\model\CustomApiRule as CustomApiRuleModel;
 use app\controller\admin\BaseController;
+use app\library\QueryHelper;
 use think\facade\Request;
 
 class CustomApiRuleController extends BaseController
@@ -21,7 +22,7 @@ class CustomApiRuleController extends BaseController
             ->order('id', 'desc');
 
         if ($keyword !== '') {
-            $escapedKeyword = str_replace(['%', '_'], ['\%', '\_'], $keyword);
+            $escapedKeyword = QueryHelper::escapeLike($keyword);
             $query = $query->where(function ($q) use ($escapedKeyword) {
                 $q->where('name', 'like', '%' . $escapedKeyword . '%')
                   ->whereOr('rule_key', 'like', '%' . $escapedKeyword . '%');

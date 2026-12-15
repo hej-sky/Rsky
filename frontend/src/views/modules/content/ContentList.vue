@@ -136,7 +136,7 @@ const getDisplayContent = (item: ContentItem): string => {
   return text.replace(/<[^>]*>/g, '')
 }
 
-const formatTime = (time: string | number): string => {
+const formatTime = (time?: string | number): string => {
   if (!time) return '-'
   const date = new Date(typeof time === 'string' ? time : time * 1000)
   return date.toLocaleDateString('zh-CN')

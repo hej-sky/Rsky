@@ -4,6 +4,7 @@ declare (strict_types = 1);
 namespace app\repository;
 
 use app\modules\content\model\Content;
+use app\library\QueryHelper;
 use think\Collection;
 
 /**
@@ -28,7 +29,7 @@ class ContentRepository extends BaseRepository
      */
     public function searchByKeyword(string $keyword, int $status = 1): Collection
     {
-        $escapedKeyword = str_replace(['%', '_'], ['\%', '\_'], $keyword);
+        $escapedKeyword = QueryHelper::escapeLike($keyword);
         return Content::where('status', $status)
             ->where(function ($query) use ($escapedKeyword) {
                 $query->whereLike('title', "%{$escapedKeyword}%")->whereOr('subtitle', 'like', "%{$escapedKeyword}%");

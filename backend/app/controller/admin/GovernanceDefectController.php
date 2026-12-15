@@ -197,12 +197,46 @@ class GovernanceDefectController extends BaseController
     }
 
     /**
-     * 校验缺陷编号唯一性
+     * 获取缺陷统计
      *
-     * 用于前端表单实时校验。
+     * 按状态、严重程度、所属模块聚合，供治理看板使用。
      *
-     * @return \think\Response 返回校验结果
+     * @return \think\Response 统计结果
      */
+    public function getStats()
+    {
+        $total = GovernanceDefect::count();
+        // 未关闭（已修复=4、关闭=6 之外）视为处理中
+        $open = GovernanceDefect::whereNotIn('status', [4, 6])->count();
+        $fixed = GovernanceDefect::where('status', 4)->count();
+
+        $statusStats = GovernanceDefect::field('status, COUNT(*) AS count')
+            ->group('status')
+            ->select()
+            ->toArray();
+
+        $severityStats = GovernanceDefect::field('severity, COUNT(*) AS count')
+            ->group('severity')
+            ->select()
+            ->toArray();
+
+        $moduleStats = GovernanceDefect::field('module, COUNT(*) AS count')
+            ->group('module')
+            ->order('count', 'desc')
+            ->limit(10)
+            ->select()
+            ->toArray();
+
+        return $this->success([
+            'total' => $total,
+            'open' => $open,
+            'fixed' => $fixed,
+            'by_status' => $statusStats,
+            'by_severity' => $severityStats,
+            'by_module' => $moduleStats,
+        ]);
+    }
+
     public function checkCodeUnique()
     {
         $code = request()->get('code', '');

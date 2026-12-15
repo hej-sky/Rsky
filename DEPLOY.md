@@ -23,8 +23,13 @@ PHP 扩展要求：pdo_mysql、mbstring、json、openssl、gd、fileinfo、redis
 
 ```bash
 cd backend
-cp .example.env .env
+cp .example.env .env             # 基础配置（本地必填）
 ```
+
+环境变量分层加载规则：`.env` → `.env.{APP_ENV}`（如 `.env.production`）。生产环境建议：
+
+- `.env` 只保留环境标识（`APP_ENV = production`）与本机差异化配置
+- 生产专用参数写在 `.env.production`，切勿提交到版本库（已在 `.gitignore` 中）
 
 编辑 `.env` 文件，配置以下参数：
 
@@ -99,9 +104,10 @@ WECHAT_APPSECRET = your_wechat_dev_appsecret
 WECHAT_TOKEN = your_wechat_dev_token
 WECHAT_ENCODING_AES_KEY = your_wechat_dev_encoding_aes_key
 
-# 路由前缀配置
-ROUTE_PREFIX_FRONTEND = api_url
-ROUTE_PREFIX_ADMIN = adminapi_url
+# 路由前缀配置（与 backend/config/route-prefix.php 默认值一致）
+# 修改后需同步调整 admin / frontend 的 VITE_ROUTE_PREFIX 与 VITE_API_BASE_URL
+ROUTE_PREFIX_FRONTEND = api/v1
+ROUTE_PREFIX_ADMIN = api/admin/v1
 ```
 
 ### 1.2 安装依赖
@@ -113,8 +119,14 @@ composer install --no-dev --optimize-autoloader
 ### 1.3 数据库初始化
 
 ```bash
-mysql -u your_db_user -p your_db_name < ../database.sql
+# 完整初始化（建表 + 基础数据 + 菜单/权限）
+mysql -u your_db_user -p your_db_name < ../backend/sql/cms_rsky_cn.sql
+
+# 仅建表（不含初始数据）
+# mysql -u your_db_user -p your_db_name < ../backend/sql/init.sql
 ```
+
+> 脚本文件位于 `backend/sql/`（`cms_rsky_cn.sql`、`init.sql`、`data_test.sql`、`module_init.sql` 等），仓库根目录没有 `database.sql`。
 
 ### 1.4 目录权限
 
@@ -133,7 +145,7 @@ php think run -p 8000
 
 ### 1.6 生产环境部署
 
-使用 Nginx + PHP-FPM 部署：
+使用 Nginx + PHP-FPM 部署（推荐把前端产物统一部署到 `backend/public`，同域访问可免去 CORS 与 cookie 域配置）：
 
 ```nginx
 server {
@@ -141,38 +153,41 @@ server {
     server_name api.yourdomain.com;
     root /path/to/rsky-cms/backend/public;
     index index.php;
+    charset utf-8;
+    client_max_body_size 20m;
 
+    # 静态资源预压缩（前端生产构建会生成 .gz 文件）
+    gzip_static on;
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # API 请求交给 ThinkPHP（保留 query string）
     location / {
-        if (!-e $request_filename) {
-            rewrite ^(.*)$ /index.php?s=/$1 last;
-        }
+        try_files $uri $uri/ /index.php$is_args$args;
     }
 
-    # 管理后台
-    location /admin {
-        alias E:/rsky/public/admin;
-        index index.html index.htm;
+    # 后台管理 SPA（history 路由回退到 index.html）
+    location /admin/ {
         try_files $uri $uri/ /admin/index.html;
     }
 
-    # 静态资源缓存 (JS/CSS/图片等)
-    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff2)$ {
-        root "E:/rsky/public/dist";
-        expires 1y;
-        add_header Cache-Control "public";
+    # 前台展示 SPA
+    location /app/ {
+        try_files $uri $uri/ /app/index.html;
     }
 
-    # API 接口重写 (适配 ThinkPHP/Laravel 等框架)
-    location /api/ {
-        if (!-e $request_filename) {
-            rewrite ^/api/(.*)$ /index.php/api/$1 last;
-        }
+    # 用户上传目录（禁止执行脚本）
+    location /uploads/ {
+        expires 30d;
+        access_log off;
+        location ~ \.(php|php5|phtml)$ { deny all; }
     }
-     # API 接口重写 (适配 ThinkPHP/Laravel 等框架)
-    location /api/admin/v1/ {
-        if (!-e $request_filename) {
-            rewrite ^/api/admin/v1/(.*)$ /index.php/api/admin/v1/$1 last;
-        }
+
+    # 静态资源缓存（目录名为 static，由 vite.config 的 assetsDir 决定）
+    location ^~ /static/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        access_log off;
     }
 
     location ~ \.php$ {
@@ -182,16 +197,17 @@ server {
         include fastcgi_params;
     }
 
-    location /uploads/ {
-        expires 30d;
-        access_log off;
-    }
-
+    # 隐藏文件与敏感目录
     location ~ /\. {
+        deny all;
+    }
+    location ~ ^/(runtime|vendor|sql|script|scripts)/ {
         deny all;
     }
 }
 ```
+
+> 注意：`backend/public` 下已有 `admin/`、`app/`、`page/`、`wechat/` 等静态目录，统一由同一域名提供；如拆分为独立域名部署，请参考第二、三节并同步配置 `CORS_ORIGINS`。
 
 ---
 
@@ -214,28 +230,30 @@ npm run dev
 
 ### 2.3 API 请求地址配置
 
-编辑 `admin/src/utils/request.ts`，修改 `baseURL`：
+无需修改源码，通过环境变量控制（`.env` → `.env.{mode}` 分层加载）：
 
-```typescript
-const service = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000',
-  timeout: 30000
-})
+```env
+# admin/.env.production
+VITE_ROUTE_PREFIX=api/admin/v1
+VITE_BASE_PATH=/admin/
+VITE_API_BASE_URL=/api/admin/v1
+VITE_PROXY_TARGET=https://api.yourdomain.com
+VITE_APP_ENV=production
+VITE_DROP_CONSOLE=true
 ```
 
-或使用环境变量文件 `.env.production`：
-
-```
-VITE_API_BASE_URL=https://api.yourdomain.com
-```
+- 同域部署（后端同时提供 `/admin/`）：`VITE_API_BASE_URL=/api/admin/v1`
+- 独立域名部署：`VITE_API_BASE_URL=https://api.yourdomain.com/api/admin/v1`，并把后台域名加入后端 `CORS_ORIGINS`
+- 配置解析逻辑见 `admin/src/config/index.ts`
 
 ### 2.4 生产环境构建
 
 ```bash
-npm run build
+npm run build:prod    # 生产：terser + 去 console + 生成 .gz
+npm run build         # 开发模式构建（保留 sourcemap 与 console，便于排查）
 ```
 
-构建产物在 `dist/` 目录。
+构建产物在 `dist/` 目录，静态资源位于 `dist/static/`。
 
 ### 2.5 Nginx 部署
 
@@ -245,13 +263,15 @@ server {
     server_name admin.yourdomain.com;
     root /path/to/rsky-cms/admin/dist;
     index index.html;
+    gzip_static on;
 
     location / {
         try_files $uri $uri/ /index.html;
     }
 
-    location /assets/ {
-        expires 30d;
+    location ^~ /static/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
         access_log off;
     }
 }
@@ -278,28 +298,28 @@ npm run dev
 
 ### 3.3 API 请求地址配置
 
-编辑 `frontend/src/utils/request.ts`，修改 `baseURL`：
+同样通过环境变量控制（`frontend/.env.production`）：
 
-```typescript
-const service = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000',
-  timeout: 30000
-})
+```env
+VITE_ROUTE_PREFIX=api/v1
+VITE_BASE_PATH=/app/
+VITE_API_BASE_URL=/api/v1
+VITE_PROXY_TARGET=https://api.yourdomain.com
+VITE_APP_ENV=production
+VITE_DROP_CONSOLE=true
 ```
 
-或使用环境变量文件 `.env.production`：
-
-```
-VITE_API_BASE_URL=https://api.yourdomain.com
-```
+配置解析逻辑见 `frontend/src/config/index.ts`。
 
 ### 3.4 生产环境构建
 
 ```bash
-npm run build
+npm run build:prod    # 生产：terser + 去 console + 生成 .gz
+npm run build         # 开发模式构建
+npm test              # Vitest 单元测试
 ```
 
-构建产物在 `dist/` 目录。
+构建产物在 `dist/` 目录，静态资源位于 `dist/static/`。
 
 ### 3.5 Nginx 部署
 
@@ -309,13 +329,15 @@ server {
     server_name www.yourdomain.com;
     root /path/to/rsky-cms/frontend/dist;
     index index.html;
+    gzip_static on;
 
     location / {
         try_files $uri $uri/ /index.html;
     }
 
-    location /assets/ {
-        expires 30d;
+    location ^~ /static/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
         access_log off;
     }
 }
@@ -329,13 +351,14 @@ server {
 
 | 脚本文件 | 适用平台 | 说明 |
 |---------|---------|------|
-| start-dev.py | Windows / Linux / macOS | 跨平台 Python 脚本（推荐），自动检测操作系统 |
-| start-dev.bat | Windows | 批处理脚本 |
-| start-dev.sh | Linux / macOS | Shell 脚本 |
+| `tool/start-dev/start-dev.py` | Windows / Linux / macOS | 跨平台 Python 脚本（推荐），自动检测操作系统 |
+| `tool/start-dev/start-dev.bat` | Windows | 批处理脚本 |
+| `tool/start-dev/start-dev.sh` | Linux / macOS | Shell 脚本 |
 
 ### 4.1 使用跨平台 Python 脚本（推荐）
 
 ```bash
+cd tool/start-dev
 # Windows / Linux / macOS 通用
 python start-dev.py
 ```
@@ -343,12 +366,14 @@ python start-dev.py
 ### 4.2 使用平台特定脚本
 
 **Windows：**
-```bash
+```bat
+cd tool\start-dev
 start-dev.bat
 ```
 
 **Linux/macOS：**
 ```bash
+cd tool/start-dev
 bash start-dev.sh
 ```
 
@@ -463,9 +488,11 @@ server {
 
 ---
 
-## 七、Docker 部署（可选）
+## 七、Docker 部署（可选参考模板）
 
-### 7.1 创建 docker-compose.yml
+> ⚠️ 本仓库未内置 `Dockerfile` 与 `docker-compose.yml`。以下为参考模板，使用前需自行补齐 `backend/Dockerfile`、`admin/Dockerfile`、`frontend/Dockerfile`（生产环境推荐直接用 Nginx 托管构建产物，不必容器化前端开发服务器）。
+
+### 7.1 参考 docker-compose.yml
 
 ```yaml
 version: '3.8'
@@ -481,7 +508,7 @@ services:
       MYSQL_PASSWORD: your_db_password
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./database.sql:/docker-entrypoint-initdb.d/database.sql
+      - ./backend/sql/cms_rsky_cn.sql:/docker-entrypoint-initdb.d/01-init.sql
     ports:
       - "3306:3306"
     restart: always
@@ -589,7 +616,7 @@ client_max_body_size 10m;
 
 ### 8.5 启动脚本路径问题
 
-如果启动脚本提示路径错误，请确保脚本使用的是相对路径。项目已更新脚本使用相对路径：
+启动脚本已统一放在 `tool/start-dev/`，内部使用相对路径，可在任意目录运行：
 
 - `start-dev.bat` 使用 `%~dp0` 获取脚本目录
 - `start-dev.sh` 使用 `dirname` 获取脚本目录
@@ -607,14 +634,15 @@ Windows 下推荐使用以下工具：
 
 ## 九、部署检查清单
 
-- [ ] 创建数据库并导入 `database.sql`
-- [ ] 配置 `backend/.env` 环境变量
+- [ ] 创建数据库并导入 `backend/sql/cms_rsky_cn.sql`
+- [ ] 复制 `backend/.example.env` 为 `backend/.env` 并填写真实密钥（切勿提交）
 - [ ] 安装后端依赖（composer install）
 - [ ] 安装前端依赖（npm install）
-- [ ] 构建前端项目（npm run build）
-- [ ] 配置 Nginx 虚拟主机
+- [ ] 构建前端项目（`npm run build:prod`）
+- [ ] 配置 Nginx 虚拟主机（`try_files` + `gzip_static`）
 - [ ] 配置 SSL 证书（推荐）
-- [ ] 设置目录权限
+- [ ] 设置目录权限（`runtime/`、`public/uploads/`）
+- [ ] 将后台/前台域名写入 `CORS_ORIGINS`（同域部署可省略）
 - [ ] 测试各服务是否正常运行
 - [ ] 修改默认管理员密码
 
@@ -645,3 +673,16 @@ systemctl restart nginx
 # 重启 PHP-FPM
 systemctl restart php8.2-fpm
 ```
+
+内容由AI生成
+
+---
+AIGC:
+  Label: "1"
+  ContentProducer: 001191340100MA8QP9WJ5400000
+  ProduceID: 1be6aa43-23fe-437e-a7c2-5d6a1d0a9041:52e78637-624b-4d1b-94c9-99e9f5512a18
+  ReservedCode1: ""
+  ContentPropagator: 001191340100MA8QP9WJ5400000
+  PropagateID: 1be6aa43-23fe-437e-a7c2-5d6a1d0a9041:52e78637-624b-4d1b-94c9-99e9f5512a18
+  ReservedCode2: ""
+---

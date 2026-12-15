@@ -183,7 +183,7 @@ const loadDetail = async () => {
   }
 }
 
-const viewPage = (page: Page) => {
+const viewPage = (page: any) => {
   activeTab.value = 'detail'
   detailType.value = page.slug ? 'slug' : 'id'
   detailInput.value = String(page.slug || page.id)

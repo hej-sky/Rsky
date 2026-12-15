@@ -20,9 +20,10 @@ export async function getTagMap(): Promise<Record<string, string>> {
   }
   
   try {
-    const res = await request.get('/tag/map')
-    tagMapCache = res.data || {}
-    return tagMapCache
+    const res = await request.get<Record<string, string>>('/tag/map')
+    const map: Record<string, string> = res.data || {}
+    tagMapCache = map
+    return map
   } catch (error) {
     console.error('获取标签映射失败:', error)
     return {}

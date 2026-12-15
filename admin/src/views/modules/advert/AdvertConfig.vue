@@ -80,7 +80,7 @@ import { FormInstance, ElMessage } from 'element-plus'
 import request from '@/utils/request'
 import { useGlobalFrontendDomain } from '@/composables/useGlobalFrontendDomain'
 
-const { globalFrontendDomain, loadGlobalFrontendDomain } = useGlobalFrontendDomain()
+const { globalFrontendDomain, frontendDomainPlaceholder, resolveFrontendDomain, loadGlobalFrontendDomain } = useGlobalFrontendDomain()
 
 const formRef = ref<FormInstance>()
 
@@ -96,17 +96,9 @@ const form = reactive({
 
 const originalForm = reactive({})
 
-// 输入框 placeholder：让用户看到留空时实际生效的全局值
-const frontendDomainPlaceholder = computed(() => {
-  return `留空使用全局配置：${globalFrontendDomain.value || '（请到「系统配置 → 前端访问」设置）'}`
-})
-
 // 预览 URL 拼接：模块覆盖 > 全局配置 > 浏览器 origin
 const previewUrl = computed(() => {
-  const domain = (form.frontend_domain || '').trim()
-    || (globalFrontendDomain.value || '').trim()
-    || (typeof window !== 'undefined' ? window.location.origin : '')
-  return `${domain}/advert/show/1`
+  return `${resolveFrontendDomain(form.frontend_domain)}/advert/show/1`
 })
 
 // 校验规则：frontend_domain 改为可选（覆盖项）

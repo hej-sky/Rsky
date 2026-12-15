@@ -131,7 +131,8 @@ const queryForm = reactive({
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增分类')
 const formRef = ref<FormInstance>()
-const expandRowKeys = ref<number[]>([])
+// el-table 的 expand-row-keys 只接受 string[]，这里统一按字符串存储行键
+const expandRowKeys = ref<string[]>([])
 const categoryOptions = ref<CategoryItem[]>([])
 
 const form = reactive({
@@ -169,7 +170,7 @@ const loadData = async () => {
     const res = await request.get('/category/tree')
     tableData.value = res.data || []
     total.value = flatCategories.value.length
-    expandRowKeys.value = tableData.value.map(item => item.id)
+    expandRowKeys.value = tableData.value.map(item => String(item.id))
   } catch (error) {
     console.error(error)
   }
@@ -184,11 +185,11 @@ const loadCategoryOptions = async () => {
   }
 }
 
-const handleExpandChange = (row: CategoryItem) => {
-  if (expandRowKeys.value.includes(row.id)) {
-    expandRowKeys.value = expandRowKeys.value.filter(id => id !== row.id)
+const handleExpandChange = (row: any) => {
+  if (expandRowKeys.value.includes(String(row.id))) {
+    expandRowKeys.value = expandRowKeys.value.filter(id => id !== String(row.id))
   } else {
-    expandRowKeys.value.push(row.id)
+    expandRowKeys.value.push(String(row.id))
   }
 }
 
@@ -206,11 +207,11 @@ const handleAdd = (parent: CategoryItem | null) => {
   dialogVisible.value = true
 }
 
-const handleAddChild = (row: CategoryItem) => {
+const handleAddChild = (row: any) => {
   handleAdd(row)
 }
 
-const handleEdit = (row: CategoryItem) => {
+const handleEdit = (row: any) => {
   dialogTitle.value = '编辑分类'
   Object.assign(form, {
     id: row.id,
@@ -224,7 +225,7 @@ const handleEdit = (row: CategoryItem) => {
   dialogVisible.value = true
 }
 
-const handleDelete = async (row: CategoryItem) => {
+const handleDelete = async (row: any) => {
   try {
     await ElMessageBox.confirm('确定要删除吗？' + (row.children && row.children.length > 0 ? '该分类下有子分类，将一并删除。' : ''), '提示', {
       confirmButtonText: '确定',
@@ -264,12 +265,12 @@ const handleSubmit = async () => {
   })
 }
 
-const startEdit = (row: CategoryItem) => {
+const startEdit = (row: any) => {
   editingRow.value = row
   editSortValue.value = row.sort
 }
 
-const saveSort = async (row: CategoryItem) => {
+const saveSort = async (row: any) => {
   if (editSortValue.value === row.sort) {
     cancelEdit()
     return

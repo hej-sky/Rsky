@@ -234,7 +234,8 @@ onUnmounted(() => {
 })
 
 /* ---------- 场景4：错误处理 ---------- */
-const errorLog = ref<Array<{ type: string; time: string; message: string }>>([])
+type TimelineType = 'primary' | 'success' | 'warning' | 'danger' | 'info'
+const errorLog = ref<Array<{ type: TimelineType; time: string; message: string }>>([])
 
 const testError = async (type: number) => {
   const now = new Date().toLocaleTimeString('zh-CN')

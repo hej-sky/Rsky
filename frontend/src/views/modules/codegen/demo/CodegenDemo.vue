@@ -138,7 +138,6 @@ frontend/src/views/modules/my_module/
  * 重点展示模块能力、API 接口、生成代码的结构与使用方式。
  */
 import { ref } from 'vue'
-import { computed } from 'vue'
 
 const activeTab = ref('intro')
 

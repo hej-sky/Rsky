@@ -42,7 +42,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Document } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
@@ -51,7 +51,6 @@ import AppLayout from '@/components/AppLayout.vue'
 import { useWechatShare } from '@/composables/useWechatShare'
 
 const router = useRouter()
-const route = useRoute()
 const userStore = useUserStore()
 const contentList = ref<any[]>([])
 const navList = ref<any[]>([])
@@ -78,11 +77,6 @@ const goToDetail = (item: any) => {
     return
   }
   router.push(`/content/${item.slug}`)
-}
-
-const handleLogout = () => {
-  userStore.logout()
-  ElMessage.success('已退出登录')
 }
 
 const handleWechatLogin = async () => {

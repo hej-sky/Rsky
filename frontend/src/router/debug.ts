@@ -73,7 +73,7 @@ function debugRoutes(router: Router) {
                  (route.meta as any)?.public ? '🔓' : '🔒'
     
     console.log(`${index + 1}. ${icon} ${route.path}`)
-    console.log(`   Name: ${route.name || '(匿名)'}`)
+    console.log(`   Name: ${String(route.name ?? '(匿名)')}`)
     console.log(`   Meta:`, route.meta)
     console.log(`   Components:`, route.components ? Object.keys(route.components) : [])
     console.log('')
@@ -102,7 +102,7 @@ function findRoute(router: Router, keyword: string) {
     console.log('❌ 未找到匹配的路由')
   } else {
     matched.forEach((route, index) => {
-      console.log(`${index + 1}. ${route.path.padEnd(40)} -> ${route.name}`)
+      console.log(`${index + 1}. ${route.path.padEnd(40)} -> ${String(route.name)}`)
     })
   }
 
@@ -116,7 +116,6 @@ function findRoute(router: Router, keyword: string) {
 function testRoute(router: Router, path: string) {
   console.group(`%c🧪 测试导航: ${path}`, 'color: #27ae60; font-weight: bold')
   
-  const routes = router.getRoutes()
   const matched = router.resolve(path)
 
   console.log('目标路径:', path)

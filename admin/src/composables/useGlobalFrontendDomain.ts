@@ -9,20 +9,17 @@
  * 完整解析逻辑见后端 app\library\FrontendDomain::resolve()。
  *
  * 典型用法（Vue 3 setup）：
- *   const { globalFrontendDomain, loadGlobalFrontendDomain } = useGlobalFrontendDomain()
+ *   const { globalFrontendDomain, frontendDomainPlaceholder, resolveFrontendDomain, loadGlobalFrontendDomain }
+ *     = useGlobalFrontendDomain()
  *   onMounted(async () => {
  *     await loadGlobalFrontendDomain()
  *   })
  *
- *   // 预览 URL 计算：模块覆盖优先；为空时回退到全局；再否则用浏览器 origin
- *   const previewUrl = computed(() => {
- *     const domain = (form.frontend_domain || '').trim()
- *       || (globalFrontendDomain.value || '').trim()
- *       || (typeof window !== 'undefined' ? window.location.origin : '')
- *     return `${domain}${form.detail_path}123`
- *   })
+ *   // 输入框 placeholder：直接使用 frontendDomainPlaceholder（已包含全局值提示）
+ *   // 预览 URL 计算：模块覆盖 > 全局 > 浏览器 origin
+ *   const previewUrl = computed(() => `${resolveFrontendDomain(form.frontend_domain)}${form.detail_path}123`)
  */
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import request from '@/utils/request'
 
 /**
@@ -30,12 +27,35 @@ import request from '@/utils/request'
  *
  * 暴露：
  * - globalFrontendDomain ：响应式字符串，加载后填充，留空表示未配置
+ * - frontendDomainPlaceholder ：输入框 placeholder 文案（含全局值提示）
+ * - resolveFrontendDomain ：计算生效域名（模块覆盖 > 全局 > 浏览器 origin）
  * - loadGlobalFrontendDomain ：拉取并填充；失败时容错为空串
  *
  * 注意：该 composable 内部使用单例 ref（模块级），多个组件共享同一份值。
  * 如果将来出现"多个 tab 同时编辑全局"场景，再升级为工厂函数形式。
  */
 const globalFrontendDomain = ref<string>('')
+
+/**
+ * 输入框 placeholder：让用户看到留空时实际生效的全局值
+ */
+const frontendDomainPlaceholder = computed(() => {
+  return `留空使用全局配置：${globalFrontendDomain.value || '（请到「系统配置 → 前端访问」设置）'}`
+})
+
+/**
+ * 计算生效的前端域名
+ *
+ * 优先级：模块覆盖值 > 全局配置 > 浏览器当前 origin（兜底，保证预览可用）
+ *
+ * @param override 模块级 frontend_domain（可为空）
+ * @returns 去掉首尾空白的域名，可能为空串（SSR 场景）
+ */
+function resolveFrontendDomain(override?: string | null): string {
+  return (override || '').trim()
+    || (globalFrontendDomain.value || '').trim()
+    || (typeof window !== 'undefined' ? window.location.origin : '')
+}
 
 /**
  * 拉取全局 frontend_domain（cms.frontend_domain）
@@ -60,6 +80,8 @@ async function loadGlobalFrontendDomain(): Promise<void> {
 export function useGlobalFrontendDomain() {
   return {
     globalFrontendDomain,
+    frontendDomainPlaceholder,
+    resolveFrontendDomain,
     loadGlobalFrontendDomain
   }
 }

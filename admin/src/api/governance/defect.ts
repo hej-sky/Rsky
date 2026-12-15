@@ -9,7 +9,7 @@ import request from '@/utils/request'
  */
 export function getDefectList(params: Record<string, any>) {
   return request({
-    url: '/api/admin/v1/governance/defects/list',
+    url: '/governance/defects/list',
     method: 'get',
     params
   })
@@ -20,7 +20,7 @@ export function getDefectList(params: Record<string, any>) {
  */
 export function getDefectDetail(id: number) {
   return request({
-    url: `/api/admin/v1/governance/defects/detail/${id}`,
+    url: `/governance/defects/detail/${id}`,
     method: 'get'
   })
 }
@@ -30,7 +30,7 @@ export function getDefectDetail(id: number) {
  */
 export function addDefect(data: Record<string, any>) {
   return request({
-    url: '/api/admin/v1/governance/defects/add',
+    url: '/governance/defects/add',
     method: 'post',
     data
   })
@@ -41,7 +41,7 @@ export function addDefect(data: Record<string, any>) {
  */
 export function editDefect(id: number, data: Record<string, any>) {
   return request({
-    url: `/api/admin/v1/governance/defects/edit/${id}`,
+    url: `/governance/defects/edit/${id}`,
     method: 'post',
     data
   })
@@ -52,7 +52,7 @@ export function editDefect(id: number, data: Record<string, any>) {
  */
 export function deleteDefect(id: number) {
   return request({
-    url: `/api/admin/v1/governance/defects/delete/${id}`,
+    url: `/governance/defects/delete/${id}`,
     method: 'post'
   })
 }
@@ -62,7 +62,7 @@ export function deleteDefect(id: number) {
  */
 export function updateDefectStatus(id: number, status: number) {
   return request({
-    url: `/api/admin/v1/governance/defects/update-status/${id}`,
+    url: `/governance/defects/update-status/${id}`,
     method: 'post',
     data: { status }
   })
@@ -73,7 +73,7 @@ export function updateDefectStatus(id: number, status: number) {
  */
 export function checkDefectCodeUnique(code: string) {
   return request({
-    url: '/api/admin/v1/governance/defects/check-code-unique',
+    url: '/governance/defects/check-code-unique',
     method: 'get',
     params: { code }
   })
@@ -84,7 +84,7 @@ export function checkDefectCodeUnique(code: string) {
  */
 export function verifyDefect(id: number, data: Record<string, any>) {
   return request({
-    url: `/api/admin/v1/governance/defects/${id}/verify`,
+    url: `/governance/defects/${id}/verify`,
     method: 'post',
     data
   })
@@ -95,7 +95,7 @@ export function verifyDefect(id: number, data: Record<string, any>) {
  */
 export function getDefectRecords(id: number) {
   return request({
-    url: `/api/admin/v1/governance/defects/${id}/records`,
+    url: `/governance/defects/${id}/records`,
     method: 'get'
   })
 }
@@ -105,7 +105,7 @@ export function getDefectRecords(id: number) {
  */
 export function rollbackDefect(id: number, reason: string) {
   return request({
-    url: `/api/admin/v1/governance/defects/${id}/rollback`,
+    url: `/governance/defects/${id}/rollback`,
     method: 'post',
     data: { reason }
   })
@@ -116,7 +116,7 @@ export function rollbackDefect(id: number, reason: string) {
  */
 export function getDefectStats() {
   return request({
-    url: '/api/admin/v1/governance/defects/stats',
+    url: '/governance/defects/stats',
     method: 'get'
   })
 }

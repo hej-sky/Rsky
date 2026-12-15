@@ -391,7 +391,7 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
-const handleEdit = (row: ListItem) => {
+const handleEdit = (row: any) => {
   resetForm()
   Object.assign(form, {
     id: row.id,
@@ -456,7 +456,7 @@ const handleDelete = async (id: number) => {
       ElMessage.success('删除成功')
       fetchData()
     } else {
-      ElMessage.error(res.msg || '删除失败')
+      ElMessage.error(res.message || '删除失败')
     }
   } catch (error) {
     ElMessage.error('删除失败')
@@ -589,7 +589,7 @@ const handleFileUpload = async (event: Event) => {
         media_id: res.data.media_id
       }
     } else {
-      ElMessage.error(res.msg || '上传失败')
+      ElMessage.error(res.message || '上传失败')
     }
   } catch {
     ElMessage.error('上传失败')
@@ -643,7 +643,7 @@ const handleSubmit = async () => {
         dialogVisible.value = false
         fetchData()
       } else {
-        ElMessage.error(res.msg || '保存失败')
+        ElMessage.error(res.message || '保存失败')
       }
     } catch (error) {
       ElMessage.error('保存失败')

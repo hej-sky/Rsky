@@ -3,16 +3,17 @@ declare (strict_types = 1);
 
 namespace app\service;
 
+use app\library\FileScanner;
+use app\library\ProjectRoot;
 use app\model\GovernanceVulnerability;
 use app\model\GovernanceSecretDetection;
-use think\Service;
 
 /**
  * 安全扫描服务
  *
  * 负责敏感信息检测、漏洞扫描等安全相关功能。
  */
-class SecurityScanService extends Service
+class SecurityScanService
 {
     /**
      * 检测敏感信息
@@ -33,9 +34,9 @@ class SecurityScanService extends Service
 
         // 扫描目录
         $scanPaths = [
-            app()->getRootPath() . 'backend/app/',
-            app()->getRootPath() . 'backend/config/',
-            app()->getRootPath() . 'backend/extend/',
+            ProjectRoot::path('backend/app/'),
+            ProjectRoot::path('backend/config/'),
+            ProjectRoot::path('backend/extend/'),
         ];
 
         foreach ($scanPaths as $path) {
@@ -61,7 +62,7 @@ class SecurityScanService extends Service
             return $findings;
         }
 
-        $files = glob($path . '*.{' . implode(',', $extensions) . '}', GLOB_BRACE);
+        $files = FileScanner::files($path, $extensions);
         foreach ($files as $file) {
             $fileFindings = $this->scanFile($file);
             $findings = array_merge($findings, $fileFindings);
@@ -78,7 +79,7 @@ class SecurityScanService extends Service
         $findings = [];
         $content = file_get_contents($file);
         $lines = explode("\n", $content);
-        $relativePath = str_replace(app()->getRootPath(), '', $file);
+        $relativePath = ProjectRoot::relative($file);
 
         foreach ($lines as $lineNum => $line) {
             // 检测硬编码密码
@@ -194,9 +195,9 @@ class SecurityScanService extends Service
     public function detectSqlInjection(): array
     {
         $findings = [];
-        $backendPath = app()->getRootPath() . 'backend/app/';
+        $backendPath = ProjectRoot::path('backend/app/');
 
-        $files = glob($backendPath . '**/*.php');
+        $files = FileScanner::files($backendPath, ['php']);
         foreach ($files as $file) {
             $content = file_get_contents($file);
             $relativePath = str_replace($backendPath, '', $file);
@@ -235,9 +236,9 @@ class SecurityScanService extends Service
     public function detectXss(): array
     {
         $findings = [];
-        $backendPath = app()->getRootPath() . 'backend/app/';
+        $backendPath = ProjectRoot::path('backend/app/');
 
-        $files = glob($backendPath . '**/*.php');
+        $files = FileScanner::files($backendPath, ['php']);
         foreach ($files as $file) {
             $content = file_get_contents($file);
             $relativePath = str_replace($backendPath, '', $file);
@@ -265,7 +266,7 @@ class SecurityScanService extends Service
     public function detectCsrf(): array
     {
         $findings = [];
-        $routePath = app()->getRootPath() . 'backend/route/app.php';
+        $routePath = ProjectRoot::path('backend/route/app.php');
 
         if (file_exists($routePath)) {
             $content = file_get_contents($routePath);

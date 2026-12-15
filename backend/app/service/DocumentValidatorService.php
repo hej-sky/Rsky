@@ -3,14 +3,15 @@ declare (strict_types = 1);
 
 namespace app\service;
 
-use think\Service;
+use app\library\FileScanner;
+use app\library\ProjectRoot;
 
 /**
  * 文档校验器服务
  *
  * 扫描文档中的路径、命令、端口等引用，核验代码现状。
  */
-class DocumentValidatorService extends Service
+class DocumentValidatorService
 {
     /**
      * 执行文档校验
@@ -51,23 +52,23 @@ class DocumentValidatorService extends Service
     {
         $docs = [];
         $docPaths = [
-            app()->getRootPath() . 'docs/',
-            app()->getRootPath() . 'README.md',
-            app()->getRootPath() . 'DEPLOY.md',
+            ProjectRoot::path('docs/'),
+            ProjectRoot::path('README.md'),
+            ProjectRoot::path('DEPLOY.md'),
         ];
 
         foreach ($docPaths as $path) {
             if (is_dir($path)) {
-                $files = glob($path . '*.md');
+                $files = FileScanner::files($path, ['md']);
                 foreach ($files as $file) {
                     $docs[] = [
-                        'path' => str_replace(app()->getRootPath(), '', $file),
+                        'path' => ProjectRoot::relative($file),
                         'content' => file_get_contents($file),
                     ];
                 }
             } elseif (file_exists($path)) {
                 $docs[] = [
-                    'path' => str_replace(app()->getRootPath(), '', $path),
+                    'path' => ProjectRoot::relative($path),
                     'content' => file_get_contents($path),
                 ];
             }
@@ -85,7 +86,7 @@ class DocumentValidatorService extends Service
     private function validatePathReferences(array $doc): array
     {
         $issues = [];
-        $rootPath = app()->getRootPath();
+        $rootPath = ProjectRoot::path();
 
         // 提取文档中的路径引用
         if (preg_match_all('/`([^`]+(?:\.php|\.sql|\.js|\.vue|\.ts))`/', $doc['content'], $matches)) {
@@ -139,7 +140,7 @@ class DocumentValidatorService extends Service
                 if (strpos($command, 'php') === 0 || strpos($command, 'composer') === 0) {
                     // 检查命令中的文件路径
                     if (preg_match('/\s+(\S+\.php)/', $command, $fileMatches)) {
-                        $filePath = app()->getRootPath() . $fileMatches[1];
+                        $filePath = ProjectRoot::path($fileMatches[1]);
                         if (!file_exists($filePath)) {
                             $issues[] = [
                                 'doc' => $doc['path'],

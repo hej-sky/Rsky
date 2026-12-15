@@ -335,8 +335,8 @@ const submitClean = async () => {
 }
 
 // 获取操作类型标签类型
-const getOperationTypeTagType = (type: string): string => {
-  const typeMap: Record<string, string> = {
+const getOperationTypeTagType = (type: string): 'success' | 'primary' | 'warning' | 'info' | 'danger' => {
+  const typeMap: Record<string, 'success' | 'primary' | 'warning' | 'info' | 'danger'> = {
     login: 'primary',
     logout: 'info',
     add: 'success',

@@ -56,7 +56,7 @@
         <el-table-column prop="sort" label="排序" width="70" />
         <el-table-column prop="status" label="状态" width="80">
           <template #default="{ row }">
-            <el-switch :model-value="row.status === 1" @change="(val) => handleUpdateStatus(row, val)" v-permission="'miniapp-page:updateStatus'" />
+            <el-switch :model-value="row.status === 1" @change="(val) => handleUpdateStatus(row, Boolean(val))" v-permission="'miniapp-page:updateStatus'" />
           </template>
         </el-table-column>
         <el-table-column label="操作" width="180" fixed="right">
@@ -209,8 +209,8 @@ function webviewTypeText(type: string) {
 }
 
 // webview 类型标签颜色
-function webviewTypeTag(type: string) {
-  const map: Record<string, string> = { page: 'primary', content: 'success', custom: 'warning' }
+function webviewTypeTag(type: string): 'success' | 'primary' | 'warning' | 'info' | 'danger' {
+  const map: Record<string, 'success' | 'primary' | 'warning' | 'info' | 'danger'> = { page: 'primary', content: 'success', custom: 'warning' }
   return map[type] || 'info'
 }
 

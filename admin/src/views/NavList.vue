@@ -288,11 +288,11 @@ const handleAdd = (parent: NavItem | null) => {
   dialogVisible.value = true
 }
 
-const handleAddChild = (row: NavItem) => {
+const handleAddChild = (row: any) => {
   handleAdd(row)
 }
 
-const handleEdit = (row: NavItem) => {
+const handleEdit = (row: any) => {
   dialogTitle.value = '编辑栏目'
   Object.assign(form, {
     catid: row.catid,
@@ -314,7 +314,7 @@ const handleEdit = (row: NavItem) => {
   dialogVisible.value = true
 }
 
-const handleDelete = async (row: NavItem) => {
+const handleDelete = async (row: any) => {
   try {
     await ElMessageBox.confirm('确定要删除吗？' + (row.children && row.children.length > 0 ? '该栏目下有子栏目，将一并删除。' : ''), '提示', {
       confirmButtonText: '确定',

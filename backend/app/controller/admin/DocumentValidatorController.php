@@ -14,9 +14,11 @@ class DocumentValidatorController extends BaseController
     /**
      * 执行文档校验
      *
+     * 注意：方法名不能为 validate()，会与 ThinkPHP 控制器基类的 validate() 签名冲突。
+     *
      * @return \think\Response 返回校验结果
      */
-    public function validate()
+    public function validateDocs()
     {
         $service = new DocumentValidatorService();
         $report = $service->validate();

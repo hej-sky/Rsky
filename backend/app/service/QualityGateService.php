@@ -6,14 +6,13 @@ namespace app\service;
 use app\model\GovernanceReport;
 use app\model\GovernanceQualityGateItem;
 use app\model\GovernanceBaseline;
-use think\Service;
 
 /**
  * 质量门禁服务
  *
  * 聚合规范符合性、静态检查、漏洞清单、文档一致性、回归验证等检查结果。
  */
-class QualityGateService extends Service
+class QualityGateService
 {
     /**
      * 执行质量门禁检查

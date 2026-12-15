@@ -259,7 +259,7 @@ function generateModuleRoute(
   // - UserCenter / Profile / Membership / Order / My* 等需要登录
   // - 其他默认 requireAccess = true（权限系统决定）
   const requiresAuth = shouldRequireAuth(componentName, filePath)
-  const requiresMembership = shouldRequireMembership(componentName, filePath)
+  const requiresMembership = shouldRequireMembership(componentName)
 
   logger.log(debug, `  ✅ 生成路由: ${fullPath} -> ${componentName} (${title})`)
 
@@ -303,7 +303,7 @@ function shouldRequireAuth(componentName: string, filePath: string): boolean {
 /**
  * 修复 P0-12: 根据组件命名约定判断是否需要会员权限
  */
-function shouldRequireMembership(componentName: string, filePath: string): boolean {
+function shouldRequireMembership(componentName: string): boolean {
   // 修复：ContentDetail/PageDetail 的权限由后端 check-access 接口动态判断，
   // 不应在路由层强制要求会员身份（否则未登录用户永远无法访问公开内容）
   // 这里只对真正需要会员身份才能访问的页面（如会员中心）返回 true
@@ -384,7 +384,7 @@ export function generateAutoRoutes(options: Partial<AutoRouteOptions> = {}): Rou
     const meta = route.meta as RouteMeta
     const icon = route.path.includes('pathMatch') ? '🚫' : 
                  meta?.public ? '🔓' : '🔒'
-    logger.log(debug, `  ${index + 1}. ${icon} ${route.path.padEnd(40)} -> ${route.name}${meta?.module ? ` [${meta.module}]` : ''}`)
+    logger.log(debug, `  ${index + 1}. ${icon} ${route.path.padEnd(40)} -> ${String(route.name)}${meta?.module ? ` [${meta.module}]` : ''}`)
   })
   logger.groupEnd(debug)
 

@@ -3,14 +3,15 @@ declare (strict_types = 1);
 
 namespace app\service;
 
-use think\Service;
+use app\library\FileScanner;
+use app\library\ProjectRoot;
 
 /**
  * 技能文件同步服务
  *
  * 自动检测规范条款与技能文件差异，生成同步报告。
  */
-class SkillSyncService extends Service
+class SkillSyncService
 {
     /**
      * 同步技能文件
@@ -80,8 +81,8 @@ class SkillSyncService extends Service
     {
         $skillFiles = [];
         $skillPaths = [
-            app()->getRootPath() . '.trae/skills/',
-            app()->getRootPath() . '.codeartsdoer/skills/',
+            ProjectRoot::path('.trae/skills/'),
+            ProjectRoot::path('.codeartsdoer/skills/'),
         ];
 
         foreach ($skillPaths as $path) {
@@ -89,10 +90,10 @@ class SkillSyncService extends Service
                 continue;
             }
 
-            $files = glob($path . '*.md');
+            $files = FileScanner::files($path, ['md']);
             foreach ($files as $file) {
                 $skillFiles[] = [
-                    'path' => str_replace(app()->getRootPath(), '', $file),
+                    'path' => ProjectRoot::relative($file),
                     'content' => file_get_contents($file),
                     'mtime' => filemtime($file),
                 ];

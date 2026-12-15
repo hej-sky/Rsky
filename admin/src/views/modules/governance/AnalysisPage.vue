@@ -47,57 +47,65 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { analyzeStandards, getGaps, syncSkills, validateDocs } from '@/api/governance/analysis'
 import GapTable from './components/GapTable.vue'
 
+/** 分析结果结构（与后端 GovernanceAnalyzerService::analyze 返回一致） */
+interface AnalysisResult {
+  analysis_id: number
+  scope: string
+  total_gaps: number
+  duration: number
+  gaps?: Array<Record<string, any>>
+}
+
 const analyzing = ref(false)
 const progress = ref(0)
-const analysisResult = ref(null)
+const analysisResult = ref<AnalysisResult | null>(null)
 const activeTab = ref('existing_conventions')
 
-const gaps = ref([])
+const gaps = ref<Array<Record<string, any>>>([])
 
-const filteredGaps = computed(() => {
-  const typeMap: Record<string, number> = {
-    existing_conventions: 0,
-    existing_documents: 1,
-    missing_items: 2,
-    conflicts: 3
-  }
-  const type = typeMap[activeTab.value] ?? 0
-  return gaps.value.filter((gap: any) => gap.type === type)
-})
+/**
+ * 按差距类型过滤
+ *
+ * 注意：这里必须是普通函数，模板里是 filteredGaps(0) 调用；
+ * 之前写成 computed 返回数组，模板再当函数调用会直接抛 TypeError 导致页面白屏。
+ */
+function filteredGaps(type: number): Array<Record<string, any>> {
+  return gaps.value.filter((gap) => gap.type === type)
+}
 
 async function handleAnalyze() {
   analyzing.value = true
   progress.value = 0
 
-  try {
-    // 模拟进度
-    const interval = setInterval(() => {
-      progress.value += 10
-    }, 500)
+  // 进度条定时器：必须在 finally 中清理，否则请求失败后定时器会一直跑
+  const interval = setInterval(() => {
+    if (progress.value < 90) progress.value += 10
+  }, 500)
 
+  try {
     const res = await analyzeStandards({
       scope: 'all',
       incremental: false
     })
 
-    clearInterval(interval)
     progress.value = 100
-    analysisResult.value = res.data
+    analysisResult.value = res.data as AnalysisResult
 
     // 获取差距清单
-    const gapsRes = await getGaps()
-    gaps.value = gapsRes.data.items || []
+    const gapsRes = await getGaps({ analysis_id: res.data?.analysis_id })
+    gaps.value = gapsRes.data?.items || []
 
     ElMessage.success('分析完成')
   } catch (error) {
     console.error(error)
     ElMessage.error('分析失败')
   } finally {
+    clearInterval(interval)
     analyzing.value = false
   }
 }
@@ -105,7 +113,7 @@ async function handleAnalyze() {
 async function handleSyncSkills() {
   try {
     await ElMessageBox.confirm('确定要同步技能文件吗？', '提示', { type: 'warning' })
-    const res = await syncSkills({ dry_run: false })
+    await syncSkills({ dry_run: false })
     ElMessage.success('同步完成')
   } catch {
     // 取消同步
@@ -114,7 +122,7 @@ async function handleSyncSkills() {
 
 async function handleValidateDocs() {
   try {
-    const res = await validateDocs()
+    await validateDocs()
     ElMessage.success('校验完成')
   } catch (error) {
     console.error(error)

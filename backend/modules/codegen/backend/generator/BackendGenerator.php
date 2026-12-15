@@ -56,7 +56,7 @@ class {$className} extends \app\BaseController
         \$query = Db::name('{$tableName}');
 
         if (\$keyword !== '') {
-            \$escapedKeyword = str_replace(['%', '_'], ['\\%', '\\_'], \$keyword);
+            \$escapedKeyword = \app\library\QueryHelper::escapeLike(\$keyword);
             \$query->where(function (\$q) use (\$escapedKeyword) {
 {$searchConditions}
             });

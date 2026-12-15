@@ -11,7 +11,7 @@
  * ```
  */
 import request from '@/utils/request'
-import type { Tag, TagMapItem } from './types'
+import type { Tag } from './types'
 
 /**
  * 获取所有已启用标签（无分页）
@@ -75,8 +75,8 @@ export function replaceTags(content: string): Promise<{ data: { content: string 
  * @param id 标签ID
  * @returns primary | success | warning | danger | info
  */
-export function getTagType(id: number): string {
-  const types = ['primary', 'success', 'warning', 'danger', 'info']
+export function getTagType(id: number): 'primary' | 'success' | 'warning' | 'danger' | 'info' {
+  const types = ['primary', 'success', 'warning', 'danger', 'info'] as const
   return types[id % types.length]
 }
 

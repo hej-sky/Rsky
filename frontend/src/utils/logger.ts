@@ -6,14 +6,11 @@
  * - 生产环境可对接 Sentry 等监控平台
  * - 开发环境打印到控制台（且不会被 Vite drop_console 移除）
  */
-type LogLevel = 'debug' | 'info' | 'warn' | 'error'
-
 interface LogContext {
   [key: string]: unknown
 }
 
 const isDev = import.meta.env.DEV
-const isProd = import.meta.env.PROD
 
 /**
  * 简单的日志记录器

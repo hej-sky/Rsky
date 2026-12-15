@@ -104,7 +104,7 @@ describe('request.ts - HTTP请求工具', () => {
     })
 
     it('localStorage无token时不应设置Authorization头', () => {
-      localStorageMock.getItem.mockReturnValueOnce(null)
+      localStorageMock.getItem.mockReturnValueOnce(null as any)
 
       const config = { headers: {} as Record<string, string> }
       const result = requestInterceptorFn(config)
@@ -114,7 +114,7 @@ describe('request.ts - HTTP请求工具', () => {
     })
 
     it('请求拦截器应始终返回config对象', () => {
-      localStorageMock.getItem.mockReturnValueOnce(null)
+      localStorageMock.getItem.mockReturnValueOnce(null as any)
 
       const config = { headers: {} as Record<string, string> }
       const result = requestInterceptorFn(config)
@@ -194,7 +194,7 @@ describe('request.ts - HTTP请求工具', () => {
       // 确认跳转到了登录页
       expect(window.location.href).toBe('/login')
 
-      window.location = originalLocation
+      ;(window as any).location = originalLocation
     })
   })
 
@@ -207,10 +207,9 @@ describe('request.ts - HTTP请求工具', () => {
         message: 'Forbidden'
       }
 
-      // 403由权限守卫统一处理，此处仅拒绝Promise，不重复弹窗
+      // 403 统一提示无权限（不暴露后端原始信息）
       await expect(responseErrorFn(error)).rejects.toBe(error)
-      // 确认没有弹出任何错误提示，避免与权限守卫的提示重复
-      expect(ElMessage.error).not.toHaveBeenCalled()
+      expect(ElMessage.error).toHaveBeenCalledWith('您没有访问该资源的权限')
     })
   })
 

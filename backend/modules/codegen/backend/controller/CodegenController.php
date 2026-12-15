@@ -7,6 +7,7 @@ use app\modules\codegen\model\CodegenField;
 use app\modules\codegen\model\CodegenInjection;
 use app\modules\codegen\service\CodegenService;
 use app\modules\codegen\service\BackupService;
+use app\library\QueryHelper;
 use think\facade\Db;
 
 /**
@@ -46,7 +47,7 @@ class CodegenController extends \app\BaseController
 
         if ($keyword !== '' && $keyword !== null) {
             // 转义 LIKE 通配符，避免关键词中的 % 或 _ 被解释为通配符
-            $escapedKeyword = str_replace(['%', '_'], ['\%', '\_'], $keyword);
+            $escapedKeyword = QueryHelper::escapeLike($keyword);
             $query->where(function ($q) use ($escapedKeyword) {
                 $q->where('name_zh', 'like', '%' . $escapedKeyword . '%')
                   ->whereOr('name_en', 'like', '%' . $escapedKeyword . '%')

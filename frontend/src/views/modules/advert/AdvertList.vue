@@ -65,13 +65,10 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { Link } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
 import { sanitizeHtml } from '@/utils/sanitize'
 
-const router = useRouter()
 const advertList = ref<any[]>([])
 const loading = ref(false)
 const siteName = ref('RskyCMS')

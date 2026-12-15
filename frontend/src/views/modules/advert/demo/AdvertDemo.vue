@@ -229,8 +229,9 @@ const clearData = (key: string) => {
   if (key === '3') detailData.value = null
 }
 
-const getTypeTag = (type: string) => {
-  return type === 'image' ? '' : type === 'text' ? 'success' : 'warning'
+const getTypeTag = (type: string): 'primary' | 'success' | 'warning' => {
+  // '' 为 Element Plus 默认样式，映射为 primary 保持视觉一致
+  return type === 'image' ? 'primary' : type === 'text' ? 'success' : 'warning'
 }
 
 // ---------- 代码片段（用于"复制"） ----------

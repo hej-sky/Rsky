@@ -176,7 +176,7 @@ const tagSubmitting = ref(false)
 // 查看粉丝相关
 const usersDialogVisible = ref(false)
 const currentTag = ref<any>(null)
-const tagUsersData = ref<string[]>([])
+const tagUsersData = ref<any[]>([])
 const usersTotal = ref(0)
 const usersPage = ref(1)
 let nextOpenid = ref('')
@@ -347,7 +347,7 @@ const loadTagUsers = async () => {
 /**
  * 复制openid
  */
-const handleCopyOpenid = async (openid: string) => {
+const handleCopyOpenid = async (openid: any) => {
   try {
     await navigator.clipboard.writeText(openid)
     ElMessage.success('已复制到剪贴板')

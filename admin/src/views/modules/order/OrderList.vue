@@ -231,8 +231,8 @@ const getStatusText = (status: number) => {
 }
 
 // 获取订单状态类型
-const getStatusType = (status: number) => {
-  const typeMap: Record<number, string> = {
+const getStatusType = (status: number): 'success' | 'primary' | 'warning' | 'info' | 'danger' => {
+  const typeMap: Record<number, 'success' | 'primary' | 'warning' | 'info' | 'danger'> = {
     0: 'warning',
     1: 'success',
     2: 'info',

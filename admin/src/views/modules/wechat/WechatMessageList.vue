@@ -59,7 +59,7 @@
     <el-dialog v-model="replyDialogVisible" title="回复消息" width="500px" destroy-on-close>
       <el-form :model="replyForm" :rules="replyRules" ref="replyFormRef" label-width="80px">
         <el-form-item label="回复内容" prop="content">
-          <el-input v-model="replyForm.content" type="textarea" rows="4" placeholder="请输入回复内容" />
+          <el-input v-model="replyForm.content" type="textarea" :rows="4" placeholder="请输入回复内容" />
         </el-form-item>
       </el-form>
       <template #footer>

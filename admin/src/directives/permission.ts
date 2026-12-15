@@ -10,6 +10,10 @@
  * 
  * 注意：使用 CSS display:none 隐藏而非删除 DOM 节点，
  * 避免与 KeepAlive 缓存冲突导致组件恢复时白屏。
+ *
+ * 实现说明：Vue 3 的自定义指令只支持 mounted / updated 等钩子，
+ * 不存在 `activated` 指令钩子（那是 KeepAlive 的组件钩子），
+ * 因此 KeepAlive 激活后重新检查权限依赖 updated 钩子完成。
  */
 import type { Directive, DirectiveBinding } from 'vue'
 import { hasPermission, hasAnyPermission, hasAllPermissions } from '@/utils/permission'
@@ -73,10 +77,7 @@ export const permission: Directive = {
     applyPermission(el, binding)
   },
   updated(el, binding) {
-    applyPermission(el, binding)
-  },
-  // KeepAlive 组件恢复时重新检查权限
-  activated(el, binding) {
+    // 权限数据异步加载完成、或 KeepAlive 恢复导致重新渲染时，都会触发 updated
     applyPermission(el, binding)
   }
 }

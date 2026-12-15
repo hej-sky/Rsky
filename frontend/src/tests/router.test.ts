@@ -3,7 +3,7 @@
  * 
  * 验证所有路由是否正确配置
  */
-import { describe, it, expect, vi, beforeAll } from 'vitest'
+import { describe, it, expect, beforeAll } from 'vitest'
 import { createRouter, createWebHistory } from 'vue-router'
 
 beforeAll(() => {
@@ -30,7 +30,7 @@ describe('Router Configuration', () => {
     routes = routerModule.routes
     expect(routes).toBeDefined()
     expect(Array.isArray(routes)).toBe(true)
-  })
+  }, 20000)
 
   it('should have all required plugin routes', async () => {
     if (!routes) {

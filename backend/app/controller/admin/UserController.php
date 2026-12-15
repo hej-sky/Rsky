@@ -3,6 +3,7 @@
 namespace app\controller\admin;
 
 use app\model\User;
+use app\library\QueryHelper;
 
 /**
  * 前台用户管理控制器
@@ -23,15 +24,16 @@ class UserController extends BaseController
      */
     public function list()
     {
-        $page = request()->get('page', 1);
-        $limit = request()->get('limit', 10);
+        $page = max((int) request()->get('page', 1), 1);
+        // 限制每页条数，避免 ?limit=999999 造成全表扫描与大响应
+        $limit = min(max((int) request()->get('limit', 10), 1), 100);
         $keyword = request()->get('keyword', '');
         $status = request()->get('status', '');
 
         $query = User::order('id', 'desc');
 
         if ($keyword) {
-            $escapedKeyword = str_replace(['%', '_'], ['\%', '\_'], $keyword); // 转义 LIKE 通配符，防止用户输入干扰查询
+            $escapedKeyword = QueryHelper::escapeLike($keyword); // 转义 LIKE 通配符，防止用户输入干扰查询
             $query->where('username', 'like', "%{$escapedKeyword}%")
                 ->whereOr('email', 'like', "%{$escapedKeyword}%")
                 ->whereOr('nickname', 'like', "%{$escapedKeyword}%")

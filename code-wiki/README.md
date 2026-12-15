@@ -144,10 +144,11 @@ rsky-cms/
 │   └── src/
 │       ├── pages/              # 小程序页面
 │       └── components/         # 小程序组件
-├── start-dev.py               # 跨平台开发启动脚本
-├── start-dev.bat              # Windows 开发启动脚本
-├── start-dev.sh               # Linux/macOS 开发启动脚本
-└── README.md                  # 项目说明
+├── tool/start-dev/             # 跨平台开发启动脚本（start-dev.py / .bat / .sh）
+├── tool/build-deploy/          # 一键构建并部署到 backend/public
+├── docs/                       # 优化方案与审查报告
+├── code-wiki/                  # 代码级文档（本文档所在目录）
+└── README.md                   # 项目说明
 ```
 
 ---
@@ -167,6 +168,7 @@ rsky-cms/
 ### 一键启动（推荐）
 
 ```bash
+cd tool/start-dev
 # Windows / Linux / macOS 通用
 python start-dev.py
 ```
@@ -176,13 +178,13 @@ python start-dev.py
 **步骤 1：配置数据库**
 
 ```bash
-# 导入数据库
+# 导入数据库（完整初始化：建表 + 基础数据 + 菜单/权限）
 mysql -u root -p < backend/sql/cms_rsky_cn.sql
 
 # 复制并编辑环境配置
 cd backend
 cp .example.env .env
-# 编辑 .env 配置数据库连接、JWT 密钥等
+# 编辑 .env 配置数据库连接、JWT 密钥等（JWT_SECRET 至少 32 位）
 ```
 
 **步骤 2：安装后端依赖**
@@ -294,3 +296,16 @@ chore:    构建/工具链调整
 ---
 
 *本文档最后更新：基于 v3.6.0 代码分析生成*
+
+内容由AI生成
+
+---
+AIGC:
+  Label: "1"
+  ContentProducer: 001191340100MA8QP9WJ5400000
+  ProduceID: 1be6aa43-23fe-437e-a7c2-5d6a1d0a9041:639c2b02-273f-40b3-b23f-7813a7f0a6da
+  ReservedCode1: ""
+  ContentPropagator: 001191340100MA8QP9WJ5400000
+  PropagateID: 1be6aa43-23fe-437e-a7c2-5d6a1d0a9041:639c2b02-273f-40b3-b23f-7813a7f0a6da
+  ReservedCode2: ""
+---

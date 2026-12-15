@@ -61,53 +61,75 @@ import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
+/** 单个门禁检查项 */
+interface QualityGateCheckItem {
+  name?: string
+  result?: number
+  compliant?: number
+  total?: number
+  pass_rate?: number
+  high_risk_count?: number
+  total_issues?: number
+}
+
+/** 门禁检查结果（与后端 QualityGateService::execute 返回一致） */
+interface QualityGateResult {
+  check_time: string
+  scope: string
+  results: Record<string, QualityGateCheckItem>
+  overall_result: number
+  overall_result_text?: string
+}
+
 const executing = ref(false)
 const progress = ref(0)
-const checkResult = ref(null)
+const checkResult = ref<QualityGateResult | null>(null)
+
+const RESULT_TITLES: Record<number, string> = {
+  0: '检查通过',
+  1: '有条件通过',
+  2: '检查失败'
+}
+
+const RESULT_TYPES: Record<number, 'success' | 'warning' | 'error'> = {
+  0: 'success',
+  1: 'warning',
+  2: 'error'
+}
 
 const getResultTitle = computed(() => {
   if (!checkResult.value) return ''
-  const map = {
-    0: '检查通过',
-    1: '有条件通过',
-    2: '检查失败'
-  }
-  return map[checkResult.value.overall_result] || '未知'
+  return RESULT_TITLES[checkResult.value.overall_result] || '未知'
 })
 
-const getResultType = computed(() => {
+const getResultType = computed<'success' | 'warning' | 'error' | 'info'>(() => {
   if (!checkResult.value) return 'info'
-  const map = {
-    0: 'success',
-    1: 'warning',
-    2: 'danger'
-  }
-  return map[checkResult.value.overall_result] || 'info'
+  return RESULT_TYPES[checkResult.value.overall_result] || 'info'
 })
 
 async function handleExecute() {
   executing.value = true
   progress.value = 0
 
-  try {
-    // 模拟进度
-    const interval = setInterval(() => {
-      progress.value += 10
-    }, 500)
+  // 进度条定时器：必须在 finally 中清理，否则请求失败后定时器会一直跑
+  const interval = setInterval(() => {
+    if (progress.value < 90) progress.value += 10
+  }, 500)
 
+  try {
     const res = await executeQualityGate({
       scope: 'all'
     })
 
-    clearInterval(interval)
     progress.value = 100
-    checkResult.value = res.data
+    checkResult.value = res.data as QualityGateResult
 
     ElMessage.success('检查完成')
   } catch (error) {
     console.error(error)
     ElMessage.error('检查失败')
   } finally {
+    clearInterval(interval)
     executing.value = false
   }
 }
@@ -125,7 +147,8 @@ async function handleSaveReport() {
 }
 
 function handleViewReports() {
-  router.push('/governance/reports')
+  // 治理页面已归入后台模块，路由由 admin 自动路由生成：/module/governance/report-list
+  router.push('/module/governance/report-list')
 }
 </script>
 

@@ -21,6 +21,8 @@ export interface Tag {
   sort?: number
   /** 创建时间 */
   inputtime?: number
+  /** 使用次数（部分接口返回，用于标签云展示） */
+  count?: number
 }
 
 /** 标签字典项（slug => 标签值） */

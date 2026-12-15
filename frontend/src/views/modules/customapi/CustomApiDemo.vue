@@ -129,7 +129,6 @@
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getCustomApiData } from '@/api/customapi'
-import type { CustomApiResponse } from '@/api/customapi'
 
 const activeTab = ref('showcase')
 

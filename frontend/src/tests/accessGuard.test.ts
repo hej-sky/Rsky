@@ -67,6 +67,8 @@ describe('accessGuard.ts - 路由权限守卫', () => {
         userInfo: { id: 1 }
       } as any)
       vi.mocked(request.get).mockResolvedValue({
+        code: 200,
+        message: 'success',
         data: { allowed: true, reason: '', preview: { allowed: false, length: 0 } }
       })
 
@@ -84,12 +86,14 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       expect(to.meta.accessInfo).toEqual({ allowed: true, reason: '', preview: { allowed: false, length: 0 } })
     })
 
-    it('无权限且无预览时应拦截并跳转到内容列表', async () => {
+    it('无权限且无预览时应放行并提示，保留 URL 由组件展示无权限状态', async () => {
       vi.mocked(useUserStore).mockReturnValue({
         isLoggedIn: false,
         userInfo: null
       } as any)
       vi.mocked(request.get).mockResolvedValue({
+        code: 200,
+        message: 'success',
         data: { allowed: false, reason: '需要会员权限', preview: { allowed: false, length: 0 } }
       })
 
@@ -102,14 +106,11 @@ describe('accessGuard.ts - 路由权限守卫', () => {
 
       await accessGuard(to, from, mockNext)
 
-      // 无权限时跳转到内容列表页，并携带redirect参数以便登录后回跳
-      expect(mockNext).toHaveBeenCalledWith({
-        path: '/module/content/content-list',
-        query: { redirect: '/module/content/content-detail/vip-article' }
-      })
-      // 同时提示用户无权限原因
+      // 不跳转，放行到详情页由组件展示无权限状态
+      expect(mockNext).toHaveBeenCalledWith()
+      // 提示用户无权限原因，并引导登录
       expect(ElMessage.warning).toHaveBeenCalledWith({
-        message: '需要会员权限',
+        message: '需要会员权限，请登录后访问',
         duration: 3000
       })
     })
@@ -120,6 +121,8 @@ describe('accessGuard.ts - 路由权限守卫', () => {
         userInfo: { id: 1 }
       } as any)
       vi.mocked(request.get).mockResolvedValue({
+        code: 200,
+        message: 'success',
         data: { allowed: false, reason: '需要会员权限', preview: { allowed: true, length: 200, is_guest: false } }
       })
 
@@ -146,6 +149,8 @@ describe('accessGuard.ts - 路由权限守卫', () => {
         userInfo: null
       } as any)
       vi.mocked(request.get).mockResolvedValue({
+        code: 200,
+        message: 'success',
         data: { allowed: false, reason: '需要登录', preview: { allowed: true, length: 100, is_guest: true } }
       })
 
@@ -180,10 +185,11 @@ describe('accessGuard.ts - 路由权限守卫', () => {
 
       // 纯数字ID为无效slug，不应发起权限检查请求
       expect(request.get).not.toHaveBeenCalled()
-      // 应直接拦截并跳转到内容列表
-      expect(mockNext).toHaveBeenCalledWith({
-        path: '/module/content/content-list',
-        query: { redirect: '/module/content/content-detail/12345' }
+      // 放行到详情页，由组件展示「无效的内容标识」
+      expect(mockNext).toHaveBeenCalledWith()
+      expect(ElMessage.warning).toHaveBeenCalledWith({
+        message: '无效的内容标识，请登录后访问',
+        duration: 3000
       })
     })
   })
@@ -195,6 +201,8 @@ describe('accessGuard.ts - 路由权限守卫', () => {
         userInfo: { id: 1 }
       } as any)
       vi.mocked(request.get).mockResolvedValue({
+        code: 200,
+        message: 'success',
         data: { allowed: true, reason: '', preview: { allowed: false, length: 0 } }
       })
 
@@ -210,12 +218,14 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       expect(mockNext).toHaveBeenCalledWith()
     })
 
-    it('无权限且无预览时应拦截并跳转到首页', async () => {
+    it('无权限且无预览时应放行并提示，保留 URL 由组件展示无权限状态', async () => {
       vi.mocked(useUserStore).mockReturnValue({
         isLoggedIn: false,
         userInfo: null
       } as any)
       vi.mocked(request.get).mockResolvedValue({
+        code: 200,
+        message: 'success',
         data: { allowed: false, reason: '需要登录', preview: { allowed: false, length: 0 } }
       })
 
@@ -228,10 +238,11 @@ describe('accessGuard.ts - 路由权限守卫', () => {
 
       await accessGuard(to, from, mockNext)
 
-      // 单页无权限时跳转到首页（而非列表页），因为单页没有列表页
-      expect(mockNext).toHaveBeenCalledWith({
-        path: '/',
-        query: { redirect: '/module/page/page-detail/private' }
+      // 不跳转，放行到单页由组件展示无权限状态
+      expect(mockNext).toHaveBeenCalledWith()
+      expect(ElMessage.warning).toHaveBeenCalledWith({
+        message: '需要登录，请登录后访问',
+        duration: 3000
       })
     })
 
@@ -241,6 +252,8 @@ describe('accessGuard.ts - 路由权限守卫', () => {
         userInfo: null
       } as any)
       vi.mocked(request.get).mockResolvedValue({
+        code: 200,
+        message: 'success',
         data: { allowed: false, reason: '需要会员', preview: { allowed: false, length: 0 } }
       })
 
@@ -255,9 +268,10 @@ describe('accessGuard.ts - 路由权限守卫', () => {
 
       // 确认使用了单页权限检查API路径 /page/{id}/check-access
       expect(request.get).toHaveBeenCalledWith('/page/special/check-access')
-      expect(mockNext).toHaveBeenCalledWith({
-        path: '/',
-        query: { redirect: '/page/show/special' }
+      expect(mockNext).toHaveBeenCalledWith()
+      expect(ElMessage.warning).toHaveBeenCalledWith({
+        message: '需要会员，请登录后访问',
+        duration: 3000
       })
     })
   })
@@ -477,6 +491,8 @@ describe('accessGuard.ts - 路由权限守卫', () => {
   describe('preloadContentAccess - 验证内容权限批量预加载', () => {
     it('应为每个slug内容ID调用权限检查API', async () => {
       vi.mocked(request.get).mockResolvedValue({
+        code: 200,
+        message: 'success',
         data: { allowed: true, reason: '', preview: { allowed: false, length: 0 } }
       })
 
@@ -499,6 +515,8 @@ describe('accessGuard.ts - 路由权限守卫', () => {
   describe('preloadPageAccess - 验证单页权限批量预加载', () => {
     it('应为每个slug页面ID调用权限检查API', async () => {
       vi.mocked(request.get).mockResolvedValue({
+        code: 200,
+        message: 'success',
         data: { allowed: true, reason: '', preview: { allowed: false, length: 0 } }
       })
 

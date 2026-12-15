@@ -73,7 +73,8 @@ const defaultOptions: AdminAutoRouteOptions = {
   debug: import.meta.env.VITE_ENABLE_ROUTE_LOG === 'true',
   excludeModules: [],
   // 排除 views/modules/content/components/ 下的子组件（被 ApiRuleForm 引用，非独立页面）
-  excludeFiles: ['FieldConfigEditor', 'FilterConfigEditor']
+  // 以及 governance/components 下的展示型子组件（GapTable 只被 AnalysisPage 引用）
+  excludeFiles: ['FieldConfigEditor', 'FilterConfigEditor', 'GapTable']
 }
 
 /**
@@ -363,7 +364,7 @@ export function generateAdminAutoRoutes(options: Partial<AdminAutoRouteOptions> 
     console.log('路由列表:')
     routes.forEach(route => {
       const meta = route.meta as AdminRouteMeta
-      console.log(`  - ${route.path.padEnd(40)} -> ${route.name} (${meta?.title})`)
+      console.log(`  - ${route.path.padEnd(40)} -> ${String(route.name)} (${meta?.title})`)
     })
     console.groupEnd()
   }

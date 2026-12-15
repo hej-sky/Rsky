@@ -20,7 +20,6 @@ import type {
   Content,
   ContentListParams,
   PageListResponse,
-  ApiOutputRule,
   AccessCheckResult,
 } from './types'
 

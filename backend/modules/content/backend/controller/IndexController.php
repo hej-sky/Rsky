@@ -5,6 +5,7 @@ namespace app\modules\content\backend\controller;
 use app\modules\content\model\Content as ContentModel;
 use app\model\Module;
 use app\controller\index\BaseController;
+use app\library\QueryHelper;
 
 /**
  * 内容前台控制器
@@ -63,12 +64,12 @@ class IndexController extends BaseController
         }
         if ($keyword) {
             // 转义 LIKE 通配符，防止用户输入的 % 和 _ 被当作通配符
-            $escapedKeyword = str_replace(['%', '_'], ['\%', '\_'], $keyword);
+            $escapedKeyword = QueryHelper::escapeLike($keyword);
             $query->where('title', 'like', '%' . $escapedKeyword . '%');
         }
         if ($flag) {
             // 转义 LIKE 通配符，防止用户输入的 % 和 _ 被当作通配符
-            $escapedFlag = str_replace(['%', '_'], ['\%', '\_'], $flag);
+            $escapedFlag = QueryHelper::escapeLike($flag);
             $query->where('flag', 'like', '%' . $escapedFlag . '%');
         }
 

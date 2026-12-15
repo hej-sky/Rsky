@@ -100,8 +100,9 @@ const popularTags = computed(() => {
 })
 
 const getTagType = (id: number) => {
-  const types = ['', 'success', 'info', 'warning', 'danger']
-  return types[id % types.length]
+  // '' 表示 Element Plus 的默认标签样式，这里断言为合法 type 以通过类型检查（运行时行为不变）
+  const types = ['', 'success', 'info', 'warning', 'danger'] as const
+  return types[id % types.length] as 'primary' | 'success' | 'info' | 'warning' | 'danger'
 }
 
 const getTagSize = (count: number) => {

@@ -49,9 +49,11 @@ export function updateCsrfTokenCache(token: string): void {
  *
  * 检查响应头中的 X-CSRF-Token，存在时更新缓存。
  *
- * @param headers 响应头对象
+ * @param headers 响应头对象（可能为空）
  */
-export function extractCsrfFromHeaders(headers: Record<string, any>): void {
+export function extractCsrfFromHeaders(headers?: Record<string, any> | null): void {
+  // 容错：部分场景（如 mock 响应、非标准代理）可能没有 headers，避免抛异常打断主流程
+  if (!headers) return
   const csrfHeader = headers['x-csrf-token'] || headers['X-CSRF-Token']
   if (csrfHeader) {
     csrfTokenCache = csrfHeader

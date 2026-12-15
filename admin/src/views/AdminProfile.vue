@@ -175,7 +175,8 @@ const handleSubmit = async () => {
       submitting.value = true
       try {
         await request.post('/admin/edit/' + form.id, form)
-        userStore.userInfo = { ...userStore.userInfo, ...form }
+        // form.id 在类型上允许 null（新增态），此处为编辑态，断言为完整 UserInfo
+        userStore.userInfo = { ...userStore.userInfo, ...form } as typeof userStore.userInfo
         ElMessage.success('保存成功')
       } catch (error) {
         console.error(error)

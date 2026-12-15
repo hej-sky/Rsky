@@ -81,7 +81,7 @@ if (enableRouteLog) {
   console.log('[Router] 📝 手动路由数量:', manualRoutes.length)
   console.log('[Router] 📋 手动路由列表:')
   manualRoutes.forEach(route => {
-    console.log(`  - ${route.path.padEnd(30)} -> ${route.name}`)
+    console.log(`  - ${route.path.padEnd(30)} -> ${String(route.name)}`)
   })
 }
 
@@ -114,7 +114,7 @@ const routes: RouteRecordRaw[] = [
     const isDuplicate = manualNames.includes(route.name)
     
     if (enableRouteLog && isDuplicate) {
-      console.log(`[Router] ⏭️ 过滤重复路由: ${route.name} (${route.path})`)
+      console.log(`[Router] ⏭️ 过滤重复路由: ${String(route.name)} (${route.path})`)
     }
     
     return !isDuplicate
@@ -133,7 +133,7 @@ if (enableRouteLog) {
   routes.forEach((route, index) => {
     const meta = route.meta as any
     const authIcon = meta?.public ? '🔓' : meta?.requiresAuth ? '🔒' : '🔓'
-    console.log(`  ${index + 1}. ${authIcon} ${route.path.padEnd(40)} -> ${route.name}${meta?.module ? ` [${meta.module}]` : ''}`)
+    console.log(`  ${index + 1}. ${authIcon} ${route.path.padEnd(40)} -> ${String(route.name)}${meta?.module ? ` [${meta.module}]` : ''}`)
   })
 }
 
@@ -194,7 +194,7 @@ router.beforeEach(async (to, from, next) => {
     // 路由匹配详情
     console.log('🔍 匹配详情:')
     to.matched.forEach((record, index) => {
-      console.log(`  ${index + 1}. ${record.path} (name: ${record.name || '匿名'})`)
+      console.log(`  ${index + 1}. ${record.path} (name: ${String(record.name ?? '匿名')})`)
     })
   }
 
@@ -239,7 +239,7 @@ router.afterEach((to, from) => {
     if (matchedRoute) {
       console.log(`[RouteGuard][afterEach] 🔍 路由组件:`, matchedRoute.components?.default)
     } else {
-      console.warn(`[RouteGuard][afterEach] ⚠️ 未找到匹配的路由: ${to.name}`)
+      console.warn(`[RouteGuard][afterEach] ⚠️ 未找到匹配的路由: ${String(to.name)}`)
     }
   }
 })

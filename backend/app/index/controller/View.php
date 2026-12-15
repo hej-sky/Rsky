@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace app\index\controller;
 
 use app\BaseController;
+use app\library\QueryHelper;
 use think\exception\HttpException;
 use think\response\View as ViewResponse;
 
@@ -237,7 +238,7 @@ class View extends BaseController
 
                 if ($keyword !== '') {
                     // 转义 LIKE 通配符，防止注入
-                    $escapedKeyword = str_replace(['%', '_'], ['\%', '\_'], $keyword);
+                    $escapedKeyword = QueryHelper::escapeLike($keyword);
                     $query->where(function ($q) use ($escapedKeyword) {
                         $q->where('title', 'like', "%{$escapedKeyword}%")
                           ->whereOr('description', 'like', "%{$escapedKeyword}%");

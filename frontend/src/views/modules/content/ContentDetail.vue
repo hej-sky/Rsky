@@ -209,15 +209,26 @@ const loadContentDetail = async () => {
 /**
  * 解析标签字符串为数组
  */
-const parseTags = (tags: string): string[] => {
+/**
+ * 解析标签
+ *
+ * 后端可能返回逗号分隔字符串，也可能返回 [{ id, name }] 数组，
+ * 这里统一归一化为字符串数组。
+ */
+const parseTags = (tags?: string | string[] | Array<{ id?: number; name: string }>): string[] => {
   if (!tags) return []
+  if (Array.isArray(tags)) {
+    return tags
+      .map(tag => (typeof tag === 'string' ? tag : tag?.name))
+      .filter((tag): tag is string => !!tag && !!tag.trim())
+  }
   return tags.split(',').filter(t => t.trim())
 }
 
 /**
  * 格式化时间
  */
-const formatTime = (time: string | number): string => {
+const formatTime = (time?: string | number): string => {
   if (!time) return '-'
   const date = new Date(typeof time === 'string' ? time : time * 1000)
   return date.toLocaleString('zh-CN')

@@ -106,12 +106,32 @@ const pagination = reactive({
   total: 0
 })
 
-const tableData = ref([])
-const detailForm = ref({})
-const detailItems = ref([])
+/** 交付检查报告（与后端 governance_reports 表对应） */
+interface ReportItem {
+  id: number
+  code: string
+  scope: string
+  check_time: string
+  overall_result: number
+  summary?: string
+}
 
-function getResultType(result: number) {
-  const map: Record<number, string> = {
+/** 报告下的门禁检查项 */
+interface ReportCheckItem {
+  id: number
+  item_name: string
+  item_code?: string
+  result: number
+  evidence?: string
+}
+
+const tableData = ref<ReportItem[]>([])
+const detailForm = ref<Partial<ReportItem>>({})
+const detailItems = ref<ReportCheckItem[]>([])
+
+function getResultType(result?: number): 'success' | 'primary' | 'warning' | 'info' | 'danger' {
+  if (result === undefined) return 'info'
+  const map: Record<number, 'success' | 'primary' | 'warning' | 'info' | 'danger'> = {
     0: 'success',
     1: 'warning',
     2: 'danger'
@@ -119,7 +139,8 @@ function getResultType(result: number) {
   return map[result] || 'info'
 }
 
-function getResultLabel(result: number) {
+function getResultLabel(result?: number) {
+  if (result === undefined) return '未知'
   const map: Record<number, string> = {
     0: '通过',
     1: '有条件通过',
@@ -133,10 +154,10 @@ async function fetchData() {
   try {
     const res = await getReportList({
       page: pagination.page,
-      page_size: pagination.pageSize,
+      limit: pagination.pageSize,
       overall_result: searchForm.overall_result || undefined
     })
-    tableData.value = res.data.data || []
+    tableData.value = res.data.list || []
     pagination.total = res.data.total || 0
   } catch (error) {
     console.error(error)
@@ -197,7 +218,7 @@ async function handleDelete(row: any) {
 }
 
 function handleQualityGate() {
-  router.push('/governance/quality-gate')
+  router.push('/module/governance/quality-gate')
 }
 
 onMounted(() => {

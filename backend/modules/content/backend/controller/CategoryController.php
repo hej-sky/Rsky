@@ -35,18 +35,6 @@ class CategoryController extends BaseController
         return $this->success($tree);
     }
 
-    protected function buildTree($data, $parentId = 0, $childrenKey = 'children')
-    {
-        $tree = [];
-        foreach ($data as $item) {
-            if ($item['parent_id'] == $parentId) {
-                $children = $this->buildTree($data, $item['id'], $childrenKey);
-                if ($children) {
-                    $item[$childrenKey] = $children;
-                }
-                $tree[] = $item;
-            }
-        }
-        return $tree;
-    }
+    // buildTree() 由 app\library\TreeBuilderTrait 统一提供。
+    // 历史实现在此重复定义且签名与父类不兼容（PHP 8 会直接 Fatal error），已移除。
 }

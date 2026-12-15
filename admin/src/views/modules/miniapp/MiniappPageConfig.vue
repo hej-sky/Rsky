@@ -31,8 +31,8 @@
       <el-divider content-position="left">H5 来源配置</el-divider>
 
       <el-form-item label="页面类型" prop="webview_type">
-        <el-radio-group v-model="form.webview_type">
-          <el-radio :value="null">纯原生页</el-radio>
+        <el-radio-group v-model="webviewTypeModel">
+          <el-radio :value="''">纯原生页</el-radio>
           <el-radio value="page">单页</el-radio>
           <el-radio value="content">内容</el-radio>
           <el-radio value="custom">自定义 URL</el-radio>
@@ -90,7 +90,7 @@
  * - 自定义 URL 类型直接输入完整 URL
  * - 分享设置支持独立配置标题/图片/描述
  */
-import { ref, reactive, watch, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
 
@@ -122,6 +122,19 @@ const form = reactive({
   share_image: '',
   share_desc: '',
   status: 1
+})
+
+/**
+ * 页面类型双向绑定
+ *
+ * el-radio-group 的 v-model 不接受 null，而业务上用 null 表示「纯原生页」，
+ * 这里用 computed 做一层 '' <-> null 的转换，提交时仍保持 null 语义。
+ */
+const webviewTypeModel = computed({
+  get: () => form.webview_type ?? '',
+  set: (val: string) => {
+    form.webview_type = val === '' ? null : val
+  }
 })
 
 const rules = {

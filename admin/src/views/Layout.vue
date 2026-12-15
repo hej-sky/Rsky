@@ -54,9 +54,13 @@
                   <span>{{ child.name }}</span>
                 </template>
                 <!-- 三级菜单项：最深层级的叶子节点；path 为空时不渲染（避免 hash 锚点导致整页刷新） -->
-                <el-menu-item v-for="grandchild in child.children" :key="grandchild.id" v-if="grandchild.path" :index="grandchild.path" @mouseenter="prefetchRoute(grandchild.path)">
-                  <span>{{ grandchild.name }}</span>
-                </el-menu-item>
+                <!-- 注意：v-if 不能与 v-for 写在同一个元素上（Vue 3 中 v-if 优先级高于 v-for，
+                     会引用到作用域外的变量导致渲染报错 / 后台白屏），必须用 template 包裹 -->
+                <template v-for="grandchild in child.children" :key="grandchild.id">
+                  <el-menu-item v-if="grandchild.path" :index="grandchild.path" @mouseenter="prefetchRoute(grandchild.path)">
+                    <span>{{ grandchild.name }}</span>
+                  </el-menu-item>
+                </template>
               </el-sub-menu>
               <!-- 二级叶子节点：直接渲染为可点击的菜单项 -->
               <el-menu-item v-else-if="child.path" :index="child.path" @mouseenter="prefetchRoute(child.path)">

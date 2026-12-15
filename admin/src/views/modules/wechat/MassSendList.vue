@@ -90,7 +90,7 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 
-const statusMap: Record<number, { text: string; type: string }> = {
+const statusMap: Record<number, { text: string; type: 'success' | 'primary' | 'warning' | 'info' | 'danger' }> = {
   0: { text: '待发送', type: 'info' },
   1: { text: '发送中', type: 'warning' },
   2: { text: '已发送', type: 'success' },

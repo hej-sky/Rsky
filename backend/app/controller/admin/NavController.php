@@ -3,6 +3,7 @@
 namespace app\controller\admin;
 
 use app\model\Nav;
+use app\library\QueryHelper;
 
 class NavController extends BaseController
 {
@@ -19,7 +20,7 @@ class NavController extends BaseController
         $query = Nav::order('listorder', 'asc')->order('catid', 'asc');
 
         if ($keyword) {
-            $escapedKeyword = str_replace(['%', '_'], ['\%', '\_'], $keyword);
+            $escapedKeyword = QueryHelper::escapeLike($keyword);
             $query->whereLike('catname|subtitle', '%' . $escapedKeyword . '%');
         }
         if ($status !== '') {

@@ -19,16 +19,16 @@
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
-const props = defineProps({
-  gaps: {
-    type: Array,
-    default: () => []
-  }
+withDefaults(defineProps<{
+  /** 差距条目列表（结构由后端 GovernanceStandardGaps 决定） */
+  gaps?: Array<Record<string, any>>
+}>(), {
+  gaps: () => []
 })
 
 const loading = ref(false)
 
-function handleMarkProcessed(row: any) {
+function handleMarkProcessed(_row: any) {
   ElMessage.success('已标记为已处理')
 }
 </script>

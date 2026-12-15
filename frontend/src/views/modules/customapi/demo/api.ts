@@ -49,7 +49,8 @@ export async function getCustomApiList<T = Record<string, any>>(
   params?: CustomApiParams,
 ): Promise<{ list: T[]; total: number; truncated?: boolean; max_rows?: number }> {
   const res = await getCustomApiData(ruleKey, params)
-  return res.data
+  // 泛型 T 用于调用方标注列表元素结构，这里做一次收窄断言
+  return res.data as { list: T[]; total: number; truncated?: boolean; max_rows?: number }
 }
 
 /**

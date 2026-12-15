@@ -66,8 +66,9 @@ class GuestbookController extends \app\BaseController
      */
     public function frontList()
     {
-        $page = request()->get('page', 1);
-        $limit = request()->get('limit', 10);
+        $page = max((int) request()->get('page', 1), 1);
+        // 限制每页条数，防护异常大的 limit 参数
+        $limit = min(max((int) request()->get('limit', 10), 1), 100);
 
         // 仅查询已审核通过的留言，前台不展示未审核内容
         $list = Guestbook::where('ischeck', 1)

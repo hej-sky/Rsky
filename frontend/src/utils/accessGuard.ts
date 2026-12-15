@@ -132,7 +132,7 @@ async function checkPageAccess(pageId: string | number, userId?: number): Promis
  */
 export async function accessGuard(
   to: RouteLocationNormalized,
-  from: RouteLocationNormalized,
+  _from: RouteLocationNormalized,
   next: NavigationGuardNext
 ): Promise<void> {
   const userStore = useUserStore()
@@ -235,7 +235,9 @@ export async function accessGuard(
     // 检查最低等级要求
     const requiredLevel = to.meta.requiredGroupLevel
     if (requiredLevel) {
-      const hasLevel = userStore.membershipInfo?.highest_group?.level >= requiredLevel
+      // 未加载到会员组（或 level 缺失）时按 0 处理，避免 undefined 参与比较
+      const currentLevel = Number(userStore.membershipInfo?.highest_group?.level ?? 0)
+      const hasLevel = currentLevel >= Number(requiredLevel)
       if (!hasLevel) {
         ElMessage.warning(`需要会员等级 >= ${requiredLevel} 才能访问此页面`)
         next({
