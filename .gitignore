@@ -68,3 +68,5 @@ composer.lock
 /.settings
 /.buildpath
 /.project
+# cmd 环境变量未展开时产生的垃圾目录（健壮性防御）
+%SystemDrive%/
