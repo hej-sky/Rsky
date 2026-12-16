@@ -710,6 +710,15 @@ Enter target directory [default: W:\RskyCMS]:
 
 ## 更新日志
 
+### v3.9.3 (2026-12-16)
+
+**小程序 H5 工作流完善：**
+
+- 打包任务新增 `deployTo`：H5 打包成功后自动同步到 `backend/public/h5-mini` 由后端托管；`manifest.json` 配置 `h5.router.base` 与部署路径一致，避免资源根路径引用导致白屏
+- 管理器新增第 4 项服务「小程序H5(开发)」（端口 5175，热重载）：`manifest.json` 配置 devServer 将 `/api` 代理到后端 8000，开发无跨域
+- `api.js` API 地址按平台默认化：H5 走同源 `/api/v1`（免配置），小程序支持 `.env` 覆盖（见 `.env.example`）
+- Sass 弃用告警治理：`vite.config.js` 用 `silenceDeprecations + quietDeps` 消除刷屏告警（uview-pro 仍用 `@import`，上游迁移后移除），H5 / 微信小程序双目标构建告警归零
+
 ### v3.9.2 (2026-12-16)
 
 **开发工具增强：**
