@@ -31,6 +31,7 @@ $DefaultConfig = @{
         @{ key='backend';  name='后端 API'; dir='backend';  port=8000; startCmd='php think run -p {port}';      upgradeCmd='composer update --no-interaction'; depsCheck='vendor/autoload.php'; depsInstall='composer install'; startDefault=$true },
         @{ key='admin';    name='后台管理'; dir='admin';    port=5173; startCmd='npm run dev -- --port {port}'; upgradeCmd='npm update'; depsCheck='node_modules'; depsInstall='npm ci'; startDefault=$true },
         @{ key='frontend'; name='前台展示'; dir='frontend'; port=5174; startCmd='npm run dev -- --port {port}'; upgradeCmd='npm update'; depsCheck='node_modules'; depsInstall='npm ci'; startDefault=$true }
+        @{ key='miniapp-h5-dev'; name='小程序H5(开发)'; dir='miniprogram'; port=5175; startCmd='npm run dev:h5'; upgradeCmd='npm update'; depsCheck='node_modules'; depsInstall='npm ci'; startDefault=$false }
     )
 }
 
@@ -44,6 +45,11 @@ function Read-Config {
         $raw = Get-Content -Path $ConfigPath -Raw -Encoding UTF8
         $cfg = $raw | ConvertFrom-Json
         if (-not $cfg.services -or $cfg.services.Count -eq 0) { throw 'empty services' }
+        # 兼容旧配置：services 缺少 miniapp-h5-dev 时追加（旧配置文件自动获得新服务）
+        if (-not ($cfg.services | Where-Object { $_.key -eq 'miniapp-h5-dev' })) {
+            $miniSvc = $DefaultConfig.services | Where-Object { $_.key -eq 'miniapp-h5-dev' }
+            if ($miniSvc) { $cfg.services += $miniSvc }
+        }
         # 兼容旧配置：缺少 builds 段时补默认值
         if (-not $cfg.builds) {
             $cfg | Add-Member -NotePropertyName builds -NotePropertyValue $DefaultConfig.builds

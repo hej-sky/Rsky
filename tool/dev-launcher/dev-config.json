@@ -62,6 +62,17 @@
             "startCmd": "npm run dev -- --port {port}",
             "port": 5174,
             "startDefault": true
+        },
+        {
+            "key": "miniapp-h5-dev",
+            "name": "小程序H5(开发)",
+            "dir": "miniprogram",
+            "port": 5175,
+            "startCmd": "npm run dev:h5",
+            "upgradeCmd": "npm update",
+            "depsCheck": "node_modules",
+            "depsInstall": "npm ci",
+            "startDefault": false
         }
     ]
 }

@@ -25,6 +25,17 @@
         "router": {
             "mode": "hash",
             "base": "/h5-mini/"
+        },
+        "devServer": {
+            "port": 5175,
+            "proxy": {
+                "/api": {
+                    "target": "http://localhost:8000",
+                    "changeOrigin": true,
+                    "secure": false
+                }
+            },
+            "disableHostCheck": true
         }
     }
 }

@@ -24,6 +24,7 @@
     [1] 后端 API     端口 8000  [空闲]  默认启动
     [2] 后台管理     端口 5173  [空闲]  默认启动
     [3] 前台展示     端口 5174  [空闲]  默认启动
+    [4] 小程序H5(开发) 端口 5175  [空闲]  手动启动
 ------------------------------------------------------------
   A  按配置启动全部（默认启动=是）
   B  选择服务启动（可多选，如 1,3）
@@ -42,7 +43,7 @@
 
 | 选项 | 功能 |
 |------|------|
-| **A** | 启动所有在配置里标记 `startDefault=true` 的服务 |
+| **A** | 启动所有在配置里标记 `startDefault=true` 的服务（小程序H5 开发服务默认不随 A 启动，按 B 单独启动） |
 | **B** | 输入编号（如 `1` 或 `1,3`）启动指定服务；支持空格/逗号分隔 |
 | **C** | 输入编号，按端口停止对应服务（用于清理残留进程） |
 | **D** | 输入编号或 `A`，在新窗口执行各服务的升级命令 |
@@ -89,6 +90,17 @@
       "depsCheck": "vendor/autoload.php",
       "depsInstall": "composer install",
       "startDefault": true
+    },
+    {
+      "key": "miniapp-h5-dev",
+      "name": "小程序H5(开发)",
+      "dir": "miniprogram",
+      "port": 5175,
+      "startCmd": "npm run dev:h5",
+      "upgradeCmd": "npm update",
+      "depsCheck": "node_modules",
+      "depsInstall": "npm ci",
+      "startDefault": false
     }
   ]
 }

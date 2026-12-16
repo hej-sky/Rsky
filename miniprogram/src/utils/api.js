@@ -8,8 +8,19 @@
  * - Promise 化接口
  */
 
-// API 基础路径，需根据实际部署修改
-const BASE_URL = 'https://your-domain.com/api/v1'
+// API 基础路径
+// 优先读取环境变量 VITE_API_BASE_URL（见 .env.example）；未配置时按平台取默认值：
+// - H5：默认同源 /api/v1（开发模式由 devServer.proxy 转发到后端；生产部署在 backend/public/h5-mini 由后端同域托管）
+// - 微信小程序：需完整地址（域名需在微信后台配置合法域名），未配置时为占位符，请务必在 .env 中设置
+// #ifdef H5
+const DEFAULT_BASE_URL = '/api/v1'
+// #endif
+// #ifndef H5
+const DEFAULT_BASE_URL = 'https://your-domain.com/api/v1'
+// #endif
+const BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL)
+  ? import.meta.env.VITE_API_BASE_URL
+  : DEFAULT_BASE_URL
 
 /**
  * 统一请求方法
