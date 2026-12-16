@@ -19,6 +19,7 @@
         "sourceDir": "{projectRoot}"
     },
     "version": 2,
+    "launchMode": "hidden",
     "builds": [
         {
             "key": "miniapp-h5",

@@ -294,7 +294,7 @@ cd ../frontend && npm install
 
 **方式〇：交互式开发管理器（最推荐，Windows）**
 
-双击项目根目录的 `start-all.bat`，打开交互式菜单，可单独/组合启动后端、后台、前台，自定义端口，按端口停止服务，一键升级依赖。默认端口 8000 / 5173 / 5174。配置见 `tool/dev-launcher/dev-config.json`，详见 [开发管理器文档](./tool/dev-launcher/README.md)。
+双击项目根目录的 `start-all.vbs`（推荐，零 cmd 闪现；`start-all.bat` 为兼容入口），打开 GUI 启动器，可勾选启动后端、后台、前台，按端口停止服务，查看日志、备份、打包和一键升级依赖。关闭窗口时会按服务运行状态弹窗选择“退出并停服务 / 仅退出 / 取消”。默认端口 8000 / 5173 / 5174。配置见 `tool/dev-launcher/dev-config.json`，详见 [开发管理器文档](./tool/dev-launcher/README.md)。
 
 **其它启动脚本**：`tool/start-dev/` 下也保留了固定三服务启动脚本（Python / Bat / Shell），可自动同时拉起后端（8000）、后台（5173）、前台（5174）：
 

@@ -9,9 +9,10 @@
 | 工具名称 | 目录/文件 | 说明 |
 |---------|-----------|------|
 | CMS名称批量替换工具 | `rename_cms/` | 一键替换整个CMS项目名称，支持完全替换和保留版权两种模式 |
-| 开发管理器（推荐） | 根目录 `start-all.bat` + `dev-launcher/` | 交互式：单项/多项启动、端口自定义、按端口停止、一键升级，详见 [dev-launcher/README.md](./dev-launcher/README.md) |
+| 开发管理器（推荐） | 根目录 `start-all.vbs` / `start-all.bat` + `dev-launcher/` | GUI 启动器：双击 VBS 零 cmd 闪现，BAT 为兼容入口；支持勾选服务、启动/停止/升级、日志、备份、打包，关闭按钮可弹窗选择处理方式，详见 [dev-launcher/README.md](./dev-launcher/README.md) |
 | 开发环境启动工具（旧） | `start-dev/` | 一键启动后端、前台、后台三个开发服务 |
 | 前端打包部署工具 | `build-deploy/` | 一键构建 admin 和 frontend 项目并部署到 backend/public |
+| Nginx 站点配置 | `conf/` | 本地 FlyEnv 与线上宝塔环境的 Nginx 虚拟主机配置示例，路径需按实际环境调整 |
 | Mock微信授权测试 | `mock-wechat/` | 本地开发环境模拟微信授权登录流程，无需真实公众号配置 |
 | PHPUnit单元测试（集成） | `phpunit-tests/` | 后端插件控制器、路由配置的集成测试 |
 | PHPUnit单元测试（纯单元） | `phpunit-unit-tests/` | 后端核心服务的纯逻辑单元测试，不依赖数据库 |
@@ -597,6 +598,10 @@ tool/
 │   └── start-dev.sh                       # Linux/macOS版本
 ├── build-deploy/                          # 前端打包部署工具
 │   └── build-and-deploy.ps1               # PowerShell脚本
+├── conf/                                  # Nginx站点配置示例（路径需按实际环境调整）
+│   ├── group-rsky.com.conf                # 本地 FlyEnv 站点配置（Windows 路径）
+│   ├── home-rsky.com.conf                 # 本地 FlyEnv 站点配置（Windows 路径）
+│   └── linux-rsky.cn.conf                 # 线上宝塔站点配置（Linux 路径）
 ├── mock-wechat/                           # Mock微信授权测试
 │   ├── README.md
 │   └── mock-wechat-test.html              # 可视化测试页面
