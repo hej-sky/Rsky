@@ -313,7 +313,7 @@ layui.define(['element', 'layer'], function(exports) {
           store.logout();
           layer.msg('退出成功', { icon: 1 });
           setTimeout(function() {
-            location.href = 'login.html';
+            location.href = '/admin-layui/login.html';
           }, 1000);
           layer.close(index);
         });

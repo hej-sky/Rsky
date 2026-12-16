@@ -298,7 +298,7 @@
           /* 延迟跳转到登录页，给用户时间看到提示 */
           setTimeout(function() {
             RskyCMSAdmin.store.logout();
-            parent.location.href = 'login.html';
+            parent.location.href = '/admin-layui/login.html';
           }, 1500);
         }).catch(function(err) {
           layer.msg(err.message || '密码修改失败', { icon: 2 });

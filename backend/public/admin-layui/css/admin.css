@@ -375,3 +375,134 @@
   padding: 15px 0;
   text-align: right;
 }
+
+/* ============================================================
+   视觉精修（对齐 admin-cdn / Vue 版设计语言）
+   主题色 667eea→764ba2；卡片化、圆角、柔和阴影
+   ============================================================ */
+
+/* ---------- 主题变量 ---------- */
+:root {
+  --rs-primary: #667eea;
+  --rs-primary-2: #764ba2;
+  --rs-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --rs-radius: 8px;
+  --rs-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  --rs-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.10);
+}
+
+/* ---------- 主色统一：layui 默认绿色 → 主题紫 ---------- */
+.layui-btn {
+  background-color: #667eea !important;
+  border-radius: 6px;
+  transition: box-shadow 0.2s ease, opacity 0.2s ease;
+}
+.layui-btn:hover { opacity: 0.88; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.35); }
+.layui-btn-primary { background: #fff !important; color: #606266 !important; border: 1px solid #dcdfe6; }
+.layui-btn-primary:hover { border-color: #667eea !important; color: #667eea !important; box-shadow: none; }
+.layui-btn-danger { background-color: #f56c6c !important; }
+.layui-btn-warm { background-color: #e6a23c !important; }
+.layui-btn-disabled, .layui-btn-disabled:active, .layui-btn-disabled:hover { background-color: #c0c4cc !important; }
+
+/* 分页 */
+.layui-laypage .layui-laypage-curr .layui-laypage-em { background-color: #667eea !important; border-radius: 4px; }
+.layui-laypage a, .layui-laypage span { border-radius: 4px; margin: 0 2px; }
+.layui-laypage a:hover { color: #667eea !important; }
+.layui-laypage select, .layui-laypage input { border-radius: 4px !important; }
+
+/* 表单控件聚焦色 */
+.layui-form-checkbox[lay-skin="primary"] > i { border-color: #dcdfe6; }
+.layui-form-checked[lay-skin="primary"] > i { background-color: #667eea !important; border-color: #667eea !important; }
+.layui-form-onswitch { background-color: #667eea !important; }
+.layui-form-radio > i:hover, .layui-form-radioed > i { color: #667eea !important; }
+.layui-input:focus, .layui-textarea:focus, .layui-select:focus { border-color: #667eea !important; box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.15); }
+.layui-laydate .laydate-day-mark { background: rgba(102, 126, 234, 0.1); }
+.layui-laydate td.layui-this, .layui-laydate td.layui-this:hover { background: #667eea !important; }
+
+/* ---------- 卡片化 ---------- */
+.layui-card {
+  border-radius: var(--rs-radius);
+  box-shadow: var(--rs-shadow);
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+.layui-card:hover { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.09); }
+.layui-card-header { font-weight: 600; color: #303133; }
+
+/* 统计卡片：渐变数值 + hover 抬升 */
+.stat-card { cursor: default; position: relative; overflow: hidden; }
+.stat-card::after {
+  content: '';
+  position: absolute; right: -24px; bottom: -34px;
+  width: 110px; height: 110px; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(102, 126, 234, 0.16), transparent 70%);
+  pointer-events: none;
+}
+.stat-card:hover { transform: translateY(-3px); box-shadow: var(--rs-shadow-hover); }
+.stat-card .stat-label { letter-spacing: 0.5px; }
+.stat-card .stat-value {
+  background: var(--rs-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ---------- 侧栏精修 ---------- */
+.layui-side .layui-nav .layui-nav-item a,
+.layui-side .layui-nav .layui-nav-child dd a { margin: 2px 8px; border-radius: 6px; }
+.layui-side .layui-nav .layui-nav-item a { height: 44px; line-height: 44px; }
+.layui-side .layui-nav .layui-nav-child dd a { height: 40px; line-height: 40px; }
+.layui-side .layui-nav .layui-this a,
+.layui-side .layui-nav .layui-nav-itemed > a {
+  background: var(--rs-gradient) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+.layui-side .layui-nav-bar, .layui-side .layui-nav-more { display: none; }
+
+/* ---------- 搜索栏 / 容器 ---------- */
+.page-container { padding: 16px; }
+.search-bar { border-radius: var(--rs-radius); box-shadow: var(--rs-shadow); }
+
+/* 表格圆角 */
+.layui-table-view, .layui-table-box, .layui-table { border-radius: 6px; }
+.layui-table thead tr, .layui-table-view .layui-table-header { background: #fafbfc; }
+.layui-table th { color: #606266; font-weight: 600; }
+.layui-table tbody tr:hover, .layui-table-hover { background: #f6f8ff !important; }
+
+/* ---------- 标签页（多页签框架） ---------- */
+.layui-tab-title li.layui-this { color: #667eea !important; background: transparent; }
+.layui-tab-title li.layui-this:after {
+  display: block !important;
+  background: var(--rs-gradient) !important;
+  height: 3px; border-radius: 2px;
+}
+.layui-tab-title li:hover { color: #667eea; }
+
+/* 徽标 / 面包屑细节 */
+.layui-badge { background-color: #667eea; }
+.layui-carousel-ind ul li { background-color: #c0c4cc; }
+.layui-carousel-ind ul li.layui-this { background-color: #667eea; }
+
+/* 弹层圆角 */
+.layui-layer { border-radius: 10px !important; overflow: hidden; }
+.layui-layer-title { background: #fff !important; color: #303133 !important; font-weight: 600; border-bottom: 1px solid #f0f0f0 !important; }
+.layui-layer-btn .layui-layer-btn0 { background-color: #667eea !important; border-color: #667eea !important; border-radius: 6px; }
+.layui-layer-btn .layui-layer-btn1 { border-radius: 6px; }
+
+/* 滚动条（webkit） */
+.layui-side::-webkit-scrollbar, .page-container::-webkit-scrollbar { width: 6px; }
+.layui-side::-webkit-scrollbar-thumb, .page-container::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+body::-webkit-scrollbar { width: 8px; }
+body::-webkit-scrollbar-thumb { background: #d0d3dc; border-radius: 4px; }
+body::-webkit-scrollbar-thumb:hover { background: #b8bcc8; }
+
+/* 页面入场动画 */
+.page-container { animation: rs-page-in 0.24s cubic-bezier(0.22, 0.61, 0.36, 1); }
+@keyframes rs-page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 空状态提示 */
+.rsky-empty { text-align: center; padding: 48px 20px; color: #909399; }
+.rsky-empty .layui-icon { font-size: 44px; color: #d0d3dc; display: block; margin-bottom: 12px; }

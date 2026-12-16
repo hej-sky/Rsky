@@ -50,14 +50,21 @@ export async function ensureLogin() {
 
   // 调用 uni.login 获取微信登录凭证 code
   // 编译到 mp-weixin 时自动转为 wx.login
-  const [err, loginRes] = await uni.login({ provider: 'weixin' })
-  if (err) {
-    console.error('uni.login 失败:', err)
+  // 注意：手动 promisify（uni.login 不传回调时部分平台返回的 Promise 结构不稳定，
+  //       之前用 [err, res] 数组解构会抛 TypeError，导致登录必然失败）
+  const loginRes = await new Promise((resolve, reject) => {
+    uni.login({
+      provider: 'weixin',
+      success: resolve,
+      fail: reject
+    })
+  }).catch((e) => {
+    console.error('uni.login 失败:', e)
     throw new Error('微信登录失败')
-  }
+  })
 
   // 将 code 发送到后端，换取 JWT token
-  const res = await api.post('/miniappuser/login', { code: loginRes.code })
+  const res = await api.post('/miniapp/login', { code: loginRes.code })
   token = res.data.token
 
   // 存储 token 和用户信息到本地

@@ -113,7 +113,7 @@ window.RskyCMSAdmin = window.RskyCMSAdmin || {};
           store.logout();
           layer.msg('登录已过期，请重新登录', { icon: 2 });
           setTimeout(function() {
-            parent.location.href = 'login.html';
+            parent.location.href = '/admin-layui/login.html';
           }, 1000);
           return Promise.reject(new Error('未登录'));
         }
@@ -141,7 +141,7 @@ window.RskyCMSAdmin = window.RskyCMSAdmin || {};
           store.logout();
           layer.msg('登录已过期，请重新登录', { icon: 2 });
           setTimeout(function() {
-            parent.location.href = 'login.html';
+            parent.location.href = '/admin-layui/login.html';
           }, 1000);
           return Promise.reject(new Error('未登录'));
         }

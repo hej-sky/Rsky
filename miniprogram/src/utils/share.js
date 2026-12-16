@@ -43,7 +43,7 @@ export function useShareMessage(getPageId) {
       }
 
       try {
-        const res = await api.get(`/miniappshare/config?page_id=${pageId}`)
+        const res = await api.get(`/miniapp/share-config?page_id=${pageId}`)
         return {
           title: res.data.title,
           path: res.data.path,

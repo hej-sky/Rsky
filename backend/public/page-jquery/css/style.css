@@ -929,3 +929,77 @@ a {
   .feedback-header { flex-direction: column; gap: 12px; }
   .feedback-meta { align-items: flex-start; flex-direction: row; gap: 12px; }
 }
+
+/* ============================================================
+   主题统一（Bootstrap 5.3 变量覆盖）：主色对齐全站紫
+   ============================================================ */
+:root {
+  --rs-primary: #667eea;
+  --rs-primary-2: #764ba2;
+  --rs-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --bs-primary: #667eea;
+  --bs-primary-rgb: 102, 126, 234;
+  --bs-link-color: #667eea;
+  --bs-link-hover-color: #764ba2;
+}
+
+.btn-primary {
+  --bs-btn-bg: #667eea;
+  --bs-btn-border-color: #667eea;
+  --bs-btn-hover-bg: #5a6fd8;
+  --bs-btn-hover-border-color: #5a6fd8;
+  --bs-btn-active-bg: #5264cc;
+  --bs-btn-active-border-color: #5264cc;
+  --bs-btn-disabled-bg: #9aa5ef;
+  --bs-btn-disabled-border-color: #9aa5ef;
+}
+#loginBtn, .btn-gradient {
+  background: var(--rs-gradient) !important;
+  border: none !important;
+  box-shadow: 0 4px 14px rgba(102, 126, 234, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+#loginBtn:hover, .btn-gradient:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(102, 126, 234, 0.45);
+  opacity: 0.95;
+}
+/* 微信登录按钮：微信品牌绿 */
+.btn-success {
+  --bs-btn-bg: #07c160;
+  --bs-btn-border-color: #07c160;
+  --bs-btn-hover-bg: #06ad56;
+  --bs-btn-hover-border-color: #06ad56;
+}
+
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+  border-color: #667eea;
+  box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.18);
+}
+.form-check-input:checked { background-color: #667eea; border-color: #667eea; }
+.form-check-input:checked[type="checkbox"] { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e"); }
+
+.text-primary { color: #667eea !important; }
+.bg-primary { background-color: #667eea !important; }
+.badge.text-bg-primary { background-color: #667eea !important; }
+a { color: #667eea; }
+a:hover { color: #764ba2; }
+
+.nav-link.active, .nav-link:hover, .nav-tabs .nav-link.active { color: #667eea !important; }
+.nav-tabs .nav-link.active { border-bottom-color: #667eea; }
+
+.pagination .page-link { color: #667eea; border-radius: 6px; margin: 0 2px; }
+.pagination .page-item.active .page-link { background: var(--rs-gradient); border-color: transparent; }
+.pagination .page-link:focus { box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.18); }
+
+.card { border-radius: 10px; border: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06); }
+.card-header { background: #fff; font-weight: 600; border-bottom: 1px solid #f0f0f0; }
+
+.btn { border-radius: 6px; }
+.alert-primary { background: rgba(102,126,234,0.08); color: #5264cc; border-color: rgba(102,126,234,0.25); }
+.spinner-border-sm { color: #fff; }
+
+/* 滚动条 */
+body::-webkit-scrollbar { width: 8px; }
+body::-webkit-scrollbar-thumb { background: #d0d3dc; border-radius: 4px; }
+body::-webkit-scrollbar-thumb:hover { background: #b8bcc8; }

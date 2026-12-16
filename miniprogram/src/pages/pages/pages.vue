@@ -58,7 +58,7 @@ async function loadPages() {
   loading.value = true
   try {
     await ensureLogin()
-    const res = await api.get('/miniapppage/pages')
+    const res = await api.get('/miniapp/pages')
     pageList.value = res.data || []
   } catch (e) {
     console.error('加载页面列表失败:', e)

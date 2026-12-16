@@ -65,7 +65,7 @@ window.RskyCMSAdmin = window.RskyCMSAdmin || {};
 
     checkAuth() {
       if (!this._token) {
-        window.location.href = 'login.html';
+        window.location.href = '/admin-cdn/login.html';
         throw new Error('未登录');
       }
     }

@@ -40,7 +40,7 @@ onMounted(async () => {
     await ensureLogin()
     user.value = getCurrentUser()
     // 获取公开配置（小程序名称）
-    const res = await api.get('/miniappconfig/public')
+    const res = await api.get('/miniapp/public-config')
     if (res.data?.miniapp_name) {
       appName.value = res.data.miniapp_name
     }

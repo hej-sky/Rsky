@@ -111,7 +111,7 @@ window.RskyCMSAdmin = window.RskyCMSAdmin || {};
         if (response.status === 401) {
           store.logout();
           ElementPlus.ElMessage.error('登录已过期，请重新登录');
-          window.location.href = 'login.html';
+          window.location.href = '/admin-cdn/login.html';
           return Promise.reject(new Error('未登录'));
         }
         if (response.status === 500) {
@@ -137,7 +137,7 @@ window.RskyCMSAdmin = window.RskyCMSAdmin || {};
         if (res.code === 401 || res.type === 'unauthorized' || res.type === 'login_required') {
           store.logout();
           ElementPlus.ElMessage.error('登录已过期，请重新登录');
-          window.location.href = 'login.html';
+          window.location.href = '/admin-cdn/login.html';
           return Promise.reject(new Error('未登录'));
         }
         if (res.type === 'wechat_service_disabled' || res.type === 'wechat_config_missing') {

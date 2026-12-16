@@ -25,6 +25,7 @@ export function request(method, url, data = {}) {
     uni.request({
       url: BASE_URL + url,
       method,
+      timeout: 15000,
       data,
       header: {
         'Content-Type': 'application/json',
@@ -33,11 +34,11 @@ export function request(method, url, data = {}) {
       success: (res) => {
         if (res.statusCode === 200) {
           const responseData = res.data
-          // 后端统一响应格式：{ code: 0, msg: '', data: {} }
+          // 后端统一响应格式：{ code: 200, message: 'success', data: {} }
           if (responseData.code === 0 || responseData.code === 200) {
             resolve(responseData)
           } else {
-            uni.showToast({ title: responseData.msg || '请求失败', icon: 'none' })
+            uni.showToast({ title: responseData.message || responseData.msg || '请求失败', icon: 'none' })
             reject(responseData)
           }
         } else if (res.statusCode === 401) {

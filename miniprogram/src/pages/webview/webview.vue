@@ -2,7 +2,10 @@
   <view class="webview-container">
     <!-- #ifdef H5 -->
     <!-- H5端：使用无界微前端嵌入 RskyCMS 前台 H5 页面 -->
-    <u-loading-page v-if="loading" loading-text="正在加载页面..." />
+    <view v-if="loading" class="loading-wrapper">
+      <u-loading mode="circle" />
+      <text class="loading-text">正在加载页面...</text>
+    </view>
     <view v-else id="wujie-container" :style="{ height: windowHeight + 'px' }" />
     <!-- #endif -->
 
@@ -64,7 +67,7 @@ onLoad(async (query) => {
 
   try {
     // 关键代码：从后端获取 webview URL 和无界配置
-    const res = await api.get(`/miniappwebview/resolve?page_id=${query.id}`)
+    const res = await api.get(`/miniapp/webview-resolve?page_id=${query.id}`)
     h5Url.value = res.data.url
 
     // #ifdef H5

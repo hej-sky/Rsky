@@ -249,7 +249,7 @@ RskyCMSAdmin.PATH_FILE_MAP = {
             }).then(() => {
               store.logout();
               ElementPlus.ElMessage.success('退出成功');
-              window.location.href = 'login.html';
+              window.location.href = '/admin-cdn/login.html';
             }).catch(() => {});
           } else if (command === 'profile') {
             window.location.href = 'admin-profile.html';
