@@ -9,7 +9,8 @@
 | 工具名称 | 目录/文件 | 说明 |
 |---------|-----------|------|
 | CMS名称批量替换工具 | `rename_cms/` | 一键替换整个CMS项目名称，支持完全替换和保留版权两种模式 |
-| 开发环境启动工具 | `start-dev/` | 一键启动后端、前台、后台三个开发服务 |
+| 开发管理器（推荐） | 根目录 `start-all.bat` + `dev-launcher/` | 交互式：单项/多项启动、端口自定义、按端口停止、一键升级，详见 [dev-launcher/README.md](./dev-launcher/README.md) |
+| 开发环境启动工具（旧） | `start-dev/` | 一键启动后端、前台、后台三个开发服务 |
 | 前端打包部署工具 | `build-deploy/` | 一键构建 admin 和 frontend 项目并部署到 backend/public |
 | Mock微信授权测试 | `mock-wechat/` | 本地开发环境模拟微信授权登录流程，无需真实公众号配置 |
 | PHPUnit单元测试（集成） | `phpunit-tests/` | 后端插件控制器、路由配置的集成测试 |
@@ -20,7 +21,7 @@
 | 全量检查脚本 | `tests/` | 项目全量检查脚本，用于代码变更后系统性检查 |
 | SQL格式转换工具 | `sql-converter/` | MySQL 5.7 导出的 SQL 转换为 MySQL 5.5.62 兼容格式 |
 | Postman接口测试 | `api-tests/` | Postman API 接口测试集合文件 |
-| 批量复制工具 | `batch_copy.bat` | 批量复制目录，自动排除指定文件夹并创建时间戳目录 |
+| 批量复制工具 | 根目录 `batch_copy.bat` | 批量复制目录，自动排除指定文件夹并创建时间戳目录 |
 
 ---
 
@@ -549,7 +550,7 @@ newman run tool/api-tests/RSky_CMS_API_Tests.postman_collection.json
 
 ---
 
-### 12. 批量复制工具 (`batch_copy.bat`)
+### 12. 批量复制工具（项目根目录 `batch_copy.bat`）
 
 #### 📋 功能说明
 
@@ -564,14 +565,14 @@ newman run tool/api-tests/RSky_CMS_API_Tests.postman_collection.json
 #### 🚀 使用方法
 
 ```
-双击 tool/batch_copy.bat
+双击项目根目录的 batch_copy.bat
 ```
 
 #### ⚠️ 注意事项
 
 1. **环境要求**：Windows 系统，需要 `robocopy` 命令（Windows 自带）
 2. **默认路径**：
-   - 源目录：`D:\gitee\rsky-cms`
+   - 源目录：脚本所在的项目根目录（自动定位，无需改脚本）
    - 目标目录：`W:\RskyCMS`
 
 ---
@@ -581,13 +582,16 @@ newman run tool/api-tests/RSky_CMS_API_Tests.postman_collection.json
 ```
 tool/
 ├── README.md                              # 本说明文档
-├── batch_copy.bat                         # 批量复制工具
 ├── bookmarks_2026_6_3.html                # 浏览器书签文件
 ├── rename_cms/                            # CMS名称批量替换工具
 │   ├── README.md
 │   ├── rename_cms.py                      # Python主脚本
 │   └── rename_cms.bat                     # Windows批处理入口
-├── start-dev/                             # 开发环境启动工具
+├── dev-launcher/                          # 开发管理器核心（交互式，推荐）
+│   ├── README.md
+│   ├── dev-manager.ps1                    # PowerShell 核心逻辑
+│   └── dev-config.json                    # 可自定义端口/命令/默认启动项
+├── start-dev/                             # 开发环境启动工具（旧）
 │   ├── start-dev.bat                      # Windows版本
 │   ├── start-dev.py                       # Python跨平台版本
 │   └── start-dev.sh                       # Linux/macOS版本

@@ -1,0 +1,38 @@
+﻿{
+    "version":  2,
+    "services":  [
+                     {
+                         "depsCheck":  "vendor/autoload.php",
+                         "key":  "backend",
+                         "dir":  "backend",
+                         "upgradeCmd":  "composer update --no-interaction",
+                         "name":  "后端 API",
+                         "depsInstall":  "composer install",
+                         "startCmd":  "php think run -p {port}",
+                         "port":  8000,
+                         "startDefault":  true
+                     },
+                     {
+                         "depsCheck":  "node_modules",
+                         "key":  "admin",
+                         "dir":  "admin",
+                         "upgradeCmd":  "npm update",
+                         "name":  "后台管理",
+                         "depsInstall":  "npm ci",
+                         "startCmd":  "npm run dev -- --port {port}",
+                         "port":  5173,
+                         "startDefault":  true
+                     },
+                     {
+                         "depsCheck":  "node_modules",
+                         "key":  "frontend",
+                         "dir":  "frontend",
+                         "upgradeCmd":  "npm update",
+                         "name":  "前台展示",
+                         "depsInstall":  "npm ci",
+                         "startCmd":  "npm run dev -- --port {port}",
+                         "port":  5174,
+                         "startDefault":  true
+                     }
+                 ]
+}

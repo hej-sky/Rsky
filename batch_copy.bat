@@ -9,8 +9,8 @@ echo.
 echo [INFO] Current time: %date% %time%
 echo.
 
-:: Set default source directory
-set "DEFAULT_SOURCE=D:\gitee\rsky-cms"
+:: Set default source directory = this script's folder (project root), no hardcoded path
+for %%I in ("%~dp0.") do set "DEFAULT_SOURCE=%%~fI"
 set "SOURCE_DIR=%DEFAULT_SOURCE%"
 set /p "INPUT=Enter source directory [default: %DEFAULT_SOURCE%]: "
 if "%INPUT%"=="" (

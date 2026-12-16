@@ -26,6 +26,7 @@ RskyCMS 是一个功能完善的内容管理系统，采用前后端分离架构
 | [docs/optimization-plan.md](./docs/optimization-plan.md) | 历次优化方案与收益汇总（三阶段） |
 | [docs/project-audit-2026-12.md](./docs/project-audit-2026-12.md) | 2026-12 全量审查报告：问题分级、改动明细、验证记录、待办事项 |
 | [tool/README.md](./tool/README.md) | 开发/测试/部署/维护工具说明 |
+| [tool/dev-launcher/README.md](./tool/dev-launcher/README.md) | 交互式开发管理器：单项/多项启动、端口自定义、停止服务、一键升级 |
 | `.trae/documents/` | 权限细化、操作日志、验证清单等专项实施文档 |
 
 ## 项目结构
@@ -310,7 +311,11 @@ cd ../frontend && npm install
 
 ### 3. 快速启动（推荐）
 
-启动脚本位于 `tool/start-dev/`，可自动同时拉起后端（8000）、后台（5173）、前台（5174）三个服务：
+**方式〇：交互式开发管理器（最推荐，Windows）**
+
+双击项目根目录的 `start-all.bat`，打开交互式菜单，可单独/组合启动后端、后台、前台，自定义端口，按端口停止服务，一键升级依赖。默认端口 8000 / 5173 / 5174。配置见 `tool/dev-launcher/dev-config.json`，详见 [开发管理器文档](./tool/dev-launcher/README.md)。
+
+**其它启动脚本**：`tool/start-dev/` 下也保留了固定三服务启动脚本（Python / Bat / Shell），可自动同时拉起后端（8000）、后台（5173）、前台（5174）：
 
 #### 方式一：跨平台 Python 脚本（推荐）
 
@@ -674,11 +679,11 @@ cd tool\build-deploy
 
 | 工具文件 | 功能说明 |
 |---------|---------|
-| tool/batch_copy.bat | 批量复制目录工具，自动排除指定文件夹，创建时间戳目录 |
+| batch_copy.bat（根目录） | 批量复制目录工具，自动排除指定文件夹，创建时间戳目录 |
 
 #### 使用说明
 
-双击运行 `tool/batch_copy.bat` 脚本，按提示输入目录路径：
+双击运行项目根目录的 `batch_copy.bat` 脚本，按提示输入目录路径：
 
 ```
 ========================================
@@ -687,7 +692,7 @@ cd tool\build-deploy
 
 [INFO] Current time: 2026-05-26 14:30:25
 
-Enter source directory [default: D:\gitee\rsky-cms]: 
+Enter source directory [default: 脚本所在的项目根目录]: 
 Enter target directory [default: W:\RskyCMS]: 
 
 [INFO] Starting copy...
@@ -704,6 +709,16 @@ Enter target directory [default: W:\RskyCMS]:
 - 复制完成后等待用户确认才关闭窗口
 
 ## 更新日志
+
+### v3.9.2 (2026-12-16)
+
+**开发工具增强：**
+
+- 新增交互式开发管理器：根目录 `start-all.bat` + `tool/dev-launcher/`（PowerShell 5.1，无第三方依赖）
+  - 单项/多项启动、按端口停止、一键升级依赖、启动前环境/依赖/端口预检
+  - 端口与启动/升级命令可在 `dev-config.json` 自定义，菜单内也可改，支持一键恢复默认
+- `tool/batch_copy.bat` 移至项目根目录，默认源目录改为脚本自定位（不再写死绝对路径）
+- 补充开发管理器文档 `tool/dev-launcher/README.md`，同步更新 README / tool/README 引用
 
 ### v3.9.1 (2026-12-15)
 
