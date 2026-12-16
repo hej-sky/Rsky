@@ -19,7 +19,7 @@ $ConfigPath = Join-Path $ScriptDir 'dev-config.json'
 $DefaultConfig = @{
     version = 2
     builds = @(
-        @{ key='miniapp-h5'; name='小程序H5包'; dir='miniprogram'; cmd='npm run build:h5'; output='miniprogram/dist/build/h5' }
+        @{ key='miniapp-h5'; name='小程序H5包'; dir='miniprogram'; cmd='npm run build:h5'; output='miniprogram/dist/build/h5'; deployTo='backend/public/h5-mini' }
     )
     backup = @{
         sourceDir = '{projectRoot}'
@@ -380,7 +380,17 @@ function Show-BuildMenu($cfg) {
             Write-Host "  [..] 正在打包：$($b.name)" -ForegroundColor Yellow
             # 新窗口执行，结束后显示结果并暂停，便于查看日志
             $windowTitle = "RskyCMS 打包 - $($b.name)"
-            Start-Process cmd -ArgumentList "/k", "title $windowTitle && cd /d `"$dir`" && echo [任务] $($b.cmd) && $($b.cmd) && echo. && echo [OK] 打包完成，产物见上方输出/配置的 output 目录 && pause || (echo. && echo [X] 打包失败，请查看上方日志 && pause)"
+
+            # 自动部署段：配置了 deployTo 时，打包成功后用 robocopy /MIR 同步到部署目录
+            # 注意 robocopy 退出码 <8 才是成功（1 表示有文件复制），不能用 && 判断
+            $deployPart = ''
+            if ($b.deployTo) {
+                $deployDir = Join-Path $ProjectRoot $b.deployTo
+                $outDir = Join-Path $ProjectRoot $b.output
+                $deployPart = " && echo. && echo [部署] 同步产物到 $deployDir ... && robocopy `"$outDir`" `"$deployDir`" /MIR /NFL /NDL /NJH /NJS /NP & if errorlevel 8 (echo [X] 自动部署失败，请查看上方 robocopy 日志) else (echo [OK] 已部署：可通过后端站点直接访问)"
+            }
+
+            Start-Process cmd -ArgumentList "/k", "title $windowTitle && cd /d `"$dir`" && echo [任务] $($b.cmd) && $($b.cmd) && echo. && echo [OK] 打包完成$deployPart && pause || (echo. && echo [X] 打包失败，请查看上方日志 && pause)"
         }
         Write-Host '  [OK] 已在新窗口启动打包任务，完成后窗口会暂停显示结果' -ForegroundColor Green
         return

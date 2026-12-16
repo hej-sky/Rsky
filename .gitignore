@@ -35,7 +35,8 @@ frontend/.env.local
 frontend/.env.*.local
 
 # 阶段性审查/优化报告：本地保留，不随仓库分发
-/docs/
+# 小程序 H5 打包产物（由开发管理器打包任务自动生成/部署，不入库）
+/backend/public/h5-mini/
 
 # IDE
 .idea/

@@ -25,7 +25,8 @@
             "name": "小程序H5包",
             "dir": "miniprogram",
             "cmd": "npm run build:h5",
-            "output": "miniprogram/dist/build/h5"
+            "output": "miniprogram/dist/build/h5",
+            "deployTo": "backend/public/h5-mini"
         }
     ],
     "services": [

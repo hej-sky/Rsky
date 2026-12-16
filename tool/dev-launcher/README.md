@@ -68,7 +68,8 @@
       "name": "小程序H5包",
       "dir": "miniprogram",
       "cmd": "npm run build:h5",
-      "output": "miniprogram/dist/build/h5"
+      "output": "miniprogram/dist/build/h5",
+      "deployTo": "backend/public/h5-mini"
     }
   ],
   "backup": {
@@ -121,8 +122,11 @@
 | `name` | 菜单中显示的名称 |
 | `dir` | 相对项目根目录的执行目录 |
 | `cmd` | 打包命令（在新窗口执行，结束后暂停以便查看日志） |
-| `output` | 产物目录（仅作提示展示） |
+| `output` | 产物目录（相对项目根） |
+| `deployTo` | 可选。打包成功后自动用 robocopy /MIR 同步到该目录（相对项目根），方便后端直接托管 |
 
+> **H5 部署注意**：`deployTo` 指向子目录（如 `backend/public/h5-mini`）时，必须把 `miniprogram/src/manifest.json` 的 `h5.router.base` 设为同名的 `/h5-mini/`，否则产物资源按根路径引用，部署后整页白屏。`backend/public/h5-mini` 属于构建产物，已在根 `.gitignore` 中忽略。
+>
 > 可按需追加任务，例如小程序微信包：`{ "key": "miniapp-mp", "name": "微信小程序包", "dir": "miniprogram", "cmd": "npm run build:mp-weixin", "output": "miniprogram/dist/build/mp-weixin" }`。
 
 ### 备份/复制子菜单（G）

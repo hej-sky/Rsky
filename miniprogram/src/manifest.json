@@ -1,29 +1,30 @@
 {
-  "name": "RskyCMS小程序",
-  "appid": "",
-  "description": "RskyCMS 微信小程序端",
-  "versionName": "1.0.0",
-  "versionCode": "100",
-  "transformPx": false,
-  "mp-weixin": {
+    "name": "RskyCMS小程序",
     "appid": "",
-    "setting": {
-      "urlCheck": true,
-      "es6": true,
-      "postcss": true,
-      "minified": true
+    "description": "RskyCMS 微信小程序端",
+    "versionName": "1.0.0",
+    "versionCode": "100",
+    "transformPx": false,
+    "mp-weixin": {
+        "appid": "",
+        "setting": {
+            "urlCheck": true,
+            "es6": true,
+            "postcss": true,
+            "minified": true
+        },
+        "usingComponents": true,
+        "permission": {
+            "scope.userLocation": {
+                "desc": "用于小程序定位功能"
+            }
+        }
     },
-    "usingComponents": true,
-    "permission": {
-      "scope.userLocation": {
-        "desc": "用于小程序定位功能"
-      }
+    "h5": {
+        "title": "RskyCMS",
+        "router": {
+            "mode": "hash",
+            "base": "/h5-mini/"
+        }
     }
-  },
-  "h5": {
-    "title": "RskyCMS",
-    "router": {
-      "mode": "hash"
-    }
-  }
 }
