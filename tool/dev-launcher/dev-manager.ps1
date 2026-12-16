@@ -21,7 +21,7 @@ $DefaultConfig = @{
     backup = @{
         sourceDir = '{projectRoot}'
         targetRoot = 'W:\RskyCMS'
-        exclude = @('.git', '.idea', 'node_modules', '.cargo', '.backup', '.arts', '.codeartsdoer', '.arts.codeartsdoer', '.screenshots', '.security', '.tool', '.trae', '.loomy-browser-downloads')
+        exclude = @('.git', '.idea', 'node_modules', '.cargo', '.backup', '.arts', '.codeartsdoer', '.screenshots', '.security', '.tool', '.trae', '.loomy-browser-downloads')
         useTimestamp = $true
     }
     services = @(

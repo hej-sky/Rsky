@@ -1,4 +1,4 @@
-# RskyCMS 工具集
+﻿# RskyCMS 工具集
 
 本目录包含 RskyCMS 项目开发、测试、部署和维护过程中使用的各种工具。
 
@@ -559,7 +559,7 @@ newman run tool/api-tests/RSky_CMS_API_Tests.postman_collection.json
 **主要功能：**
 - 支持自定义源目录和目标目录（带默认值）
 - 自动在目标目录创建时间戳文件夹（格式：`yyyyMMdd_HHmmss`）
-- 默认排除以下文件夹：`.git`、`.idea`、`node_modules`、`.cargo`、`.backup`、`.arts`、`.codeartsdoer`、`.arts.codeartsdoer`、`.screenshots`、`.security`、`.tool`、`.trae`、`.loomy-browser-downloads
+- 默认排除以下文件夹：`.git`、`.idea`、`node_modules`、`.cargo`、`.backup`、`.arts`、`.codeartsdoer`、`.screenshots`、`.security`、`.tool`、`.trae`、`.loomy-browser-downloads
 - 显示详细执行日志和进度
 
 #### 🚀 使用方法

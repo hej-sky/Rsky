@@ -1,4 +1,4 @@
-# RskyCMS 开发管理器
+﻿# RskyCMS 开发管理器
 
 交互式开发管理器，用于按配置启动 / 停止 / 升级前后端服务。相比早期的 `tool/start-dev/`（固定启动三个服务、无交互），本管理器支持逐项选择、端口自定义和一键升级。
 
@@ -63,7 +63,7 @@
   "backup": {
     "sourceDir": "{projectRoot}",
     "targetRoot": "W:\\RskyCMS",
-    "exclude": [".git", ".idea", "node_modules", ".cargo", ".backup", ".arts", ".codeartsdoer", ".arts.codeartsdoer", ".screenshots", ".security", ".tool", ".trae", ".loomy-browser-downloads"],
+    "exclude": [".git", ".idea", "node_modules", ".cargo", ".backup", ".arts", ".codeartsdoer", ".screenshots", ".security", ".tool", ".trae", ".loomy-browser-downloads"],
     "useTimestamp": true
   },
   "services": [
@@ -99,7 +99,7 @@
 |------|------|
 | `sourceDir` | 源目录；`{projectRoot}` 代表项目根目录（自定位，不写死路径） |
 | `targetRoot` | 目标根目录；不存在时会自动创建 |
-| `exclude` | 要排除的文件夹名数组（默认 13 项：`.git`、`.idea`、`node_modules`、`.cargo`、`.backup`、`.arts`、`.codeartsdoer`、`.arts.codeartsdoer`、`.screenshots`、`.security`、`.tool`、`.trae`、`.loomy-browser-downloads`），用 robocopy 的 `/XD` 实现 |
+| `exclude` | 要排除的文件夹名数组（默认 13 项：`.git`、`.idea`、`node_modules`、`.cargo`、`.backup`、`.arts`、`.codeartsdoer`、`.screenshots`、`.security`、`.tool`、`.trae`、`.loomy-browser-downloads`），用 robocopy 的 `/XD` 实现 |
 | `useTimestamp` | 为 `true` 时在目标根目录下建 `yyyyMMdd_HHmmss` 时间戳子目录；`false` 则直接复制到目标根目录 |
 
 ### 备份/复制子菜单（G）
@@ -110,7 +110,7 @@
   --- 备份/复制项目 ---
     源目录    ：D:\gitee\rsky-cms
     目标根目录：W:\RskyCMS
-    排除目录  ：.git, .idea, node_modules, .cargo, .backup, .arts, .codeartsdoer, .arts.codeartsdoer, .screenshots, .security, .tool, .trae, .loomy-browser-downloads
+    排除目录  ：.git, .idea, node_modules, .cargo, .backup, .arts, .codeartsdoer, .screenshots, .security, .tool, .trae, .loomy-browser-downloads
     时间戳子目录：True
     1) 修改源目录（留空=项目根目录）
     2) 修改目标根目录

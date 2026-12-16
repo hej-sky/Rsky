@@ -1,4 +1,4 @@
-# 后端
+﻿# 后端
 vendor/
 runtime/
 # ============================================================================
@@ -45,7 +45,6 @@ frontend/.env.*.local
 .backup/
 .arts/
 .codeartsdoer/
-.arts.codeartsdoer/
 .screenshots/
 .security/
 .tool/
