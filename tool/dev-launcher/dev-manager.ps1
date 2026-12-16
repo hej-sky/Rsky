@@ -18,6 +18,12 @@ $ConfigPath = Join-Path $ScriptDir 'dev-config.json'
 # ---------- 默认配置（配置损坏时的兜底） ----------
 $DefaultConfig = @{
     version = 2
+    backup = @{
+        sourceDir = '{projectRoot}'
+        targetRoot = 'W:\RskyCMS'
+        exclude = @('.git', '.idea', 'node_modules')
+        useTimestamp = $true
+    }
     services = @(
         @{ key='backend';  name='后端 API'; dir='backend';  port=8000; startCmd='php think run -p {port}';      upgradeCmd='composer update --no-interaction'; depsCheck='vendor/autoload.php'; depsInstall='composer install'; startDefault=$true },
         @{ key='admin';    name='后台管理'; dir='admin';    port=5173; startCmd='npm run dev -- --port {port}'; upgradeCmd='npm update'; depsCheck='node_modules'; depsInstall='npm ci'; startDefault=$true },
@@ -35,6 +41,15 @@ function Read-Config {
         $raw = Get-Content -Path $ConfigPath -Raw -Encoding UTF8
         $cfg = $raw | ConvertFrom-Json
         if (-not $cfg.services -or $cfg.services.Count -eq 0) { throw 'empty services' }
+        # 兼容旧配置：缺少 backup 段时补默认值
+        if (-not $cfg.backup) {
+            $cfg | Add-Member -NotePropertyName backup -NotePropertyValue $DefaultConfig.backup
+        } else {
+            if (-not $cfg.backup.sourceDir)    { $cfg.backup | Add-Member -NotePropertyName sourceDir -NotePropertyValue '{projectRoot}' }
+            if (-not $cfg.backup.targetRoot)   { $cfg.backup | Add-Member -NotePropertyName targetRoot -NotePropertyValue 'W:\RskyCMS' }
+            if (-not $cfg.backup.exclude)      { $cfg.backup | Add-Member -NotePropertyName exclude -NotePropertyValue @('.git', '.idea', 'node_modules') }
+            if ($null -eq $cfg.backup.useTimestamp) { $cfg.backup | Add-Member -NotePropertyName useTimestamp -NotePropertyValue $true }
+        }
         return $cfg
     } catch {
         Write-Host "  [!] 配置文件解析失败，已恢复默认配置：$($_.Exception.Message)" -ForegroundColor Yellow
@@ -218,6 +233,105 @@ function Edit-Config($cfg) {
     }
 }
 
+# ---------- 备份/复制项目子菜单 ----------
+function Resolve-SourceDir($src) {
+    if ([string]::IsNullOrWhiteSpace($src) -or $src -eq '{projectRoot}') {
+        return $ProjectRoot
+    }
+    return $src
+}
+
+function Edit-BackupMenu($cfg) {
+    $b = $cfg.backup
+    while ($true) {
+        $srcShown = Resolve-SourceDir $b.sourceDir
+        Write-Host ''
+        Write-Host '  --- 备份/复制项目 ---' -ForegroundColor Cyan
+        Write-Host "    源目录    ：$srcShown"
+        Write-Host "    目标根目录：$($b.targetRoot)"
+        Write-Host "    排除目录  ：$($b.exclude -join ', ')"
+        Write-Host "    时间戳子目录：$($b.useTimestamp)"
+        Write-Host '    ----------------------------------'
+        Write-Host '    1) 修改源目录（留空=项目根目录）'
+        Write-Host '    2) 修改目标根目录'
+        Write-Host '    3) 修改排除目录（逗号分隔）'
+        Write-Host '    4) 切换是否用时间戳子目录'
+        Write-Host '    S) 立即执行备份/复制'
+        Write-Host '    0) 返回'
+        $c = (Read-Host '  请选择').Trim()
+        switch ($c.ToUpper()) {
+            '1' {
+                $v = (Read-Host '  新源目录').Trim()
+                $b.sourceDir = if ($v) { $v } else { '{projectRoot}' }
+                Write-Config $cfg; Write-Host '  [OK] 已保存' -ForegroundColor Green
+            }
+            '2' {
+                $v = (Read-Host '  新目标根目录').Trim()
+                if ($v) { $b.targetRoot = $v; Write-Config $cfg; Write-Host '  [OK] 已保存' -ForegroundColor Green }
+                else { Write-Host '  [X] 目标目录不能为空' -ForegroundColor Red }
+            }
+            '3' {
+                $v = (Read-Host '  新排除目录(逗号分隔)').Trim()
+                if ($v) {
+                    $b.exclude = @($v -split '[,，]' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+                    Write-Config $cfg; Write-Host '  [OK] 已保存' -ForegroundColor Green
+                }
+            }
+            '4' {
+                $b.useTimestamp = (-not $b.useTimestamp)
+                Write-Config $cfg; Write-Host "  [OK] 已切换为：$($b.useTimestamp)" -ForegroundColor Green
+            }
+            'S' { Invoke-Backup $cfg; break }
+            '0' { break }
+            default { Write-Host '  [X] 无效选择' -ForegroundColor Red }
+        }
+        if ($c.ToUpper() -in @('S','0')) { return }
+        Write-Host ''
+        $null = Read-Host '  按回车继续'
+    }
+}
+
+function Invoke-Backup($cfg) {
+    $b = $cfg.backup
+    $src = Resolve-SourceDir $b.sourceDir
+    $target = $b.targetRoot
+
+    Write-Host ''
+    if (-not (Test-Path $src)) { Write-Host "  [X] 源目录不存在：$src" -ForegroundColor Red; return }
+    if (-not (Test-Path $target)) {
+        Write-Host "  [!] 目标根目录不存在，尝试创建：$target" -ForegroundColor Yellow
+        try { New-Item -ItemType Directory -Path $target -Force | Out-Null }
+        catch { Write-Host "  [X] 创建目标目录失败：$($_.Exception.Message)" -ForegroundColor Red; return }
+    }
+
+    $dest = if ($b.useTimestamp) {
+        Join-Path $target (Get-Date -Format 'yyyyMMdd_HHmmss')
+    } else { $target }
+
+    # 用 robocopy 复制，/.XD 排除指定目录
+    $xdArgs = @()
+    foreach ($d in $b.exclude) { $xdArgs += $d }
+    Write-Host '  ----------------------------------' -ForegroundColor DarkGray
+    Write-Host "  源  ：$src"
+    Write-Host "  目标：$dest"
+    Write-Host "  排除：$($b.exclude -join ', ')"
+    Write-Host '  正在复制，请稍候...' -ForegroundColor Cyan
+    Write-Host '  ----------------------------------' -ForegroundColor DarkGray
+
+    # robocopy 参数：路径单独作为数组元素传入，PowerShell 自动处理引号
+    $rcArgs = @($src, $dest, '/E', '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
+    if ($xdArgs.Count -gt 0) { $rcArgs += @('/XD') + $xdArgs }
+    & robocopy @rcArgs | Out-Null
+    $code = $LASTEXITCODE
+
+    if ($code -lt 8) {
+        Write-Host '  [OK] 复制完成！' -ForegroundColor Green
+        Write-Host "  目标路径：$dest" -ForegroundColor Green
+    } else {
+        Write-Host "  [X] 复制失败（robocopy 退出码 $code）" -ForegroundColor Red
+    }
+}
+
 function Parse-Multi($rawValue, $max) {
     # 返回 0-based 索引数组；支持 "1,3" / "A" / "all"
     $result = @()
@@ -249,6 +363,7 @@ while (-not $shouldExit) {
     Write-Host '  D  一键升级依赖（可多选 / A 全部）'
     Write-Host '  E  修改配置（端口 / 命令 / 默认启动 / 名称）'
     Write-Host '  F  查看配置文件路径'
+    Write-Host '  G  备份/复制项目（源/目标路径可配置）'
     Write-Host '  R  恢复默认配置'
     Write-Host '  0  退出'
     Write-Host '============================================================' -ForegroundColor Cyan
@@ -310,6 +425,7 @@ while (-not $shouldExit) {
         }
         'E' { Edit-Config $cfg }
         'F' { Write-Host ''; Write-Host "  配置文件：$ConfigPath" -ForegroundColor Cyan; Write-Host '  可直接用记事本打开编辑。' }
+        'G' { Edit-BackupMenu $cfg }
         'R' {
             $ans = Read-Host '  确认恢复默认配置? 当前自定义端口/命令将丢失 (y/n)'
             if ($ans -match '^[yY]') { Write-Config $DefaultConfig; Write-Host '  [OK] 已恢复默认配置' -ForegroundColor Green }

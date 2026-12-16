@@ -1,4 +1,14 @@
 ﻿{
+    "backup":  {
+                   "useTimestamp":  true,
+                   "targetRoot":  "W:\\RskyCMS",
+                   "exclude":  [
+                                   ".git",
+                                   ".idea",
+                                   "node_modules"
+                               ],
+                   "sourceDir":  "{projectRoot}"
+               },
     "version":  2,
     "services":  [
                      {

@@ -717,6 +717,7 @@ Enter target directory [default: W:\RskyCMS]:
 - 新增交互式开发管理器：根目录 `start-all.bat` + `tool/dev-launcher/`（PowerShell 5.1，无第三方依赖）
   - 单项/多项启动、按端口停止、一键升级依赖、启动前环境/依赖/端口预检
   - 端口与启动/升级命令可在 `dev-config.json` 自定义，菜单内也可改，支持一键恢复默认
+  - 菜单 G「备份/复制项目」整合了 batch_copy 功能，源目录/目标目录/排除项均可配置（基于 robocopy）
 - `tool/batch_copy.bat` 移至项目根目录，默认源目录改为脚本自定位（不再写死绝对路径）
 - 补充开发管理器文档 `tool/dev-launcher/README.md`，同步更新 README / tool/README 引用
 
