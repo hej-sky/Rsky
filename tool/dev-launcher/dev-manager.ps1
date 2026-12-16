@@ -18,6 +18,9 @@ $ConfigPath = Join-Path $ScriptDir 'dev-config.json'
 # ---------- 默认配置（配置损坏时的兜底） ----------
 $DefaultConfig = @{
     version = 2
+    builds = @(
+        @{ key='miniapp-h5'; name='小程序H5包'; dir='miniprogram'; cmd='npm run build:h5'; output='miniprogram/dist/build/h5' }
+    )
     backup = @{
         sourceDir = '{projectRoot}'
         targetRoot = 'W:\RskyCMS'
@@ -41,6 +44,10 @@ function Read-Config {
         $raw = Get-Content -Path $ConfigPath -Raw -Encoding UTF8
         $cfg = $raw | ConvertFrom-Json
         if (-not $cfg.services -or $cfg.services.Count -eq 0) { throw 'empty services' }
+        # 兼容旧配置：缺少 builds 段时补默认值
+        if (-not $cfg.builds) {
+            $cfg | Add-Member -NotePropertyName builds -NotePropertyValue $DefaultConfig.builds
+        }
         # 兼容旧配置：缺少 backup 段时补默认值
         if (-not $cfg.backup) {
             $cfg | Add-Member -NotePropertyName backup -NotePropertyValue $DefaultConfig.backup
@@ -332,6 +339,54 @@ function Invoke-Backup($cfg) {
     }
 }
 
+# ---------- 打包构建子菜单 ----------
+function Show-BuildMenu($cfg) {
+    while ($true) {
+        $builds = @($cfg.builds)
+        Write-Host ''
+        Write-Host '  --- 打包构建 ---' -ForegroundColor Cyan
+        if ($builds.Count -eq 0) {
+            Write-Host '  （配置中没有打包任务，可在 dev-config.json 的 builds 段添加）' -ForegroundColor Yellow
+            Write-Host '  按任意键返回...'
+            $null = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
+            return
+        }
+        for ($i = 0; $i -lt $builds.Count; $i++) {
+            $b = $builds[$i]
+            Write-Host ("    [{0}] {1}  ({2})" -f ($i + 1), $b.name, $b.cmd)
+        }
+        Write-Host '    A  执行全部'
+        Write-Host '    0  返回'
+        $choice = (Read-Host '  请选择').Trim()
+
+        if ($choice -eq '0' -or $choice -eq '') { return }
+        if ($choice -eq 'A' -or $choice -eq 'a') {
+            $idxList = 0..($builds.Count - 1)
+        } else {
+            $idxList = Parse-Multi $choice $builds.Count
+        }
+        if (@($idxList).Count -eq 0) {
+            Write-Host '  [X] 无有效选择' -ForegroundColor Red
+            continue
+        }
+
+        foreach ($bi in $idxList) {
+            $b = $builds[$bi]
+            $dir = Join-Path $ProjectRoot $b.dir
+            if (-not (Test-Path $dir)) {
+                Write-Host "  [X] 目录不存在：$dir" -ForegroundColor Red
+                continue
+            }
+            Write-Host "  [..] 正在打包：$($b.name)" -ForegroundColor Yellow
+            # 新窗口执行，结束后显示结果并暂停，便于查看日志
+            $windowTitle = "RskyCMS 打包 - $($b.name)"
+            Start-Process cmd -ArgumentList "/k", "title $windowTitle && cd /d `"$dir`" && echo [任务] $($b.cmd) && $($b.cmd) && echo. && echo [OK] 打包完成，产物见上方输出/配置的 output 目录 && pause || (echo. && echo [X] 打包失败，请查看上方日志 && pause)"
+        }
+        Write-Host '  [OK] 已在新窗口启动打包任务，完成后窗口会暂停显示结果' -ForegroundColor Green
+        return
+    }
+}
+
 function Parse-Multi($rawValue, $max) {
     # 返回 0-based 索引数组；支持 "1,3" / "A" / "all"
     $result = @()
@@ -364,6 +419,7 @@ while (-not $shouldExit) {
     Write-Host '  E  修改配置（端口 / 命令 / 默认启动 / 名称）'
     Write-Host '  F  查看配置文件路径'
     Write-Host '  G  备份/复制项目（源/目标路径可配置）'
+    Write-Host '  H  打包构建（小程序H5 等，可多选）'
     Write-Host '  R  恢复默认配置'
     Write-Host '  0  退出'
     Write-Host '============================================================' -ForegroundColor Cyan
@@ -426,6 +482,7 @@ while (-not $shouldExit) {
         'E' { Edit-Config $cfg }
         'F' { Write-Host ''; Write-Host "  配置文件：$ConfigPath" -ForegroundColor Cyan; Write-Host '  可直接用记事本打开编辑。' }
         'G' { Edit-BackupMenu $cfg }
+        'H' { Show-BuildMenu $cfg }
         'R' {
             $ans = Read-Host '  确认恢复默认配置? 当前自定义端口/命令将丢失 (y/n)'
             if ($ans -match '^[yY]') { Write-Config $DefaultConfig; Write-Host '  [OK] 已恢复默认配置' -ForegroundColor Green }

@@ -1,57 +1,66 @@
 ﻿{
-    "backup":  {
-                   "useTimestamp":  true,
-                   "targetRoot":  "W:\\RskyCMS",
-                   "exclude":  [
-                                   ".git",
-                                   ".idea",
-                                   "node_modules",
-                                   ".cargo",
-                                   ".backup",
-                                   ".arts",
-                                   ".codeartsdoer",
-                                   ".screenshots",
-                                   ".security",
-                                   ".tool",
-                                   ".trae",
-                                   ".loomy-browser-downloads"
-                               ],
-                   "sourceDir":  "{projectRoot}"
-               },
-    "version":  2,
-    "services":  [
-                     {
-                         "depsCheck":  "vendor/autoload.php",
-                         "key":  "backend",
-                         "dir":  "backend",
-                         "upgradeCmd":  "composer update --no-interaction",
-                         "name":  "后端 API",
-                         "depsInstall":  "composer install",
-                         "startCmd":  "php think run -p {port}",
-                         "port":  8000,
-                         "startDefault":  true
-                     },
-                     {
-                         "depsCheck":  "node_modules",
-                         "key":  "admin",
-                         "dir":  "admin",
-                         "upgradeCmd":  "npm update",
-                         "name":  "后台管理",
-                         "depsInstall":  "npm ci",
-                         "startCmd":  "npm run dev -- --port {port}",
-                         "port":  5173,
-                         "startDefault":  true
-                     },
-                     {
-                         "depsCheck":  "node_modules",
-                         "key":  "frontend",
-                         "dir":  "frontend",
-                         "upgradeCmd":  "npm update",
-                         "name":  "前台展示",
-                         "depsInstall":  "npm ci",
-                         "startCmd":  "npm run dev -- --port {port}",
-                         "port":  5174,
-                         "startDefault":  true
-                     }
-                 ]
+    "backup": {
+        "useTimestamp": true,
+        "targetRoot": "W:\\RskyCMS",
+        "exclude": [
+            ".git",
+            ".idea",
+            "node_modules",
+            ".cargo",
+            ".backup",
+            ".arts",
+            ".codeartsdoer",
+            ".screenshots",
+            ".security",
+            ".tool",
+            ".trae",
+            ".loomy-browser-downloads"
+        ],
+        "sourceDir": "{projectRoot}"
+    },
+    "version": 2,
+    "builds": [
+        {
+            "key": "miniapp-h5",
+            "name": "小程序H5包",
+            "dir": "miniprogram",
+            "cmd": "npm run build:h5",
+            "output": "miniprogram/dist/build/h5"
+        }
+    ],
+    "services": [
+        {
+            "depsCheck": "vendor/autoload.php",
+            "key": "backend",
+            "dir": "backend",
+            "upgradeCmd": "composer update --no-interaction",
+            "name": "后端 API",
+            "depsInstall": "composer install",
+            "startCmd": "php think run -p {port}",
+            "port": 8000,
+            "startDefault": true
+        },
+        {
+            "depsCheck": "node_modules",
+            "key": "admin",
+            "dir": "admin",
+            "upgradeCmd": "npm update",
+            "name": "后台管理",
+            "depsInstall": "npm ci",
+            "startCmd": "npm run dev -- --port {port}",
+            "port": 5173,
+            "startDefault": true
+        },
+        {
+            "depsCheck": "node_modules",
+            "key": "frontend",
+            "dir": "frontend",
+            "upgradeCmd": "npm update",
+            "name": "前台展示",
+            "depsInstall": "npm ci",
+            "startCmd": "npm run dev -- --port {port}",
+            "port": 5174,
+            "startDefault": true
+        }
+    ]
 }

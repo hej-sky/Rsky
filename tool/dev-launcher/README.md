@@ -32,6 +32,7 @@
   E  修改配置（端口 / 命令 / 默认启动 / 名称）
   F  查看配置文件路径
   G  备份/复制项目（源/目标路径可配置）
+  H  打包构建（小程序H5 等，可多选）
   R  恢复默认配置
   0  退出
 ============================================================
@@ -48,6 +49,7 @@
 | **E** | 修改配置：端口、启动命令、升级命令、默认启动、显示名称 |
 | **F** | 显示配置文件绝对路径，可直接用记事本编辑 |
 | **G** | 进入备份/复制子菜单，源目录、目标目录、排除项均可配置 |
+| **H** | 进入打包构建子菜单，执行配置里的打包任务（新窗口运行，完成后暂停显示日志） |
 | **R** | 恢复出厂默认配置（会丢失自定义项） |
 | **0** | 退出 |
 
@@ -60,6 +62,15 @@
 ```json
 {
   "version": 2,
+  "builds": [
+    {
+      "key": "miniapp-h5",
+      "name": "小程序H5包",
+      "dir": "miniprogram",
+      "cmd": "npm run build:h5",
+      "output": "miniprogram/dist/build/h5"
+    }
+  ],
   "backup": {
     "sourceDir": "{projectRoot}",
     "targetRoot": "W:\\RskyCMS",
@@ -101,6 +112,18 @@
 | `targetRoot` | 目标根目录；不存在时会自动创建 |
 | `exclude` | 要排除的文件夹名数组（默认 13 项：`.git`、`.idea`、`node_modules`、`.cargo`、`.backup`、`.arts`、`.codeartsdoer`、`.screenshots`、`.security`、`.tool`、`.trae`、`.loomy-browser-downloads`），用 robocopy 的 `/XD` 实现 |
 | `useTimestamp` | 为 `true` 时在目标根目录下建 `yyyyMMdd_HHmmss` 时间戳子目录；`false` 则直接复制到目标根目录 |
+
+**`builds` 段（打包构建任务，菜单 H）：**
+
+| 字段 | 说明 |
+|------|------|
+| `key` | 任务标识 |
+| `name` | 菜单中显示的名称 |
+| `dir` | 相对项目根目录的执行目录 |
+| `cmd` | 打包命令（在新窗口执行，结束后暂停以便查看日志） |
+| `output` | 产物目录（仅作提示展示） |
+
+> 可按需追加任务，例如小程序微信包：`{ "key": "miniapp-mp", "name": "微信小程序包", "dir": "miniprogram", "cmd": "npm run build:mp-weixin", "output": "miniprogram/dist/build/mp-weixin" }`。
 
 ### 备份/复制子菜单（G）
 
