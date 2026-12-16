@@ -23,11 +23,11 @@ RskyCMS 是一个功能完善的内容管理系统，采用前后端分离架构
 | [README.md](./README.md) | 项目介绍、功能列表、快速开始、目录结构、更新日志 |
 | [DEPLOY.md](./DEPLOY.md) | 三个子项目的独立部署、Nginx/PHP-FPM 配置、Docker 参考模板、部署检查清单 |
 | [code-wiki/](./code-wiki/README.md) | 代码级说明：架构、后端核心模块、前端架构、插件系统、数据库、API、安全、部署、类与函数速查 |
-| [docs/optimization-plan.md](./docs/optimization-plan.md) | 历次优化方案与收益汇总（三阶段） |
-| [docs/project-audit-2026-12.md](./docs/project-audit-2026-12.md) | 2026-12 全量审查报告：问题分级、改动明细、验证记录、待办事项 |
+| [skills/](./skills/README.md) | 项目开发 Skill / 架构图 / 专项实施文档（随仓库同步） |
+| [code-wiki/11-工程约束与待办](./code-wiki/docs/11-工程约束与待办.md) | 依赖升级约束、安全整改、工程质量建议（阶段性报告已本地留存） |
 | [tool/README.md](./tool/README.md) | 开发/测试/部署/维护工具说明 |
 | [tool/dev-launcher/README.md](./tool/dev-launcher/README.md) | 交互式开发管理器：单项/多项启动、端口自定义、停止服务、一键升级 |
-| `.trae/documents/` | 权限细化、操作日志、验证清单等专项实施文档 |
+| [skills/documents/](./skills/documents/) | 权限细化、操作日志、验证清单等专项实施文档（自 .trae 同步） |
 
 ## 项目结构
 
@@ -91,7 +91,7 @@ RskyCMS/
 ├── .trae/            # IDE 配置和文档
 │   ├── documents/    # 专项实施文档（权限、日志、验证清单）
 │   └── skills/       # 自定义技能
-├── docs/              # 优化方案与审查报告
+├── docs/              # 阶段性审查/优化报告（本地保留，不入库）
 │   ├── optimization-plan.md       # 历次优化方案
 │   └── project-audit-2026-12.md   # 2026-12 全量审查报告
 ├── code-wiki/         # 代码级文档（架构 / 模块 / API / 安全 / 部署）
@@ -759,7 +759,7 @@ Enter target directory [default: W:\RskyCMS]:
 
 ### v3.8.1 (2026-12-15)
 
-**与远程合并后的复核与治理模块整改（详见 [docs/project-audit-2026-12.md](docs/project-audit-2026-12.md) 第九节）：**
+**与远程合并后的复核与治理模块整改（详见 [工程约束与待办](code-wiki/docs/11-工程约束与待办.md)）：**
 
 - 逐文件比对合并后差异，确认远程新增内容未被覆盖，保留上一轮全部修复
 - 治理模块可运行化：修正 Service 错误基类、补齐 3 个缺失模型、修复批次 ID 溢出
@@ -771,7 +771,7 @@ Enter target directory [default: W:\RskyCMS]:
 
 ### v3.8.0 (2026-12)
 
-**全量审查与缺陷修复（详见 [docs/project-audit-2026-12.md](docs/project-audit-2026-12.md)）：**
+**全量审查与缺陷修复（阶段性报告本地留存，要点见 [工程约束与待办](code-wiki/docs/11-工程约束与待办.md)）：**
 
 - 修复后台三级菜单渲染崩溃（`v-if` 与 `v-for` 同元素导致引用未定义变量）
 - 修复单页列表「删除」按钮调用未定义方法

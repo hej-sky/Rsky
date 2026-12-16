@@ -1,0 +1,150 @@
+---
+name: rskycms-quick
+description: "RskyCMS 项目的精简快速参考（Quick Reference）。Use this skill when you need a fast lookup of routes, file paths, modules, or commands for the RskyCMS project. For full conventions, see rskycms-skill.md."
+---
+
+# RskyCMS 快速参考
+
+> 本文件是速查表，**完整规范请看 `rskycms-skill.md`**。
+
+## 技术栈
+
+- 后端：**PHP 8.2+** · ThinkPHP 8.x · MySQL 5.7+
+- 前端：Vue 3 · TypeScript · Element Plus · Pinia · Vite
+- 静态页：Vue CDN 版（`public/page/`）· jQuery 版（`public/page-jquery/`）· H5（`public/h5/`）
+
+## 内置模块（11 个）
+
+`codegen` · `wechat` · `content` · `page` · `tag` · `advert` · `friendlink` · `guestbook` · `customapi` · `miniapp` · `order`
+
+## 自动路由
+
+**前端**（`{PascalName}{Func}.vue` → `/module/{code}/{func}`）：
+
+| 文件 | 路由 |
+|------|------|
+| `ContentList.vue` | `/module/content/list` |
+| `ContentDetail.vue` | `/module/content/detail/:id` |
+| `AdvertPositionList.vue` | `/module/advert/position/list` |
+| `WechatGroupList.vue` | `/module/wechat/groups`（走 `routeMappings.json`） |
+
+**后端**（`AutoRouteService` 反射扫描）：
+
+| 方法 | HTTP | 路由 |
+|------|------|------|
+| `list()` | GET | `/{模块}/list` |
+| `detail($id)` | GET | `/{模块}/detail/:id` |
+| `add()` | POST | `/{模块}/add` |
+| `edit($id)` | POST | `/{模块}/edit/:id` |
+| `delete($id)` | POST | `/{模块}/delete/:id` |
+| `getConfig()` | GET | `/{模块}/getConfig` |
+| `saveConfig()` | POST | `/{模块}/saveConfig` |
+
+## 路由前缀
+
+- 前台：`api/v1`（env `ROUTE_PREFIX_FRONTEND`）
+- 后台：`api/admin/v1`（env `ROUTE_PREFIX_ADMIN`）
+- 通用模块配置：`GET/POST api/admin/v1/module/config/:code`
+
+## 常用路径
+
+| 用途 | 路径 |
+|------|------|
+| 后端控制器 | `backend/app/controller/{admin,index}/` |
+| 后端模型 | `backend/app/model/` |
+| 后端中间件 | `backend/app/middleware/` |
+| 后端服务 | `backend/app/service/` |
+| 后端路由 | `backend/route/app.php` |
+| 后端自动路由 | `backend/app/service/AutoRouteService.php` |
+| 后端路由助手 | `backend/app/library/RouteHelper.php` |
+| 模块目录 | `backend/modules/{code}/` |
+| 后台前端 | `admin/src/views/modules/{code}/` |
+| 后台路由 | `admin/src/router/auto-routes.ts` · `index.ts` |
+| 前台前端 | `frontend/src/views/modules/{code}/` |
+| 前台路由 | `frontend/src/router/auto-routes.ts` · `index.ts` |
+| 主题系统 | `admin/src/theme/index.ts` |
+| 主题设置 Store | `admin/src/stores/settings.ts` |
+| 路由映射配置 | `admin/src/config/routeMappings.json` |
+| 数据库脚本 | `backend/sql/cms_rsky_cn.sql` |
+
+## 常用命令
+
+```bash
+# 后端
+cd backend
+php think run                              # 启动开发服务
+composer install                            # 安装依赖
+composer update --no-interaction           # 更新依赖
+php think clear                             # 清除缓存
+php think route:list                        # 查看路由
+./vendor/bin/phpunit --version              # PHPUnit 版本（期望 11.5.x）
+./vendor/bin/phpunit tests/PhpVersionTest.php  # PHP 8.2 兼容性测试
+./vendor/bin/phpunit --testdox              # 运行完整测试套件
+
+# 后台
+cd admin
+npm install
+npm run dev                                 # http://localhost:5173
+npm run build
+
+# 前台
+cd frontend
+npm install
+npm run dev                                 # http://localhost:5174
+```
+
+## 硬性约束速记
+
+- **PHP 8.2+**：所有控制器属性**显式声明**类型；命名空间下用 `use \AllowDynamicProperties;`（带前导反斜杠）
+- **JWT 统一**：使用 `JwtService`（`app/service/JwtService.php`）生成/验证 Token，**禁止**在控制器直接调用 `Firebase\JWT\JWT`
+- **常量集中**：超级管理员 ID 等使用 `SystemConstants::SUPER_ADMIN_ID`，**禁止**硬编码 `1`
+- **路由前缀**：前台 `api/v1`、后台 `api/admin/v1`；`CORS_ORIGINS=*` 不能与 `CORS_ALLOW_CREDENTIALS=true` 同用
+- **生产环境 CORS**：禁止通配符 `*`，必须显式配置域名列表
+- **菜单路径**：前端 `module.json` 的 `path` 必须与路由生成的最终路径**完全一致**
+- **跳转链接**：前端插件 Demo 跳转用 `<router-link>`，不要 `<a>`
+- **视图**：`/site/*` 走 Think 模板（`public/site/*.html`）；`config/view.php` 必须 `type=Think` + `view_suffix=html`
+- **模块 SQL**：用 `Db::execute()`，**不要** PDO 原生事务
+- **注释**：中文强制；类 / 方法 / 行内 / 测试都需注释；**严禁移除**已有注释
+- **分页**：后台统一用 Element Plus **中文模式**
+- **颜色**：CSS 变量 `--rs-*` 前缀，**禁止硬编码**
+- **图标**：Element Plus 图标**按需 import**，不全局注册
+- **菜单缓存**：`sessionStorage:rskycms_menu_tree`（退出登录时清除）
+- **路由注册**：具体在前 / 通用在后；带参路由必须 `$` 结尾精确匹配
+- **安全**：禁止在代码中泄露密码/密钥/Token；`.env` 文件不提交 git（仅提交 `.env.example`）
+- **上传**：白名单 MIME + finfo 真实探测 + 禁止 SVG（可含 XSS）；文件名用 `random_bytes` 生成
+- **限流**：登录接口默认 10 次/60 秒；验证码 30 次/60 秒；微信回调 30 次/60 秒
+
+## 主题预设（8 套）
+
+| name | 标签 | mode | 主色 |
+|------|------|------|------|
+| `default` | 默认蓝紫 | light | #667eea |
+| `tech-blue` | 科技蓝 | light | #409eff |
+| `fresh-green` | 清新绿 | light | #67c23a |
+| `warm-orange` | 活力橙 | light | #e6a23c |
+| `elegant-red` | 中国红 | light | #f56c6c |
+| `dark` | 暗黑模式 | dark | #667eea |
+| `dark-blue` | 深蓝暗黑 | dark | #409eff |
+| `dark-green` | 深绿暗黑 | dark | #67c23a |
+
+暗黑模式通过 `html.dark` 类名切换；用户偏好持久化键：`localStorage:rskycms_settings`。
+
+## 响应式断点
+
+| 断点 | 宽度 | 策略 |
+|------|------|------|
+| 桌面 | ≥1200px | 完整布局，常驻侧边栏 |
+| 中屏 | 992-1199px | 缩小间距，常驻侧边栏 |
+| 平板 | 768-991px | 侧边栏折叠，隐藏文字 |
+| 移动端 | <768px | 抽屉式侧边栏，隐藏面包屑 |
+
+## 相关文档
+
+| 主题 | 路径 |
+|------|------|
+| 完整规范 | `skills/rskycms-skill.md` |
+| Code Wiki（完整技术文档） | `code-wiki/` |
+| 系统架构 | `code-wiki/docs/02-系统架构设计.md` |
+| 后端核心模块 | `code-wiki/docs/03-后端核心模块.md` |
+| 前端架构 | `code-wiki/docs/04-前端架构.md` |
+| 插件系统（含代码生成器+微信JSSDK） | `code-wiki/docs/05-插件系统.md` |
