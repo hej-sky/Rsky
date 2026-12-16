@@ -10,10 +10,54 @@
 #>
 param([switch]$Gui, [switch]$NoHide)
 
+# PS2EXE 编译产物（存在内置变量 $ScriptRoot）没有控制台：必须强制 GUI 模式，
+# 否则控制台菜单的 Read-Host/Write-Host 会被 PS2EXE 转成消息框连环弹窗
+if ($ScriptRoot) { $Gui = $true }
+
 $script:GuiMode = [bool]$Gui
 $script:UiOutput = $null
 $script:PendingOutput = @()
 $ErrorActionPreference = 'Stop'
+
+# ---------- 环境变量去重：存在大小写不同的重复项（如 HTTPS_PROXY 与 https_proxy 并存）时，
+# Start-Process 构建子进程环境字典会抛"已添加项"异常导致服务无法启动。静默去重（保留每组首项）----------
+try {
+    $rawEnvLines = & cmd.exe /d /c set 2>$null
+    $envGroups = @{}
+    foreach ($line in $rawEnvLines) {
+        $eq = $line.IndexOf('=')
+        if ($eq -lt 1) { continue }
+        $n = $line.Substring(0, $eq)
+        $key = $n.ToUpperInvariant()
+        if (-not $envGroups.ContainsKey($key)) { $envGroups[$key] = New-Object System.Collections.ArrayList }
+        [void]$envGroups[$key].Add(@{ name = $n; value = $line.Substring($eq + 1) })
+    }
+    foreach ($g in $envGroups.Values) {
+        if ($g.Count -gt 1) {
+            foreach ($item in $g) { [Environment]::SetEnvironmentVariable($item.name, $null, 'Process') }
+            [Environment]::SetEnvironmentVariable($g[0].name, $g[0].value, 'Process')
+        }
+    }
+} catch { }
+
+# ---------- 单实例检测：检测到已运行则提示后退出 ----------
+$script:SingleInstanceMutex = $null
+$mutexCreatedNew = $false
+try {
+    $script:SingleInstanceMutex = New-Object System.Threading.Mutex($true, 'Local\RskyCMS_DevManager', [ref]$mutexCreatedNew)
+} catch {
+    # Mutex 创建失败（权限受限等）不阻断启动
+    $mutexCreatedNew = $true
+}
+if (-not $mutexCreatedNew) {
+    if ($script:GuiMode) {
+        Add-Type -AssemblyName System.Windows.Forms
+        [void][System.Windows.Forms.MessageBox]::Show('RskyCMS 开发管理器已在运行，请先关闭已有窗口后再执行。', 'RskyCMS 开发管理器', 'OK', 'Warning')
+    } else {
+        Write-Host '  检测到开发管理器已在运行，请先关闭后再执行。' -ForegroundColor Yellow
+    }
+    exit 1
+}
 
 if ($Gui) {
     Add-Type -AssemblyName System.Windows.Forms
@@ -36,6 +80,101 @@ namespace RskyCMS
 }
 '@
     }
+    if (-not ('RskyCMS.UiButton' -as [type])) {
+        Add-Type -ReferencedAssemblies System.Drawing,System.Windows.Forms -TypeDefinition @'
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+
+namespace RskyCMS
+{
+    // 自绘按钮：圆角填充 + 抗锯齿描边 + 双行文字（主行大、副行小而灰），解决原生按钮直角描边与圆角裁剪叠加的毛边
+    public class UiButton : Control
+    {
+        string _subText = "";
+        public string SubText { get { return _subText; } set { _subText = value; Invalidate(); } }
+        public Color BorderColor { get; set; }
+        public int BorderWidth { get; set; }
+        public int CornerRadius { get; set; }
+        public Color MainTextColor { get; set; }
+        public Color SubTextColor { get; set; }
+        public Color HoverColor { get; set; }
+        public Color PressColor { get; set; }
+        bool _hover, _down;
+
+        public UiButton()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
+            Cursor = Cursors.Hand;
+            TabStop = false;
+            BorderWidth = 0;
+            CornerRadius = 8;
+        }
+
+        GraphicsPath RoundPath(Rectangle r, int radius)
+        {
+            GraphicsPath p = new GraphicsPath();
+            int d = radius * 2;
+            if (d <= 0 || d > r.Width || d > r.Height) { p.AddRectangle(r); return p; }
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            // 用父容器底色填充四角，保证圆角外区域与面板无缝
+            Color bg = (Parent != null) ? Parent.BackColor : BackColor;
+            using (SolidBrush b = new SolidBrush(bg)) e.Graphics.FillRectangle(b, ClientRectangle);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Color fill = BackColor;
+            if (!Enabled) fill = Color.FromArgb(30, 30, 46);
+            else if (_down && PressColor.A != 0) fill = PressColor;
+            else if (_hover && HoverColor.A != 0) fill = HoverColor;
+            Rectangle rect = new Rectangle(0, 0, Width - 1, Height - 1);
+            using (GraphicsPath p = RoundPath(rect, CornerRadius))
+            {
+                using (SolidBrush b = new SolidBrush(fill)) g.FillPath(b, p);
+                if (BorderWidth > 0 && BorderColor.A != 0)
+                {
+                    using (Pen pen = new Pen(BorderColor, BorderWidth)) g.DrawPath(pen, p);
+                }
+            }
+            Color mainCol = Enabled ? MainTextColor : Color.FromArgb(105, 105, 130);
+            Color subCol = Enabled ? SubTextColor : Color.FromArgb(85, 85, 108);
+            Font subFont = new Font(Font.FontFamily, Font.Size * 0.78f, FontStyle.Regular, GraphicsUnit.Point);
+            TextFormatFlags nf = TextFormatFlags.NoPadding | TextFormatFlags.HorizontalCenter;
+            Size mainSize = TextRenderer.MeasureText(Text, Font, Size.Empty, TextFormatFlags.NoPadding);
+            bool hasSub = !string.IsNullOrEmpty(SubText);
+            Size subSize = hasSub ? TextRenderer.MeasureText(SubText, subFont, Size.Empty, TextFormatFlags.NoPadding) : Size.Empty;
+            int gap = 2;
+            int totalH = mainSize.Height + (hasSub ? subSize.Height + gap : 0);
+            int y = Math.Max(0, (Height - totalH) / 2);
+            TextRenderer.DrawText(g, Text, Font, new Rectangle(0, y, Width, mainSize.Height), mainCol, nf);
+            if (hasSub)
+                TextRenderer.DrawText(g, SubText, subFont, new Rectangle(0, y + mainSize.Height + gap, Width, subSize.Height), subCol, nf);
+            subFont.Dispose();
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { _hover = false; _down = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { _down = true; Invalidate(); } base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { _down = false; Invalidate(); base.OnMouseUp(e); }
+        protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+    }
+}
+'@
+    }
     [void][RskyCMS.ConsoleHider]::SetProcessDPIAware()
     [System.Windows.Forms.Application]::SetCompatibleTextRenderingDefault($false)
     $script:ConsoleHwnd = [RskyCMS.ConsoleHider]::GetConsoleWindow()
@@ -54,14 +193,7 @@ namespace RskyCMS
             $text = if ($Object -and $Object.Count -gt 0) { ($Object | ForEach-Object { [string]$_ }) -join $Separator } else { '' }
             $line = $text + $(if ($NoNewline) { '' } else { "`r`n" })
             if ($script:UiOutput -and -not $script:UiOutput.IsDisposed) {
-                if ($ForegroundColor -eq 'DarkGray') {
-                    $script:UiOutput.SelectionColor = [System.Drawing.Color]::FromArgb(147, 147, 170)
-                } elseif ($ForegroundColor -eq 'DarkYellow') {
-                    $script:UiOutput.SelectionColor = [System.Drawing.Color]::FromArgb(249, 226, 175)
-                } else {
-                    try { $script:UiOutput.SelectionColor = [System.Drawing.Color]::FromName($ForegroundColor) }
-                    catch { $script:UiOutput.SelectionColor = [System.Drawing.Color]::FromArgb(205, 214, 244) }
-                }
+                $script:UiOutput.SelectionColor = Get-UiConsoleColor $ForegroundColor
                 $script:UiOutput.AppendText($line)
                 $script:UiOutput.ScrollToCaret()
             } else {
@@ -71,11 +203,44 @@ namespace RskyCMS
     }
 }
 
+# ---------- GUI 像素尺寸 DPI 缩放 ----------
+# 固定像素尺寸必须随系统 DPI 缩放，否则高缩放率下字体（磅值自动放大）会溢出容器被裁切
+$script:GuiScale = 1.0
+function Get-GuiPx([double]$v) { [int][Math]::Round($v * $script:GuiScale) }
+
 # ---------- 路径 ----------
-$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+# PS2EXE 编译后 $MyInvocation 失效，编译环境使用其内置的 $ScriptRoot 变量。
+# exe 可放在 dev-launcher 目录或项目根目录：按 exe 目录下能否找到 dev-config.json 自动定位。
+if ($ScriptRoot) {
+    if (Test-Path (Join-Path $ScriptRoot 'dev-config.json')) {
+        $ScriptDir = $ScriptRoot
+    } elseif (Test-Path (Join-Path $ScriptRoot 'tool\dev-launcher\dev-config.json')) {
+        $ScriptDir = Join-Path $ScriptRoot 'tool\dev-launcher'
+    } else {
+        $ScriptDir = $ScriptRoot
+    }
+} else {
+    $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+}
 $ProjectRoot = (Resolve-Path (Join-Path $ScriptDir '..\..')).Path
 $ConfigPath = Join-Path $ScriptDir 'dev-config.json'
 $LogDir = Join-Path $ScriptDir 'logs'
+
+# ---------- GUI 日志颜色映射（协调的暗色色板） ----------
+function Get-UiConsoleColor([string]$name) {
+    switch ($name) {
+        'DarkGray'   { return [System.Drawing.Color]::FromArgb(147, 147, 170) }
+        'DarkYellow' { return [System.Drawing.Color]::FromArgb(249, 226, 175) }
+        'Green'      { return [System.Drawing.Color]::FromArgb(166, 227, 161) }
+        'Red'        { return [System.Drawing.Color]::FromArgb(243, 139, 168) }
+        'Yellow'     { return [System.Drawing.Color]::FromArgb(249, 226, 175) }
+        'Cyan'       { return [System.Drawing.Color]::FromArgb(137, 180, 250) }
+        default {
+            try { return [System.Drawing.Color]::FromName($name) }
+            catch { return [System.Drawing.Color]::FromArgb(205, 214, 244) }
+        }
+    }
+}
 
 # ---------- 关闭按钮拦截（无服务运行直接关 / 有服务运行弹窗） ----------
 $script:ManagedPorts = @()
@@ -546,9 +711,39 @@ function Upgrade-Service($svc) {
     if ([string]::IsNullOrWhiteSpace($cmd)) {
         Write-Host "  [-] $($svc.name) 未配置升级命令，跳过" -ForegroundColor DarkGray; return
     }
-    $title = "RskyCMS-升级-$($svc.name)"
-    $inner = 'title ' + $title + ' && ' + $cmd + ' && echo. && echo [升级完成] 关闭本窗口即可'
-    Start-Process -FilePath 'cmd.exe' -ArgumentList @('/k', $inner) -WorkingDirectory $workDir
+    # 预检：升级命令引用的工具必须能在 PATH 找到，否则弹出的窗口只会报"不是内部或外部命令"
+    # 注：composer.bat 内部调用 php，因此用到 composer 时连带检查 php
+    # 注意管道结果必须用 @() 包成数组：单元素时是标量，+= 'php' 会变成字符串拼接
+    $tools = @(@('php', 'composer', 'npm', 'node', 'pnpm', 'yarn') | Where-Object { $cmd -match ("\b" + $_ + "\b") })
+    if ($tools -contains 'composer' -and $tools -notcontains 'php') { $tools += 'php' }
+    $missing = @($tools | Where-Object { -not (Get-Command $_ -ErrorAction SilentlyContinue) })
+    if ($missing.Count -gt 0) {
+        Write-Host "  [X] 跳过升级 $($svc.name)：未找到 $(($missing -join '、'))（不在 PATH）" -ForegroundColor Red
+        Write-Host '      请先安装该工具，或将其所在目录加入系统环境变量 Path 后重试' -ForegroundColor Yellow
+        return
+    }
+    # 生成临时批处理执行：title 独立成行，避开内联 && 的引号/转义问题；按退出码区分升级完成/失败
+    # 批处理用 ANSI(GBK) 编码写入，与 cmd 默认代码页 936 一致，中文不会乱码
+    $key = if ($svc.key) { $svc.key } else { ($svc.dir -replace '\W', '_') }
+    $bat = Join-Path $env:TEMP ("rsky-upgrade-{0}.cmd" -f $key)
+    $lines = @(
+        '@echo off',
+        "title RskyCMS-升级-$($svc.name)",
+        "cd /d `"$workDir`"",
+        "echo 正在执行: $cmd",
+        'echo.',
+        $cmd,
+        'if errorlevel 1 (',
+        '    echo.',
+        '    echo [升级失败] 上方为错误信息',
+        '    echo 提示: npm 依赖冲突 ERESOLVE 可尝试 npm update --legacy-peer-deps',
+        ') else (',
+        '    echo.',
+        '    echo [升级完成] 关闭本窗口即可',
+        ')'
+    )
+    Set-Content -Path $bat -Value $lines -Encoding Default
+    Start-Process -FilePath 'cmd.exe' -ArgumentList ("/k `"$bat`"") -WorkingDirectory $workDir | Out-Null
     Write-Host "  [OK] 已在新窗口升级 $($svc.name)：$cmd" -ForegroundColor Green
 }
 
@@ -821,26 +1016,54 @@ function Show-LauncherGui {
     $script:ManagedPorts = @($cfg.services | ForEach-Object { [int]$_.port })
     Update-CloseGuardPorts
 
-    $bg = [System.Drawing.Color]::FromArgb(24, 24, 37)
-    $panelBg = [System.Drawing.Color]::FromArgb(30, 30, 48)
-    $accent = [System.Drawing.Color]::FromArgb(137, 110, 255)
-    $accentHover = [System.Drawing.Color]::FromArgb(160, 138, 255)
-    $danger = [System.Drawing.Color]::FromArgb(225, 112, 128)
-    $dangerHover = [System.Drawing.Color]::FromArgb(240, 138, 152)
-    $neutral = [System.Drawing.Color]::FromArgb(58, 58, 92)
-    $neutralHover = [System.Drawing.Color]::FromArgb(78, 78, 120)
-    $textColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
-    $mutedColor = [System.Drawing.Color]::FromArgb(147, 147, 170)
+    # ---- 设计令牌：暗色主题，四级按钮层次（primary / tonal / neutral / ghost）----
+    $bg              = [System.Drawing.Color]::FromArgb(24, 24, 37)    # 窗体底色
+    $panelBg         = [System.Drawing.Color]::FromArgb(30, 30, 48)    # 面板底色
+    $outputBg        = [System.Drawing.Color]::FromArgb(17, 17, 27)    # 日志区底色
+    $surface         = [System.Drawing.Color]::FromArgb(37, 37, 60)    # 中性表面
+    $surfaceHover    = [System.Drawing.Color]::FromArgb(51, 51, 80)
+    $surfaceDown     = [System.Drawing.Color]::FromArgb(60, 60, 92)
+    $border          = [System.Drawing.Color]::FromArgb(72, 72, 108)   # 描边
+    $hairline        = [System.Drawing.Color]::FromArgb(49, 49, 74)    # 发丝分隔线
+    $accent          = [System.Drawing.Color]::FromArgb(137, 110, 255)
+    $accentHover     = [System.Drawing.Color]::FromArgb(154, 130, 255)
+    $accentText      = [System.Drawing.Color]::FromArgb(180, 164, 255) # 色调按钮文字
+    $accentTint      = [System.Drawing.Color]::FromArgb(46, 42, 76)    # 色调按钮底
+    $accentTintHover = [System.Drawing.Color]::FromArgb(58, 53, 94)
+    $accentBorder    = [System.Drawing.Color]::FromArgb(92, 76, 152)
+    $dangerText      = [System.Drawing.Color]::FromArgb(243, 139, 168)
+    $dangerTint      = [System.Drawing.Color]::FromArgb(64, 40, 58)    # 危险色调底
+    $dangerTintHover = [System.Drawing.Color]::FromArgb(82, 50, 72)
+    $dangerBorder    = [System.Drawing.Color]::FromArgb(120, 74, 96)
+    $textColor       = [System.Drawing.Color]::FromArgb(220, 220, 235)
+    $mutedColor      = [System.Drawing.Color]::FromArgb(147, 147, 170)
+    $green           = [System.Drawing.Color]::FromArgb(166, 227, 161)
     $uiFont = New-Object System.Drawing.Font('Microsoft YaHei UI', 10)
     $uiFontBold = New-Object System.Drawing.Font('Microsoft YaHei UI', 10, [System.Drawing.FontStyle]::Bold)
-    $titleFont = New-Object System.Drawing.Font('Microsoft YaHei UI', 18, [System.Drawing.FontStyle]::Bold)
+    $titleFont = New-Object System.Drawing.Font('Microsoft YaHei UI', 15, [System.Drawing.FontStyle]::Bold)
+    $subtitleFont = New-Object System.Drawing.Font('Microsoft YaHei UI', 9)
+
+    # ---- DPI 测量：像素尺寸随系统缩放；窗口超屏时钳制 ----
+    $dpiG = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero)
+    $script:GuiScale = [Math]::Max(1.0, $dpiG.DpiX / 96.0)
+    $dpiG.Dispose()
+    $waArea = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    $fw = [Math]::Min((Get-GuiPx 990), ($waArea.Width - 20))
+    $fh = [Math]::Min((Get-GuiPx 640), ($waArea.Height - 20))
 
     $form = New-Object System.Windows.Forms.Form
     $form.Text = 'RskyCMS 开发管理器'
-    $form.Size = New-Object System.Drawing.Size(990, 640)
-    $form.MinimumSize = New-Object System.Drawing.Size(760, 480)
+    $form.Size = New-Object System.Drawing.Size($fw, $fh)
+    $form.MinimumSize = New-Object System.Drawing.Size((Get-GuiPx 760), (Get-GuiPx 480))
     $form.StartPosition = 'CenterScreen'
-    $form.ShowIcon = $false
+    # 窗口/任务栏图标：读取脚本（或 exe）同目录的 dev-manager.ico
+    $iconPath = Join-Path $ScriptDir 'dev-manager.ico'
+    if (Test-Path $iconPath) {
+        $form.Icon = New-Object System.Drawing.Icon($iconPath)
+        $form.ShowIcon = $true
+    } else {
+        $form.ShowIcon = $false
+    }
     $form.BackColor = $bg
     $form.ForeColor = $textColor
     $form.Font = $uiFont
@@ -849,7 +1072,7 @@ function Show-LauncherGui {
     $output = New-Object System.Windows.Forms.RichTextBox
     $output.Dock = 'Fill'
     $output.ReadOnly = $true
-    $output.Font = New-Object System.Drawing.Font('Cascadia Mono', 11)
+    $output.Font = New-Object System.Drawing.Font('Cascadia Mono', 10.5)
     $output.BackColor = [System.Drawing.Color]::FromArgb(17, 17, 27)
     $output.ForeColor = [System.Drawing.Color]::FromArgb(205, 214, 244)
     $output.BorderStyle = 'None'
@@ -857,18 +1080,18 @@ function Show-LauncherGui {
 
     $listPanel = New-Object System.Windows.Forms.Panel
     $listPanel.Dock = 'Left'
-    $listPanel.Width = 372
+    $listPanel.Width = Get-GuiPx 400
     $listPanel.BackColor = $panelBg
-    $listPanel.Padding = New-Object System.Windows.Forms.Padding(12, 10, 8, 10)
+    $listPanel.Padding = New-Object System.Windows.Forms.Padding((Get-GuiPx 12), (Get-GuiPx 10), (Get-GuiPx 8), (Get-GuiPx 10))
     $listLabel = New-Object System.Windows.Forms.Label
     $listLabel.Dock = 'Top'
     $listLabel.Text = '  服务列表（单击勾选）'
-    $listLabel.Height = 36
+    $listLabel.Height = Get-GuiPx 36
     $listLabel.BackColor = $panelBg
     $listLabel.ForeColor = $accent
     $listLabel.Font = $uiFontBold
     $listLabel.TextAlign = 'MiddleLeft'
-    $listLabel.Padding = New-Object System.Windows.Forms.Padding(6, 0, 0, 0)
+    $listLabel.Padding = New-Object System.Windows.Forms.Padding((Get-GuiPx 6), 0, 0, 0)
     $list = New-Object System.Windows.Forms.ListBox
     $list.Dock = 'Fill'
     $list.DrawMode = 'OwnerDrawFixed'
@@ -877,7 +1100,7 @@ function Show-LauncherGui {
     $list.ForeColor = $textColor
     $list.BorderStyle = 'None'
     $list.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5)
-    $list.ItemHeight = 34
+    $list.ItemHeight = Get-GuiPx 34
     $list.IntegralHeight = $false
     $script:CheckedStates = New-Object 'System.Collections.Generic.HashSet[int]'
     $list.Add_DrawItem({
@@ -887,41 +1110,53 @@ function Show-LauncherGui {
         $g.SmoothingMode = 'AntiAlias'
         $it = $s.Items[$e.Index]
         $sel = (($e.State -band [System.Windows.Forms.DrawItemState]::Selected) -ne 0)
-        $rowBg = if ($sel) { [System.Drawing.Color]::FromArgb(45, 45, 74) } else { [System.Drawing.Color]::FromArgb(30, 30, 48) }
+        $rowBg = if ($sel) { [System.Drawing.Color]::FromArgb(49, 49, 78) } else { [System.Drawing.Color]::FromArgb(30, 30, 48) }
         $bgBrush = New-Object System.Drawing.SolidBrush($rowBg)
         $g.FillRectangle($bgBrush, $e.Bounds)
         $bgBrush.Dispose()
-        $box = 18
-        $bx = $e.Bounds.X + 6
+        if ($sel) {
+            $barBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(137, 110, 255))
+            $g.FillRectangle($barBrush, $e.Bounds.X, $e.Bounds.Y, (Get-GuiPx 3), $e.Bounds.Height)
+            $barBrush.Dispose()
+        }
+        $box = Get-GuiPx 18
+        $bx = $e.Bounds.X + (Get-GuiPx 8)
         $by = $e.Bounds.Y + [int](($e.Bounds.Height - $box) / 2)
         if ($script:CheckedStates.Contains($e.Index)) {
-            $path = New-RoundedRectPath $bx $by $box $box 5
+            $path = New-RoundedRectPath $bx $by $box $box (Get-GuiPx 3)
             $chkBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(137, 110, 255))
             $g.FillPath($chkBrush, $path)
             $chkBrush.Dispose()
             $path.Dispose()
-            $chkPen = New-Object System.Drawing.Pen([System.Drawing.Color]::White, 2)
+            $chkPen = New-Object System.Drawing.Pen([System.Drawing.Color]::White, (Get-GuiPx 2))
             $pts = @(
-                (New-Object System.Drawing.Point(($bx + 4), ($by + 9))),
-                (New-Object System.Drawing.Point(($bx + 8), ($by + 13))),
-                (New-Object System.Drawing.Point(($bx + 14), ($by + 4)))
+                (New-Object System.Drawing.Point(($bx + (Get-GuiPx 4)), ($by + (Get-GuiPx 9)))),
+                (New-Object System.Drawing.Point(($bx + (Get-GuiPx 8)), ($by + (Get-GuiPx 13)))),
+                (New-Object System.Drawing.Point(($bx + (Get-GuiPx 14)), ($by + (Get-GuiPx 4))))
             )
             $g.DrawLines($chkPen, $pts)
             $chkPen.Dispose()
         } else {
-            $path = New-RoundedRectPath $bx $by $box $box 5
+            $path = New-RoundedRectPath $bx $by $box $box (Get-GuiPx 3)
             $boxPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(120, 120, 160), 1.6)
             $g.DrawPath($boxPen, $path)
             $boxPen.Dispose()
             $path.Dispose()
         }
-        $main = "{0} | {1} | " -f $it.Name, $it.Port
+        $main = "{0}  ·  {1}" -f $it.Name, $it.Port
         $mainSize = [System.Windows.Forms.TextRenderer]::MeasureText($g, $main, $s.Font)
         $textY = $e.Bounds.Y + [int](($e.Bounds.Height - $mainSize.Height) / 2)
-        $textX = $bx + $box + 10
+        $textX = $bx + $box + (Get-GuiPx 10)
         [System.Windows.Forms.TextRenderer]::DrawText($g, $main, $s.Font, (New-Object System.Drawing.Point($textX, $textY)), [System.Drawing.Color]::FromArgb(220, 220, 235))
-        $stateColor = if ($it.State -eq '运行中') { [System.Drawing.Color]::FromArgb(166, 227, 161) } else { [System.Drawing.Color]::FromArgb(147, 147, 170) }
-        [System.Windows.Forms.TextRenderer]::DrawText($g, $it.State, $s.Font, (New-Object System.Drawing.Point(($textX + $mainSize.Width), $textY)), $stateColor)
+        # 状态圆点 + 文字（运行中=绿 / 空闲=灰）
+        $dotColor = if ($it.State -eq '运行中') { [System.Drawing.Color]::FromArgb(166, 227, 161) } else { [System.Drawing.Color]::FromArgb(110, 110, 135) }
+        $dotSize = Get-GuiPx 8
+        $dotX = $textX + $mainSize.Width + (Get-GuiPx 10)
+        $dotY = $e.Bounds.Y + [int](($e.Bounds.Height - $dotSize) / 2)
+        $dotBrush = New-Object System.Drawing.SolidBrush($dotColor)
+        $g.FillEllipse($dotBrush, $dotX, $dotY, $dotSize, $dotSize)
+        $dotBrush.Dispose()
+        [System.Windows.Forms.TextRenderer]::DrawText($g, $it.State, $s.Font, (New-Object System.Drawing.Point(($dotX + $dotSize + (Get-GuiPx 6)), $textY)), $dotColor)
     })
     $list.Add_MouseDown({
         param($s, $e)
@@ -929,6 +1164,7 @@ function Show-LauncherGui {
         if ($i -ge 0 -and $i -lt $s.Items.Count) {
             if ($script:CheckedStates.Contains($i)) { [void]$script:CheckedStates.Remove($i) } else { [void]$script:CheckedStates.Add($i) }
             $s.Invalidate($s.GetItemRectangle($i))
+            Update-CheckedButtonStates
         }
     })
     $list.Add_KeyDown({
@@ -937,26 +1173,43 @@ function Show-LauncherGui {
             $i = $s.SelectedIndex
             if ($script:CheckedStates.Contains($i)) { [void]$script:CheckedStates.Remove($i) } else { [void]$script:CheckedStates.Add($i) }
             $s.Invalidate($s.GetItemRectangle($i))
+            Update-CheckedButtonStates
             $e.SuppressKeyPress = $true
         }
     })
     $listPanel.Controls.Add($list)
     $listPanel.Controls.Add($listLabel)
 
+    # 头部高度自适应：按窗口宽度算出每行按钮数，动态求行数
+    # 注意：13 需与下方按钮总数一致，否则面板矮一行，按钮会被裁掉（AutoScroll 已禁用）
+    $script:GuiBtnW = Get-GuiPx 146
+    $script:GuiBtnH = Get-GuiPx 44
+    $perRow = [Math]::Max(2, [Math]::Floor(($fw - (Get-GuiPx 28)) / ($script:GuiBtnW + (Get-GuiPx 8))))
+    $btnRows = [Math]::Ceiling(13 / $perRow)
+
     $topPanel = New-Object System.Windows.Forms.Panel
     $topPanel.Dock = 'Top'
-    $topPanel.Height = 178
+    $topPanel.Height = (Get-GuiPx 40) + (Get-GuiPx 24) + 2 + ($btnRows * ($script:GuiBtnH + (Get-GuiPx 8))) + (Get-GuiPx 16)
     $topPanel.BackColor = $panelBg
-    $topPanel.Padding = New-Object System.Windows.Forms.Padding(4)
+    $topPanel.Padding = New-Object System.Windows.Forms.Padding((Get-GuiPx 4))
     $titleLabel = New-Object System.Windows.Forms.Label
     $titleLabel.Dock = 'Top'
-    $titleLabel.Height = 46
+    $titleLabel.Height = Get-GuiPx 40
     $titleLabel.Text = 'RskyCMS  开发管理器'
     $titleLabel.BackColor = $panelBg
     $titleLabel.ForeColor = [System.Drawing.Color]::White
     $titleLabel.Font = $titleFont
     $titleLabel.TextAlign = 'MiddleLeft'
-    $titleLabel.Padding = New-Object System.Windows.Forms.Padding(18, 0, 0, 0)
+    $titleLabel.Padding = New-Object System.Windows.Forms.Padding((Get-GuiPx 18), (Get-GuiPx 4), 0, 0)
+    $subtitleLabel = New-Object System.Windows.Forms.Label
+    $subtitleLabel.Dock = 'Top'
+    $subtitleLabel.Height = Get-GuiPx 24
+    $subtitleLabel.Text = '本地开发服务编排  ·  Dev Launcher'
+    $subtitleLabel.BackColor = $panelBg
+    $subtitleLabel.ForeColor = $mutedColor
+    $subtitleLabel.Font = $subtitleFont
+    $subtitleLabel.TextAlign = 'MiddleLeft'
+    $subtitleLabel.Padding = New-Object System.Windows.Forms.Padding((Get-GuiPx 20), 0, 0, (Get-GuiPx 6))
 
     $titleAccent = New-Object System.Windows.Forms.Panel
     $titleAccent.Dock = 'Top'
@@ -966,54 +1219,111 @@ function Show-LauncherGui {
     $buttonPanel = New-Object System.Windows.Forms.FlowLayoutPanel
     $buttonPanel.Dock = 'Fill'
     $buttonPanel.BackColor = $panelBg
-    $buttonPanel.Padding = New-Object System.Windows.Forms.Padding(10, 8, 10, 8)
+    $buttonPanel.Padding = New-Object System.Windows.Forms.Padding((Get-GuiPx 10), (Get-GuiPx 8), (Get-GuiPx 10), (Get-GuiPx 8))
     $buttonPanel.WrapContents = $true
-    $buttonPanel.AutoScroll = $true
+    # 禁止滚动：高度已按按钮行数预留，不出滚动条；按钮超出会被裁切，需同步调整上方 13 的行数计算
+    $buttonPanel.AutoScroll = $false
     $topPanel.Controls.Add($buttonPanel)
     $topPanel.Controls.Add($titleAccent)
+    $topPanel.Controls.Add($subtitleLabel)
     $topPanel.Controls.Add($titleLabel)
+
+    # 左右分区之间的发丝分隔线
+    $divider = New-Object System.Windows.Forms.Panel
+    $divider.Dock = 'Right'
+    $divider.Width = 1
+    $divider.BackColor = $hairline
+
+    $statusAccent = New-Object System.Windows.Forms.Panel
+    $statusAccent.Dock = 'Bottom'
+    $statusAccent.Height = 1
+    $statusAccent.BackColor = $hairline
 
     $status = New-Object System.Windows.Forms.Label
     $status.Dock = 'Bottom'
-    $status.Height = 30
-    $status.Text = "  启动模式：$mode  |  配置：$ConfigPath"
+    $status.Height = Get-GuiPx 32
+    $status.Text = "  启动模式：$mode  |  快捷键：Q 退出 · X 退出并停服务  |  配置：$ConfigPath"
     $status.TextAlign = 'MiddleLeft'
-    $status.BackColor = [System.Drawing.Color]::FromArgb(35, 35, 56)
+    $status.AutoEllipsis = $true
+    $status.BackColor = [System.Drawing.Color]::FromArgb(26, 26, 41)
     $status.ForeColor = $mutedColor
     $status.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
-    $status.Padding = New-Object System.Windows.Forms.Padding(12, 0, 0, 0)
+    $status.Padding = New-Object System.Windows.Forms.Padding((Get-GuiPx 12), 0, 0, 0)
 
+    # Dock 布局按添加顺序的逆序生效：status(Bottom) -> statusAccent -> topPanel -> listPanel -> divider(Right) -> output(Fill)
     $form.Controls.Add($output)
+    $form.Controls.Add($divider)
     $form.Controls.Add($listPanel)
     $form.Controls.Add($topPanel)
+    $form.Controls.Add($statusAccent)
     $form.Controls.Add($status)
 
-    function Add-GuiButton($text, [scriptblock]$action) {
-        $btn = New-Object System.Windows.Forms.Button
-        $btn.Text = $text
-        $btn.AutoSize = $false
-        $btn.Size = New-Object System.Drawing.Size(146, 46)
-        $btn.Margin = New-Object System.Windows.Forms.Padding(4, 4, 4, 4)
-        $btn.TextAlign = 'MiddleCenter'
-        $btn.UseCompatibleTextRendering = $true
-        $btn.UseVisualStyleBackColor = $false
-        $btn.FlatStyle = 'Flat'
-        $btn.FlatAppearance.BorderSize = 0
-        if ($text -match '停止|退出并停服务') {
-            $btn.BackColor = $danger
-            $btn.FlatAppearance.MouseOverBackColor = $dangerHover
-        } elseif ($text -match '退出|恢复默认') {
-            $btn.BackColor = $neutral
-            $btn.FlatAppearance.MouseOverBackColor = $neutralHover
-        } else {
-            $btn.BackColor = $accent
-            $btn.FlatAppearance.MouseOverBackColor = $accentHover
-        }
-        $btn.ForeColor = [System.Drawing.Color]::White
+    # 变体说明：
+    #   primary = 实心强调色、无边框（唯一主操作）
+    #   tonal   = 强调色调底 + 圆角描边（次级操作）
+    #   danger  = 危险色调底 + 圆角描边（停止类，避免大块实心红）
+    #   neutral = 中性表面、无描边（常规操作）
+    #   ghost   = 低对比描边（低频/破坏性确认操作）
+    # 按钮为自绘 RskyCMS.UiButton：中文主行 + 英文副行（小号、弱化色）
+    function Add-GuiButton([string]$text, [string]$variant, [scriptblock]$action) {
+        $parts = $text -split "`n", 2
+        $btn = New-Object RskyCMS.UiButton
+        $btn.Text = $parts[0]
+        if ($parts.Count -gt 1) { $btn.SubText = $parts[1].Trim() }
+        $btn.Size = New-Object System.Drawing.Size($script:GuiBtnW, $script:GuiBtnH)
+        $btn.Margin = New-Object System.Windows.Forms.Padding((Get-GuiPx 4), (Get-GuiPx 4), (Get-GuiPx 4), (Get-GuiPx 4))
         $btn.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9, [System.Drawing.FontStyle]::Bold)
-        $btn.Cursor = 'Hand'
+        $btn.CornerRadius = Get-GuiPx 6
+        switch ($variant) {
+            'primary' {
+                $btn.BackColor = $accent
+                $btn.HoverColor = $accentHover
+                $btn.PressColor = $accentHover
+                $btn.BorderColor = $accent
+                $btn.BorderWidth = 0
+                $btn.MainTextColor = [System.Drawing.Color]::White
+                $btn.SubTextColor = [System.Drawing.Color]::FromArgb(222, 217, 255)
+            }
+            'tonal' {
+                $btn.BackColor = $accentTint
+                $btn.HoverColor = $accentTintHover
+                $btn.PressColor = $accentTintHover
+                $btn.BorderColor = $accentBorder
+                $btn.BorderWidth = 1
+                $btn.MainTextColor = $accentText
+                $btn.SubTextColor = [System.Drawing.Color]::FromArgb(150, 138, 210)
+            }
+            'danger' {
+                $btn.BackColor = $dangerTint
+                $btn.HoverColor = $dangerTintHover
+                $btn.PressColor = $dangerTintHover
+                $btn.BorderColor = $dangerBorder
+                $btn.BorderWidth = 1
+                $btn.MainTextColor = $dangerText
+                $btn.SubTextColor = [System.Drawing.Color]::FromArgb(205, 130, 152)
+            }
+            'ghost' {
+                $btn.BackColor = $panelBg
+                $btn.HoverColor = $surface
+                $btn.PressColor = $surfaceHover
+                $btn.BorderColor = [System.Drawing.Color]::FromArgb(58, 58, 88)
+                $btn.BorderWidth = 1
+                $btn.MainTextColor = $mutedColor
+                $btn.SubTextColor = [System.Drawing.Color]::FromArgb(110, 110, 140)
+            }
+            default { # neutral
+                $btn.BackColor = $surface
+                $btn.HoverColor = $surfaceHover
+                $btn.PressColor = $surfaceDown
+                $btn.BorderColor = [System.Drawing.Color]::FromArgb(58, 58, 88)
+                $btn.BorderWidth = 0
+                $btn.MainTextColor = $textColor
+                $btn.SubTextColor = [System.Drawing.Color]::FromArgb(140, 140, 168)
+            }
+        }
         $btn.Add_Click($action)
         $buttonPanel.Controls.Add($btn)
+        return $btn
     }
 
     function Get-CheckedIndices {
@@ -1021,6 +1331,14 @@ function Show-LauncherGui {
         foreach ($k in $script:CheckedStates) { if ($k -ge 0 -and $k -lt $list.Items.Count) { $idx += $k } }
         if ($idx.Count -eq 0 -and $list.SelectedIndex -ge 0) { $idx = @($list.SelectedIndex) }
         return $idx
+    }
+
+    # 勾选联动：无勾选时置灰所有依赖勾选的按钮，有勾选时恢复
+    function Update-CheckedButtonStates {
+        $has = @(Get-CheckedIndices).Count -gt 0
+        foreach ($b in $script:BtnCheckDeps) {
+            if ($b -and -not $b.IsDisposed -and $b.Enabled -ne $has) { $b.Enabled = $has }
+        }
     }
 
     function Refresh-ServiceList([int[]]$checkedOverride = $null) {
@@ -1034,16 +1352,12 @@ function Show-LauncherGui {
         }
         foreach ($i in $checked) { if ($i -ge 0 -and $i -lt $list.Items.Count) { [void]$script:CheckedStates.Add($i) } }
         $list.Invalidate()
+        Update-CheckedButtonStates
     }
 
     function Write-PendingOutput {
         foreach ($p in @($script:PendingOutput)) {
-            if ($p.Color -eq 'DarkGray') { $output.SelectionColor = [System.Drawing.Color]::FromArgb(147, 147, 170) }
-            elseif ($p.Color -eq 'DarkYellow') { $output.SelectionColor = [System.Drawing.Color]::FromArgb(249, 226, 175) }
-            else {
-                try { $output.SelectionColor = [System.Drawing.Color]::FromName($p.Color) }
-                catch { $output.SelectionColor = [System.Drawing.Color]::FromArgb(205, 214, 244) }
-            }
+            $output.SelectionColor = Get-UiConsoleColor $p.Color
             $output.AppendText($p.Text)
         }
         $script:PendingOutput = @()
@@ -1051,17 +1365,15 @@ function Show-LauncherGui {
     }
 
     function Append-UiLine($text, $color) {
-        if ($color -eq 'DarkGray') { $output.SelectionColor = [System.Drawing.Color]::FromArgb(147, 147, 170) }
-        elseif ($color -eq 'DarkYellow') { $output.SelectionColor = [System.Drawing.Color]::FromArgb(249, 226, 175) }
-        else {
-            try { $output.SelectionColor = [System.Drawing.Color]::FromName($color) }
-            catch { $output.SelectionColor = [System.Drawing.Color]::FromArgb(205, 214, 244) }
-        }
+        $output.SelectionColor = Get-UiConsoleColor $color
         $output.AppendText($text + "`r`n")
         $output.ScrollToCaret()
     }
 
-    Add-GuiButton "启动选中`nStart" {
+    # 依赖勾选状态的按钮：无勾选时自动置灰（Update-CheckedButtonStates 联动）
+    $script:BtnCheckDeps = @()
+
+    $script:BtnCheckDeps += Add-GuiButton "启动选中`nStart" 'primary' {
         $c = Read-Config
         $script:ManagedPorts = @($c.services | ForEach-Object { [int]$_.port }); Update-CloseGuardPorts
         $idx = @(Get-CheckedIndices)
@@ -1070,15 +1382,14 @@ function Show-LauncherGui {
         Refresh-ServiceList
     }
 
-    Add-GuiButton "启动全部`nStart All" {
+    $null = Add-GuiButton "启动全部`nStart All" 'tonal' {
         $c = Read-Config
         $script:ManagedPorts = @($c.services | ForEach-Object { [int]$_.port }); Update-CloseGuardPorts
-        $targets = @($c.services | Where-Object { $_.startDefault })
-        Start-DevServices $c $targets (Get-LaunchMode $c)
+        Start-DevServices $c @($c.services) (Get-LaunchMode $c)
         Refresh-ServiceList
     }
 
-    Add-GuiButton "停止选中`nStop" {
+    $script:BtnCheckDeps += Add-GuiButton "停止选中`nStop" 'danger' {
         $c = Read-Config
         $idx = @(Get-CheckedIndices)
         if ($idx.Count -eq 0) { Write-Host '  [-] 未勾选任何服务' -ForegroundColor DarkYellow; return }
@@ -1086,55 +1397,83 @@ function Show-LauncherGui {
         Refresh-ServiceList
     }
 
-    Add-GuiButton "升级选中`nUpgrade" {
+    $null = Add-GuiButton "停止全部`nStop All" 'danger' {
+        $c = Read-Config
+        foreach ($s in $c.services) { Stop-ByPort $s.port }
+        Refresh-ServiceList
+    }
+
+    $script:BtnCheckDeps += Add-GuiButton "重启选中`nRestart" 'tonal' {
+        $c = Read-Config
+        $script:ManagedPorts = @($c.services | ForEach-Object { [int]$_.port }); Update-CloseGuardPorts
+        $idx = @(Get-CheckedIndices)
+        if ($idx.Count -eq 0) { Write-Host '  [-] 未勾选任何服务' -ForegroundColor DarkYellow; return }
+        foreach ($i in $idx) { Stop-ByPort $c.services[$i].port }
+        Start-DevServices $c @($idx | ForEach-Object { $c.services[$_] }) (Get-LaunchMode $c)
+        Refresh-ServiceList
+    }
+
+    $script:BtnCheckDeps += Add-GuiButton "升级选中`nUpgrade" 'tonal' {
         $c = Read-Config
         $idx = @(Get-CheckedIndices)
         if ($idx.Count -eq 0) { Write-Host '  [-] 未勾选任何服务' -ForegroundColor DarkYellow; return }
         foreach ($i in $idx) { Upgrade-Service $c.services[$i] }
     }
 
-    Add-GuiButton "查看日志`nLogs" {
+    # 查看日志：用记事本打开选中服务的日志文件（独立窗口，不与 GUI 日志混淆）
+    $script:BtnCheckDeps += Add-GuiButton "查看日志`nLogs" 'neutral' {
         $c = Read-Config
         $idx = @(Get-CheckedIndices)
         if ($idx.Count -eq 0) { Write-Host '  [-] 未勾选任何服务' -ForegroundColor DarkYellow; return }
         $svc = $c.services[$idx[0]]
-        foreach ($path in (Get-LogPaths $svc)) {
-            Write-Host "  --- $path ---" -ForegroundColor DarkGray
-            if (Test-Path $path) { Get-Content -Path $path -Tail 200 | ForEach-Object { Write-Host $_ } }
-            else { Write-Host '  [-] 暂无日志' -ForegroundColor DarkYellow }
+        $paths = @(Get-LogPaths $svc) | Where-Object { (Test-Path $_) -and ((Get-Item $_).Length -gt 0) }
+        if ($paths.Count -eq 0) {
+            Write-Host "  [!] $($svc.name) 暂无日志内容：日志由管理器启动服务时生成，目录 $LogDir" -ForegroundColor DarkYellow
+            return
         }
+        foreach ($p in $paths) { Start-Process notepad.exe $p }
+        Write-Host "  [OK] 已在记事本打开 $($svc.name) 的日志（$($paths.Count) 个文件）" -ForegroundColor Green
     }
 
-    Add-GuiButton "打开配置`nConfig" { Start-Process notepad.exe $ConfigPath }
+    $null = Add-GuiButton "打开配置`nConfig" 'neutral' { Start-Process notepad.exe $ConfigPath }
 
-    Add-GuiButton "备份/复制`nBackup" {
+    # 备份产物：独立 cmd 窗口执行 robocopy（GUI 不冻结），进度与结果在新窗口实时显示
+    $null = Add-GuiButton "备份产物`nBackup" 'neutral' {
         $c = Read-Config
-        Invoke-Backup $c
+        $b = $c.backup
+        if (-not $b) { Write-Host '  [X] 配置缺少 backup 段（dev-config.json）' -ForegroundColor Red; return }
+        $src = Resolve-SourceDir $b.sourceDir
+        $dest = if ($b.useTimestamp) { Join-Path $b.targetRoot (Get-Date -Format 'yyyyMMdd_HHmmss') } else { $b.targetRoot }
+        $xd = ''
+        if ($b.exclude -and @($b.exclude).Count -gt 0) { $xd = ' /XD ' + ((@($b.exclude) | ForEach-Object { "`"$_`"" }) -join ' ') }
+        $inner = "robocopy `"$src`" `"$dest`" /E /NFL /NDL /NJH /NJS /NP$xd & if errorlevel 8 (echo [X] 备份失败) else (echo [OK] 备份完成，目标目录：$dest) & echo."
+        Start-Process cmd.exe -ArgumentList @('/k', $inner)
+        Write-Host '  [..] 备份已在新窗口执行，robocopy 实时进度见该窗口，完成后可关闭' -ForegroundColor Yellow
+        Write-Host "      $src -> $dest" -ForegroundColor DarkGray
     }
 
-    Add-GuiButton "打包全部`nBuild" {
+    $null = Add-GuiButton "打包全部`nBuild" 'neutral' {
         $c = Read-Config
         Invoke-GuiBuilds $c
     }
 
-    Add-GuiButton "启动模式`nMode" {
+    # 启动模式：循环切换按钮（后台 → 最小化 → 可见窗口），按钮文字实时显示当前模式
+    $script:ModeOrder = @('hidden', 'minimized', 'visible')
+    $script:ModeLabels = @{ hidden = '后台'; minimized = '最小化'; visible = '可见' }
+    $script:BtnMode = Add-GuiButton "模式:后台`nMode" 'neutral' {
         $c = Read-Config
         $current = Get-LaunchMode $c
-        $r = [System.Windows.Forms.MessageBox]::Show(
-            "当前：$current`n`n是(Y)=hidden 后台无窗口`n否(N)=minimized 最小化窗口`n取消=visible 可见窗口",
-            '选择启动窗口模式',
-            [System.Windows.Forms.MessageBoxButtons]::YesNoCancel,
-            [System.Windows.Forms.MessageBoxIcon]::Question)
-        $newMode = if ($r -eq [System.Windows.Forms.DialogResult]::Yes) { 'hidden' }
-                   elseif ($r -eq [System.Windows.Forms.DialogResult]::No) { 'minimized' }
-                   elseif ($r -eq [System.Windows.Forms.DialogResult]::Cancel) { 'visible' }
-                   else { $current }
-        $c.launchMode = $newMode
+        $next = $script:ModeOrder[($script:ModeOrder.IndexOf($current) + 1) % $script:ModeOrder.Count]
+        $c.launchMode = $next
         Save-Config $c
-        $status.Text = "  启动模式：$newMode  |  配置：$ConfigPath"
+        $script:BtnMode.Text = "模式:$($script:ModeLabels[$next])"
+        $script:BtnMode.Invalidate()
+        $status.Text = "  启动模式：$next  |  快捷键：Q 退出 · X 退出并停服务  |  配置：$ConfigPath"
+        Write-Host "  [OK] 启动窗口模式已切换为 $next（下次启动服务时生效）" -ForegroundColor Green
     }
+    $script:BtnMode.Text = "模式:$($script:ModeLabels[(Get-LaunchMode $cfg)])"
 
-    Add-GuiButton "恢复默认`nReset" {
+    $null = Add-GuiButton "恢复默认`nReset" 'ghost' {
         $r = [System.Windows.Forms.MessageBox]::Show(
             '确认恢复默认配置？自定义端口/命令会丢失。',
             'RskyCMS 开发管理器',
@@ -1148,22 +1487,34 @@ function Show-LauncherGui {
         }
     }
 
-    Add-GuiButton "退出`nQuit (Q)" { $script:GuiSkipClosePrompt = $true; $form.Close() }
-
-    Add-GuiButton "退出并停服务`nQuit+Stop (X)" {
-        $c = Read-Config
-        $script:ManagedPorts = @($c.services | ForEach-Object { [int]$_.port }); Update-CloseGuardPorts
-        Stop-ManagedServices
+    # 退出：单按钮 + 弹窗三选一（停服务后退出 / 仅关闭 / 取消）
+    $script:BtnQuit = Add-GuiButton "退出`nQuit (Q)" 'ghost' {
+        $r = [System.Windows.Forms.MessageBox]::Show(
+            "是否同时停止由管理器启动的服务？`n`n是 = 停止服务后退出`n否 = 仅关闭管理器（服务保持运行）`n取消 = 返回",
+            'RskyCMS 开发管理器',
+            [System.Windows.Forms.MessageBoxButtons]::YesNoCancel,
+            [System.Windows.Forms.MessageBoxIcon]::Question)
+        if ($r -eq [System.Windows.Forms.DialogResult]::Cancel) { return }
+        if ($r -eq [System.Windows.Forms.DialogResult]::Yes) {
+            $c = Read-Config
+            $script:ManagedPorts = @($c.services | ForEach-Object { [int]$_.port }); Update-CloseGuardPorts
+            Stop-ManagedServices
+        }
         $script:GuiSkipClosePrompt = $true
         $form.Close()
     }
+
+    # 依赖勾选的按钮：悬停提示，避免置灰被误认为按钮失效
+    $script:Tip = New-Object System.Windows.Forms.ToolTip
+    $script:Tip.AutoPopDelay = 6000
+    $script:Tip.InitialDelay = 300
+    foreach ($b in $script:BtnCheckDeps) { $script:Tip.SetToolTip($b, '需先在左侧列表单击勾选（或点选）至少一个服务') }
 
     $form.KeyPreview = $true
     $form.Add_KeyDown({
         param($s, $e)
         if ($e.KeyCode -eq [System.Windows.Forms.Keys]::Q) {
-            $script:GuiSkipClosePrompt = $true
-            $s.Close()
+            $script:BtnQuit.PerformClick()   # 与退出按钮一致：弹窗询问是否停服务
         } elseif ($e.KeyCode -eq [System.Windows.Forms.Keys]::X) {
             $c = Read-Config
             $script:ManagedPorts = @($c.services | ForEach-Object { [int]$_.port }); Update-CloseGuardPorts
@@ -1211,6 +1562,12 @@ if ($Gui) {
     try {
         Show-LauncherGui
     } catch {
+        # GUI 启动失败：错误写入临时日志（exe 无控制台时这是唯一的排错入口）
+        try {
+            Set-Content -Path (Join-Path $env:TEMP 'rsky-gui-error.log') -Encoding UTF8 -Value (
+                "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] GUI 启动失败`n" +
+                ($_ | Out-String) + "`n" + $_.ScriptStackTrace)
+        } catch { }
         if ($script:ConsoleHwnd -ne [IntPtr]::Zero) {
             [void][RskyCMS.ConsoleHider]::ShowWindow($script:ConsoleHwnd, 5) # SW_SHOW
         }
