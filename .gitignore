@@ -70,3 +70,6 @@ composer.lock
 /.project
 # cmd 环境变量未展开时产生的垃圾目录（健壮性防御）
 %SystemDrive%/
+
+# AI 工具本地记忆数据（不入库）
+memory/

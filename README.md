@@ -34,69 +34,50 @@ RskyCMS 是一个功能完善的内容管理系统，采用前后端分离架构
 ```
 RskyCMS/
 ├── backend/           # 后端项目 (ThinkPHP 8.x)
-│   ├── app/           # 应用目录
-│   │   ├── controller/  # API控制器
-│   │   ├── admin/       # 后台应用控制器
-│   │   │   └── controller/
-│   │   │       ├── Index.php      # 后台入口（跳转）
-│   │   │       └── ViewExample.php# 视图示例控制器
-│   │   ├── index/       # 前台应用控制器
-│   │   │   └── controller/
-│   │   │       ├── Index.php      # 前台入口（跳转）
-│   │   │       └── ViewExample.php# 视图示例控制器
-│   │   ├── model/       # 核心模型
-│   │   ├── service/     # 核心服务
-│   │   └── middleware/   # 核心中间件
+│   ├── app/           # 应用目录（controller / service / model / middleware 等）
 │   ├── modules/        # 插件模块目录
 │   │   ├── advert/      # 广告管理插件
 │   │   ├── codegen/     # 代码生成器插件
 │   │   ├── content/     # 内容管理插件（单页+内容）
 │   │   ├── customapi/   # 万能API接口插件
-│   │   ├── friendlink/   # 友情链接插件
-│   │   ├── guestbook/    # 留言管理插件
+│   │   ├── friendlink/  # 友情链接插件
+│   │   ├── guestbook/   # 留言管理插件
 │   │   ├── miniapp/     # 微信小程序插件
 │   │   ├── order/       # 订单系统插件
 │   │   ├── page/        # 单页插件
-│   │   ├── tag/          # 标签管理插件
+│   │   ├── tag/         # 标签管理插件
 │   │   └── wechat/      # 微信管理插件
 │   ├── config/        # 配置文件
 │   ├── route/         # 路由定义
+│   ├── sql/           # 数据库脚本（cms_rsky_cn.sql / init.sql 等）
 │   ├── view/          # 视图模板
-│   │   ├── admin/       # 后台视图
-│   │   │   └── view_example/# 后台视图示例
-│   │   └── index/       # 前台视图
-│   │       └── view_example/# 前台视图示例
 │   └── public/        # 入口目录（包含前后端分离静态资源）
 │       ├── admin/       # 后台管理（Vite + Vue 3 打包版）
 │       ├── admin-cdn/   # 后台管理（Vue 3 + CDN 引入）
 │       ├── admin-layui/ # 后台管理（Layui + CDN 引入）
 │       ├── app/         # 前端展示（Vite + Vue 3 打包版）
 │       ├── page/        # 前端展示（Vue 3 + CDN 引入）
-│       ├── page-jquery/# 前端展示（jQuery + CDN 引入）
-│       └── wechat/      # 微信端页面
+│       ├── page-jquery/ # 前端展示（jQuery + Bootstrap CDN 引入）
+│       ├── site/        # 前端展示（Think 模板引擎渲染）
+│       ├── h5/          # 微信端 H5 工具页
+│       ├── h5-mini/     # 小程序 H5 打包产物（构建生成，不入库）
+│       └── readme/      # 项目内文档站
 ├── admin/             # 后台管理系统源文件 (Vue 3 + Element Plus)
 ├── frontend/          # 前端展示系统源文件 (Vue 3 + Element Plus)
 │   └── src/
 │       └── views/
-│           └── modules/   # 插件前端组件目录
-│               ├── advert/     # 广告插件
-│               ├── codegen/    # 代码生成器插件
-│               ├── content/    # 内容插件
-│               ├── customapi/  # 万能API插件
-│               ├── friendlink/ # 友情连接插件
-│               ├── guestbook/ # 留言板插件
-│               ├── page/      # 单页插件
-│               ├── tag/       # 标签插件
-│               └── wechat/    # 微信插件
-├── .trae/            # IDE 配置和文档
-│   ├── documents/    # 专项实施文档（权限、日志、验证清单）
-│   └── skills/       # 自定义技能
-├── docs/              # 阶段性审查/优化报告（本地保留，不入库）
-│   ├── optimization-plan.md       # 历次优化方案
-│   └── project-audit-2026-12.md   # 2026-12 全量审查报告
-├── code-wiki/         # 代码级文档（架构 / 模块 / API / 安全 / 部署）
+│           └── modules/   # 插件前端组件目录（与后端插件对应）
+├── miniprogram/       # 微信小程序端（uni-app + Vue 3，vite.config.js / .env）
+├── skills/            # 项目开发 Skill 与专项文档（随仓库同步）
+│   ├── rskycms-skill.md        # 项目开发 Skill 主体
+│   ├── architecture-mindmap.*  # 架构思维导图
+│   └── documents/              # 专项实施文档（权限、日志、验证清单）
+├── start-all.bat      # 开发管理器双击入口（启动/停止/升级/打包/备份）
+├── batch_copy.bat     # 批量复制备份工具（双击运行）
+├── code-wiki/         # 代码级文档（架构 / 模块 / API / 安全 / 部署 / 工程约束）
 ├── tool/              # 开发、测试、部署、维护工具集
-│   ├── start-dev/         # 一键启动开发环境（start-dev.py / .bat / .sh）
+│   ├── dev-launcher/      # 开发管理器核心（dev-manager.ps1 + dev-config.json）
+│   ├── start-dev/         # 一键启动开发环境（start-dev.py / .bat / .sh，旧）
 │   ├── build-deploy/      # 一键打包部署（build-and-deploy.ps1）
 │   ├── api-tests/         # Postman 接口集合
 │   ├── phpunit-tests/     # 插件集成测试
@@ -106,9 +87,9 @@ RskyCMS/
 │   ├── rename_cms/        # 项目改名工具
 │   ├── sql-converter/     # MySQL 5.7 → 5.5 兼容转换
 │   └── tests/             # 全量检查脚本
-├── miniprogram/       # 微信小程序端
 ├── DEPLOY.md          # 部署文档
 └── README.md
+
 ```
 
 ### 关键路径速查

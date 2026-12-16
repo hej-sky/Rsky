@@ -78,7 +78,7 @@ composer --version
 │   │   ├── page/             # 单页管理（内置）
 │   │   ├── tag/              # 标签管理
 │   │   └── wechat/           # 微信公众号
-│   ├── sql/                  # init.sql + 治理模块迁移脚本（9 个）
+│   ├── sql/                  # cms_rsky_cn.sql（完整初始化）/ init.sql（仅结构）等
 │   ├── public/               # 入口
 │   │   ├── admin/            # 后台 SPA（构建版）
 │   │   ├── admin-cdn/        # 后台 CDN 版
@@ -86,17 +86,23 @@ composer --version
 │   │   ├── app/              # 前台 SPA（构建版）
 │   │   ├── page/             # 前台无构建版
 │   │   ├── page-jquery/      # 前台 jQuery 版
-│   │   ├── h5/               # 微信 H5（NEW）
+│   │   ├── site/             # 前台 Think 模板版
+│   │   ├── h5/               # 微信 H5 工具页
 │   │   └── readme/           # 文档
 │   ├── route/                # app.php
 │   ├── config/               # config.php 等
-│   ├── .env.production       # 模板
+│   ├── .example.env          # 环境变量模板
 │   └── composer.json         # PHP 8.2+, ^11.0 PHPUnit
 ├── admin/                    # Vue 3 + Vite + TS 后台
 ├── frontend/                 # Vue 3 + Vite + TS 前台
+├── miniprogram/              # uni-app 小程序端
+├── skills/                   # 项目 Skill 与专项文档
+├── start-all.bat             # 开发管理器入口
+├── batch_copy.bat            # 批量复制备份
 └── tool/                     # 工具集
+    ├── dev-launcher/         # 开发管理器核心（推荐）
     ├── rename_cms/           # CMS 重命名工具
-    ├── start-dev/            # 一键启动开发环境
+    ├── start-dev/            # 一键启动开发环境（旧）
     ├── build-deploy/         # 构建部署
     ├── mock-wechat/          # 微信 Mock
     ├── phpunit-tests/        # PHPUnit 测试
@@ -128,7 +134,7 @@ composer --version
 3. 复制环境配置：
 
    ```bash
-   cp .env.production .env
+   cp .example.env .env
    ```
 
 4. 修改 `.env` 中的数据库配置（见第六节）。
@@ -139,7 +145,7 @@ composer --version
    openssl rand -base64 48
    ```
 
-6. 初始化数据库：导入 `install.sql`。
+6. 初始化数据库：导入 `backend/sql/cms_rsky_cn.sql`。
 
 7. 启动开发服务器：
 
@@ -157,8 +163,8 @@ composer --version
 cd frontend
 npm install
 # 修改 .env.production 中的 API 地址
-npm run dev      # 开发：http://localhost:5173
-npm run build    # 生产：输出到 backend/public/app/
+npm run dev      # 开发：http://localhost:5174
+npm run build:prod  # 生产：输出到 backend/public/app/
 ```
 
 #### 方案 B：无构建版（CDN 引入）
@@ -171,7 +177,7 @@ npm run build    # 生产：输出到 backend/public/app/
 
 #### 方案 D：微信 H5
 
-直接使用 `backend/public/h5/`，对接 `api/h5/v1` 路由前缀。
+直接使用 `backend/public/h5/`（微信分享等工具页）。
 
 ### 4.3 后台部署（任选一种方案）
 
@@ -184,7 +190,7 @@ npm run build    # 生产：输出到 backend/public/app/
 ### 5.1 导入主库
 
 ```bash
-mysql -u root -p rsky_cms < sql/install.sql
+mysql -u root -p cms_rsky_cn < backend/sql/cms_rsky_cn.sql
 ```
 
 ### 5.2 导入模块 SQL

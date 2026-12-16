@@ -6,15 +6,15 @@
 
 | # | 插件 | Demo 路径 | 主要功能 |
 |---|------|-----------|----------|
-| 1 | 📢 广告模块 | [advert/demo](./advert/demo/README.md) | 广告位、广告展示、点击统计 |
-| 2 | 📄 内容模块 | [content/demo](./content/demo/README.md) | 文章、栏目、API输出规则、权限 |
-| 3 | 🔌 万能 API | [customapi/demo](./customapi/demo/README.md) | SQL 规则、防抖搜索、重试机制 |
-| 4 | 🔗 友情链接 | [friendlink/demo](./friendlink/demo/README.md) | 友链列表、按分类分组 |
-| 5 | 💬 留言模块 | [guestbook/demo](./guestbook/demo/README.md) | 提交留言、列表、详情 |
-| 6 | 📃 单页模块 | [page/demo](./page/demo/README.md) | 关于我们、联系方式 |
-| 7 | 🏷️ 标签模块 | [tag/demo](./tag/demo/README.md) | 全局变量、标签字典、占位符替换 |
-| 8 | 💚 微信插件 | [wechat/demo](./wechat/demo/README.md) | OAuth 登录、JSSDK |
-| 9 | ⚙️ 代码生成器 | [codegen/demo](./codegen/demo/README.md) | 配置管理、代码生成、卸载 |
+| 1 | 📢 广告模块 | [advert/demo](../advert/demo/README.md) | 广告位、广告展示、点击统计 |
+| 2 | 📄 内容模块 | [content/demo](../content/demo/README.md) | 文章、栏目、API输出规则、权限 |
+| 3 | 🔌 万能 API | [customapi/demo](../customapi/demo/README.md) | SQL 规则、防抖搜索、重试机制 |
+| 4 | 🔗 友情链接 | [friendlink/demo](../friendlink/demo/README.md) | 友链列表、按分类分组 |
+| 5 | 💬 留言模块 | [guestbook/demo](../guestbook/demo/README.md) | 提交留言、列表、详情 |
+| 6 | 📃 单页模块 | [page/demo](../page/demo/README.md) | 关于我们、联系方式 |
+| 7 | 🏷️ 标签模块 | [tag/demo](../tag/demo/README.md) | 全局变量、标签字典、占位符替换 |
+| 8 | 💚 微信插件 | [wechat/demo](../wechat/demo/README.md) | OAuth 登录、JSSDK |
+| 9 | ⚙️ 代码生成器 | [codegen/demo](../codegen/demo/README.md) | 配置管理、代码生成、卸载 |
 
 ## 🗂 标准结构
 

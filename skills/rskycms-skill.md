@@ -37,8 +37,11 @@ rsky-cms/
 │       └── admin-cdn/               # CDN 版管理后台
 ├── admin/                            # 后台前端
 ├── frontend/                         # 前台前端
-└── .trae/                            # 项目配置与文档
-    ├── skills/                       # ← 当前文件所在
+├── miniprogram/                      # 微信小程序端（uni-app + Vue 3）
+└── skills/                           # 项目 Skill 与文档（根目录，随仓库同步）
+    ├── rskycms-skill.md              # ← 当前文件所在
+    ├── rskycms.skil / rskycms-config.json
+    ├── architecture-mindmap.md/.mmd  # 架构思维导图
     └── documents/                    # 详细技术文档
 ```
 

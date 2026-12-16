@@ -145,9 +145,10 @@ rsky-cms/
 │   └── src/
 │       ├── pages/              # 小程序页面
 │       └── components/         # 小程序组件
-├── tool/start-dev/             # 跨平台开发启动脚本（start-dev.py / .bat / .sh）
+├── tool/dev-launcher/          # 开发管理器核心（交互式：启动/停止/升级/打包/备份）
+├── tool/start-dev/             # 跨平台开发启动脚本（start-dev.py / .bat / .sh，旧）
 ├── tool/build-deploy/          # 一键构建并部署到 backend/public
-├── docs/                       # 优化方案与审查报告
+├── skills/                     # 项目开发 Skill 与专项实施文档（随仓库同步）
 ├── code-wiki/                  # 代码级文档（本文档所在目录）
 └── README.md                   # 项目说明
 ```

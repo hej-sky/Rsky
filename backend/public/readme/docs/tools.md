@@ -11,6 +11,7 @@ RskyCMS 在项目根 `tool/` 目录内置了 12 个开发与部署辅助工具�
 | 工具 | 路径 | 用途 | 技术栈 |
 | :--- | :--- | :--- | :--- |
 | rename_cms | `tool/rename_cms/` | 批量替换 CMS 名称 | Python + Bat |
+| start-all + dev-launcher | `start-all.bat` + `tool/dev-launcher/` | 交互式开发管理器（推荐） | PowerShell |
 | start-dev | `tool/start-dev/` | 一键启动开发环境 | Python + Bat + Shell |
 | build-deploy | `tool/build-deploy/` | 打包并部署前端 | PowerShell |
 | mock-wechat | `tool/mock-wechat/` | Mock 微信授权 | Node.js |

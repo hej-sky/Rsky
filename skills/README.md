@@ -41,15 +41,11 @@
 
 ## 相关文档
 
-更多专项文档位于 [../documents/](../documents/)：
+更多专项文档位于 [./documents/](./documents/)（当前收录：权限细化、操作日志、验证清单三篇；其余主题待补充）：
 
-| 主题 | 文档 |
-|------|------|
-| 后台 UI 现代化（主题 / 响应式 / 全局组件） | [后台UI现代化改造文档.md](../documents/后台UI现代化改造文档.md) |
-| 代码生成器完整使用 | [代码生成插件详细文档.md](../documents/代码生成插件详细文档.md) |
-| 自动路由系统使用 | [自动路由系统使用指南.md](../documents/自动路由系统使用指南.md) |
-| 插件模块开发标准 | [CMS插件模块开发标准规范.md](../documents/CMS插件模块开发标准规范.md) |
-| 内容管理 - 自定义接口输出 | [内容管理插件-自定义接口输出功能实施记录.md](../documents/内容管理插件-自定义接口输出功能实施记录.md) |
-| 模块路由配置检查 | [模块路由配置检查报告.md](../documents/模块路由配置检查报告.md) |
-| 微信 JSSDK 与前端共通库 | [微信JSSDK与前端共通库文档.md](../documents/微信JSSDK与前端共通库文档.md) |
-| 修复变更日志 | [修复变更日志-2026-06-04.md](../documents/修复变更日志-2026-06-04.md) |
+| 主题 | 文档 | 状态 |
+|------|------|------|
+| 权限细化与操作日志 | [permission-and-operation-log-implementation-plan.md](./documents/permission-and-operation-log-implementation-plan.md) | 已收录 |
+| 权限细化方案 | [permission-refinement-and-operation-log.md](./documents/permission-refinement-and-operation-log.md) | 已收录 |
+| 实施验证清单 | [verification-checklist.md](./documents/verification-checklist.md) | 已收录 |
+| 后台 UI 现代化 / 自动路由 / 插件开发标准 等 | 待编写（欢迎按主题补充到 documents/） | 待补充 |

@@ -54,8 +54,8 @@ public/site/
 | `/site/news/list` | `news/list.html` | 多段路径 |
 | `/site/news/detail?id=1` | `news/detail.html` | GET 参数在模板中用 `$_GET['id']` 或 `{$Request.param.id}` 取 |
 
-**核心控制器**：[`app/index/controller/View.php`](../../../app/index/controller/View.php)
-**路由注册**：[`route/app.php`](../../../route/app.php) 中 `Route::group('view', ...)` 段。
+**核心控制器**：[`app/index/controller/View.php`](../../app/index/controller/View.php)
+**路由注册**：[`route/app.php`](../../route/app.php) 中 `Route::group('view', ...)` 段。
 
 ---
 
@@ -175,7 +175,7 @@ public/site/
 
 ## 五、模板里能用什么（控制器注入）
 
-控制器 [`View.php`](../../../app/index/controller/View.php) 自动注入以下公共变量：
+控制器 [`View.php`](../../app/index/controller/View.php) 自动注入以下公共变量：
 
 | 变量 | 类型 | 说明 |
 |---|---|---|
@@ -270,7 +270,7 @@ touch public/site/blog/list.html
 
 ## 九、进阶：扩展控制器
 如果某些页面需要特殊处理（如鉴权、A/B 测试、埋点），可以在
-[`View.php`](../../../app/index/controller/View.php) 控制器里加方法：
+[`View.php`](../../app/index/controller/View.php) 控制器里加方法：
 
 ```php
 // 例：增加 /site/dashboard 走单独鉴权

@@ -53,8 +53,8 @@ mindmap
         views 页面
         router 路由
         utils 工具
-      .trae
-        skills Skill配置
+      skills
+        rskycms-skill Skill文档
         documents 详细文档
 
     9个内置模块
@@ -312,7 +312,7 @@ RskyCMS 项目架构
 │   │   └── public/      入口
 │   ├── admin/           后台前端
 │   ├── frontend/        前台前端
-│   └── .trae/           Skill + 详细文档
+│   └── skills/          Skill + 详细文档（根目录）
 │
 ├── 🧩 9 个内置模块
 │   ├── codegen          代码生成器（CRUD 可视化生成）
