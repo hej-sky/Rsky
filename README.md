@@ -698,13 +698,13 @@ Enter target directory [default: W:\RskyCMS]:
 [INFO] Starting copy...
 [INFO] From: D:\gitee\rsky-cms
 [INFO] To: W:\RskyCMS\20260526_143025
-[INFO] Excluded folders: .git, .idea, node_modules
+[INFO] Excluded folders: .git, .idea, node_modules, .cargo, .backup, .arts, .codeartsdoer, .arts.codeartsdoer, .screenshots, .security, .tool, .trae, .loomy-browser-downloads
 ```
 
 **主要功能**：
 - 支持自定义源目录和目标目录（带默认值）
 - 自动在目标目录创建时间戳文件夹（格式：`yyyyMMdd_HHmmss`）
-- 自动排除以下文件夹：`.git`、`.idea`、`node_modules`
+- 自动排除以下文件夹：`.git`、`.idea`、`node_modules`、`.cargo`、`.backup`、`.arts`、`.codeartsdoer`、`.arts.codeartsdoer`、`.screenshots`、`.security`、`.tool`、`.trae`、`.loomy-browser-downloads
 - 显示详细执行日志和进度
 - 复制完成后等待用户确认才关闭窗口
 

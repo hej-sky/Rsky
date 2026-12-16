@@ -60,10 +60,10 @@ echo.
 echo [INFO] Starting copy...
 echo [INFO] From: %SOURCE_DIR%
 echo [INFO] To: %DEST_DIR%
-echo [INFO] Excluded folders: .git, .idea, node_modules
+echo [INFO] Excluded folders: .git, .idea, node_modules, .cargo, .backup, .arts, .codeartsdoer, .arts.codeartsdoer, .screenshots, .security, .tool, .trae, .loomy-browser-downloads
 echo.
 
-robocopy "%SOURCE_DIR%" "%DEST_DIR%" /E /XD .git .idea node_modules
+robocopy "%SOURCE_DIR%" "%DEST_DIR%" /E /XD .git .idea node_modules .cargo .backup .arts .codeartsdoer .arts.codeartsdoer .screenshots .security .tool .trae .loomy-browser-downloads
 
 if errorlevel 8 (
     echo.

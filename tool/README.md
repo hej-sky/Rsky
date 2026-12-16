@@ -554,12 +554,12 @@ newman run tool/api-tests/RSky_CMS_API_Tests.postman_collection.json
 
 #### 📋 功能说明
 
-批量复制目录，自动在目标目录创建带时间戳的文件夹，并排除指定的文件夹（如 `.git`、`.idea`、`node_modules`）。
+批量复制目录，自动在目标目录创建带时间戳的文件夹，并排除指定的文件夹（默认含 `.git`、`node_modules`、`.cargo`、`.trae`、`.loomy-browser-downloads` 等 13 项，可在配置中调整）。
 
 **主要功能：**
 - 支持自定义源目录和目标目录（带默认值）
 - 自动在目标目录创建时间戳文件夹（格式：`yyyyMMdd_HHmmss`）
-- 自动排除以下文件夹：`.git`、`.idea`、`node_modules`
+- 默认排除以下文件夹：`.git`、`.idea`、`node_modules`、`.cargo`、`.backup`、`.arts`、`.codeartsdoer`、`.arts.codeartsdoer`、`.screenshots`、`.security`、`.tool`、`.trae`、`.loomy-browser-downloads
 - 显示详细执行日志和进度
 
 #### 🚀 使用方法
