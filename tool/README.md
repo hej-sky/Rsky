@@ -581,6 +581,20 @@ newman run tool/api-tests/RSky_CMS_API_Tests.postman_collection.json
 
 ---
 
+### 13. 后端运维脚本（`backend/scripts/` 与 `backend/script/`）
+
+自 README「工具脚本」章节并入。数据库部署、权限维护、内容数据修补等一次性/运维脚本：
+
+| 脚本文件 | 功能说明 | 使用命令 |
+|---------|---------|---------|
+| `backend/scripts/deploy.php` | 一键部署（数据库迁移、缓存清理、权限重置） | `cd backend && php scripts/deploy.php` |
+| `backend/scripts/fix_permissions.php` | 权限数据修复 | `php scripts/fix_permissions.php` |
+| `backend/scripts/init_permissions.php` | 权限初始化 | `php scripts/init_permissions.php` |
+| `backend/script/backfill_uuid_slug.php` | 为历史内容回填 uuid / slug | `php script/backfill_uuid_slug.php` |
+| `backend/script/seed_upload_drivers.php` | 初始化上传驱动配置 | `php script/seed_upload_drivers.php` |
+
+---
+
 ## 📂 目录结构
 
 ```
