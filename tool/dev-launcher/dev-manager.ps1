@@ -220,7 +220,9 @@ namespace RskyCMS
         function Write-Host {
             [CmdletBinding()]
             param(
-                [Parameter(ValueFromRemainingArguments = $true)] [object[]] $Object,
+                # 注意：这里不能用 ValueFromRemainingArguments——exe(GUI 宿主)中事件处理器调用本函数时
+                # 位置参数会静默丢失（$Object 变 null），按钮日志全部消失；Position=0 绑定正常
+                [Parameter(Position = 0)] [object[]] $Object,
                 [string] $ForegroundColor,
                 [switch] $NoNewline,
                 [string] $Separator = ' '
