@@ -1012,39 +1012,7 @@ Enter target directory [default: W:\RskyCMS]:
 - 留言板：提交、列表、管理员回复
 - UI美化：统一配色、响应式布局、动画效果
 
-**后台UI美化：**
-
-- 统一渐变配色方案
-- 优化卡片、表格、按钮样式
-- 优化侧边栏菜单
-- 优化弹窗样式
-
-**文档完善：**
-
-- 新增部署文档 DEPLOY.md
-- 完善说明文档
-- 更新数据库表结构文档
-
-### v2.0.0 (2026-05)
-
-- 前台用户注册与登录系统
-- 微信公众号功能
-- 后台配置管理功能
-
 ## 许可证
 
 MIT License
-
-
-内容由AI生成
-
----
-AIGC:
-  Label: "1"
-  ContentProducer: 001191340100MA8QP9WJ5400000
-  ProduceID: 1be6aa43-23fe-437e-a7c2-5d6a1d0a9041:a7f01e12-747d-4837-8bb7-91c24a5886c5
-  ReservedCode1: ""
-  ContentPropagator: 001191340100MA8QP9WJ5400000
-  PropagateID: 1be6aa43-23fe-437e-a7c2-5d6a1d0a9041:a7f01e12-747d-4837-8bb7-91c24a5886c5
-  ReservedCode2: ""
 ---
