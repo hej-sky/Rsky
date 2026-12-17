@@ -1473,12 +1473,12 @@ function Show-LauncherGui {
     $listPanel.Controls.Add($listLabel)
 
     # 头部高度自适应：按窗口宽度算出每行按钮数，动态求行数
-    # 注意：13 需与下方按钮总数一致，否则面板矮一行，按钮会被裁掉（AutoScroll 已禁用）
+    # 注意：14 需与下方按钮总数一致，否则面板矮一行，按钮会被裁掉（AutoScroll 已禁用）
     $script:GuiBtnW = Get-GuiPx 124
     $script:GuiBtnH = Get-GuiPx 44
     # 42 = topPanel 左右 padding + buttonPanel 左右 padding 的实际内缩，估算行数才与 FlowLayoutPanel 实际换行一致
     $perRow = [Math]::Max(2, [Math]::Floor(($fw - (Get-GuiPx 42)) / ($script:GuiBtnW + (Get-GuiPx 8))))
-    $btnRows = [Math]::Ceiling(13 / $perRow)
+    $btnRows = [Math]::Ceiling(14 / $perRow)
 
     $topPanel = New-Object System.Windows.Forms.Panel
     $topPanel.Dock = 'Top'
@@ -1728,6 +1728,12 @@ function Show-LauncherGui {
         }
         foreach ($p in $toOpen) { Start-Process notepad.exe $p }
         Write-Host "  [OK] 已打开 $($svc.name) 日志：$($toOpen -join '、')" -ForegroundColor Green
+    }
+
+    # 清屏：清空右侧日志区（进行中的备份/打包日志会在下个轮询周期继续追加，不受影响）
+    $null = Add-GuiButton "清屏`nClear" 'neutral' {
+        $script:UiOutput.Clear()
+        Write-Host '  [OK] 日志已清屏' -ForegroundColor Green
     }
 
     $null = Add-GuiButton "打开配置`nConfig" 'neutral' { Start-Process notepad.exe $ConfigPath }
