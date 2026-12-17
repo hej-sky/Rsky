@@ -175,6 +175,23 @@ namespace RskyCMS
 }
 '@
     }
+    if (-not ('RskyCMS.LogScroller' -as [type])) {
+        Add-Type -ReferencedAssemblies System.Windows.Forms -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace RskyCMS
+{
+    public static class LogScroller
+    {
+        [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+        // EM_LINESCROLL：相对滚动 N 行，无需控件焦点（ScrollToCaret 在焦点不在日志框时是无效调用，
+        // 这正是“按钮日志看不到”的根因——焦点一直在被点击的按钮上）
+        public const uint EM_LINESCROLL = 0x00B6;
+        public static void ScrollLines(IntPtr hWnd, int lines) { SendMessage(hWnd, EM_LINESCROLL, IntPtr.Zero, (IntPtr)lines); }
+    }
+}
+'@
+    }
     [void][RskyCMS.ConsoleHider]::SetProcessDPIAware()
     [System.Windows.Forms.Application]::SetCompatibleTextRenderingDefault($false)
     $script:ConsoleHwnd = [RskyCMS.ConsoleHider]::GetConsoleWindow()
@@ -182,6 +199,24 @@ namespace RskyCMS
         [void][RskyCMS.ConsoleHider]::ShowWindow($script:ConsoleHwnd, 0) # SW_HIDE
     }
     if (-not $NoHide) {
+        # 统一日志追加：颜色作用于插入点；滚动用 EM_LINESCROLL（ScrollToCaret 需要焦点，
+        # 按钮点击后焦点在按钮上，日志框永远滚不动 → 新日志看不到）
+        function Add-UiText([string]$text, [string]$colorName) {
+            if (-not ($script:UiOutput -and -not $script:UiOutput.IsDisposed)) { return $false }
+            $out = $script:UiOutput
+            if ($out.TextLength -gt 260000) {
+                # 日志超长时裁掉最前面 300 行，防止长期运行内存/渲染变慢
+                $cut = $out.GetFirstCharIndexFromLine(300)
+                if ($cut -gt 0) { $out.Select(0, $cut); $out.SelectedText = '' }
+            }
+            $out.SelectionStart = $out.TextLength
+            $out.SelectionLength = 0
+            $out.SelectionColor = Get-UiConsoleColor $colorName
+            $out.AppendText($text)
+            $newLines = [regex]::Matches($text, "\r?\n").Count
+            if ($newLines -gt 0) { [void][RskyCMS.LogScroller]::ScrollLines($out.Handle, $newLines) }
+            return $true
+        }
         function Write-Host {
             [CmdletBinding()]
             param(
@@ -192,11 +227,7 @@ namespace RskyCMS
             )
             $text = if ($Object -and $Object.Count -gt 0) { ($Object | ForEach-Object { [string]$_ }) -join $Separator } else { '' }
             $line = $text + $(if ($NoNewline) { '' } else { "`r`n" })
-            if ($script:UiOutput -and -not $script:UiOutput.IsDisposed) {
-                $script:UiOutput.SelectionColor = Get-UiConsoleColor $ForegroundColor
-                $script:UiOutput.AppendText($line)
-                $script:UiOutput.ScrollToCaret()
-            } else {
+            if (-not (Add-UiText $line $ForegroundColor)) {
                 $script:PendingOutput += @{ Text = $line; Color = $ForegroundColor }
             }
         }
@@ -1147,6 +1178,16 @@ function Show-LauncherGui {
     $fw = [Math]::Min((Get-GuiPx 990), ($waArea.Width - 20))
     $fh = [Math]::Min((Get-GuiPx 640), ($waArea.Height - 20))
 
+    # 按钮等事件处理器抛异常时，记录到日志区而不是弹系统错误对话框（必须建窗口句柄前设置）
+    [System.Windows.Forms.Application]::SetUnhandledExceptionMode([System.Windows.Forms.UnhandledExceptionMode]::CatchException)
+    [System.Windows.Forms.Application]::add_ThreadException({
+        param($s, $e)
+        Write-Host "  [X] 操作失败：$($e.Exception.Message)" -ForegroundColor Red
+        if ($e.Exception.InnerException) {
+            Write-Host "      内部异常：$($e.Exception.InnerException.Message)" -ForegroundColor DarkGray
+        }
+    })
+
     $form = New-Object System.Windows.Forms.Form
     $form.Text = 'RskyCMS 开发管理器'
     $form.Size = New-Object System.Drawing.Size($fw, $fh)
@@ -1453,18 +1494,12 @@ function Show-LauncherGui {
     }
 
     function Write-PendingOutput {
-        foreach ($p in @($script:PendingOutput)) {
-            $output.SelectionColor = Get-UiConsoleColor $p.Color
-            $output.AppendText($p.Text)
-        }
+        foreach ($p in @($script:PendingOutput)) { Add-UiText $p.Text $p.Color | Out-Null }
         $script:PendingOutput = @()
-        $output.ScrollToCaret()
     }
 
     function Append-UiLine($text, $color) {
-        $output.SelectionColor = Get-UiConsoleColor $color
-        $output.AppendText($text + "`r`n")
-        $output.ScrollToCaret()
+        Add-UiText ($text + "`r`n") $color | Out-Null
     }
 
     # 依赖勾选状态的按钮：无勾选时自动置灰（Update-CheckedButtonStates 联动）
