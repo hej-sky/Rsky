@@ -1009,6 +1009,96 @@ function New-RoundedRectPath([int]$x, [int]$y, [int]$w, [int]$h, [int]$r) {
     return $p
 }
 
+# 备份地址弹窗：默认 targetRoot 盘符不存在时，让用户输入新地址
+# 返回动作：'none'（取消/关闭） | 'save'（保存为默认） | 'backup'（用输入地址立即备份）
+# 新地址写入 $script:GuiBackupTarget
+function Show-BackupTargetDialog([string]$currentTarget) {
+    $script:GuiBackupAction = 'none'
+    $script:GuiBackupTarget = ''
+    $dlg = New-Object System.Windows.Forms.Form
+    $dlg.Text = '备份目标不可用'
+    $dlg.FormBorderStyle = 'FixedDialog'
+    $dlg.MaximizeBox = $false
+    $dlg.MinimizeBox = $false
+    $dlg.ShowInTaskbar = $false
+    $dlg.StartPosition = 'CenterParent'
+    $dlg.ClientSize = New-Object System.Drawing.Size((Get-GuiPx 480), (Get-GuiPx 150))
+    $dlg.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 48)
+    $dlg.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
+
+    $lbl = New-Object System.Windows.Forms.Label
+    $lbl.Location = New-Object System.Drawing.Point((Get-GuiPx 14), (Get-GuiPx 10))
+    $lbl.Size = New-Object System.Drawing.Size((Get-GuiPx 452), (Get-GuiPx 44))
+    $lbl.ForeColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
+    $lbl.Text = "默认备份地址不可用（盘符不存在或无法访问）：`n$currentTarget"
+    $dlg.Controls.Add($lbl)
+
+    $txt = New-Object System.Windows.Forms.TextBox
+    $txt.Location = New-Object System.Drawing.Point((Get-GuiPx 14), (Get-GuiPx 58))
+    $txt.Width = Get-GuiPx 368
+    $txt.Text = $currentTarget
+    $dlg.Controls.Add($txt)
+
+    $btnBrowse = New-Object System.Windows.Forms.Button
+    $btnBrowse.Location = New-Object System.Drawing.Point((Get-GuiPx 390), (Get-GuiPx 57))
+    $btnBrowse.Size = New-Object System.Drawing.Size((Get-GuiPx 76), (Get-GuiPx 26))
+    $btnBrowse.FlatStyle = 'Flat'
+    $btnBrowse.UseVisualStyleBackColor = $false
+    $btnBrowse.BackColor = [System.Drawing.Color]::FromArgb(37, 37, 60)
+    $btnBrowse.ForeColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
+    $btnBrowse.Cursor = 'Hand'
+    $btnBrowse.Add_Click({
+        $fbd = New-Object System.Windows.Forms.FolderBrowserDialog
+        $fbd.Description = '选择备份保存的根目录'
+        if ($fbd.ShowDialog($dlg) -eq [System.Windows.Forms.DialogResult]::OK -and $fbd.SelectedPath) {
+            $txt.Text = $fbd.SelectedPath
+        }
+    })
+    $dlg.Controls.Add($btnBrowse)
+
+    $btnSave = New-Object System.Windows.Forms.Button
+    $btnSave.Location = New-Object System.Drawing.Point((Get-GuiPx 268), (Get-GuiPx 100))
+    $btnSave.Size = New-Object System.Drawing.Size((Get-GuiPx 98), (Get-GuiPx 32))
+    $btnSave.FlatStyle = 'Flat'
+    $btnSave.UseVisualStyleBackColor = $false
+    $btnSave.BackColor = [System.Drawing.Color]::FromArgb(46, 42, 76)
+    $btnSave.ForeColor = [System.Drawing.Color]::FromArgb(180, 164, 255)
+    $btnSave.Cursor = 'Hand'
+    $btnSave.Add_Click({
+        $p = $txt.Text.Trim()
+        if (-not $p) { [void][System.Windows.Forms.MessageBox]::Show($dlg, '请输入备份地址', '提示'); return }
+        $script:GuiBackupTarget = $p
+        $script:GuiBackupAction = 'save'
+        $dlg.Close()
+    })
+    $dlg.Controls.Add($btnSave)
+
+    $btnGo = New-Object System.Windows.Forms.Button
+    $btnGo.Location = New-Object System.Drawing.Point((Get-GuiPx 376), (Get-GuiPx 100))
+    $btnGo.Size = New-Object System.Drawing.Size((Get-GuiPx 90), (Get-GuiPx 32))
+    $btnGo.FlatStyle = 'Flat'
+    $btnGo.UseVisualStyleBackColor = $false
+    $btnGo.BackColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
+    $btnGo.ForeColor = [System.Drawing.Color]::White
+    $btnGo.Cursor = 'Hand'
+    $btnGo.Add_Click({
+        $p = $txt.Text.Trim()
+        if (-not $p) { [void][System.Windows.Forms.MessageBox]::Show($dlg, '请输入备份地址', '提示'); return }
+        if ($p -match '^[A-Za-z]:' -and -not (Test-Path $p.Substring(0, 3))) {
+            [void][System.Windows.Forms.MessageBox]::Show($dlg, "盘符不存在：$($p.Substring(0, 2))，请换一个地址", '提示')
+            return
+        }
+        $script:GuiBackupTarget = $p
+        $script:GuiBackupAction = 'backup'
+        $dlg.Close()
+    })
+    $dlg.Controls.Add($btnGo)
+
+    $dlg.AcceptButton = $btnGo
+    [void]$dlg.ShowDialog()
+    return $script:GuiBackupAction
+}
+
 function Show-LauncherGui {
     $script:GuiSkipClosePrompt = $false
     $cfg = Read-Config
@@ -1439,12 +1529,31 @@ function Show-LauncherGui {
     $null = Add-GuiButton "打开配置`nConfig" 'neutral' { Start-Process notepad.exe $ConfigPath }
 
     # 备份产物：独立 cmd 窗口执行 robocopy（GUI 不冻结），进度与结果在新窗口实时显示
+    # 默认备份地址盘符不存在/为空时，先弹窗让用户输入新地址（可保存为默认或直接备份）
     $null = Add-GuiButton "备份产物`nBackup" 'neutral' {
         $c = Read-Config
         $b = $c.backup
         if (-not $b) { Write-Host '  [X] 配置缺少 backup 段（dev-config.json）' -ForegroundColor Red; return }
+        $targetRoot = [string]$b.targetRoot
+        $targetBad = [string]::IsNullOrWhiteSpace($targetRoot) -or (
+            $targetRoot -match '^[A-Za-z]:' -and -not (Test-Path $targetRoot.Substring(0, 3)))
+        if ($targetBad) {
+            $act = Show-BackupTargetDialog $targetRoot
+            if ($act -eq 'none') { Write-Host '  [-] 已取消备份' -ForegroundColor DarkYellow; return }
+            $targetRoot = $script:GuiBackupTarget
+            if ($act -eq 'save') {
+                try {
+                    $c.backup.targetRoot = $targetRoot
+                    Save-Config $c
+                    Write-Host "  [OK] 已保存默认备份地址：$targetRoot" -ForegroundColor Green
+                    Write-Host '  （再次点击“备份产物”即用该地址执行备份）' -ForegroundColor DarkGray
+                } catch { Write-Host "  [X] 保存配置失败：$($_.Exception.Message)" -ForegroundColor Red }
+                return
+            }
+            Write-Host "  [i] 本次使用备份地址：$targetRoot" -ForegroundColor Cyan
+        }
         $src = Resolve-SourceDir $b.sourceDir
-        $dest = if ($b.useTimestamp) { Join-Path $b.targetRoot (Get-Date -Format 'yyyyMMdd_HHmmss') } else { $b.targetRoot }
+        $dest = if ($b.useTimestamp) { Join-Path $targetRoot (Get-Date -Format 'yyyyMMdd_HHmmss') } else { $targetRoot }
         $xd = ''
         if ($b.exclude -and @($b.exclude).Count -gt 0) { $xd = ' /XD ' + ((@($b.exclude) | ForEach-Object { "`"$_`"" }) -join ' ') }
         $inner = "robocopy `"$src`" `"$dest`" /E /NFL /NDL /NJH /NJS /NP$xd & if errorlevel 8 (echo [X] 备份失败) else (echo [OK] 备份完成，目标目录：$dest) & echo."
