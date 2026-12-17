@@ -18,7 +18,7 @@
       <div class="sidebar-inner">
         <!-- 品牌区 -->
         <div class="logo-area" v-if="settingsStore.showLogo">
-          <div class="logo-mark">R</div>
+          <BrandLogo class="logo-mark" :size="36" />
           <div class="logo-meta" v-show="!settingsStore.sidebarCollapsed">
             <span class="logo-title">RskyCMS</span>
             <span class="logo-sub">内容管理平台</span>
@@ -509,18 +509,8 @@ onUnmounted(() => {
 }
 
 .logo-mark {
-  width: 36px;
-  height: 36px;
   flex-shrink: 0;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 19px;
-  font-weight: 800;
-  color: #fff;
-  background: linear-gradient(135deg, var(--rs-primary, #667eea), var(--rs-primary-dark, #764ba2));
-  box-shadow: 0 8px 18px var(--rs-primary-light, rgba(102, 126, 234, 0.45));
+  filter: drop-shadow(0 4px 14px rgba(102, 126, 234, 0.45));
 }
 
 .logo-meta {

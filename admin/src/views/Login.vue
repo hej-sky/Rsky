@@ -15,9 +15,9 @@
       </div>
       <!-- 品牌核心内容 -->
       <div class="brand-content">
-        <!-- Logo标识 -->
+        <!-- Logo标识：R+sky 组合标 -->
         <div class="brand-logo">
-          <div class="logo-mark">R</div>
+          <BrandLogo class="logo-mark" :size="88" wordmark />
         </div>
         <h1 class="brand-title">RskyCMS</h1>
         <p class="brand-desc">高效、灵活、现代化的内容管理系统</p>
@@ -53,7 +53,7 @@
         <div class="form-header">
           <!-- 移动端显示的Logo（PC端隐藏） -->
           <div class="mobile-logo">
-            <div class="logo-mark-sm">R</div>
+            <BrandLogo class="logo-mark-sm" :size="48" />
           </div>
           <h2 class="form-title">欢迎回来</h2>
           <p class="form-subtitle">请登录您的管理员账号</p>
@@ -339,28 +339,21 @@ onMounted(() => {
   justify-content: center;
 }
 
-/* Logo标识样式 */
+/* Logo标识样式：统一品牌 SVG Logo（见 components/BrandLogo.vue） */
 .logo-mark {
-  width: 72px;
-  height: 72px;
-  border-radius: 20px;
-  background: linear-gradient(135deg, var(--rs-primary, #667eea) 0%, var(--rs-primary-dark, #764ba2) 100%);
-  color: #fff;
-  font-size: 36px;
-  font-weight: 900;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow:
-    0 8px 32px rgba(102, 126, 234, 0.4),
-    0 0 0 4px rgba(102, 126, 234, 0.15);
+  filter: drop-shadow(0 8px 32px rgba(102, 126, 234, 0.45));
   animation: logoPulse 3s ease-in-out infinite;
 }
 
 /* Logo脉冲呼吸动画 */
 @keyframes logoPulse {
-  0%, 100% { box-shadow: 0 8px 32px rgba(102, 126, 234, 0.4), 0 0 0 4px rgba(102, 126, 234, 0.15); }
-  50% { box-shadow: 0 8px 32px rgba(102, 126, 234, 0.5), 0 0 0 8px rgba(102, 126, 234, 0.08); }
+  0%,
+  100% {
+    filter: drop-shadow(0 8px 32px rgba(102, 126, 234, 0.45)) drop-shadow(0 0 0 rgba(102, 126, 234, 0));
+  }
+  50% {
+    filter: drop-shadow(0 8px 36px rgba(102, 126, 234, 0.55)) drop-shadow(0 0 16px rgba(102, 126, 234, 0.35));
+  }
 }
 
 /* 品牌标题 */
@@ -438,9 +431,9 @@ onMounted(() => {
   letter-spacing: 1px;
 }
 
-/* 右侧登录表单区 */
+/* 右侧登录表单区：宽度随视口弹性伸缩，宽屏下占比更大 */
 .login-form-side {
-  width: 520px;
+  width: clamp(520px, 44vw, 760px);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -455,12 +448,25 @@ onMounted(() => {
 /* 表单容器 */
 .form-wrapper {
   width: 100%;
-  max-width: 400px;
-  padding: 40px 36px;
+  max-width: 460px;
+  padding: 44px 44px 36px;
   background: #fff;
   border: 1px solid #eef1f6;
-  border-radius: 20px;
-  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04);
+  border-radius: 24px;
+  box-shadow: 0 32px 80px rgba(15, 23, 42, 0.1), 0 2px 8px rgba(15, 23, 42, 0.04);
+  position: relative;
+  overflow: hidden;
+}
+
+/* 卡片顶部品牌渐变装饰条 */
+.form-wrapper::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--rs-primary, #667eea) 0%, var(--rs-primary-dark, #764ba2) 60%, transparent 100%);
 }
 
 /* 移动端Logo（PC端隐藏） */
@@ -472,31 +478,25 @@ onMounted(() => {
 
 /* 移动端小尺寸Logo */
 .logo-mark-sm {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, var(--rs-primary, #667eea) 0%, var(--rs-primary-dark, #764ba2) 100%);
-  color: #fff;
-  font-size: 24px;
-  font-weight: 900;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.35);
+  filter: drop-shadow(0 6px 20px rgba(102, 126, 234, 0.4));
 }
 
 /* 表单头部 */
 .form-header {
-  margin-bottom: 36px;
+  margin-bottom: 32px;
 }
 
-/* 表单标题 */
+/* 表单标题：深色到品牌色渐变文字 */
 .form-title {
-  font-size: 28px;
-  font-weight: 700;
-  color: #1a1a2e;
+  font-size: 30px;
+  font-weight: 800;
   margin: 0 0 8px;
   letter-spacing: 0.5px;
+  color: #1a1a2e;
+  background: linear-gradient(120deg, #1a1a2e 30%, var(--rs-primary, #667eea) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 /* 表单副标题 */
@@ -515,22 +515,37 @@ onMounted(() => {
   padding-bottom: 4px;
 }
 
-/* 输入框默认状态 */
+/* 输入框默认状态：浅灰底、更高更饱满 */
 .login-input :deep(.el-input__wrapper) {
-  border-radius: 10px !important;
-  padding: 4px 12px !important;
-  box-shadow: 0 0 0 1px #e4e7ed inset !important;
+  border-radius: 12px !important;
+  padding: 5px 14px !important;
+  background: #f7f8fc !important;
+  box-shadow: 0 0 0 1px #e8ebf2 inset !important;
   transition: all 0.3s ease !important;
 }
 
 /* 输入框悬停状态 */
 .login-input :deep(.el-input__wrapper:hover) {
+  background: #f3f5fb !important;
   box-shadow: 0 0 0 1px #c0c4cc inset !important;
 }
 
-/* 输入框聚焦状态 */
+/* 输入框聚焦状态：白底 + 品牌色光晕 */
 .login-input :deep(.el-input__wrapper.is-focus) {
+  background: #fff !important;
   box-shadow: 0 0 0 1px var(--rs-primary, #667eea) inset, 0 0 0 3px var(--rs-primary-light, rgba(102, 126, 234, 0.12)) !important;
+}
+
+/* 输入文字：更大更清晰 */
+.login-input :deep(.el-input__inner) {
+  height: 40px;
+  font-size: 15px;
+}
+
+/* 前缀图标随输入框加大 */
+.login-input :deep(.el-input__prefix-inner svg) {
+  width: 18px;
+  height: 18px;
 }
 
 /* 验证码行：输入框与图片并排 */
@@ -547,8 +562,9 @@ onMounted(() => {
   border-radius: 10px;
   overflow: hidden;
   flex-shrink: 0;
-  border: 1px solid #e4e7ed;
-  height: 40px;
+  border: 1px solid #e8ebf2;
+  background: #f7f8fc;
+  height: 50px;
   transition: all 0.3s;
 }
 
@@ -581,25 +597,30 @@ onMounted(() => {
   opacity: 1;
 }
 
-/* 登录按钮 */
+/* 登录按钮：品牌渐变底色 */
 .login-btn {
   width: 100%;
-  height: 48px !important;
+  height: 50px !important;
   font-size: 16px !important;
-  border-radius: 10px !important;
+  border-radius: 12px !important;
+  border: none !important;
   letter-spacing: 6px;
   font-weight: 600;
   margin-top: 8px;
+  background: linear-gradient(135deg, var(--rs-primary, #667eea) 0%, var(--rs-primary-dark, #764ba2) 100%) !important;
+  box-shadow: 0 8px 24px rgba(102, 126, 234, 0.35);
   transition: all 0.3s ease !important;
 }
 
 .login-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4) !important;
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 12px 28px rgba(102, 126, 234, 0.45) !important;
 }
 
 .login-btn:active {
   transform: translateY(0);
+  filter: brightness(0.98);
 }
 
 /* 表单底部 */
@@ -625,7 +646,7 @@ onMounted(() => {
     font-size: 32px;
   }
   .login-form-side {
-    width: 440px;
+    width: 460px;
   }
 }
 
@@ -646,8 +667,8 @@ onMounted(() => {
     background: linear-gradient(180deg, #f8fafc 0%, #fff 100%);
   }
   .form-wrapper {
-    max-width: 400px;
-    padding: 40px 24px;
+    max-width: 440px;
+    padding: 40px 28px;
   }
   .form-title {
     text-align: center;
