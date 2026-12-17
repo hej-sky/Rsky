@@ -1042,6 +1042,8 @@ function Show-BackupTargetDialog([string]$currentTarget) {
     $btnBrowse = New-Object System.Windows.Forms.Button
     $btnBrowse.Location = New-Object System.Drawing.Point((Get-GuiPx 390), (Get-GuiPx 57))
     $btnBrowse.Size = New-Object System.Drawing.Size((Get-GuiPx 76), (Get-GuiPx 26))
+    $btnBrowse.Text = '浏览...'
+    $btnBrowse.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9)
     $btnBrowse.FlatStyle = 'Flat'
     $btnBrowse.UseVisualStyleBackColor = $false
     $btnBrowse.BackColor = [System.Drawing.Color]::FromArgb(37, 37, 60)
@@ -1059,6 +1061,8 @@ function Show-BackupTargetDialog([string]$currentTarget) {
     $btnSave = New-Object System.Windows.Forms.Button
     $btnSave.Location = New-Object System.Drawing.Point((Get-GuiPx 268), (Get-GuiPx 100))
     $btnSave.Size = New-Object System.Drawing.Size((Get-GuiPx 98), (Get-GuiPx 32))
+    $btnSave.Text = '保存默认'
+    $btnSave.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9)
     $btnSave.FlatStyle = 'Flat'
     $btnSave.UseVisualStyleBackColor = $false
     $btnSave.BackColor = [System.Drawing.Color]::FromArgb(46, 42, 76)
@@ -1076,6 +1080,8 @@ function Show-BackupTargetDialog([string]$currentTarget) {
     $btnGo = New-Object System.Windows.Forms.Button
     $btnGo.Location = New-Object System.Drawing.Point((Get-GuiPx 376), (Get-GuiPx 100))
     $btnGo.Size = New-Object System.Drawing.Size((Get-GuiPx 90), (Get-GuiPx 32))
+    $btnGo.Text = '备份'
+    $btnGo.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9)
     $btnGo.FlatStyle = 'Flat'
     $btnGo.UseVisualStyleBackColor = $false
     $btnGo.BackColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
