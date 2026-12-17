@@ -1370,6 +1370,34 @@ function Show-LauncherGui {
     $output.BorderStyle = 'None'
     $script:UiOutput = $output
 
+    # 清屏：浮动在日志区右下角的小按钮（不属于顶部按钮区）
+    $script:BtnClearLog = New-Object System.Windows.Forms.Button
+    $script:BtnClearLog.Text = '清屏'
+    $script:BtnClearLog.Size = New-Object System.Drawing.Size((Get-GuiPx 58), (Get-GuiPx 26))
+    $script:BtnClearLog.FlatStyle = 'Flat'
+    $script:BtnClearLog.FlatAppearance.BorderSize = 1
+    $script:BtnClearLog.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(72, 72, 108)
+    $script:BtnClearLog.FlatAppearance.MouseOverBackColor = [System.Drawing.Color]::FromArgb(45, 45, 74)
+    $script:BtnClearLog.UseVisualStyleBackColor = $false
+    $script:BtnClearLog.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 48)
+    $script:BtnClearLog.ForeColor = [System.Drawing.Color]::FromArgb(147, 147, 170)
+    $script:BtnClearLog.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9)
+    $script:BtnClearLog.Cursor = 'Hand'
+    $output.Controls.Add($script:BtnClearLog)
+    # 日志区尺寸变化时（首次布局/窗口缩放）把按钮钉在右下角
+    $output.Add_Resize({
+        $b = $script:BtnClearLog
+        if ($b) {
+            $b.Location = New-Object System.Drawing.Point(
+                ($script:UiOutput.ClientSize.Width - $b.Width - (Get-GuiPx 12)),
+                ($script:UiOutput.ClientSize.Height - $b.Height - (Get-GuiPx 8)))
+        }
+    })
+    $script:BtnClearLog.Add_Click({
+        $script:UiOutput.Clear()
+        Write-Host '  [OK] 日志已清屏' -ForegroundColor Green
+    })
+
     $listPanel = New-Object System.Windows.Forms.Panel
     $listPanel.Dock = 'Left'
     $listPanel.Width = Get-GuiPx 400
@@ -1473,12 +1501,12 @@ function Show-LauncherGui {
     $listPanel.Controls.Add($listLabel)
 
     # 头部高度自适应：按窗口宽度算出每行按钮数，动态求行数
-    # 注意：14 需与下方按钮总数一致，否则面板矮一行，按钮会被裁掉（AutoScroll 已禁用）
+    # 注意：13 需与下方按钮总数一致，否则面板矮一行，按钮会被裁掉（AutoScroll 已禁用；清屏按钮浮动在日志区右下角，不计入）
     $script:GuiBtnW = Get-GuiPx 124
     $script:GuiBtnH = Get-GuiPx 44
     # 42 = topPanel 左右 padding + buttonPanel 左右 padding 的实际内缩，估算行数才与 FlowLayoutPanel 实际换行一致
     $perRow = [Math]::Max(2, [Math]::Floor(($fw - (Get-GuiPx 42)) / ($script:GuiBtnW + (Get-GuiPx 8))))
-    $btnRows = [Math]::Ceiling(14 / $perRow)
+    $btnRows = [Math]::Ceiling(13 / $perRow)
 
     $topPanel = New-Object System.Windows.Forms.Panel
     $topPanel.Dock = 'Top'
@@ -1676,6 +1704,16 @@ function Show-LauncherGui {
         Refresh-ServiceList
     }
 
+    $script:BtnCheckDeps += Add-GuiButton "重启选中`nRestart" 'tonal' {
+        $c = Read-Config
+        $script:ManagedPorts = @($c.services | ForEach-Object { [int]$_.port }); Update-CloseGuardPorts
+        $idx = @(Get-CheckedIndices)
+        if ($idx.Count -eq 0) { Write-Host '  [-] 未勾选任何服务' -ForegroundColor DarkYellow; return }
+        foreach ($i in $idx) { Stop-ByPort $c.services[$i].port }
+        Start-DevServices $c @($idx | ForEach-Object { $c.services[$_] }) (Get-LaunchMode $c)
+        Refresh-ServiceList
+    }
+
     $script:BtnCheckDeps += Add-GuiButton "停止选中`nStop" 'danger' {
         $c = Read-Config
         $idx = @(Get-CheckedIndices)
@@ -1690,21 +1728,18 @@ function Show-LauncherGui {
         Refresh-ServiceList
     }
 
-    $script:BtnCheckDeps += Add-GuiButton "重启选中`nRestart" 'tonal' {
-        $c = Read-Config
-        $script:ManagedPorts = @($c.services | ForEach-Object { [int]$_.port }); Update-CloseGuardPorts
-        $idx = @(Get-CheckedIndices)
-        if ($idx.Count -eq 0) { Write-Host '  [-] 未勾选任何服务' -ForegroundColor DarkYellow; return }
-        foreach ($i in $idx) { Stop-ByPort $c.services[$i].port }
-        Start-DevServices $c @($idx | ForEach-Object { $c.services[$_] }) (Get-LaunchMode $c)
-        Refresh-ServiceList
-    }
-
     $script:BtnCheckDeps += Add-GuiButton "升级选中`nUpgrade" 'tonal' {
         $c = Read-Config
         $idx = @(Get-CheckedIndices)
         if ($idx.Count -eq 0) { Write-Host '  [-] 未勾选任何服务' -ForegroundColor DarkYellow; return }
         foreach ($i in $idx) { Upgrade-Service $c.services[$i] }
+    }
+
+    $script:BtnCheckDeps += Add-GuiButton "打包选中`nBuild" 'neutral' {
+        $c = Read-Config
+        $idx = @(Get-CheckedIndices)
+        if ($idx.Count -eq 0) { Write-Host '  [-] 未勾选任何服务' -ForegroundColor DarkYellow; return }
+        Invoke-GuiBuilds $c @($idx | ForEach-Object { $c.services[$_] })
     }
 
     # 查看日志：用记事本打开选中服务的日志文件（独立窗口，不与 GUI 日志混淆）
@@ -1728,12 +1763,6 @@ function Show-LauncherGui {
         }
         foreach ($p in $toOpen) { Start-Process notepad.exe $p }
         Write-Host "  [OK] 已打开 $($svc.name) 日志：$($toOpen -join '、')" -ForegroundColor Green
-    }
-
-    # 清屏：清空右侧日志区（进行中的备份/打包日志会在下个轮询周期继续追加，不受影响）
-    $null = Add-GuiButton "清屏`nClear" 'neutral' {
-        $script:UiOutput.Clear()
-        Write-Host '  [OK] 日志已清屏' -ForegroundColor Green
     }
 
     $null = Add-GuiButton "打开配置`nConfig" 'neutral' { Start-Process notepad.exe $ConfigPath }
@@ -1807,13 +1836,6 @@ function Show-LauncherGui {
             }
         })
         $script:GuiBackupTimer.Start()
-    }
-
-    $script:BtnCheckDeps += Add-GuiButton "打包选中`nBuild" 'neutral' {
-        $c = Read-Config
-        $idx = @(Get-CheckedIndices)
-        if ($idx.Count -eq 0) { Write-Host '  [-] 未勾选任何服务' -ForegroundColor DarkYellow; return }
-        Invoke-GuiBuilds $c @($idx | ForEach-Object { $c.services[$_] })
     }
 
     # 启动模式：循环切换按钮（后台 → 最小化 → 可见窗口），按钮文字实时显示当前模式
