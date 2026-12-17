@@ -98,7 +98,8 @@ if (enableRouteLog) {
 }
 const autoRoutes = generateAutoRoutes({
   debug: enableRouteLog,
-  excludeFiles: ['Login', 'Register', 'UserCenter'],
+  // 修复(2026-12-17): RouteTest 为开发测试页，不进入生产路由
+  excludeFiles: ['Login', 'Register', 'UserCenter', 'RouteTest'],
   modulePrefix: 'module'
 })
 
@@ -211,12 +212,14 @@ router.beforeEach(async (to, from, next) => {
  * 全局后置守卫
  */
 router.afterEach((to, from) => {
+  // 修复(2026-12-17): 页面标题更新与日志开关解耦，生产环境也必须更新标题
+  const title = to.meta?.title
+  if (title) {
+    document.title = `${title} - RSKY CMS`
+  }
   if (enableRouteLog) {
     console.log(`[RouteGuard][afterEach] ✅ 路由跳转完成: ${from.path} → ${to.path}`)
-    
-    const title = to.meta?.title
     if (title) {
-      document.title = `${title} - RSKY CMS`
       console.log(`[RouteGuard][afterEach] 🏷️  页面标题: ${title} - RSKY CMS`)
     }
   }

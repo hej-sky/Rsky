@@ -13,8 +13,12 @@ import App from './App.vue'
 import router from './router'
 import pinia from './stores'
 import { setRouter } from './utils/navigation'
-// 修复 P1-23: 预编译 CSS，按需组件的 CSS 由构建工具自动注入
-import 'element-plus/theme-chalk/index.css'
+// 修复(2026-12-17): 由全量 index.css(~360KB)改为仅引入函数式组件样式，
+// 模板组件 CSS 由 unplugin-vue-components 按需注入，与 admin 保持一致。
+import 'element-plus/es/components/message/style/css'
+import 'element-plus/es/components/message-box/style/css'
+import 'element-plus/es/components/notification/style/css'
+import 'element-plus/es/components/loading/style/css'
 // 修复 P1-23: 中文语言包（按需引入模式下需要显式 provide）
 // 使用 es 目录下的 mjs 语言包（带类型声明），避免 dist 目录缺少 .d.ts
 import zhCn from 'element-plus/es/locale/lang/zh-cn.mjs'

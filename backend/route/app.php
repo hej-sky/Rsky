@@ -237,6 +237,9 @@ if (!function_exists('checkModule')) {
 // ============================================================================
 // 前台项目使用的接口 (api/v1)
 // ============================================================================
+// 安全约束(2026-12-17)：前台分组不得注册任何 saveConfig 写路由。
+// 模块配置写入仅限后台 api/admin/v1（带 Auth+PermissionCheck+CSRF）。
+// 曾在此暴露 7 个未鉴权 saveConfig，匿名可篡改 module.json，已全部移除。
 Route::group($frontendPrefix, function () {
     // 公开接口
     Route::get('captcha', '\\app\\controller\\index\\CaptchaController/generate');
@@ -298,7 +301,6 @@ Route::group($frontendPrefix, function () {
         return checkModule('content', '\\app\\modules\\content\\backend\\controller\\IndexController', 'all');
     });
     Route::get('content/getConfig', '\\app\\modules\\content\\backend\\controller\\AdminController/getConfig');
-    Route::post('content/saveConfig', '\\app\\modules\\content\\backend\\controller\\AdminController/saveConfig');
     Route::get('content/:slug/check-access', '\\app\\modules\\content\\backend\\controller\\AdminController/checkAccess');
 
     // 【content】- API输出接口(前台公开接口，根据规则配置输出数据)
@@ -329,7 +331,6 @@ Route::group($frontendPrefix, function () {
         return checkModule('page', '\\app\\modules\\page\\backend\\controller\\IndexController', 'list');
     });
     Route::get('page/getConfig', '\\app\\modules\\page\\backend\\controller\\AdminController/getConfig');
-    Route::post('page/saveConfig', '\\app\\modules\\page\\backend\\controller\\AdminController/saveConfig');
     Route::get('page/:slug/check-access', '\\app\\modules\\page\\backend\\controller\\AdminController/checkAccess');
     Route::get('page/list-with-access', function () {
         return checkModule('page', '\\app\\modules\\page\\backend\\controller\\AdminController', 'listWithAccess');
@@ -339,7 +340,6 @@ Route::group($frontendPrefix, function () {
     // 【tag】- 标签模块(前台)
     // ==========================================================================
     Route::get('tag/getConfig', '\\app\\modules\\tag\\backend\\controller\\TagController/getConfig');
-    Route::post('tag/saveConfig', '\\app\\modules\\tag\\backend\\controller\\TagController/saveConfig');
     Route::get('tag/all', function () {
         return checkModule('tag', '\\app\\modules\\tag\\backend\\controller\\TagController', 'all');
     });
@@ -354,7 +354,6 @@ Route::group($frontendPrefix, function () {
     // 【advert】- 广告模块(前台)
     // ==========================================================================
     Route::get('advert/getConfig', '\\app\\modules\\advert\\backend\\controller\\AdvertController/getConfig');
-    Route::post('advert/saveConfig', '\\app\\modules\\advert\\backend\\controller\\AdvertController/saveConfig');
     // 前台公开接口：拉取所有已启用广告，用于首页"精选推荐"区块展示
     Route::get('advert/all', function () {
         return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertController', 'all');
@@ -379,7 +378,6 @@ Route::group($frontendPrefix, function () {
     // 【friendlink】- 友情链接模块(前台)
     // ==========================================================================
     Route::get('friendlink/getConfig', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkController/getConfig');
-    Route::post('friendlink/saveConfig', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkController/saveConfig');
     Route::get('friendlinkcategory/all', function () {
         return checkModule('friendlink', '\\app\\modules\\friendlink\\backend\\controller\\FriendlinkCategoryController', 'all');
     });
@@ -400,7 +398,6 @@ Route::group($frontendPrefix, function () {
     // 【guestbook】- 留言模块(前台)
     // ==========================================================================
     Route::get('guestbook/getConfig', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController/getConfig');
-    Route::post('guestbook/saveConfig', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController/saveConfig');
     Route::post('guestbook/add', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController/add')->middleware('module_check');
     Route::get('guestbook/frontList', function () {
         $module = \app\model\Module::where('code', 'guestbook')->find();
@@ -449,7 +446,6 @@ Route::group($frontendPrefix, function () {
     // 【order】- 订单系统模块(前台)
     // ==========================================================================
     Route::get('order/getConfig', '\\app\\modules\\order\\backend\\controller\\PaymentController/getConfig');
-    Route::post('order/saveConfig', '\\app\\modules\\order\\backend\\controller\\PaymentController/saveConfig');
     Route::get('orderindex/products', function () {
         return checkModule('order', '\\app\\modules\\order\\backend\\controller\\IndexController', 'productList');
     });
@@ -724,9 +720,7 @@ Route::group($adminPrefix, function () {
         });
         
         // 微信菜单
-        Route::get('wechat/menu/debug', function () {
-            return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuDebugController', 'test');
-        });
+        // 安全(2026-12-17): 已移除 wechat/menu/debug 调试路由（泄露数据库名/表结构/堆栈）
         Route::get('wechat/menu/list', function () {
             return checkModule('wechat', '\\app\\modules\\wechat\\backend\\controller\\WechatMenuController', 'list');
         });

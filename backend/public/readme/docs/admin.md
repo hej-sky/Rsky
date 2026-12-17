@@ -85,7 +85,7 @@ RskyCMS 提供 **3 套** 后台管理前端方案，覆盖从现代工程化到�
 
 **入口**: `backend/public/admin-cdn/login.html`
 
-**页面总数**: 46 个 HTML 页面
+**页面总数**: 55 个 HTML 页面
 
 ### 3.4 Layui 方案 (admin-layui/)
 
@@ -99,7 +99,7 @@ RskyCMS 提供 **3 套** 后台管理前端方案，覆盖从现代工程化到�
 
 **入口**: `backend/public/admin-layui/login.html`
 
-**页面总数**: 44 个 HTML 页面
+**页面总数**: 55 个 HTML 页面
 
 ---
 
@@ -1016,17 +1016,18 @@ import { Document, Setting, User } from '@element-plus/icons-vue'
 
 | 分类 | 技术 | 版本 |
 | :--- | :--- | :--- |
-| 框架 | Vue | ^3.4.0 |
-| 语言 | TypeScript | ^5.3.0 |
-| 构建工具 | Vite | ^5.0.0 |
-| UI 组件库 | Element Plus | ^2.14.0 |
-| 图标库 | @element-plus/icons-vue | ^2.3.1 |
-| 路由 | Vue Router | ^4.2.0 |
-| 状态管理 | Pinia | ^2.1.0 |
+| 框架 | Vue | ^3.5.47 |
+| 语言 | TypeScript | ^6.0.3 |
+| 构建工具 | Vite | ^8.4.3 |
+| UI 组件库 | Element Plus | ^2.14.9 |
+| 图标库 | @element-plus/icons-vue | ^2.3.2 |
+| 路由 | Vue Router | ^5.7.1 |
+| 状态管理 | Pinia | ^4.1.0 |
 | 状态管理（替代） | zustand-vue | ^1.0.0-beta.24 |
-| HTTP 请求 | Axios | ^1.6.0 |
-| 富文本编辑器 | @vueup/vue-quill | ^1.2.0 |
-| 图表 | ECharts | 最新版 |
+| HTTP 请求 | Axios | ^1.22.0 |
+| 富文本编辑器 | @vueup/vue-quill | ^1.5.5 |
+| 安全净化 | DOMPurify | ^3.5.1 |
+| 进度条 / 二维码 | nprogress / qrcode | ^0.2.0 / ^1.5.4 |
 
 ### 10.2 CDN 方案 (admin-cdn/)
 

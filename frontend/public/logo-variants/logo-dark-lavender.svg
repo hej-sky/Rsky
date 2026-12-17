@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="RskyCMS - 深底 · 薰衣草 SKY">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="38%" r="70%">
+      <stop offset="0%" stop-color="#2A2836" />
+      <stop offset="60%" stop-color="#1C1B24" />
+      <stop offset="100%" stop-color="#121118" />
+    </radialGradient>
+    <linearGradient id="rGrad" x1="0" y1="120" x2="0" y2="431" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5A4CD6" />
+      <stop offset="100%" stop-color="#C9A6FF" />
+    </linearGradient>
+  </defs>
+  <!-- 深色底 -->
+  <rect width="512" height="512" rx="112" fill="url(#bgGlow)" />
+  <!-- 字母 R：竖杠 + 顶横杠 + 圆弧 bowl（带内孔）-->
+  <path
+    fill="url(#rGrad)"
+    fill-rule="evenodd"
+    d="M 128 120 H 260 A 88 88 0 0 1 260 296 H 203 V 360 H 128 Z
+       M 203 158 H 256 A 50 50 0 0 1 256 258 H 203 Z"
+  />
+  <!-- 字母 R：修长斜腿 -->
+  <path fill="url(#rGrad)" d="M 250 294 L 302 252 L 407 385 L 349 431 Z" />
+
+  <!-- 品牌署名 SKY：大号几何粗体，居中对齐竖杠中心，与 R 共同构成 Rsky -->
+  <text
+    x="165" y="452"
+    fill="#D9C6FF"
+    font-family="'Arial Black', 'Arial Bold', Arial, sans-serif"
+    font-size="84"
+    font-weight="900"
+    letter-spacing="6"
+    text-anchor="middle"
+  >SKY</text>
+</svg>

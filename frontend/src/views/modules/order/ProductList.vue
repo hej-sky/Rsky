@@ -175,10 +175,9 @@ const handleReset = () => {
 }
 
 // 加入购物车
-const handleAddToCart = (product: any) => {
-  // TODO: 实现购物车逻辑
-  ElMessage.success(`已将"${product.name}"加入购物车`)
-  console.log('添加到购物车:', product)
+// 修复(2026-12-17): 购物车尚未实现，移除虚假成功提示，改为明确告知，避免误导用户
+const handleAddToCart = (_product: any) => {
+  ElMessage.info('购物车功能暂未开放，如需购买请联系管理员')
 }
 
 onMounted(() => {

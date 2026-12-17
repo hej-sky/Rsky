@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     RskyCMS 全量检查脚本
 .DESCRIPTION
@@ -188,9 +188,10 @@ function Run-FrontendChecks {
         }
         
         # 检查 composables
-        $compFile = "$frontendDir\src\composables\use${($module.Substring(0,1).ToUpper() + $module.Substring(1))}Dict.ts"
+        $compName = $module.Substring(0,1).ToUpper() + $module.Substring(1)
+        $compFile = "$frontendDir\src\composables\use$($compName)Dict.ts"
         if (Test-Path $compFile) {
-            $routeLeftovers += "composables/use${($module.Substring(0,1).ToUpper() + $module.Substring(1))}Dict.ts 仍存在"
+            $routeLeftovers += "composables/use$($compName)Dict.ts 仍存在"
         }
     }
     

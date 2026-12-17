@@ -102,6 +102,15 @@
               },
               breaks: true
             });
+            // marked v15 默认不生成标题 id，用自定义 renderer 补上，供右侧目录锚点跳转
+            const renderer = new marked.Renderer();
+            let headingSeq = 0;
+            renderer.heading = function({ tokens, depth }) {
+              const text = this.parser.parseInline(tokens);
+              const id = 'sec-' + (++headingSeq);
+              return '<h' + depth + ' id="' + id + '">' + text + '</h' + depth + '>';
+            };
+            marked.use({ renderer: renderer });
             renderedContent.value = marked.parse(md);
             const regex = /<h([23])[^>]*id="([^"]+)"[^>]*>(.*?)<\/h[23]>/gi;
             let m;

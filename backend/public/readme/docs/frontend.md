@@ -1,12 +1,12 @@
 # RskyCMS Frontend 使用文档
 
-> 五大前台展示方案：Vue 3 SPA / Vue 3 CDN / jQuery + Bootstrap / 微信 H5 / 微信小程序 完整使用指南
+> 四套前台展示方案（Vue 3 SPA / Vue 3 CDN / jQuery + Bootstrap / 微信 H5）+ 独立 uni-app 小程序端 完整使用指南
 
 ---
 
 ## 一、概述
 
-RskyCMS 前端由 **5 套** 独立的前台展示方案组成，可按部署环境、技术栈偏好与功能复杂度自由选择：
+RskyCMS 前端由 **4 套** 前台展示方案组成，另有独立 uni-app 小程序端，可按部署环境、技术栈偏好与功能复杂度自由选择：
 
 | 方案 | 目录 | 技术栈 | 构建 | 适用场景 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -14,9 +14,9 @@ RskyCMS 前端由 **5 套** 独立的前台展示方案组成，可按部署环�
 | `page` | `backend/public/page/` | Vue 3 + Element Plus（CDN） | 无需 | 共享虚拟主机、无 Node 环境 |
 | `page-jquery` | `backend/public/page-jquery/` | jQuery 3.7 + Bootstrap 5.3.3 | 无需 | 传统项目、保守技术栈 |
 | `h5` | `backend/public/h5/` | 微信 H5 适配 + JSSDK | 无需 | 微信公众号内置浏览器 |
-| `miniapp` | `backend/public/miniapp/` | 微信小程序（与 Backend API 直连） | 无需 | 微信小程序场景 |
+| `miniapp` | `miniprogram/`（uni-app 源码） | 微信小程序（uView Pro + 无界，与 Backend API 直连） | 需 HBuilderX / CLI | 独立小程序端 |
 
-五套方案共用同一套后端 API（`/api/v1/...`），UI 风格、用户体系、内容模型完全一致，可单独部署也可并存。
+四套前台方案共用同一套后端 API（`/api/v1/...`），UI 风格、用户体系、内容模型完全一致，可单独部署也可并存。
 
 ---
 
@@ -38,20 +38,20 @@ RskyCMS 前端由 **5 套** 独立的前台展示方案组成，可按部署环�
 ### 3.1 `app` 方案（Vue 3 SPA）
 
 - **入口目录**：[frontend/](file:///d:/gitee/rsky-cms/frontend/)（源码）→ 构建输出到 [backend/public/app/](file:///d:/gitee/rsky-cms/backend/public/app/)
-- **技术栈**：Vue 3.4 + TypeScript 5 + Vite 5 + Element Plus 2.14+ + Pinia 2 + Vue Router 4 + axios + zustand-vue
+- **技术栈**：Vue 3.5.47 + TypeScript 6.0.3 + Vite 8.4.3 + Element Plus 2.14.9 + Pinia 4.1.0 + Vue Router 5.7.1 + axios 1.22
 - **特性**：自动路由、会员组权限、组件化、热更新、代码分割、首屏 Loading、骨架屏
 - **何时选**：生产部署、SEO 要求不高、需要复杂交互（搜索、筛选、评论）
 
 ### 3.2 `page` 方案（Vue 3 CDN）
 
-- **入口目录**：[backend/public/page/](file:///d:/gitee/rsky-cms/backend/public/page/)（18 个 HTML 页面）
+- **入口目录**：[backend/public/page/](file:///d:/gitee/rsky-cms/backend/public/page/)（20 个 HTML 页面）
 - **技术栈**：Vue 3.5 global + Element Plus（CDN）+ Element Plus Icons
 - **特性**：零构建、文件即页面、复制即用、支持 ES Module 加载
 - **何时选**：共享虚拟主机、无 Node 环境、希望页面级独立部署
 
 ### 3.3 `page-jquery` 方案（jQuery + Bootstrap）
 
-- **入口目录**：[backend/public/page-jquery/](file:///d:/gitee/rsky-cms/backend/public/page-jquery/)（17 个 HTML 页面）
+- **入口目录**：[backend/public/page-jquery/](file:///d:/gitee/rsky-cms/backend/public/page-jquery/)（19 个 HTML 页面）
 - **技术栈**：jQuery 3.7.0 + Bootstrap 5.3.3 + jQuery Deferred 异步封装
 - **特性**：无 SPA 框架、纯 DOM 操作、学习成本最低、兼容性极佳
 - **何时选**：维护老项目、团队不熟悉 Vue、追求极致首屏速度
@@ -542,7 +542,7 @@ backend/public/page/
 - `loadConfig()`：调用 `/config/list?group=cms` 加载站点配置
 - `loadNavTree()`：调用 `/nav/tree` 加载导航树
 
-### 5.4 页面列表（18 个）
+### 5.4 页面列表（20 个）
 
 | 页面 | 说明 |
 | :--- | :--- |
@@ -660,7 +660,7 @@ backend/public/page-jquery/
 | `showLoading / showEmpty / showError(container, msg)` | 占位渲染 |
 | `buildNavHtml(items, level)` / `getNavUrl(item)` | 多级导航构建（最多 3 级） |
 
-### 6.4 页面列表（17 个）
+### 6.4 页面列表（19 个）
 
 | 页面 | 说明 |
 | :--- | :--- |
@@ -993,20 +993,22 @@ import 'element-plus/dist/index.css'
 
 | 分类 | 技术 | 版本 |
 | :--- | :--- | :--- |
-| 框架（app） | Vue | ^3.4.0 |
-| 语言（app） | TypeScript | ^5.3.0 |
-| 构建工具（app） | Vite | ^5.0.0 |
+| 框架（app） | Vue | ^3.5.47 |
+| 语言（app） | TypeScript | ^6.0.3 |
+| 构建工具（app） | Vite | ^8.4.3 |
 | 框架（page） | Vue（CDN） | 3.5.x |
-| UI 组件（app/page） | Element Plus | ^2.14.0 |
+| UI 组件（app/page） | Element Plus | ^2.14.9 |
 | UI 组件（page-jquery） | Bootstrap | 5.3.3 |
-| 图标 | @element-plus/icons-vue | ^2.3.1 |
-| 路由 | Vue Router | ^4.2.0 |
+| 图标 | @element-plus/icons-vue | ^2.3.2 |
+| 路由 | Vue Router | ^5.7.1 |
 | 状态管理（app） | zustand-vue | ^1.0.0-beta.24 |
-| 状态管理（app） | Pinia | ^2.1.0 |
-| HTTP | Axios | ^1.6.0 |
+| 状态管理（app） | Pinia | ^4.1.0 |
+| HTTP | Axios | ^1.22.0 |
+| 安全净化 | DOMPurify | ^3.5.1 |
 | jQuery（page-jquery） | jQuery | 3.7.0 |
 | 微信 | JSSDK | 1.6.0 |
-| 测试（app） | Vitest | ^4.1.7 |
+| 小程序端 | uni-app + uView Pro | 3.0 / 0.6.x |
+| 测试（app） | Vitest | ^5.1.2 |
 
 ---
 

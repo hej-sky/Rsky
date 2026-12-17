@@ -414,16 +414,16 @@ app.directive('permission', {
         ];
 
         const techStack = [
-          { name: 'Vue', version: '3.4+', desc: 'Composition API 渐进式框架' },
-          { name: 'TypeScript', version: '5.x', desc: '静态类型检查' },
-          { name: 'Vite', version: '5.x', desc: '下一代构建工具，HMR 极速' },
-          { name: 'Element Plus', version: '2.14+', desc: '基于 Vue 3 的企业级组件库' },
-          { name: 'Pinia', version: '2.x', desc: 'Vue 官方推荐状态管理' },
-          { name: 'Vue Router', version: '4.x', desc: '官方路由管理器' },
-          { name: 'axios', version: '1.x', desc: 'HTTP 请求库，配合拦截器封装' },
-          { name: 'dayjs', version: 'latest', desc: '轻量日期库' },
-          { name: 'vue-quill', version: 'latest', desc: '富文本编辑器' },
-          { name: 'echarts', version: 'latest', desc: '数据可视化图表' }
+          { name: 'Vue', version: '3.5.47', desc: 'Composition API 渐进式框架' },
+          { name: 'TypeScript', version: '6.0.3', desc: '静态类型检查' },
+          { name: 'Vite', version: '8.4.3', desc: '下一代构建工具，HMR 极速' },
+          { name: 'Element Plus', version: '2.14.9', desc: '基于 Vue 3 的企业级组件库' },
+          { name: 'Pinia', version: '4.1.0', desc: 'Vue 官方推荐状态管理' },
+          { name: 'Vue Router', version: '5.7.1', desc: '官方路由管理器' },
+          { name: 'axios', version: '1.22.0', desc: 'HTTP 请求库，配合拦截器封装' },
+          { name: 'vue-quill', version: '1.5.5', desc: '富文本编辑器' },
+          { name: 'DOMPurify', version: '3.5.1', desc: '富文本 XSS 净化' },
+          { name: 'nprogress / qrcode', version: '0.2 / 1.5', desc: '加载进度条与二维码' }
         ];
 
         const featureCards = [
@@ -434,7 +434,7 @@ app.directive('permission', {
           { icon: '\u{1F3A8}', color: '#909399', title: '主题系统', desc: '多主题 + 暗黑模式，CSS 变量驱动' },
           { icon: '\u{1F4F1}', color: '#409eff', title: '响应式设计', desc: 'PC/Pad/手机三端适配' },
           { icon: '\u{1F512}', color: '#67c23a', title: '权限管理', desc: '角色/菜单/按钮三级权限粒度' },
-          { icon: '\u{1F30D}', color: '#e6a23c', title: '多语言支持', desc: 'vue-i18n 国际化，文案可热更新' }
+          { icon: '\u{1F30D}', color: '#e6a23c', title: '安全与质量', desc: 'DOMPurify 富文本净化、v-permission 按钮权限、质量治理面板' }
         ];
 
         const modules = [
@@ -464,7 +464,7 @@ app.directive('permission', {
 
         const screenshots = [
           { title: '登录页', icon: 'User', bg: 'linear-gradient(135deg, #409eff, #66b1ff)', desc: '居中卡片布局，支持账号密码登录，记住登录状态，验证码机制。' },
-          { title: '控制台', icon: 'DataLine', bg: 'linear-gradient(135deg, #67c23a, #85ce61)', desc: '顶部统计卡片、echarts 图表、快捷入口、系统信息面板。' },
+          { title: '控制台', icon: 'DataLine', bg: 'linear-gradient(135deg, #67c23a, #85ce61)', desc: '顶部统计卡片、快捷入口、系统信息面板。' },
           { title: '内容管理', icon: 'Document', bg: 'linear-gradient(135deg, #e6a23c, #eebe77)', desc: '列表筛选、富文本编辑、字段配置、API 规则、访问权限。' },
           { title: '模块管理', icon: 'Grid', bg: 'linear-gradient(135deg, #f56c6c, #fab6b6)', desc: '插件列表、安装/卸载/同步按钮，模块状态可视化展示。' },
           { title: '微信模块', icon: 'ChatDotRound', bg: 'linear-gradient(135deg, #909399, #b1b3b8)', desc: '公众号配置、菜单管理、素材库、消息回复、粉丝管理。' },

@@ -14,7 +14,7 @@ return [
     // cookie 有效域名
     'domain'    => '',
     // 修复 P1-31: 生产环境启用安全传输（HTTPS only）
-    'secure'    => env('APP_ENV') === 'production',
+    'secure'    => env('APP_ENV', 'production') === 'production',
     // 修复 P1-31: 启用 httponly（防 XSS 窃取 Cookie）
     'httponly'  => true,
     // 是否使用 setcookie

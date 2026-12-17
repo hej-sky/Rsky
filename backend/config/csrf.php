@@ -54,7 +54,7 @@ return [
         'domain'   => '',             // Cookie 域名（空=当前域）
         // 加固: 生产环境强制启用 HTTPS only
         // 通过 CSRF_COOKIE_SECURE=true 显式控制，反向代理环境下不再依赖 isSsl() 推断
-        'secure'   => env('CSRF_COOKIE_SECURE', env('APP_ENV') === 'production'),
+        'secure'   => env('CSRF_COOKIE_SECURE', env('APP_ENV', 'production') === 'production'),
         // 加固: 双重提交 Cookie 模式下 httponly 可设为 true（防 XSS 窃取）
         // cookie_only 模式下必须为 false（前端 JS 需读取 document.cookie）
         'httponly'  => env('CSRF_COOKIE_HTTPONLY', env('CSRF_DELIVERY_MODE', 'cookie_only') === 'double_submit'),

@@ -117,7 +117,7 @@ class ExceptionHandle extends Handle
                   strpos($request->header('X-Requested-With', ''), 'XMLHttpRequest') !== false;
 
         // 修复 P1-8: 生产环境不再回显 trace/file/line，避免泄露绝对路径
-        if (env('APP_DEBUG', false) && env('APP_ENV') !== 'production') {
+        if (env('APP_DEBUG', false) && env('APP_ENV', 'production') !== 'production') {
             if ($isAjax) {
                 return json([
                     'code' => 500,

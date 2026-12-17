@@ -1,0 +1,49 @@
+/* RskyCMS 品牌 Logo 全局统一覆盖
+ * 把所有后台（打包 admin / admin-cdn / admin-layui）里旧的
+ * “紫蓝渐变方块 + 字母 R” logo 统一替换为主版 logo.svg（深底紫 R + 白 SKY）。
+ * 用 !important 压过各后台的作用域样式与 --rs-primary 主题变量。
+ * 加载方式：各后台入口 HTML 在 </head> 前引入 /rsky-logo-override.css
+ */
+
+/* 侧边栏展开态图标（.logo-icon）：铺主版图，隐藏字母 R */
+.logo-icon,
+[class~="logo-icon"] {
+  background-image: url('/logo.svg') !important;
+  background-position: center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+  background-color: transparent !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  text-indent: -9999px !important;
+}
+
+/* 打包版 admin 登录页品牌区图标（.logo-mark，72px 带发光动画） */
+.logo-mark,
+[class~="logo-mark"] {
+  background-image: url('/logo.svg') !important;
+  background-position: center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+  background-color: transparent !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  text-indent: -9999px !important;
+}
+
+/* 侧边栏折叠态 mini 图标（.logo-text-mini 里也是字母 R） */
+.logo-text-mini,
+[class~="logo-text-mini"] {
+  display: inline-block !important;
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 8px !important;
+  background-image: url('/logo.svg') !important;
+  background-position: center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  text-indent: -9999px !important;
+  vertical-align: middle !important;
+}

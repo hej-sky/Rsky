@@ -165,9 +165,43 @@ class ModuleController extends BaseController
         return $this->success($result, '同步成功');
     }
 
+    /**
+     * 安全(2026-12-17): 校验模块 code 并解析 module.json 真实路径，防止路径穿越。
+     * 仅允许 [a-z0-9_]，且 realpath 必须位于 modules/ 目录之内。
+     *
+     * @return string|null 合法路径；不合法返回 null
+     */
+    private function resolveModuleJsonPath($code): ?string
+    {
+        if (!is_string($code) || !preg_match('/^[a-z0-9_]+$/i', $code)) {
+            return null;
+        }
+        $modulesRoot = realpath(root_path() . 'modules');
+        if ($modulesRoot === false) {
+            return null;
+        }
+        $candidate = $modulesRoot . DIRECTORY_SEPARATOR . $code . DIRECTORY_SEPARATOR . 'module.json';
+        $real = realpath($candidate);
+        // 文件可能尚不存在时 realpath 返回 false，此时退回到校验父目录
+        if ($real === false) {
+            $realDir = realpath(dirname($candidate));
+            if ($realDir === false || strpos($realDir . DIRECTORY_SEPARATOR, $modulesRoot . DIRECTORY_SEPARATOR) !== 0) {
+                return null;
+            }
+            return $candidate;
+        }
+        if (strpos($real, $modulesRoot . DIRECTORY_SEPARATOR) !== 0) {
+            return null;
+        }
+        return $real;
+    }
+
     public function getConfig($code)
     {
-        $moduleJsonPath = root_path() . 'modules/' . $code . '/module.json';
+        $moduleJsonPath = $this->resolveModuleJsonPath($code);
+        if ($moduleJsonPath === null) {
+            return $this->error('模块标识不合法');
+        }
         if (file_exists($moduleJsonPath)) {
             $moduleData = json_decode(file_get_contents($moduleJsonPath), true);
             return $this->success($moduleData);
@@ -178,8 +212,11 @@ class ModuleController extends BaseController
     public function saveConfig($code)
     {
         $data = request()->post();
-        
-        $moduleJsonPath = root_path() . 'modules/' . $code . '/module.json';
+
+        $moduleJsonPath = $this->resolveModuleJsonPath($code);
+        if ($moduleJsonPath === null) {
+            return $this->error('模块标识不合法');
+        }
         if (file_exists($moduleJsonPath)) {
             $moduleData = json_decode(file_get_contents($moduleJsonPath), true);
             

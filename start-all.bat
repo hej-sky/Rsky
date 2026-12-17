@@ -1,4 +1,4 @@
 @echo off
-rem 兼容入口：转交给隐藏 VBS 启动器，避免直接开 cmd 窗口
+rem Entry stub: forward to start-all.vbs (avoid showing cmd window)
 start "" wscript.exe "%~dp0start-all.vbs"
 exit /b

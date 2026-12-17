@@ -152,9 +152,9 @@
           <span class="tech-tag">ThinkPHP 8.x</span>
           <span class="tech-tag">MySQL 5.7+</span>
           <span class="tech-tag">Vue 3</span>
-          <span class="tech-tag">Element Plus 2.14</span>
+          <span class="tech-tag">Element Plus 2.14.9</span>
           <span class="tech-tag">TypeScript</span>
-          <span class="tech-tag">Vite 5</span>
+          <span class="tech-tag">Vite 8.4</span>
           <span class="tech-tag">Pinia</span>
           <span class="tech-tag">JWT</span>
           <span class="tech-tag">Layui 2.9</span>
@@ -181,7 +181,8 @@
           <ol>
             <li>后端依赖：<code>cd backend && composer install</code></li>
             <li>配置文件：复制 <code>.env.production</code> 为 <code>.env</code>，修改数据库配置</li>
-            <li>初始化并启动：<code>php think migrate:run && php think run</code></li>
+            <li>导入数据库：<code>mysql -u root -p cms_rsky_cn &lt; backend/sql/cms_rsky_cn.sql</code></li>
+            <li>启动后端：<code>cd backend && php think run</code>（前端用 <code>npm ci && npm run dev</code>）</li>
           </ol>
           <el-alert title="详细部署指南请查看文档页面" type="info" show-icon style="margin-top:20px"></el-alert>
         </div>
@@ -191,7 +192,7 @@
     <!-- Footer -->
     <footer class="site-footer">
       <div class="container">
-        <p>RskyCMS - 基于 MIT 开源协议发布</p>
+        <p>RskyCMS v3.9.4 - 基于 MIT 开源协议发布</p>
         <p>Copyright © 2024-2026 RskyCMS. All rights reserved.</p>
         <div class="footer-links">
           <a href="https://github.com/" target="_blank">GitHub</a>
@@ -214,7 +215,7 @@
         const features = [
           { icon: '🚀', title: '自动路由系统', desc: '前端基于 import.meta.glob 扫描自动生成路由，后端基于 PHP ReflectionClass 自动生成路由' },
           { icon: '🧩', title: '插件化架构', desc: '11 个功能插件，支持安装/启用/禁用/卸载，灵活扩展' },
-          { icon: '🛡️', title: '质量治理模块', desc: '内置规范治理、缺陷管理、漏洞检查、质量门禁、交付报告等 6 大治理能力，43+ 治理接口' },
+          { icon: '🛡️', title: '质量治理模块', desc: '内置规范治理、缺陷管理、漏洞检查、质量门禁、交付报告等 6 大治理能力，49 个治理接口' },
           { icon: '🔒', title: '完善安全体系', desc: 'JWT 认证、登录保护、CORS、SQL 注入防护、XSS 防护、CSRF 防护、接口限流、操作审计等 14 项安全措施' },
           { icon: '⚡', title: '高性能设计', desc: '路由本地 JWT 校验零阻塞、权限查询 60 秒缓存、hover 预加载、gzip 预压缩、API 并行化' },
           { icon: '🌐', title: '跨平台部署', desc: '支持 Windows 10/11、Linux、macOS，可 Docker 部署，7 套前端方案覆盖全场景' }
@@ -237,7 +238,7 @@
             name: 'admin',
             tag: 'SPA',
             desc: 'Vue 3 + Vite + Element Plus 构建版，模块按需打包',
-            stack: ['Vue 3', 'Vite 5', 'Element Plus', 'TypeScript']
+            stack: ['Vue 3', 'Vite 8.4', 'Element Plus', 'TypeScript']
           },
           {
             name: 'admin-cdn',
@@ -257,7 +258,7 @@
             name: 'app',
             tag: '前台 SPA',
             desc: 'Vue 3 + Vite + Element Plus 前台构建版',
-            stack: ['Vue 3', 'Vite 5', 'Element Plus']
+            stack: ['Vue 3', 'Vite 8.4', 'Element Plus']
           },
           {
             name: 'page',
@@ -283,7 +284,7 @@
             name: 'Backend',
             desc: 'ThinkPHP 8 + PHP 8.2+ 后端',
             class: 'backend',
-            features: ['插件化架构（11 插件）', '自动路由系统', '质量治理模块（43+ 接口）', 'JWT 鉴权 + 操作审计', '7 套静态资源方案', '14 项安全措施'],
+            features: ['插件化架构（11 插件）', '自动路由系统', '质量治理模块（49 个接口）', 'JWT 鉴权 + 操作审计', '7 套静态资源方案', '14 项安全措施'],
             link: 'backend.html'
           },
           {

@@ -30,6 +30,10 @@ class WechatMockController extends BaseController
      */
     protected function checkMockEnabled(): void
     {
+        // 安全(2026-12-17): 生产环境硬关闭，防止误配 APP_DEBUG/MOCK_ENABLED 后任意签发 JWT
+        if (env('APP_ENV', 'production') === 'production') {
+            throw new \Exception('生产环境禁止使用 Mock 登录');
+        }
         if (!env('MOCK_ENABLED', false) || !env('MOCK_WECHAT', false)) {
             throw new \Exception('Mock 功能未启用，请在 .env 文件中设置 MOCK_ENABLED=true 和 MOCK_WECHAT=true');
         }

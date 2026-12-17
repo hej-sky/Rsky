@@ -28,7 +28,7 @@
 | 语言 | PHP | >= 8.2 |
 | 框架 | ThinkPHP | ^8.0 |
 | ORM | think-orm | ^3.0 / ^4.0 |
-| 认证 | firebase/php-jwt | ^6.0 / ^7.0 |
+| 认证 | firebase/php-jwt | ^7.0 |
 | 跨域 | topthink/think-cors | ^1.0 |
 | 多应用 | topthink/think-multi-app | ^1.1 |
 | 数据库 | MySQL / MariaDB | 5.7+ / 10.2+（推荐 8.0+） |
@@ -342,9 +342,9 @@ modules/advert/backend/controller/
 - **miniapp**（6 控制器）：`MiniappConfigController.php`（小程序配置）、`MiniappPageController.php`（页面配置）、`MiniappShareController.php`（分享）、`MiniappUserController.php`（用户）、`MiniappWebviewController.php`（Webview）、`IndexController.php`
 - **order**（4 控制器）：`ProductController.php`（商品）、`OrderController.php`（订单）、`PaymentController.php`（支付）、`IndexController.php`
 
-## 五·补、质量治理模块（内置，43+ 接口）
+## 五·补、质量治理模块（内置，49 个接口）
 
-质量治理是 Backend 内置的核心业务模块（非插件），围绕研发交付过程提供 6 大治理能力，涉及 **11 个后台控制器、6 个 Service、6 个 Model、9 张数据表**，迁移脚本位于 `backend/sql/migration_20260912_governance_*.sql`。
+质量治理是 Backend 内置的核心业务模块（非插件），围绕研发交付过程提供 6 大治理能力，涉及 **11 个后台控制器、6 个 Service、9 个 Model、9 张数据表**，共 49 个治理接口；建表脚本已并入 `backend/sql/cms_rsky_cn.sql`。
 
 | 能力 | 控制器 | Service | 数据表 |
 | :--- | :--- | :--- | :--- |
@@ -440,7 +440,7 @@ return [
 ];
 ```
 
-## 七、中间件（共 8 个）
+## 七、中间件（8 个应用级 + 1 个微信模块级）
 
 | 中间件 | 类 | 作用 | 应用范围 |
 | :--- | :--- | :--- | :--- |
@@ -485,7 +485,7 @@ class Auth
 ### 8.1 依赖
 
 ```json
-"firebase/php-jwt": "^6.0"
+"firebase/php-jwt": "^7.0"
 ```
 
 ### 8.2 配置
@@ -566,29 +566,16 @@ DB_PREFIX =
 | `install.sql` | 模块安装时执行（DDL + 初始 DML 同文件） |
 | `uninstall.sql` | 卸载时清理（`DROP TABLE` + 关联清理） |
 
-### 10.3 模块安装 / 卸载命令
+### 10.3 模块安装 / 卸载
+
+模块通过**后台管理界面的「模块管理」**完成安装 / 卸载 / 启用 / 禁用：界面会自动执行 `install.sql`、`uninstall.sql` 并注册菜单。命令行仅提供内置模块注册命令：
 
 ```bash
-# 安装
-php think module:install content
-php think module:install page
-php think module:install advert
-php think module:install tag
-php think module:install friendlink
-php think module:install guestbook
-php think module:install wechat
-php think module:install codegen
-php think module:install customapi
-
-# 卸载（系统模块不可卸载）
-php think module:uninstall advert
-
-# 同步（扫描 modules/ 目录并更新模块表）
-php think module:sync
-
-# 查看模块
-php think module:list
+# 首次部署：注册 content / page 两个内置系统模块（写入 module 表并标记为系统模块）
+php think module:register
 ```
+
+> 说明：系统未提供 `module:install` / `module:uninstall` / `module:sync` / `module:list` 命令。其他模块（wechat / miniapp / advert / tag / friendlink / guestbook / codegen / customapi / order）在后台按需安装；`order` 模块建表脚本需单独导入 `modules/order/backend/sql/install.sql`。
 
 ### 10.4 install.sql 示例
 
@@ -797,11 +784,8 @@ php think optimize:schema
 # 路由
 php think route:list
 
-# 模块
-php think module:install  <code>
-php think module:uninstall <code>
-php think module:sync
-php think module:list
+# 模块（仅内置模块注册命令；其余在后台「模块管理」操作）
+php think module:register
 
 # 创建控制器 / 模型
 php think make:controller XxxController
@@ -835,12 +819,9 @@ chown -R www-data:www-data runtime/ public/uploads/
 ### 18.3 模块加载失败
 
 ```bash
-# 1. 确认模块已安装
-php think module:list
+# 1. 在后台「模块管理」确认模块状态，或检查 module 表记录
 
-# 2. 安装 / 重新同步
-php think module:install <code>
-php think module:sync
+# 2. 重新安装：后台卸载后重装，或重新导入 install.sql
 
 # 3. 清缓存
 php think clear

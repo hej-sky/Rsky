@@ -283,10 +283,55 @@ if ($ScriptRoot) {
 } else {
     $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 }
-$ProjectRoot = (Resolve-Path (Join-Path $ScriptDir '..\..')).Path
+# ProjectRoot 定位：exe/脚本可能在 tool\dev-launcher 里，也可能已放到项目根目录。
+# 判断依据：$ScriptDir 自身是否就是项目根（同时含 backend / admin / frontend 子目录）。
+# 是则直接用它，否则退回上一级两级（tool\dev-launcher -> 项目根）。
+if ((Test-Path (Join-Path $ScriptDir 'backend')) -and
+    (Test-Path (Join-Path $ScriptDir 'admin')) -and
+    (Test-Path (Join-Path $ScriptDir 'frontend'))) {
+    $ProjectRoot = (Resolve-Path $ScriptDir).Path
+} else {
+    $ProjectRoot = (Resolve-Path (Join-Path $ScriptDir '..\..')).Path
+}
 $ConfigPath = Join-Path $ScriptDir 'dev-config.json'
 $LogDir = Join-Path $ScriptDir 'logs'
 
+# ---------- PATH 自愈：FlyEnv 等集成环境装的 PHP/Node/Composer 常不在系统 PATH，双击 exe 时找不到。
+# 遍历所有固定盘符查找（不假设 FlyEnv 在 C 盘），只补当前进程 PATH，不改系统环境变量。----------
+function Add-ToolToPath {
+    param([string]$ExeName, [string[]]$SubDirs, [scriptblock]$Rank)
+    if (Get-Command $ExeName -ErrorAction SilentlyContinue) { return }
+    $drives = @(Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue | Where-Object { $_.Root -match '^[A-Z]:\\$' } | ForEach-Object { $_.Root })
+    $candidates = @()
+    foreach ($d in $drives) {
+        foreach ($sub in $SubDirs) {
+            $root = Join-Path $d $sub
+            if (Test-Path $root) {
+                $candidates += Get-ChildItem -Path $root -Filter $ExeName -File -Recurse -ErrorAction SilentlyContinue
+            }
+        }
+    }
+    if ($candidates.Count -eq 0) { return }
+    if ($Rank) { $best = $candidates | Sort-Object $Rank -Descending | Select-Object -First 1 }
+    else { $best = $candidates | Sort-Object { $_.FullName.Length } | Select-Object -First 1 }
+    $env:Path = (Split-Path -Parent $best.FullName) + ';' + $env:Path
+}
+# PHP：优先 8.x 高版本（ThinkPHP/composer 要求 8.0+），php 需在 PATH 供 composer.bat 内部调用
+$phpRank = {
+    param($p)
+    $m = [regex]::Match($p.FullName, 'php-?(\d+)\.(\d+)')
+    if ($m.Success) { [int]$m.Groups[1].Value * 100 + [int]$m.Groups[2].Value } else { 0 }
+}
+Add-ToolToPath -ExeName 'php.exe' -SubDirs @('FlyEnv\FlyEnv-Data\app', 'php', 'php\php-8*', 'Program Files\php') -Rank $phpRank
+Add-ToolToPath -ExeName 'composer.bat' -SubDirs @('FlyEnv\FlyEnv-Data\env\composer')
+# 修复(2026-12-17): node/npm 若由 FlyEnv 等集成环境安装且不在 PATH，预检会误报缺失，这里一并自愈
+$nodeRank = {
+    param($p)
+    $m = [regex]::Match($p.FullName, 'node[\\/]?v?(\d+)\.(\d+)')
+    if ($m.Success) { [int]$m.Groups[1].Value * 100 + [int]$m.Groups[2].Value } else { 0 }
+}
+Add-ToolToPath -ExeName 'node.exe' -SubDirs @('FlyEnv\FlyEnv-Data\env', 'FlyEnv\FlyEnv-Data\app', 'nodejs', 'Program Files\nodejs') -Rank $nodeRank
+Add-ToolToPath -ExeName 'npm.cmd' -SubDirs @('FlyEnv\FlyEnv-Data\env', 'FlyEnv\FlyEnv-Data\app', 'nodejs', 'Program Files\nodejs')
 # ---------- GUI 日志颜色映射（协调的暗色色板） ----------
 function Get-UiConsoleColor([string]$name) {
     switch ($name) {
@@ -530,7 +575,7 @@ function Read-Config {
         } else {
             if (-not $cfg.backup.sourceDir)    { $cfg.backup | Add-Member -NotePropertyName sourceDir -NotePropertyValue '{projectRoot}' }
             if (-not $cfg.backup.targetRoot)   { $cfg.backup | Add-Member -NotePropertyName targetRoot -NotePropertyValue 'W:\RskyCMS' }
-            if (-not $cfg.backup.exclude)      { $cfg.backup | Add-Member -NotePropertyName exclude -NotePropertyValue @('.git', '.idea', 'node_modules') }
+            if (-not $cfg.backup.exclude)      { $cfg.backup | Add-Member -NotePropertyName exclude -NotePropertyValue $DefaultConfig.backup.exclude }
             if ($null -eq $cfg.backup.useTimestamp) { $cfg.backup | Add-Member -NotePropertyName useTimestamp -NotePropertyValue $true }
         }
         if (-not ($cfg.PSObject.Properties['launchMode'])) { $cfg | Add-Member -NotePropertyName launchMode -NotePropertyValue 'hidden' }
@@ -1348,8 +1393,12 @@ function Show-LauncherGui {
     $form.Size = New-Object System.Drawing.Size($fw, $fh)
     $form.MinimumSize = New-Object System.Drawing.Size((Get-GuiPx 760), (Get-GuiPx 480))
     $form.StartPosition = 'CenterScreen'
-    # 窗口/任务栏图标：读取脚本（或 exe）同目录的 dev-manager.ico
+    # 窗口/任务栏图标：优先脚本（或 exe）同目录，回退到 tool\dev-launcher 副本
     $iconPath = Join-Path $ScriptDir 'dev-manager.ico'
+    if (-not (Test-Path $iconPath)) {
+        $fallbackIcon = Join-Path $ProjectRoot 'tool\dev-launcher\dev-manager.ico'
+        if (Test-Path $fallbackIcon) { $iconPath = $fallbackIcon }
+    }
     if (Test-Path $iconPath) {
         $form.Icon = New-Object System.Drawing.Icon($iconPath)
         $form.ShowIcon = $true

@@ -304,10 +304,10 @@ export function clearAccessCacheByPrefix(prefix: string): number {
  * 
  * 用于在列表页预加载内容的权限信息，提升详情页打开速度
  * 
- * @param contentIds 内容ID列表
+ * @param contentIds 内容标识(slug)列表 —— 仅接受非纯数字 slug，纯数字 ID 会被跳过
  * @param userId 用户ID
  */
-export async function preloadContentAccess(contentIds: number[], userId?: number): Promise<void> {
+export async function preloadContentAccess(contentIds: string[], userId?: number): Promise<void> {
   const promises = contentIds.map(id => checkContentAccess(id, userId))
   await Promise.all(promises)
 }
@@ -315,10 +315,10 @@ export async function preloadContentAccess(contentIds: number[], userId?: number
 /**
  * 预加载单页权限
  * 
- * @param pageIds 单页ID列表
+ * @param pageIds 单页标识(slug)列表 —— 仅接受非纯数字 slug，纯数字 ID 会被跳过
  * @param userId 用户ID
  */
-export async function preloadPageAccess(pageIds: number[], userId?: number): Promise<void> {
+export async function preloadPageAccess(pageIds: string[], userId?: number): Promise<void> {
   const promises = pageIds.map(id => checkPageAccess(id, userId))
   await Promise.all(promises)
 }

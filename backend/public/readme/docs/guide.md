@@ -17,7 +17,7 @@ RskyCMS 是一套基于 **ThinkPHP 8 + Vue 3 + TypeScript** 的内容管理与�
 - **Layui 版** —— 经典后台（`backend/public/admin-layui/`，使用 Layui 2.9 + jQuery 3.7.0）
 - **H5 版** —— 微信 H5 页面（`backend/public/h5/`）
 
-核心特性：JWT 鉴权、模块化插件（11 个）、内置质量治理模块（规范治理/缺陷管理/漏洞检查/质量门禁/交付报告，43+ 接口）、CSRF 防护、接口限流、操作审计、PHPUnit ^11.0 测试、代码生成器、微信公众号与小程序管理、订单支付、自定义 API、跨域配置等。
+核心特性：JWT 鉴权、模块化插件（11 个）、内置质量治理模块（规范治理/缺陷管理/漏洞检查/质量门禁/交付报告，49 个接口）、CSRF 防护、接口限流、操作审计、PHPUnit ^11.0 测试、代码生成器、微信公众号与小程序管理、订单支付、自定义 API、跨域配置等。
 
 ## 二、环境要求
 
@@ -202,10 +202,16 @@ mysql -u root -p cms_rsky_cn < backend/sql/cms_rsky_cn.sql
 mysql -u root -p rsky_cms < modules/content/backend/sql/install.sql
 ```
 
-### 5.3 命令行迁移（ThinkPHP）
+### 5.3 数据库初始化
+
+项目使用 SQL 脚本初始化（未提供 ThinkPHP migrate 命令）：
 
 ```bash
-php think migrate:run
+# 导入完整库（含初始数据）
+mysql -u root -p cms_rsky_cn < backend/sql/cms_rsky_cn.sql
+
+# 或仅导入表结构
+mysql -u root -p cms_rsky_cn < backend/sql/init.sql
 ```
 
 ## 六、配置说明 (.env)
@@ -349,7 +355,7 @@ server {
 | 标签管理 | tag | 内容标签体系 |
 | 微信公众号 | wechat | 公众号菜单/素材/自动回复/用户/消息 |
 
-此外，Backend 内置**质量治理模块**（规范治理、缺陷管理、漏洞检查、质量门禁、交付报告，43+ 接口），详见 Backend 文档。
+此外，Backend 内置**质量治理模块**（规范治理、缺陷管理、漏洞检查、质量门禁、交付报告，49 个接口），详见 Backend 文档。
 
 ## 九、生产环境优化
 

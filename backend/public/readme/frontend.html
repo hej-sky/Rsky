@@ -55,9 +55,9 @@
           <div style="margin-top:14px">
             <el-tag type="success" effect="plain">Vue 3</el-tag>
             <el-tag type="primary" effect="plain" style="margin-left:8px">TypeScript</el-tag>
-            <el-tag type="warning" effect="plain" style="margin-left:8px">Vite 5</el-tag>
+            <el-tag type="warning" effect="plain" style="margin-left:8px">Vite 8.4</el-tag>
             <el-tag type="info" effect="plain" style="margin-left:8px">Element Plus 2.14+</el-tag>
-            <el-tag effect="plain" style="margin-left:8px">Pinia 2</el-tag>
+            <el-tag effect="plain" style="margin-left:8px">Pinia 4</el-tag>
           </div>
         </el-card>
       </div>
@@ -66,7 +66,7 @@
     <!-- 4 Solutions Comparison -->
     <section class="section" style="background:#f5f7fa">
       <div class="container">
-        <h2 class="section-title">四种方案对比</h2>
+        <h2 class="section-title">方案对比（4 套前台 + 小程序端）</h2>
         <p class="section-subtitle">依据部署环境、性能要求、兼容性要求选择最合适的方案，可多方案并行</p>
         <el-card shadow="hover">
           <el-table :data="solutions" border stripe class="data-table">
@@ -429,7 +429,7 @@ export default request;
     <!-- Footer -->
     <footer class="site-footer">
       <div class="container">
-        <p>RskyCMS - 基于 MIT 开源协议发布</p>
+        <p>RskyCMS v3.9.4 - 基于 MIT 开源协议发布</p>
         <p>Copyright &copy; 2024 RskyCMS. All rights reserved.</p>
         <div class="footer-links">
           <a href="https://github.com/" target="_blank">GitHub</a>
@@ -446,10 +446,9 @@ export default request;
   <script src="assets/js/icons-vue.js"></script>
   <script src="assets/js/marked.min.js"></script>
   <script src="assets/js/highlight.min.js"></script>
-  <script src="assets/js/highlight-javascript.min.js"></script>
-  <script src="assets/js/highlight-bash.min.js"></script>
-  <script src="assets/js/highlight-typescript.min.js"></script>
-  <script src="assets/js/highlight-css.min.js"></script>
+  <script src="assets/js/highlight-javascript.js"></script>
+  <script src="assets/js/highlight-bash.js"></script>
+  <script src="assets/js/highlight-css.js"></script>
   <script>
     const { createApp, ref } = Vue;
     const app = createApp({
@@ -470,10 +469,10 @@ export default request;
             name: 'app', subtitle: 'Vue 3 SPA 主方案', icon: 'Promotion',
             desc: '主推生产方案，基于 Vue 3 + Vite + TypeScript + Element Plus 构建的完整 SPA，构建产物部署到 backend/public/app/，与 Backend 同源提供最佳性能。',
             features: [
-              'Vue 3.4+ Composition API，类型安全',
-              'Vite 5 构建，秒级 HMR，产物体积优化',
-              'Element Plus 2.14+ 组件库，开箱即用',
-              'Pinia 2 + Vue Router 4 现代化状态与路由',
+              'Vue 3.5+ Composition API，类型安全',
+              'Vite 8.4 构建，秒级 HMR，产物体积优化',
+              'Element Plus 2.14.9 组件库，开箱即用',
+              'Pinia 4 + Vue Router 5 现代化状态与路由',
               'import.meta.glob 自动生成模块路由',
             ],
             output: 'backend/public/app/',
@@ -524,22 +523,22 @@ export default request;
               'Webview 嵌入 H5 页面',
               '与 Backend API 直连，无需额外代理',
             ],
-            output: 'backend/public/miniapp/',
+            output: 'miniprogram/（uni-app 源码）· backend/public/h5-mini/（H5 构建产物）',
           },
         ];
 
         const techStack = [
-          { name: 'Vue',           version: '3.4+',  desc: '渐进式 JavaScript 框架，Composition API' },
-          { name: 'TypeScript',    version: '5.x',   desc: 'JavaScript 的超集，提供类型安全' },
-          { name: 'Vite',          version: '5.x',   desc: '下一代前端构建工具，秒级 HMR' },
-          { name: 'Element Plus',  version: '2.14+', desc: '基于 Vue 3 的桌面端组件库' },
-          { name: 'Pinia',         version: '2.x',   desc: 'Vue 官方推荐的状态管理库' },
-          { name: 'Vue Router',    version: '4.x',   desc: 'Vue 官方路由管理器' },
-          { name: 'axios',         version: '^1.x',  desc: '基于 Promise 的 HTTP 客户端' },
-          { name: 'dayjs',         version: '^1.x',  desc: '轻量级日期处理库' },
-          { name: 'vue-quill',     version: '^4.x',  desc: '留言板富文本编辑器' },
+          { name: 'Vue',           version: '3.5.47', desc: '渐进式 JavaScript 框架，Composition API' },
+          { name: 'TypeScript',    version: '6.0.3',  desc: 'JavaScript 的超集，提供类型安全' },
+          { name: 'Vite',          version: '8.4.3',  desc: '下一代前端构建工具，秒级 HMR' },
+          { name: 'Element Plus',  version: '2.14.9', desc: '基于 Vue 3 的桌面端组件库' },
+          { name: 'Pinia',         version: '4.1.0',  desc: 'Vue 官方推荐的状态管理库' },
+          { name: 'Vue Router',    version: '5.7.1',  desc: 'Vue 官方路由管理器' },
+          { name: 'axios',         version: '1.22.0', desc: '基于 Promise 的 HTTP 客户端' },
+          { name: 'DOMPurify',     version: '3.5.1',  desc: '富文本 / HTML 安全净化' },
+          { name: 'Vitest',        version: '5.1.2',  desc: '单元测试框架' },
           { name: '微信 JSSDK',    version: 'latest',desc: 'h5 方案专用，微信分享/支付/授权' },
-          { name: '微信小程序',    version: 'latest',desc: 'miniapp 方案专用，小程序配置/页面/分享' }
+          { name: 'uni-app',       version: '3.0',    desc: '小程序端，uView Pro + 无界微前端' }
         ];
 
         const routeMapping = [

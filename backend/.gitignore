@@ -2,7 +2,7 @@
 .env
 .env.backup
 composer.phar
-composer.lock
+# composer.lock 已纳入版本管理(2026-12-17)
 .DS_Store
 Thumbs.db
 /.idea

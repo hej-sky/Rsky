@@ -124,19 +124,26 @@ Write-Host ""
 # ========================================
 Write-Host "[4/4] 部署到 backend/public..." -ForegroundColor Yellow
 
-# --- 清空 admin 部署目录 ---
-# 如果目录存在则彻底删除，避免残留旧文件
-if (Test-Path $AdminAppDir) {
-    Remove-Item -Path $AdminAppDir -Recurse -Force
+# --- 清空 admin/app 部署目录 ---
+# 安全(2026-12-17): 删除前先将旧目录备份为 .bak（可回滚），避免误删人工放入的静态文件。
+# 备份目录名带时间戳，同一秒内多次部署用 GUID 后缀避免冲突。
+function Clear-DeployDir([string]$dir) {
+    if (-not (Test-Path $dir)) { return }
+    $bak = "$dir.bak"
+    if (Test-Path $bak) {
+        $bak = "$($bak)-$([guid]::NewGuid().ToString('N').Substring(0,8))"
+    }
+    try {
+        Move-Item -Path $dir -Destination $bak -Force -ErrorAction Stop
+        Write-Host "  旧目录已备份: $bak" -ForegroundColor DarkGray
+    } catch {
+        Write-Host "  [警告] 备份失败，跳过删除以避免数据丢失: $dir" -ForegroundColor Yellow
+        throw
+    }
 }
-# 重新创建空目录
+Clear-DeployDir $AdminAppDir
 New-Item -Path $AdminAppDir -ItemType Directory -Force | Out-Null
-
-# --- 清空 app 部署目录 ---
-if (Test-Path $AppDir) {
-    Remove-Item -Path $AppDir -Recurse -Force
-}
-# 重新创建空目录
+Clear-DeployDir $AppDir
 New-Item -Path $AppDir -ItemType Directory -Force | Out-Null
 
 # --- 复制 admin 构建文件 ---

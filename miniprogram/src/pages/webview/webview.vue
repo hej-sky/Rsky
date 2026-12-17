@@ -39,10 +39,10 @@ let sharePageId = ''
  * - 小程序编译目标：使用原生 <web-view> 组件
  *   简单直接，但每次进入都重新加载
  *
- * 两种模式都从后端 /miniappwebview/resolve 接口获取 URL，
+ * 两种模式都从后端 /miniapp/webview-resolve 接口获取 URL，
  * 防止前端篡改 URL
  */
-import { ref } from 'vue'
+import { ref, nextTick } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { api } from '@/utils/api'
 import { useShareMessage } from '@/utils/share'
@@ -73,6 +73,10 @@ onLoad(async (query) => {
     // #ifdef H5
     // 关键代码：H5端初始化无界子应用
     if (res.data.useWujie) {
+      // 修复(2026-12-17): #wujie-container 在 v-else 分支，loading=true 时尚未挂载。
+      // 必须先关闭 loading 并等待 DOM 更新，再 startApp，否则挂载节点不存在导致初始化失败。
+      loading.value = false
+      await nextTick()
       initWujie(res.data)
     }
     // #endif

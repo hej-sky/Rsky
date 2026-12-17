@@ -93,7 +93,17 @@ class JwtService
         $token = str_starts_with($authHeader, 'Bearer ')
             ? substr($authHeader, 7)
             : $authHeader;
-        return $this->verifyToken($token);
+        $decoded = $this->verifyToken($token);
+
+        // 安全(2026-12-17): 前台 token 仅验签不够——禁用/删除的用户仍可凭旧 token 访问。
+        // 每次解码追加用户状态校验（status=1 正常），确保禁用立即生效。
+        if (isset($decoded->user_id)) {
+            $user = \app\model\User::find($decoded->user_id);
+            if (!$user || (int)$user->status !== 1) {
+                throw new \RuntimeException('账号已被禁用或不存在');
+            }
+        }
+        return $decoded;
     }
 
     /**

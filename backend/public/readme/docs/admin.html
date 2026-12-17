@@ -76,10 +76,8 @@
   <script src="../assets/js/highlight.min.js"></script>
   <script src="../assets/js/highlight-bash.js"></script>
   <script src="../assets/js/highlight-json.js"></script>
-  <script src="../assets/js/highlight-php.min.js"></script>
-  <script src="../assets/js/highlight-javascript.min.js"></script>
-  <script src="../assets/js/highlight-yaml.min.js"></script>
-  <script src="../assets/js/highlight-typescript.min.js"></script>
+  <script src="../assets/js/highlight-php.js"></script>
+  <script src="../assets/js/highlight-javascript.js"></script>
   <script>
     const { createApp, ref, onMounted } = Vue;
     const app = createApp({
@@ -102,6 +100,15 @@
               },
               breaks: true
             });
+            // marked v15 默认不生成标题 id，用自定义 renderer 补上，供右侧目录锚点跳转
+            const renderer = new marked.Renderer();
+            let headingSeq = 0;
+            renderer.heading = function({ tokens, depth }) {
+              const text = this.parser.parseInline(tokens);
+              const id = 'sec-' + (++headingSeq);
+              return '<h' + depth + ' id="' + id + '">' + text + '</h' + depth + '>';
+            };
+            marked.use({ renderer: renderer });
             renderedContent.value = marked.parse(md);
             const regex = /<h([23])[^>]*id="([^"]+)"[^>]*>(.*?)<\/h[23]>/gi;
             let m;

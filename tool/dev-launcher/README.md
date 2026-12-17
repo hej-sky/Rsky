@@ -194,7 +194,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
 |------|------|
 | `sourceDir` | 源目录；`{projectRoot}` 代表项目根目录（自定位，不写死路径） |
 | `targetRoot` | 目标根目录；不存在时自动创建；GUI 中盘符不可用（如 `W:` 不存在）时会弹窗让输入新地址，可「保存默认」写回配置或直接用新地址备份 |
-| `exclude` | 要排除的文件夹名数组（默认 13 项：`.git`、`.idea`、`node_modules`、`.cargo`、`.backup`、`.arts`、`.codeartsdoer`、`.screenshots`、`.security`、`.tool`、`.trae`、`.loomy-browser-downloads`），用 robocopy 的 `/XD` 实现 |
+| `exclude` | 要排除的文件夹名数组（默认 12 项：`.git`、`.idea`、`node_modules`、`.cargo`、`.backup`、`.arts`、`.codeartsdoer`、`.screenshots`、`.security`、`.tool`、`.trae`、`.loomy-browser-downloads`），用 robocopy 的 `/XD` 实现 |
 | `useTimestamp` | 为 `true` 时在目标根目录下建 `yyyyMMdd_HHmmss` 时间戳子目录；`false` 则直接复制到目标根目录 |
 
 **`builds` 段（打包构建任务）：**

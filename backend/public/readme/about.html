@@ -44,7 +44,7 @@
           </template>
           <div class="intro-content">
             <p>RskyCMS 是一款基于 <strong>PHP 8.2+ + ThinkPHP 8.x + MySQL 5.7+</strong> 构建的现代化内容管理与质量治理系统。系统采用<strong>前后端分离架构</strong>，前端使用 <strong>Vue 3 + TypeScript + Vite + Element Plus</strong> 技术栈，提供完整的后台管理和前端展示解决方案。</p>
-            <p>系统以<strong>插件化架构</strong>为核心理念，通过模块管理实现功能的按需安装、启用、禁用与卸载，满足不同业务场景的灵活需求。内置<strong>质量治理模块</strong>（规范治理、缺陷管理、漏洞检查、质量门禁、交付报告，43+ 接口），为研发交付过程提供全链路质量保障。同时提供 <strong>8 种静态资源部署方案</strong>（后台 3 种 + 前台 5 种），适配不同服务器环境和性能要求。</p>
+            <p>系统以<strong>插件化架构</strong>为核心理念，通过模块管理实现功能的按需安装、启用、禁用与卸载，满足不同业务场景的灵活需求。内置<strong>质量治理模块</strong>（规范治理、缺陷管理、漏洞检查、质量门禁、交付报告，49 个接口），为研发交付过程提供全链路质量保障。同时提供 <strong>7 套前端方案</strong>（3 套后台 + 4 套前台），另有 ThinkPHP 模板站（site）与 uni-app 小程序端（miniprogram），适配不同服务器环境和性能要求。</p>
             <p>RskyCMS 的目标是为开发者和企业提供一个<strong>开箱即用、易于扩展、安全可靠</strong>的 CMS 平台，既可作为独立的内容管理后台使用，也可通过 RESTful API 为移动端、小程序、微信公众号等第三方应用提供数据服务。</p>
             <div class="tech-badges">
               <el-tag v-for="badge in techBadges" :key="badge" type="primary" effect="plain" size="large">{{ badge }}</el-tag>
@@ -159,7 +159,7 @@
     <section class="section">
       <div class="container">
         <h2 class="section-title">静态资源方案</h2>
-        <p class="section-subtitle">Backend 内置 7 套静态资源方案，适配不同场景和服务器环境</p>
+        <p class="section-subtitle">7 套前端方案（3 套后台 + 4 套前台）+ 模板站 + 小程序端，适配不同场景和服务器环境</p>
 
         <el-card class="resource-card" v-for="group in resourceGroups" :key="group.title" style="margin-bottom:24px">
           <template #header>
@@ -257,7 +257,7 @@
     <footer class="site-footer">
       <div class="container">
         <p>RskyCMS - 基于 MIT 开源协议发布</p>
-        <p>Copyright &copy; 2024 RskyCMS. All rights reserved.</p>
+        <p>Copyright &copy; 2024-2026 RskyCMS. All rights reserved.</p>
         <div class="footer-links">
           <a href="https://github.com/" target="_blank">GitHub</a>
           <a href="https://gitee.com/" target="_blank">Gitee</a>
@@ -284,7 +284,7 @@
           'Vue 3',
           'Element Plus',
           'TypeScript',
-          'Vite 5',
+          'Vite 8.4',
           'JWT'
         ];
 
@@ -296,11 +296,11 @@
             desc: 'ThinkPHP 8 后端 API 服务',
             items: [
               '提供 RESTful API 接口',
-              '插件化模块管理（9 个插件）',
+              '插件化模块管理（11 个插件）',
               'JWT 身份认证',
               '数据库迁移与管理',
               '自动路由生成（基于反射）',
-              '内置 7 种静态资源方案'
+              '7 套前端方案 + 模板站 / 小程序端'
             ]
           },
           {
@@ -406,29 +406,29 @@
 
         const resourceGroups = [
           {
-            title: '后台管理端（3 种方案）',
+            title: '后台管理方案（3 套）',
             nameLabel: '方案名称',
             items: [
-              { name: 'admin', tech: 'Vue 3 + Vite + Element Plus', desc: '完整的 Vue 3 单页应用（SPA），通过 Vite 构建，代码分割和懒加载优化，包含完整 TypeScript 类型支持', scene: '生产环境推荐，需要 Node.js 构建' },
+              { name: 'admin', tech: 'Vue 3.5 + Vite 8.4 + Element Plus', desc: '完整的 Vue 3 单页应用（SPA），通过 Vite 构建，代码分割和懒加载优化，包含完整 TypeScript 类型支持', scene: '生产环境推荐，需要 Node.js 构建' },
               { name: 'admin-cdn', tech: 'Vue 3 (全局) + Element Plus (CDN)', desc: '基于 Vue 3 全局构建版本，Element Plus 等依赖使用本地 CDN 目录，无需构建工具，开箱即用', scene: '共享虚拟主机，无需 Node.js' },
               { name: 'admin-layui', tech: 'Layui 2.9 + jQuery', desc: '基于 Layui 传统 UI 框架的后台方案，适合熟悉 Layui 的用户，轻量级，学习成本低', scene: '传统项目迁移，Layui 用户' }
             ]
           },
           {
-            title: '前台展示端（5 种方案）',
+            title: '前台展示方案（4 套 + 扩展端）',
             nameLabel: '方案名称',
             items: [
-              { name: 'app', tech: 'Vue 3 + Vite + Element Plus', desc: '完整的 Vue 3 单页应用，包含完整的前台功能：内容展示、用户系统、表单提交等，体验最佳', scene: '生产环境推荐，最佳体验' },
+              { name: 'app', tech: 'Vue 3.5 + Vite 8.4 + Element Plus', desc: '完整的 Vue 3 单页应用，包含完整的前台功能：内容展示、用户系统、表单提交等，体验最佳', scene: '生产环境推荐，最佳体验' },
               { name: 'page', tech: 'Vue 3 (全局) + Element Plus (CDN)', desc: '基于 Vue 3 全局构建版本的多页应用，每个页面对应一个 HTML 文件，无需构建工具，SEO 友好', scene: '共享虚拟主机，SEO 友好' },
               { name: 'page-jquery', tech: 'jQuery 3.7 + Bootstrap 5.3', desc: '基于 jQuery + Bootstrap 的传统多页方案，兼容性最好，适合老旧浏览器和受限环境', scene: '兼容性要求高，老旧浏览器' },
               { name: 'h5', tech: 'Vue 3 + 微信 JSSDK', desc: '专为微信公众号环境优化的 H5 页面，适配微信浏览器，支持微信 JSSDK、分享、支付等', scene: '微信公众号 H5 场景' },
-              { name: 'miniapp', tech: 'Vue 3 + 微信小程序', desc: '微信小程序方案，包含配置、页面、分享、用户、Webview 等完整能力，与后端 API 直连', scene: '微信小程序场景' }
+              { name: 'miniapp', tech: 'uni-app + Vue 3 + uView Pro', desc: '独立小程序端（miniprogram/），包含配置、页面、分享、用户、Webview 等完整能力，与后端 API 直连', scene: '微信小程序场景（扩展端）' }
             ]
           }
         ];
 
         const themes = [
-          { name: 'Element Plus', icon: '&#127912;', desc: '后台管理默认使用 Element Plus 2.14 组件库，提供丰富的 UI 组件和一致的设计语言' },
+          { name: 'Element Plus', icon: '&#127912;', desc: '后台管理默认使用 Element Plus 2.14.9 组件库，提供丰富的 UI 组件和一致的设计语言' },
           { name: 'Element Plus (CDN)', icon: '&#128268;', desc: 'admin-cdn 和 page 方案中使用本地 CDN 版本的 Element Plus，无需外部网络请求，加载更快' },
           { name: 'Bootstrap', icon: '&#9889;', desc: 'page-jquery 方案使用 Bootstrap 5.3 作为 UI 框架，适合传统 jQuery 项目，文档丰富' },
           { name: 'Layui', icon: '&#128296;', desc: 'admin-layui 方案使用 Layui 2.9 作为 UI 框架，轻量且学习成本低，适合传统后台' },

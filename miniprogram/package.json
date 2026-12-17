@@ -19,7 +19,7 @@
     "wujie": "^2.1.1"
   },
   "devDependencies": {
-    "@dcloudio/types": "^3.4.32",
+    "@dcloudio/types": "3.4.31",
     "@dcloudio/uni-automator": "^3.0.0-5030920261208003",
     "@dcloudio/uni-cli-shared": "^3.0.0-5030920261208003",
     "@dcloudio/vite-plugin-uni": "^3.0.0-5030920261208003",

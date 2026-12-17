@@ -67,8 +67,12 @@ tool/dev-launcher/compile-log.txt
 Thumbs.db
 
 *.log
+# 备份/临时文件不应入库(2026-12-17)
+*.bak
+*.tmp
+*.old
 composer.phar
-composer.lock
+# composer.lock 已纳入版本管理(2026-12-17): 应用项目需锁定依赖版本以保证可复现部署
 /.idea
 /.vscode
 /vendor
