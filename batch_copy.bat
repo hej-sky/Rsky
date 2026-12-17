@@ -1,4 +1,4 @@
-﻿@echo off
+@echo off
 setlocal enabledelayedexpansion
 
 echo ========================================
@@ -13,10 +13,10 @@ echo.
 for %%I in ("%~dp0.") do set "DEFAULT_SOURCE=%%~fI"
 set "SOURCE_DIR=%DEFAULT_SOURCE%"
 set /p "INPUT=Enter source directory [default: %DEFAULT_SOURCE%]: "
-if "%INPUT%"=="" (
+if not defined INPUT (
     echo [INFO] Using default: %SOURCE_DIR%
 ) else (
-    set "SOURCE_DIR=%INPUT%"
+    set "SOURCE_DIR=!INPUT!"
 )
 echo [INFO] Source directory: %SOURCE_DIR%
 
@@ -31,17 +31,22 @@ echo.
 set "DEFAULT_TARGET=W:\RskyCMS"
 set "TARGET_DIR=%DEFAULT_TARGET%"
 set /p "INPUT=Enter target directory [default: %DEFAULT_TARGET%]: "
-if "%INPUT%"=="" (
+if not defined INPUT (
     echo [INFO] Using default: %TARGET_DIR%
 ) else (
-    set "TARGET_DIR=%INPUT%"
+    set "TARGET_DIR=!INPUT!"
 )
 echo [INFO] Target directory: %TARGET_DIR%
 
+:: Auto-create target directory (missing drive letter still fails with a clear hint)
 if not exist "%TARGET_DIR%" (
-    echo [ERROR] Target directory does not exist!
-    pause
-    exit /b 1
+    echo [INFO] Target does not exist, creating: %TARGET_DIR%
+    mkdir "%TARGET_DIR%" 2>nul
+    if not exist "%TARGET_DIR%" (
+        echo [ERROR] Cannot create target directory. Check the drive letter / path and try again.
+        pause
+        exit /b 1
+    )
 )
 echo.
 
