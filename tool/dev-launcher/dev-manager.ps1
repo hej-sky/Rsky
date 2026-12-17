@@ -1182,9 +1182,10 @@ function Show-LauncherGui {
 
     # 头部高度自适应：按窗口宽度算出每行按钮数，动态求行数
     # 注意：13 需与下方按钮总数一致，否则面板矮一行，按钮会被裁掉（AutoScroll 已禁用）
-    $script:GuiBtnW = Get-GuiPx 146
+    $script:GuiBtnW = Get-GuiPx 124
     $script:GuiBtnH = Get-GuiPx 44
-    $perRow = [Math]::Max(2, [Math]::Floor(($fw - (Get-GuiPx 28)) / ($script:GuiBtnW + (Get-GuiPx 8))))
+    # 42 = topPanel 左右 padding + buttonPanel 左右 padding 的实际内缩，估算行数才与 FlowLayoutPanel 实际换行一致
+    $perRow = [Math]::Max(2, [Math]::Floor(($fw - (Get-GuiPx 42)) / ($script:GuiBtnW + (Get-GuiPx 8))))
     $btnRows = [Math]::Ceiling(13 / $perRow)
 
     $topPanel = New-Object System.Windows.Forms.Panel
@@ -1487,8 +1488,13 @@ function Show-LauncherGui {
         }
     }
 
-    # 退出：单按钮 + 弹窗三选一（停服务后退出 / 仅关闭 / 取消）
+    # 退出：有服务在跑时弹窗三选一（停服务后退出 / 仅关闭 / 取消）；无服务运行时直接退出不弹窗
     $script:BtnQuit = Add-GuiButton "退出`nQuit (Q)" 'ghost' {
+        if (-not (Test-AnyManagedPortRunning)) {
+            $script:GuiSkipClosePrompt = $true
+            $form.Close()
+            return
+        }
         $r = [System.Windows.Forms.MessageBox]::Show(
             "是否同时停止由管理器启动的服务？`n`n是 = 停止服务后退出`n否 = 仅关闭管理器（服务保持运行）`n取消 = 返回",
             'RskyCMS 开发管理器',
