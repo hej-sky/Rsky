@@ -1560,12 +1560,53 @@ function Show-LauncherGui {
         }
         $src = Resolve-SourceDir $b.sourceDir
         $dest = if ($b.useTimestamp) { Join-Path $targetRoot (Get-Date -Format 'yyyyMMdd_HHmmss') } else { $targetRoot }
-        $xd = ''
-        if ($b.exclude -and @($b.exclude).Count -gt 0) { $xd = ' /XD ' + ((@($b.exclude) | ForEach-Object { "`"$_`"" }) -join ' ') }
-        $inner = "robocopy `"$src`" `"$dest`" /E /NFL /NDL /NJH /NJS /NP$xd & if errorlevel 8 (echo [X] 备份失败) else (echo [OK] 备份完成，目标目录：$dest) & echo."
-        Start-Process cmd.exe -ArgumentList @('/k', $inner)
-        Write-Host '  [..] 备份已在新窗口执行，robocopy 实时进度见该窗口，完成后可关闭' -ForegroundColor Yellow
-        Write-Host "      $src -> $dest" -ForegroundColor DarkGray
+        if (-not (Test-Path $src)) { Write-Host "  [X] 源目录不存在：$src" -ForegroundColor Red; return }
+        if ($script:GuiBackupTimer -and $script:GuiBackupTimer.Enabled) { Write-Host '  [!] 已有备份在进行中，请等待其完成' -ForegroundColor DarkYellow; return }
+        try { New-Item -ItemType Directory -Path $dest -Force -ErrorAction Stop | Out-Null }
+        catch { Write-Host "  [X] 创建目标目录失败：$($_.Exception.Message)" -ForegroundColor Red; return }
+
+        # robocopy 隐藏后台执行，stdout 重定向到临时日志；定时器轮询新行流式打印到右侧日志区（不弹 cmd、不冻结界面）
+        $logFile = Join-Path $env:TEMP ("rsky-backup-" + (Get-Date -Format 'yyyyMMdd_HHmmss') + ".log")
+        $rcArgs = "`"$src`" `"$dest`" /E /NJH /NP /R:1 /W:1"
+        if ($b.exclude -and @($b.exclude).Count -gt 0) { $rcArgs += ' /XD ' + ((@($b.exclude) | ForEach-Object { "`"$_`"" }) -join ' ') }
+        $proc = Start-Process robocopy -ArgumentList $rcArgs -RedirectStandardOutput $logFile -WindowStyle Hidden -PassThru
+        $null = $proc.Handle  # 提前缓存句柄，否则进程退出后 ExitCode 读不到
+
+        Write-Host '  ----------------------------------' -ForegroundColor DarkGray
+        Write-Host "  源  ：$src"
+        Write-Host "  目标：$dest"
+        Write-Host "  排除：$($b.exclude -join ', ')"
+        Write-Host '  [..] 备份进行中，文件明细实时显示在下方...' -ForegroundColor Cyan
+        Write-Host '  ----------------------------------' -ForegroundColor DarkGray
+
+        $script:GuiBackupState = @{ Proc = $proc; Log = $logFile; Offset = 0; Dest = $dest }
+        $script:GuiBackupTimer = New-Object System.Windows.Forms.Timer
+        $script:GuiBackupTimer.Interval = 300
+        $script:GuiBackupTimer.Add_Tick({
+            $st = $script:GuiBackupState
+            $lines = @()
+            try {
+                $fs = [System.IO.File]::Open($st.Log, 'Open', 'Read', 'ReadWrite')
+                $fs.Seek($st.Offset, 'Begin') | Out-Null
+                $sr = New-Object System.IO.StreamReader($fs, [System.Text.Encoding]::Default)
+                while (-not $sr.EndOfStream) { $lines += $sr.ReadLine() }
+                $st.Offset = $fs.Position
+                $fs.Dispose()
+            } catch { return }
+            foreach ($l in $lines) { if ($l.Trim()) { Append-UiLine ('    ' + $l) 'DarkGray' } }
+            if ($st.Proc.HasExited) {
+                $script:GuiBackupTimer.Stop()
+                $code = $st.Proc.ExitCode
+                if ($code -lt 8) {
+                    Append-UiLine "  [OK] 备份完成（robocopy 退出码 $code）" 'Green'
+                    Append-UiLine "      目标目录：$($st.Dest)" 'Green'
+                } else {
+                    Append-UiLine "  [X] 备份失败（robocopy 退出码 $code，明细见上方）" 'Red'
+                }
+                Remove-Item $st.Log -ErrorAction SilentlyContinue
+            }
+        })
+        $script:GuiBackupTimer.Start()
     }
 
     $null = Add-GuiButton "打包全部`nBuild" 'neutral' {
