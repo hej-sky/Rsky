@@ -1238,6 +1238,59 @@ function Show-BackupTargetDialog([string]$currentTarget) {
     return $script:GuiBackupAction
 }
 
+# 日志选择弹窗：服务的标准输出与错误日志同时存在时，让用户选择打开哪个
+# 返回 'out' | 'err' | 'both' | 'none'
+function Show-LogChooseDialog([string]$svcName) {
+    $script:GuiLogChoice = 'none'
+    $dlg = New-Object System.Windows.Forms.Form
+    $dlg.Text = '选择日志'
+    $dlg.FormBorderStyle = 'FixedDialog'
+    $dlg.MaximizeBox = $false
+    $dlg.MinimizeBox = $false
+    $dlg.ShowInTaskbar = $false
+    $dlg.StartPosition = 'CenterParent'
+    $dlg.ClientSize = New-Object System.Drawing.Size((Get-GuiPx 500), (Get-GuiPx 120))
+    $dlg.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 48)
+    $dlg.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
+
+    $lbl = New-Object System.Windows.Forms.Label
+    $lbl.Location = New-Object System.Drawing.Point((Get-GuiPx 14), (Get-GuiPx 12))
+    $lbl.Size = New-Object System.Drawing.Size((Get-GuiPx 472), (Get-GuiPx 40))
+    $lbl.ForeColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
+    $lbl.Text = "$svcName 同时存在标准输出与错误日志，选择要打开的："
+    $dlg.Controls.Add($lbl)
+
+    $mkBtn = {
+        param($x, $w, $text, $bg, $fg)
+        $btn = New-Object System.Windows.Forms.Button
+        $btn.Location = New-Object System.Drawing.Point((Get-GuiPx $x), (Get-GuiPx 62))
+        $btn.Size = New-Object System.Drawing.Size((Get-GuiPx $w), (Get-GuiPx 34))
+        $btn.Text = $text
+        $btn.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9)
+        $btn.FlatStyle = 'Flat'
+        $btn.UseVisualStyleBackColor = $false
+        $btn.BackColor = $bg
+        $btn.ForeColor = $fg
+        $btn.Cursor = 'Hand'
+        return $btn
+    }
+
+    $btnOut = & $mkBtn 14 150 '标准输出 (out)' ([System.Drawing.Color]::FromArgb(46, 42, 76)) ([System.Drawing.Color]::FromArgb(180, 164, 255))
+    $btnOut.Add_Click({ $script:GuiLogChoice = 'out'; $dlg.Close() })
+    $dlg.Controls.Add($btnOut)
+
+    $btnErr = & $mkBtn 174 150 '错误日志 (err)' ([System.Drawing.Color]::FromArgb(64, 40, 58)) ([System.Drawing.Color]::FromArgb(243, 139, 168))
+    $btnErr.Add_Click({ $script:GuiLogChoice = 'err'; $dlg.Close() })
+    $dlg.Controls.Add($btnErr)
+
+    $btnBoth = & $mkBtn 334 152 '两个都打开' ([System.Drawing.Color]::FromArgb(137, 110, 255)) ([System.Drawing.Color]::White)
+    $btnBoth.Add_Click({ $script:GuiLogChoice = 'both'; $dlg.Close() })
+    $dlg.Controls.Add($btnBoth)
+
+    [void]$dlg.ShowDialog()
+    return $script:GuiLogChoice
+}
+
 function Show-LauncherGui {
     $script:GuiSkipClosePrompt = $false
     $cfg = Read-Config
@@ -1665,8 +1718,16 @@ function Show-LauncherGui {
             Write-Host "  [!] $($svc.name) 暂无日志内容：日志由管理器启动服务时生成，目录 $LogDir" -ForegroundColor DarkYellow
             return
         }
-        foreach ($p in $paths) { Start-Process notepad.exe $p }
-        Write-Host "  [OK] 已在记事本打开 $($svc.name) 的日志（$($paths.Count) 个文件）" -ForegroundColor Green
+        $toOpen = $paths
+        if ($paths.Count -gt 1) {
+            # 标准输出与错误日志同时存在：弹窗让用户选择，避免两个记事本无从区分
+            $choice = Show-LogChooseDialog $svc.name
+            if ($choice -eq 'none') { Write-Host '  [-] 已取消' -ForegroundColor DarkYellow; return }
+            if ($choice -eq 'out') { $toOpen = @($paths[0]) }
+            elseif ($choice -eq 'err') { $toOpen = @($paths[1]) }
+        }
+        foreach ($p in $toOpen) { Start-Process notepad.exe $p }
+        Write-Host "  [OK] 已打开 $($svc.name) 日志：$($toOpen -join '、')" -ForegroundColor Green
     }
 
     $null = Add-GuiButton "打开配置`nConfig" 'neutral' { Start-Process notepad.exe $ConfigPath }
