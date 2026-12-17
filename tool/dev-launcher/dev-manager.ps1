@@ -1012,23 +1012,96 @@ function Test-AnyManagedPortRunning {
     return $false
 }
 
-function Invoke-GuiBuilds($cfg) {
-    $builds = @($cfg.builds)
-    if ($builds.Count -eq 0) { Write-Host '  （配置中没有打包任务）' -ForegroundColor Yellow; return }
-    foreach ($b in $builds) {
-        $dir = Join-Path $ProjectRoot $b.dir
-        if (-not (Test-Path $dir)) { Write-Host "  [X] 目录不存在：$dir" -ForegroundColor Red; continue }
-        Write-Host "  [..] 正在打包：$($b.name)" -ForegroundColor Yellow
-        $windowTitle = "RskyCMS 打包 - $($b.name)"
-        $deployPart = ''
-        if ($b.deployTo) {
-            $deployDir = Join-Path $ProjectRoot $b.deployTo
-            $outDir = Join-Path $ProjectRoot $b.output
-            $deployPart = " && echo. && echo [部署] 同步产物到 $deployDir ... && robocopy `"$outDir`" `"$deployDir`" /MIR /NFL /NDL /NJH /NJS /NP & if errorlevel 8 (echo [X] 自动部署失败) else (echo [OK] 已部署)"
-        }
-        Start-Process cmd -ArgumentList "/k", "title $windowTitle && cd /d `"$dir`" && echo [任务] $($b.cmd) && $($b.cmd) && echo. && echo [OK] 打包完成$deployPart && pause || (echo. && echo [X] 打包失败 && pause)"
+function Start-GuiBuildTask($b) {
+    # 启动单个打包任务（隐藏窗口、输出重定向临时日志，不弹 cmd）；目录缺失时返回 $false 由轮询跳过
+    $dir = Join-Path $ProjectRoot $b.dir
+    if (-not (Test-Path $dir)) {
+        Write-Host "  [X] 跳过 $($b.name)：目录不存在 $dir" -ForegroundColor Red
+        return $false
     }
-    Write-Host '  [OK] 已在新窗口启动打包任务' -ForegroundColor Green
+    Write-Host "  [..] 正在打包：$($b.name)（$($b.cmd)）" -ForegroundColor Yellow
+    $logFile = Join-Path $env:TEMP ("rsky-build-" + [guid]::NewGuid().ToString('N') + ".log")
+    $p = Start-Process cmd.exe -ArgumentList ("/c cd /d `"$dir`" && $($b.cmd) 2>&1") -RedirectStandardOutput $logFile -WindowStyle Hidden -PassThru
+    $null = $p.Handle  # 提前缓存句柄，否则进程退出后 ExitCode 读不到
+    $script:GuiBuildState = @{ Proc = $p; Log = $logFile; Offset = 0; Phase = 'build'; Build = $b }
+    return $true
+}
+
+function Invoke-GuiBuilds($cfg, $services) {
+    # 按勾选的服务打包：服务与打包任务按 key 匹配，其次按 dir 匹配（服务与打包任务同目录）
+    $builds = @($cfg.builds)
+    if ($builds.Count -eq 0) { Write-Host '  （配置中没有打包任务，可在 dev-config.json 的 builds 段添加）' -ForegroundColor Yellow; return }
+    if ($script:GuiBuildTimer -and $script:GuiBuildTimer.Enabled) { Write-Host '  [!] 已有打包任务在进行中，请等待完成' -ForegroundColor DarkYellow; return }
+
+    $matched = @()
+    foreach ($svc in $services) {
+        $hits = @($builds | Where-Object { $_.key -eq $svc.key -or $_.dir -eq $svc.dir })
+        if ($hits.Count -eq 0) {
+            Write-Host "  [-] $($svc.name)：没有对应的打包任务（builds 段中没有 key 或 dir 与该服务匹配的条目）" -ForegroundColor DarkGray
+        } else {
+            foreach ($h in $hits) {
+                if (-not ($matched | Where-Object { $_.key -eq $h.key })) { $matched += $h }
+            }
+        }
+    }
+    if ($matched.Count -eq 0) { Write-Host '  [-] 勾选的服务中没有可执行的打包任务' -ForegroundColor DarkYellow; return }
+
+    Write-Host "  共匹配到 $($matched.Count) 个打包任务：$(($matched | ForEach-Object { $_.name }) -join '、')" -ForegroundColor Cyan
+    $script:GuiBuildQueue = $matched
+    $script:GuiBuildNext = 0
+    $script:GuiBuildState = $null
+    $script:GuiBuildTimer = New-Object System.Windows.Forms.Timer
+    $script:GuiBuildTimer.Interval = 300
+    $script:GuiBuildTimer.Add_Tick({
+        $st = $script:GuiBuildState
+        if ($st) {
+            # 流式输出当前任务日志
+            $lines = @()
+            try {
+                $fs = [System.IO.File]::Open($st.Log, 'Open', 'Read', 'ReadWrite')
+                $fs.Seek($st.Offset, 'Begin') | Out-Null
+                $sr = New-Object System.IO.StreamReader($fs, [System.Text.Encoding]::Default)
+                while (-not $sr.EndOfStream) { $lines += $sr.ReadLine() }
+                $st.Offset = $fs.Position
+                $fs.Dispose()
+            } catch { }
+            foreach ($l in $lines) { if ($l.Trim()) { Add-UiText ('    ' + $l + "`r`n") 'DarkGray' | Out-Null } }
+            if (-not $st.Proc.HasExited) { return }
+            $code = $st.Proc.ExitCode
+            Remove-Item $st.Log -Force -ErrorAction SilentlyContinue
+            if ($st.Phase -eq 'build') {
+                if ($code -eq 0) {
+                    Write-Host "  [OK] 打包完成：$($st.Build.name)" -ForegroundColor Green
+                    # 自动部署：打包成功且配置了 deployTo 时，robocopy /MIR 同步产物（退出码 <8 才是成功）
+                    if ($st.Build.deployTo) {
+                        $deployDir = Join-Path $ProjectRoot $st.Build.deployTo
+                        $outDir = Join-Path $ProjectRoot $st.Build.output
+                        Write-Host "  [..] 部署产物：$outDir -> $deployDir" -ForegroundColor Cyan
+                        $logFile = Join-Path $env:TEMP ("rsky-deploy-" + [guid]::NewGuid().ToString('N') + ".log")
+                        $p = Start-Process robocopy -ArgumentList "`"$outDir`" `"$deployDir`" /MIR /NFL /NDL /NJH /NJS /NP /R:1 /W:1" -RedirectStandardOutput $logFile -WindowStyle Hidden -PassThru
+                        $null = $p.Handle
+                        $script:GuiBuildState = @{ Proc = $p; Log = $logFile; Offset = 0; Phase = 'deploy'; Build = $st.Build }
+                        return
+                    }
+                } else {
+                    Write-Host "  [X] 打包失败：$($st.Build.name)（退出码 $code）" -ForegroundColor Red
+                }
+            } else {
+                if ($code -lt 8) { Write-Host "  [OK] 已部署到 $($st.Build.deployTo)（robocopy 退出码 $code）" -ForegroundColor Green }
+                else { Write-Host "  [X] 自动部署失败（robocopy 退出码 $code）" -ForegroundColor Red }
+            }
+            $script:GuiBuildState = $null
+        }
+        # 启动队列中下一个任务（跳过目录缺失的）
+        while ($script:GuiBuildNext -lt $script:GuiBuildQueue.Count) {
+            $b = $script:GuiBuildQueue[$script:GuiBuildNext]
+            $script:GuiBuildNext++
+            if (Start-GuiBuildTask $b) { return }
+        }
+        $script:GuiBuildTimer.Stop()
+        Write-Host '  [OK] 已选打包任务全部结束' -ForegroundColor Green
+    })
+    $script:GuiBuildTimer.Start()
 }
 
 function New-RoundedRectPath([int]$x, [int]$y, [int]$w, [int]$h, [int]$r) {
@@ -1646,9 +1719,11 @@ function Show-LauncherGui {
         $script:GuiBackupTimer.Start()
     }
 
-    $null = Add-GuiButton "打包全部`nBuild" 'neutral' {
+    $script:BtnCheckDeps += Add-GuiButton "打包选中`nBuild" 'neutral' {
         $c = Read-Config
-        Invoke-GuiBuilds $c
+        $idx = @(Get-CheckedIndices)
+        if ($idx.Count -eq 0) { Write-Host '  [-] 未勾选任何服务' -ForegroundColor DarkYellow; return }
+        Invoke-GuiBuilds $c @($idx | ForEach-Object { $c.services[$_] })
     }
 
     # 启动模式：循环切换按钮（后台 → 最小化 → 可见窗口），按钮文字实时显示当前模式
