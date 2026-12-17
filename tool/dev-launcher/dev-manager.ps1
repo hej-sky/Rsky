@@ -233,6 +233,34 @@ namespace RskyCMS
                 $script:PendingOutput += @{ Text = $line; Color = $ForegroundColor }
             }
         }
+
+        # 子进程日志流式读取：npm/vite 输出 UTF-8，robocopy/cmd 输出 GBK（ANSI）。
+        # 首次读到内容时用严格 UTF-8 校验探测编码（GBK 中文几乎必然不是合法 UTF-8），
+        # 之后 StreamReader 跨轮询保持打开（按字节偏移重开会切断多字节字符导致乱码）
+        function Read-GuiProcLogLines($st) {
+            if (-not $st.Reader) {
+                try { $bytes = [System.IO.File]::ReadAllBytes($st.Log) } catch { return @() }
+                if (-not $bytes -or $bytes.Length -eq 0) { return @() }
+                $enc = [System.Text.Encoding]::Default
+                try {
+                    $strict = New-Object System.Text.UTF8Encoding($false, $true)
+                    [void]$strict.GetString($bytes)
+                    $enc = New-Object System.Text.UTF8Encoding($false)
+                } catch { }
+                $fs = [System.IO.File]::Open($st.Log, 'Open', 'Read', 'ReadWrite')
+                $st.Reader = New-Object System.IO.StreamReader($fs, $enc)
+            }
+            $lines = @()
+            while (-not $st.Reader.EndOfStream) { $lines += $st.Reader.ReadLine() }
+            return $lines
+        }
+
+        # 去掉终端颜色转义序列（[32m…[39m），保留纯文本
+        function Remove-AnsiEscapes([string]$s) {
+            $s = $s -replace "\x1B\[[0-9;]*[A-Za-z]", ''
+            $s = $s -replace "\[[0-9;]+m", ''
+            return $s
+        }
     }
 }
 
@@ -1058,19 +1086,15 @@ function Invoke-GuiBuilds($cfg, $services) {
     $script:GuiBuildTimer.Add_Tick({
         $st = $script:GuiBuildState
         if ($st) {
-            # 流式输出当前任务日志
-            $lines = @()
-            try {
-                $fs = [System.IO.File]::Open($st.Log, 'Open', 'Read', 'ReadWrite')
-                $fs.Seek($st.Offset, 'Begin') | Out-Null
-                $sr = New-Object System.IO.StreamReader($fs, [System.Text.Encoding]::Default)
-                while (-not $sr.EndOfStream) { $lines += $sr.ReadLine() }
-                $st.Offset = $fs.Position
-                $fs.Dispose()
-            } catch { }
-            foreach ($l in $lines) { if ($l.Trim()) { Add-UiText ('    ' + $l + "`r`n") 'DarkGray' | Out-Null } }
+            # 流式输出当前任务日志（自动探测编码 + 滤除颜色转义）
+            $lines = @(Read-GuiProcLogLines $st)
+            foreach ($l in $lines) {
+                $l = Remove-AnsiEscapes $l
+                if ($l.Trim()) { Add-UiText ('    ' + $l + "`r`n") 'DarkGray' | Out-Null }
+            }
             if (-not $st.Proc.HasExited) { return }
             $code = $st.Proc.ExitCode
+            if ($st.Reader) { $st.Reader.Dispose(); $st.Reader = $null }
             Remove-Item $st.Log -Force -ErrorAction SilentlyContinue
             if ($st.Phase -eq 'build') {
                 if ($code -eq 0) {
@@ -1696,20 +1720,16 @@ function Show-LauncherGui {
         $script:GuiBackupTimer = New-Object System.Windows.Forms.Timer
         $script:GuiBackupTimer.Interval = 300
         $script:GuiBackupTimer.Add_Tick({
-            $st = $script:GuiBackupState
-            $lines = @()
-            try {
-                $fs = [System.IO.File]::Open($st.Log, 'Open', 'Read', 'ReadWrite')
-                $fs.Seek($st.Offset, 'Begin') | Out-Null
-                $sr = New-Object System.IO.StreamReader($fs, [System.Text.Encoding]::Default)
-                while (-not $sr.EndOfStream) { $lines += $sr.ReadLine() }
-                $st.Offset = $fs.Position
-                $fs.Dispose()
-            } catch { return }
-            foreach ($l in $lines) { if ($l.Trim()) { Append-UiLine ('    ' + $l) 'DarkGray' } }
-            if ($st.Proc.HasExited) {
-                $script:GuiBackupTimer.Stop()
-                $code = $st.Proc.ExitCode
+        $st = $script:GuiBackupState
+        $lines = @(Read-GuiProcLogLines $st)
+        foreach ($l in $lines) {
+            $l = Remove-AnsiEscapes $l
+            if ($l.Trim()) { Append-UiLine ('    ' + $l) 'DarkGray' }
+        }
+        if ($st.Proc.HasExited) {
+            $script:GuiBackupTimer.Stop()
+            if ($st.Reader) { $st.Reader.Dispose(); $st.Reader = $null }
+            $code = $st.Proc.ExitCode
                 if ($code -lt 8) {
                     Append-UiLine "  [OK] 备份完成（robocopy 退出码 $code）" 'Green'
                     Append-UiLine "      目标目录：$($st.Dest)" 'Green'
