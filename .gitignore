@@ -38,8 +38,7 @@ frontend/.env.*.local
 # 小程序 H5 打包产物（由开发管理器打包任务自动生成/部署，不入库）
 /backend/public/h5-mini/
 
-# 开发管理器：PS2EXE 编译产物与本地编译工具（不入库，防止杀软误报扩散与仓库膨胀）
-/dev-manager.exe
+# 开发管理器：本地编译工具不入库；根目录 dev-manager.exe 已确认入库随仓库分发
 tool/dev-launcher/dev-manager.exe
 tool/dev-launcher/ps2exe.ps1
 tool/dev-launcher/ps2exe.nupkg
