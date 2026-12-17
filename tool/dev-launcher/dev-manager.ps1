@@ -459,7 +459,9 @@ $DefaultConfig = @{
     version = 2
     launchMode = 'hidden'
     builds = @(
-        @{ key='miniapp-h5'; name='小程序H5包'; dir='miniprogram'; cmd='npm run build:h5'; output='miniprogram/dist/build/h5'; deployTo='backend/public/h5-mini' }
+        @{ key='miniapp-h5'; name='小程序H5包'; dir='miniprogram'; cmd='npm run build:h5'; output='miniprogram/dist/build/h5'; deployTo='backend/public/h5-mini' },
+        @{ key='admin'; name='后台管理包'; dir='admin'; cmd='npm run build:prod'; output='admin/dist' },
+        @{ key='frontend'; name='前台展示包'; dir='frontend'; cmd='npm run build:prod'; output='frontend/dist' }
     )
     backup = @{
         sourceDir = '{projectRoot}'
@@ -1037,7 +1039,8 @@ function Invoke-GuiBuilds($cfg, $services) {
     foreach ($svc in $services) {
         $hits = @($builds | Where-Object { $_.key -eq $svc.key -or $_.dir -eq $svc.dir })
         if ($hits.Count -eq 0) {
-            Write-Host "  [-] $($svc.name)：没有对应的打包任务（builds 段中没有 key 或 dir 与该服务匹配的条目）" -ForegroundColor DarkGray
+            $avail = ($builds | ForEach-Object { $_.name }) -join '、'
+            Write-Host "  [-] $($svc.name)：没有对应的打包任务（当前可用：$avail；需 key 或 dir 与服务一致）" -ForegroundColor DarkGray
         } else {
             foreach ($h in $hits) {
                 if (-not ($matched | Where-Object { $_.key -eq $h.key })) { $matched += $h }
