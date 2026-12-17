@@ -9,7 +9,8 @@
 | 工具名称 | 目录/文件 | 说明 |
 |---------|-----------|------|
 | CMS名称批量替换工具 | `rename_cms/` | 一键替换整个CMS项目名称，支持完全替换和保留版权两种模式 |
-| 开发管理器（推荐） | 根目录 `start-all.vbs` / `start-all.bat` + `dev-launcher/` | GUI 启动器：双击 VBS 零 cmd 闪现，BAT 为兼容入口；支持勾选服务、启动/停止/升级、日志、备份、打包，关闭按钮可弹窗选择处理方式，详见 [dev-launcher/README.md](./dev-launcher/README.md) |
+| 开发管理器（推荐） | 根目录 `start-all.vbs` / `start-all.bat` / `dev-manager.exe` + `dev-launcher/` | GUI 启动器：双击 VBS 零 cmd 闪现，BAT 为兼容入口，`dev-manager.exe` 为编译产物免环境运行；支持勾选服务、启动/停止/重启/升级、日志（双文件弹窗选择）、备份（目标盘不可用弹窗换址）、按勾选服务打包（日志流式显示）、一键清屏，Q/X 快捷键，详见 [dev-launcher/README.md](./dev-launcher/README.md) |
+| 管理器一键编译 | `dev-launcher/build-exe.ps1` | 生成根目录 `dev-manager.exe`（首次自动安装 ps2exe 编译器；编译前需关闭运行中的旧 exe） |
 | 开发环境启动工具（旧） | `start-dev/` | 一键启动后端、前台、后台三个开发服务 |
 | 前端打包部署工具 | `build-deploy/` | 一键构建 admin 和 frontend 项目并部署到 backend/public |
 | Nginx 站点配置 | `conf/` | 本地 FlyEnv 与线上宝塔环境的 Nginx 虚拟主机配置示例，路径需按实际环境调整 |
@@ -22,7 +23,7 @@
 | 全量检查脚本 | `tests/` | 项目全量检查脚本，用于代码变更后系统性检查 |
 | SQL格式转换工具 | `sql-converter/` | MySQL 5.7 导出的 SQL 转换为 MySQL 5.5.62 兼容格式 |
 | Postman接口测试 | `api-tests/` | Postman API 接口测试集合文件 |
-| 批量复制工具 | 根目录 `batch_copy.bat` | 批量复制目录，自动排除指定文件夹并创建时间戳目录 |
+| 批量复制工具 | 根目录 `batch_copy.bat` | 批量复制目录，自动排除指定文件夹并创建时间戳目录，目标目录不存在时自动创建 |
 
 ---
 
@@ -562,6 +563,7 @@ newman run tool/api-tests/RSky_CMS_API_Tests.postman_collection.json
 - 自动在目标目录创建时间戳文件夹（格式：`yyyyMMdd_HHmmss`）
 - 默认排除以下文件夹：`.git`、`.idea`、`node_modules`、`.cargo`、`.backup`、`.arts`、`.codeartsdoer`、`.screenshots`、`.security`、`.tool`、`.trae`、`.loomy-browser-downloads
 - 显示详细执行日志和进度
+- 目标目录不存在时自动创建（盘符无效才报错退出）
 
 #### 🚀 使用方法
 
@@ -575,6 +577,7 @@ newman run tool/api-tests/RSky_CMS_API_Tests.postman_collection.json
 2. **默认路径**：
    - 源目录：脚本所在的项目根目录（自动定位，无需改脚本）
    - 目标目录：`W:\RskyCMS`
+3. **文件编码**：脚本为无 BOM 的 ASCII 编码——带 BOM 会导致 cmd 首行报“不是内部或外部命令”，编辑时请勿重新引入 BOM
 
 ---
 

@@ -10,8 +10,10 @@
 |------|------|
 | 项目根目录 `start-all.vbs` | **推荐双击入口**：隐藏运行 PowerShell 并调起 GUI 启动器，不闪 cmd |
 | 项目根目录 `start-all.bat` | 兼容入口：内部转调 `start-all.vbs` |
-| `dev-manager.ps1` | 核心逻辑（GUI / 控制台菜单 / 启动 / 停止 / 升级 / 配置），纯 PowerShell 5.1，无第三方依赖 |
-| `dev-config.json` | 自定义配置：端口、启动命令、升级命令、默认启动项、显示名称 |
+| 项目根目录 `dev-manager.exe` | **免环境双击入口**：编译产物（已入库随仓库分发），双击直接打开 GUI 启动器；更新代码后用 `build-exe.ps1` 重新编译 |
+| `dev-manager.ps1` | 核心逻辑（GUI / 控制台菜单 / 启动 / 停止 / 升级 / 配置 / 备份 / 打包），纯 PowerShell 5.1，无第三方依赖 |
+| `build-exe.ps1` | 一键编译：调用 ps2exe 生成根目录 `dev-manager.exe`（首次自动从 PowerShell Gallery 安装编译器；编译前需先关闭运行中的旧 exe，否则文件被锁定会失败） |
+| `dev-config.json` | 个人本地配置：端口、启动命令、升级命令、默认启动项、打包任务、备份设置（**不入库**；文件缺失时启动器自动生成默认配置） |
 | `logs/` | 后台模式运行时的服务日志（`*.out.log` / `*.err.log`，已由根 `.gitignore` 的 `*.log` 忽略） |
 | `README.md` | 本文档 |
 
@@ -19,9 +21,20 @@
 
 双击项目根目录的 `start-all.vbs`（推荐，零 cmd 闪现；`start-all.bat` 也可双击，会转调 VBS），打开 **GUI 启动器**：
 
-- 启动器采用深色现代 UI：顶部是标题与按钮区，左侧是服务勾选区，右侧深色区域是日志/端口检测输出，底部显示启动模式与配置路径
+- 启动器采用深色现代 UI：顶部是标题与**按功能分组的双语按钮区**（上行中文、下行英文简写），左侧是服务勾选区，右侧深色区域是日志/进度输出，日志区**右下角有「清屏」浮动按钮**，底部显示启动模式、快捷键与配置路径
 - 左侧单击服务即可勾选/取消勾选（无需先选中再点复选框），可连续点击多个服务；默认勾选配置项 `startDefault=true` 的服务
-- 顶部按钮：`启动选中` / `启动全部` / `停止选中` / `升级选中` / `查看日志` / `打开配置` / `备份/复制` / `打包全部` / `启动模式` / `恢复默认` / `退出(Q)` / `退出并停服务(X)`
+- 顶部按钮按功能分组排序：
+  - **运行**：`启动选中` / `启动全部` / `重启选中` / `停止选中` / `停止全部`
+  - **构建**：`升级选中` / `打包选中`
+  - **工具**：`查看日志` / `备份产物` / `打开配置`
+  - **系统**：`模式` / `恢复默认` / `退出`
+
+  「选中」类按钮需先在左侧勾选服务（未勾选时置灰并悬停提示）；启动/打包/备份的执行日志会实时滚动显示在右侧日志区
+- 键盘快捷键：`Q` = 退出（等同退出按钮：无服务运行直接退出，有服务运行弹窗选择）；`X` = 停止服务并**直接退出**（不弹窗，慎用）。底部状态栏有提示；「退出并停服务」只有键盘快捷键，没有对应按钮
+- `备份产物`：默认备份盘符不可用（如 `W:` 不存在）时会弹窗输入新地址（输入框 + 浏览 + 「保存默认」/「备份」按钮）；执行时 robocopy **隐藏后台运行**，文件明细实时显示在右侧日志区，并按内容自动探测 UTF-8/GBK 编码避免乱码
+- `打包选中`：按勾选的服务自动匹配打包任务（`builds` 的 `key` 与服务 `key` 一致，或 `dir` 同目录）；隐藏后台执行，vite/npm 编译明细实时显示；打包成功且任务配置了 `deployTo` 时自动 robocopy 部署产物
+- `查看日志`：标准输出与错误日志同时存在时，弹窗选择打开哪个（标准输出 / 错误日志 / 两个都打开）；只有一个时直接打开
+- `清屏`（日志区右下角浮动按钮）：一键清空右侧日志，不影响进行中的备份/打包继续输出
 - 启动后右侧日志区会先显示一次**端口检测结果**（空闲 / 占用中 PID），服务输出仍按启动模式写入 `logs/`
 - `start-all.vbs` 直接以隐藏方式拉起 GUI，不依赖 `mshta`，不会闪现 cmd 窗口；如果 PowerShell 启动失败，VBS 会弹窗提示退出码
 
@@ -95,7 +108,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
 | **否(N)** | `退出(Q)` | 退出启动器，但保留正在运行的服务 |
 | **取消** | 无 | 不关闭窗口，回到启动器继续操作 |
 
-> GUI 的关闭走 WinForms `FormClosing`，可以真正取消关闭，弹窗停留多久都不会被系统自动收掉。按钮 `退出(Q)` 和 `退出并停服务(X)` 不会再触发这个确认弹窗。
+> GUI 的关闭走 WinForms `FormClosing`，可以真正取消关闭，弹窗停留多久都不会被系统自动收掉。按钮 `退出(Q)` 自带同样的询问逻辑：**没有任何服务运行时直接退出（不弹窗）**，有服务运行时弹「是 / 否 / 取消」三选一；键盘 `X` 则停止服务并直接退出（不弹窗）。
 
 > 备用的控制台菜单无法取消 Windows 的控制台关闭事件：系统只给极短清理时间，超时仍会强制结束进程。因此要实现完整的“取消=不关闭”，请使用默认的 GUI 模式。
 
@@ -119,7 +132,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
       "cmd": "npm run build:h5",
       "output": "miniprogram/dist/build/h5",
       "deployTo": "backend/public/h5-mini"
-    }
+    },
+    { "key": "admin", "name": "后台管理包", "dir": "admin", "cmd": "npm run build:prod", "output": "admin/dist" },
+    { "key": "frontend", "name": "前台展示包", "dir": "frontend", "cmd": "npm run build:prod", "output": "frontend/dist" }
   ],
   "backup": {
     "sourceDir": "{projectRoot}",
@@ -178,20 +193,22 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
 | 字段 | 说明 |
 |------|------|
 | `sourceDir` | 源目录；`{projectRoot}` 代表项目根目录（自定位，不写死路径） |
-| `targetRoot` | 目标根目录；不存在时会自动创建 |
+| `targetRoot` | 目标根目录；不存在时自动创建；GUI 中盘符不可用（如 `W:` 不存在）时会弹窗让输入新地址，可「保存默认」写回配置或直接用新地址备份 |
 | `exclude` | 要排除的文件夹名数组（默认 13 项：`.git`、`.idea`、`node_modules`、`.cargo`、`.backup`、`.arts`、`.codeartsdoer`、`.screenshots`、`.security`、`.tool`、`.trae`、`.loomy-browser-downloads`），用 robocopy 的 `/XD` 实现 |
 | `useTimestamp` | 为 `true` 时在目标根目录下建 `yyyyMMdd_HHmmss` 时间戳子目录；`false` 则直接复制到目标根目录 |
 
-**`builds` 段（打包构建任务，菜单 H）：**
+**`builds` 段（打包构建任务）：**
 
 | 字段 | 说明 |
 |------|------|
-| `key` | 任务标识 |
-| `name` | 菜单中显示的名称 |
-| `dir` | 相对项目根目录的执行目录 |
-| `cmd` | 打包命令（在新窗口执行，结束后暂停以便查看日志） |
+| `key` | 任务标识；GUI「打包选中」按它与服务 `key` 精确匹配 |
+| `name` | 按钮/菜单中显示的名称 |
+| `dir` | 相对项目根目录的执行目录；GUI 匹配规则的兜底——与服务 `dir` 同目录即视为该服务的打包任务 |
+| `cmd` | 打包命令（GUI 中隐藏后台执行、输出实时显示在右侧日志区；控制台菜单 H 仍在独立窗口执行） |
 | `output` | 产物目录（相对项目根） |
 | `deployTo` | 可选。打包成功后自动用 robocopy /MIR 同步到该目录（相对项目根），方便后端直接托管 |
+
+> **GUI 打包匹配规则**：「打包选中」按勾选的服务逐个匹配——先 `key` 精确相等，其次 `dir` 同目录；未匹配的服务会在日志区列出当前可用任务名。默认配置含三个任务（小程序H5包 / 后台管理包 / 前台展示包）；后台与前台用 `build:prod` 生产构建，产物只打包不部署（未配 `deployTo`）。
 
 > **H5 部署注意**：`deployTo` 指向子目录（如 `backend/public/h5-mini`）时，必须把 `miniprogram/src/manifest.json` 的 `h5.router.base` 设为同名的 `/h5-mini/`，否则产物资源按根路径引用，部署后整页白屏。`backend/public/h5-mini` 属于构建产物，已在根 `.gitignore` 中忽略。
 >

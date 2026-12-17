@@ -26,7 +26,7 @@ RskyCMS 是一个功能完善的内容管理系统，采用前后端分离架构
 | [skills/](./skills/README.md) | 项目开发 Skill / 架构图 / 专项实施文档（随仓库同步） |
 | [code-wiki/11-工程约束与待办](./code-wiki/docs/11-工程约束与待办.md) | 依赖升级约束、安全整改、工程质量建议（阶段性报告已本地留存） |
 | [tool/README.md](./tool/README.md) | 开发/测试/部署/维护工具说明 |
-| [tool/dev-launcher/README.md](./tool/dev-launcher/README.md) | 交互式开发管理器：单项/多项启动、端口自定义、停止服务、一键升级 |
+| [tool/dev-launcher/README.md](./tool/dev-launcher/README.md) | 交互式开发管理器：勾选启动/重启/停止、打包选中、备份、一键升级，含编译产物 dev-manager.exe 使用说明 |
 | [skills/documents/](./skills/documents/) | 权限细化、操作日志、验证清单等专项实施文档（自 .trae 同步） |
 
 ## 项目结构
@@ -73,7 +73,9 @@ RskyCMS/
 │   ├── architecture-mindmap.*  # 架构思维导图
 │   └── documents/              # 专项实施文档（权限、日志、验证清单）
 ├── start-all.bat      # 开发管理器双击入口（启动/停止/升级/打包/备份）
-├── batch_copy.bat     # 批量复制备份工具（双击运行）
+├── start-all.vbs      # 无黑窗启动入口（内部转调 dev-manager.ps1 GUI）
+├── dev-manager.exe    # 开发管理器编译产物（双击直接运行 GUI，已入库随仓库分发）
+├── batch_copy.bat     # 批量复制备份工具（双击运行，目标目录不存在时自动创建）
 ├── code-wiki/         # 代码级文档（架构 / 模块 / API / 安全 / 部署 / 工程约束）
 ├── tool/              # 开发、测试、部署、维护工具集
 │   ├── dev-launcher/      # 开发管理器核心（dev-manager.ps1 + dev-config.json）
@@ -294,7 +296,7 @@ cd ../frontend && npm install
 
 **方式〇：交互式开发管理器（最推荐，Windows）**
 
-双击项目根目录的 `start-all.vbs`（推荐，零 cmd 闪现；`start-all.bat` 为兼容入口），打开 GUI 启动器，可勾选启动后端、后台、前台，按端口停止服务，查看日志、备份、打包和一键升级依赖。关闭窗口时会按服务运行状态弹窗选择“退出并停服务 / 仅退出 / 取消”。默认端口 8000 / 5173 / 5174。配置见 `tool/dev-launcher/dev-config.json`，详见 [开发管理器文档](./tool/dev-launcher/README.md)。
+双击项目根目录的 `start-all.vbs`（推荐，零 cmd 闪现；`start-all.bat` 为兼容入口；也可直接双击编译产物 `dev-manager.exe`，已入库无需安装），打开 GUI 启动器，可勾选启动后端、后台、前台，按端口停止服务，重启选中服务，查看日志、备份（支持目标盘不可用时弹窗换址）、按勾选服务打包（build:prod 并可自动部署）和一键升级依赖，日志均实时显示在右侧并支持一键清屏。关闭窗口时会按服务运行状态弹窗选择“退出并停服务 / 仅退出 / 取消”；快捷键 Q 退出、X 停服务直接退出。默认端口 8000 / 5173 / 5174。个人配置在 `tool/dev-launcher/dev-config.json`（不入库，缺失自动生成），详见 [开发管理器文档](./tool/dev-launcher/README.md)。
 
 **其它启动脚本**：`tool/start-dev/` 下也保留了固定三服务启动脚本（Python / Bat / Shell），可自动同时拉起后端（8000）、后台（5173）、前台（5174）：
 
@@ -660,7 +662,7 @@ cd tool\build-deploy
 
 | 工具文件 | 功能说明 |
 |---------|---------|
-| batch_copy.bat（根目录） | 批量复制目录工具，自动排除指定文件夹，创建时间戳目录 |
+| batch_copy.bat（根目录） | 批量复制目录工具，自动排除指定文件夹，创建时间戳目录；目标目录不存在时自动创建（盘符无效才报错） |
 
 #### 使用说明
 
