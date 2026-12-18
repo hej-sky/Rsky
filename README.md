@@ -132,7 +132,7 @@ cd ../frontend && npm install
 - **一键升级**：composer / npm 依赖升级，启动窗口模式切换（后台/最小化/可见）
 - **快捷键**：`Q` 退出（有服务运行时弹窗选择）、`X` 停止服务并直接退出；关闭窗口时按服务运行状态弹窗确认
 
-> **版本与更新**：当前 v1.2.11（随 [CHANGELOG.md](./CHANGELOG.md) 更新）。代码更新后重新编译：先关闭运行中的管理器，再执行 `tool/dev-launcher/build-exe.ps1`（首次自动安装 ps2exe 编译器）。个人配置 `tool/dev-launcher/dev-config.json` 不入库、缺失自动生成。完整说明见 [开发管理器文档](./tool/dev-launcher/README.md)。
+> **版本与更新**：当前 v1.2.12（随 [CHANGELOG.md](./CHANGELOG.md) 更新）。代码更新后重新编译：先关闭运行中的管理器，再执行 `tool/dev-launcher/build-exe.ps1`（首次自动安装 ps2exe 编译器）。个人配置 `tool/dev-launcher/dev-config.json` 不入库、缺失自动生成。完整说明见 [开发管理器文档](./tool/dev-launcher/README.md)。
 
 **其它启动脚本**：`tool/start-dev/` 下也保留了固定三服务启动脚本（Python / Bat / Shell），可自动同时拉起后端（8000）、后台（5173）、前台（5174）：
 

@@ -1626,7 +1626,8 @@ function New-SiteRowsPanel([pscustomobject]$cfgResult, $bgColor) {
             $content.Controls.Add($urlLbl)
             # 垂直对齐：标签加入父容器继承字体后高度才是最终值，这里按文字标签实测高度取行中心，圆点和 URL 统一对齐
             $rowCenterY = $nameLbl.Top + ($nameLbl.Height / 2)
-            $dot.Top = [int]($rowCenterY - ($dot.Height / 2))
+            # 圆点视觉重心微调：汉字字形墨迹重心偏下，圆点按几何中心对齐时会显得略偏上，下移约 1.5px（随 DPI 缩放）
+            $dot.Top = [int]($rowCenterY - ($dot.Height / 2) + (Get-GuiPx 1.5))
             $urlLbl.Top = [int]($rowCenterY - ($urlLbl.Height / 2))
             $y += Get-GuiPx 27
         }
