@@ -166,6 +166,63 @@ try {
     }
 } catch { }
 
+# 单实例提示弹窗：出现时机在 GUI 函数定义之前，故这里独立实现（深色底 + 单按钮）
+function Show-InstanceNoticeDialog([string]$message) {
+    $dpiG = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero)
+    $scale = [Math]::Max(1.0, $dpiG.DpiX / 96.0)
+    $dpiG.Dispose()
+    $dlg = New-Object System.Windows.Forms.Form
+    $dlg.Text = $script:AppTitle
+    $dlg.FormBorderStyle = 'FixedDialog'
+    $dlg.MaximizeBox = $false
+    $dlg.MinimizeBox = $false
+    $dlg.ShowInTaskbar = $false
+    $dlg.StartPosition = 'CenterScreen'
+    $dlg.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 48)
+    $dlg.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
+    $dlg.ClientSize = New-Object System.Drawing.Size([int](480 * $scale), [int](200 * $scale))
+
+    $head = New-Object System.Windows.Forms.Label
+    $head.Location = New-Object System.Drawing.Point([int](18 * $scale), [int](14 * $scale))
+    $head.Size = New-Object System.Drawing.Size([int](444 * $scale), [int](24 * $scale))
+    $head.Text = '提示'
+    $head.ForeColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
+    $head.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5, [System.Drawing.FontStyle]::Bold)
+    $head.TextAlign = 'MiddleLeft'
+    $dlg.Controls.Add($head)
+
+    $lbl = New-Object System.Windows.Forms.Label
+    $lbl.Location = New-Object System.Drawing.Point([int](18 * $scale), [int](48 * $scale))
+    $lbl.Size = New-Object System.Drawing.Size([int](444 * $scale), [int](84 * $scale))
+    $lbl.Text = $message
+    $lbl.ForeColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
+    $lbl.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10)
+    $dlg.Controls.Add($lbl)
+
+    $btn = New-Object System.Windows.Forms.Button
+    $btn.Text = '知道了'
+    $btn.Size = New-Object System.Drawing.Size([int](110 * $scale), [int](36 * $scale))
+    $btn.Location = New-Object System.Drawing.Point([int]((480 - 18 - 110) * $scale), [int]((200 - 16 - 36) * $scale))
+    $btn.FlatStyle = 'Flat'
+    $btn.UseVisualStyleBackColor = $false
+    $btn.BackColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
+    $btn.ForeColor = [System.Drawing.Color]::White
+    $btn.Cursor = 'Hand'
+    $btn.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5, [System.Drawing.FontStyle]::Bold)
+    $btn.Add_Click({ $dlg.Close() })
+    $dlg.Controls.Add($btn)
+    $dlg.AcceptButton = $btn
+
+    try {
+        Add-Type -Name Dwm -Namespace Rsky -MemberDefinition '
+            [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);' -ErrorAction SilentlyContinue
+        $v = 1
+        $r = [Rsky.Dwm]::DwmSetWindowAttribute($dlg.Handle, 20, [ref]$v, 4)
+        if ($r -ne 0) { [void][Rsky.Dwm]::DwmSetWindowAttribute($dlg.Handle, 19, [ref]$v, 4) }
+    } catch { }
+    [void]$dlg.ShowDialog()
+}
+
 # ---------- 单实例检测：检测到已运行则提示后退出 ----------
 # 互斥锁按项目根路径区分：同一项目只能开一个窗口；不同项目（不同目录）可同时运行
 $script:SingleInstanceMutex = $null
@@ -181,7 +238,8 @@ try {
 if (-not $mutexCreatedNew) {
     if ($script:GuiMode) {
         Add-Type -AssemblyName System.Windows.Forms
-        [void][System.Windows.Forms.MessageBox]::Show("$($script:AppTitle)已在运行，请先关闭已有窗口后再执行。", $script:AppTitle, 'OK', 'Warning')
+        Add-Type -AssemblyName System.Drawing
+        Show-InstanceNoticeDialog "$($script:AppTitle)已在运行，请先关闭已有窗口后再执行。"
     } else {
         Write-Host '  检测到开发管理器已在运行，请先关闭后再执行。' -ForegroundColor Yellow
     }
@@ -986,12 +1044,8 @@ function Start-DevServices($cfg, $targets, $mode) {
     Write-Host '  预检中...' -ForegroundColor Cyan
     if (-not (Test-Prereq $cfg $targets)) {
         if ($script:GuiMode) {
-            $ans = [System.Windows.Forms.MessageBox]::Show(
-                '预检发现阻断项，仍要继续启动吗？',
-                $script:AppTitle,
-                [System.Windows.Forms.MessageBoxButtons]::YesNo,
-                [System.Windows.Forms.MessageBoxIcon]::Warning)
-            if ($ans -ne [System.Windows.Forms.DialogResult]::Yes) { return }
+            $ans = Show-DarkConfirm -OwnerForm ([System.Windows.Forms.Form]::ActiveForm) -message '预检发现阻断项，仍要继续启动吗？' -headline '启动预检' -yesText '继续启动' -noText '取消'
+            if (-not $ans) { return }
         } else {
             $ans = Read-Host '  存在阻断项，是否仍继续启动? (y/n)'
             if ($ans -notmatch '^[yY]') { return }
@@ -1499,7 +1553,7 @@ function Show-BackupTargetDialog([string]$currentTarget) {
     $btnSave.Cursor = 'Hand'
     $btnSave.Add_Click({
         $p = $txt.Text.Trim()
-        if (-not $p) { [void][System.Windows.Forms.MessageBox]::Show($dlg, '请输入备份地址', '提示'); return }
+        if (-not $p) { Show-DarkInfo -OwnerForm $dlg -message '请输入备份地址'; return }
         $script:GuiBackupTarget = $p
         $script:GuiBackupAction = 'save'
         $dlg.Close()
@@ -1518,9 +1572,9 @@ function Show-BackupTargetDialog([string]$currentTarget) {
     $btnGo.Cursor = 'Hand'
     $btnGo.Add_Click({
         $p = $txt.Text.Trim()
-        if (-not $p) { [void][System.Windows.Forms.MessageBox]::Show($dlg, '请输入备份地址', '提示'); return }
+        if (-not $p) { Show-DarkInfo -OwnerForm $dlg -message '请输入备份地址'; return }
         if ($p -match '^[A-Za-z]:' -and -not (Test-Path $p.Substring(0, 3))) {
-            [void][System.Windows.Forms.MessageBox]::Show($dlg, "盘符不存在：$($p.Substring(0, 2))，请换一个地址", '提示')
+            Show-DarkInfo -OwnerForm $dlg -message "盘符不存在：$($p.Substring(0, 2))，请换一个地址"
             return
         }
         $script:GuiBackupTarget = $p
@@ -1979,18 +2033,171 @@ function Show-ExitChoiceDialog {
     return $script:ExitChoice
 }
 
+# ---------- 通用暗色信息 / 确认弹窗（与主界面统一风格，替代系统 MessageBox） ----------
+function Show-DarkInfo {
+    param($OwnerForm, [string]$message, [string]$headline = '提示', [string]$caption = '')
+    if (-not $caption) { $caption = $script:AppTitle }
+    $dlg = New-Object System.Windows.Forms.Form
+    $dlg.Text = $caption
+    $dlg.FormBorderStyle = 'FixedDialog'
+    $dlg.MaximizeBox = $false
+    $dlg.MinimizeBox = $false
+    $dlg.ShowInTaskbar = $false
+    $dlg.StartPosition = 'CenterParent'
+    $dlg.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 48)
+    $dlg.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
+    $dlg.ClientSize = New-Object System.Drawing.Size((Get-GuiPx 480), (Get-GuiPx 200))
+
+    $head = New-Object System.Windows.Forms.Label
+    $head.Location = New-Object System.Drawing.Point((Get-GuiPx 18), (Get-GuiPx 14))
+    $head.Size = New-Object System.Drawing.Size((Get-GuiPx 444), (Get-GuiPx 24))
+    $head.Text = $headline
+    $head.ForeColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
+    $head.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5, [System.Drawing.FontStyle]::Bold)
+    $head.TextAlign = 'MiddleLeft'
+    $dlg.Controls.Add($head)
+
+    $lbl = New-Object System.Windows.Forms.Label
+    $lbl.Location = New-Object System.Drawing.Point((Get-GuiPx 18), (Get-GuiPx 48))
+    $lbl.Size = New-Object System.Drawing.Size((Get-GuiPx 444), (Get-GuiPx 84))
+    $lbl.Text = $message
+    $lbl.ForeColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
+    $lbl.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10)
+    $dlg.Controls.Add($lbl)
+
+    $btnOk = New-Object RskyCMS.UiButton
+    $btnOk.Text = '知道了'
+    $btnOk.Size = New-Object System.Drawing.Size((Get-GuiPx 110), (Get-GuiPx 36))
+    $btnOk.Location = New-Object System.Drawing.Point((Get-GuiPx 352), (Get-GuiPx 148))
+    $btnOk.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5, [System.Drawing.FontStyle]::Bold)
+    $btnOk.CornerRadius = Get-GuiPx 6
+    $btnOk.BackColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
+    $btnOk.HoverColor = [System.Drawing.Color]::FromArgb(154, 130, 255)
+    $btnOk.PressColor = [System.Drawing.Color]::FromArgb(154, 130, 255)
+    $btnOk.BorderColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
+    $btnOk.BorderWidth = 0
+    $btnOk.MainTextColor = [System.Drawing.Color]::White
+    $btnOk.SubTextColor = [System.Drawing.Color]::FromArgb(222, 217, 255)
+    $btnOk.Add_Click({ $dlg.Close() })
+    $dlg.Controls.Add($btnOk)
+
+    # UiButton 不是 IButtonControl，不能设 AcceptButton；用 KeyDown 处理 Enter / Esc 关闭
+    $dlg.KeyPreview = $true
+    $dlg.Add_KeyDown({
+        param($s, $e)
+        if ($e.KeyCode -eq [System.Windows.Forms.Keys]::Enter -or $e.KeyCode -eq [System.Windows.Forms.Keys]::Escape) { $dlg.Close() }
+    })
+    Set-DarkTitleBar $dlg
+    if ($OwnerForm) {
+        $dlg.StartPosition = 'Manual'
+        $dlg.Location = New-Object System.Drawing.Point(
+            [int]($OwnerForm.Location.X + (($OwnerForm.Width - $dlg.Width) / 2)),
+            [int]($OwnerForm.Location.Y + (($OwnerForm.Height - $dlg.Height) / 2)))
+        [void]$dlg.ShowDialog($OwnerForm)
+    } else { [void]$dlg.ShowDialog() }
+}
+
+function Show-DarkConfirm {
+    param($OwnerForm, [string]$message, [string]$headline = '确认', [string]$yesText = '确定', [string]$noText = '取消', [switch]$Danger, [string]$caption = '')
+    $script:DarkConfirmResult = $false
+    if (-not $caption) { $caption = $script:AppTitle }
+    $dlg = New-Object System.Windows.Forms.Form
+    $dlg.Text = $caption
+    $dlg.FormBorderStyle = 'FixedDialog'
+    $dlg.MaximizeBox = $false
+    $dlg.MinimizeBox = $false
+    $dlg.ShowInTaskbar = $false
+    $dlg.StartPosition = 'CenterParent'
+    $dlg.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 48)
+    $dlg.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
+    $dlg.ClientSize = New-Object System.Drawing.Size((Get-GuiPx 480), (Get-GuiPx 210))
+
+    $head = New-Object System.Windows.Forms.Label
+    $head.Location = New-Object System.Drawing.Point((Get-GuiPx 18), (Get-GuiPx 14))
+    $head.Size = New-Object System.Drawing.Size((Get-GuiPx 444), (Get-GuiPx 24))
+    $head.Text = $headline
+    $head.ForeColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
+    $head.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5, [System.Drawing.FontStyle]::Bold)
+    $head.TextAlign = 'MiddleLeft'
+    $dlg.Controls.Add($head)
+
+    $lbl = New-Object System.Windows.Forms.Label
+    $lbl.Location = New-Object System.Drawing.Point((Get-GuiPx 18), (Get-GuiPx 48))
+    $lbl.Size = New-Object System.Drawing.Size((Get-GuiPx 444), (Get-GuiPx 84))
+    $lbl.Text = $message
+    $lbl.ForeColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
+    $lbl.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10)
+    $dlg.Controls.Add($lbl)
+
+    $btnYes = New-Object RskyCMS.UiButton
+    $btnYes.Text = $yesText
+    $btnYes.Size = New-Object System.Drawing.Size((Get-GuiPx 120), (Get-GuiPx 36))
+    $btnYes.Location = New-Object System.Drawing.Point((Get-GuiPx 242), (Get-GuiPx 156))
+    $btnYes.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5, [System.Drawing.FontStyle]::Bold)
+    $btnYes.CornerRadius = Get-GuiPx 6
+    if ($Danger) {
+        $btnYes.BackColor = [System.Drawing.Color]::FromArgb(64, 40, 58)
+        $btnYes.HoverColor = [System.Drawing.Color]::FromArgb(82, 50, 72)
+        $btnYes.PressColor = [System.Drawing.Color]::FromArgb(82, 50, 72)
+        $btnYes.BorderColor = [System.Drawing.Color]::FromArgb(120, 74, 96)
+        $btnYes.BorderWidth = 1
+        $btnYes.MainTextColor = [System.Drawing.Color]::FromArgb(243, 139, 168)
+        $btnYes.SubTextColor = [System.Drawing.Color]::FromArgb(205, 130, 152)
+    } else {
+        $btnYes.BackColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
+        $btnYes.HoverColor = [System.Drawing.Color]::FromArgb(154, 130, 255)
+        $btnYes.PressColor = [System.Drawing.Color]::FromArgb(154, 130, 255)
+        $btnYes.BorderColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
+        $btnYes.BorderWidth = 0
+        $btnYes.MainTextColor = [System.Drawing.Color]::White
+        $btnYes.SubTextColor = [System.Drawing.Color]::FromArgb(222, 217, 255)
+    }
+    $btnYes.Add_Click({ $script:DarkConfirmResult = $true; $dlg.Close() })
+    $dlg.Controls.Add($btnYes)
+
+    $btnNo = New-Object RskyCMS.UiButton
+    $btnNo.Text = $noText
+    $btnNo.Size = New-Object System.Drawing.Size((Get-GuiPx 90), (Get-GuiPx 36))
+    $btnNo.Location = New-Object System.Drawing.Point((Get-GuiPx 372), (Get-GuiPx 156))
+    $btnNo.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5, [System.Drawing.FontStyle]::Bold)
+    $btnNo.CornerRadius = Get-GuiPx 6
+    $btnNo.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 48)
+    $btnNo.HoverColor = [System.Drawing.Color]::FromArgb(37, 37, 60)
+    $btnNo.PressColor = [System.Drawing.Color]::FromArgb(51, 51, 80)
+    $btnNo.BorderColor = [System.Drawing.Color]::FromArgb(58, 58, 88)
+    $btnNo.BorderWidth = 1
+    $btnNo.MainTextColor = [System.Drawing.Color]::FromArgb(147, 147, 170)
+    $btnNo.SubTextColor = [System.Drawing.Color]::FromArgb(110, 110, 140)
+    $btnNo.Add_Click({ $script:DarkConfirmResult = $false; $dlg.Close() })
+    $dlg.Controls.Add($btnNo)
+
+    # UiButton 不是 IButtonControl，不能设 AcceptButton / CancelButton；用 KeyDown 处理 Esc
+    $dlg.KeyPreview = $true
+    $dlg.Add_KeyDown({
+        param($s, $e)
+        if ($e.KeyCode -eq [System.Windows.Forms.Keys]::Escape) { $script:DarkConfirmResult = $false; $dlg.Close() }
+    })
+    Set-DarkTitleBar $dlg
+    if ($OwnerForm) {
+        $dlg.StartPosition = 'Manual'
+        $dlg.Location = New-Object System.Drawing.Point(
+            [int]($OwnerForm.Location.X + (($OwnerForm.Width - $dlg.Width) / 2)),
+            [int]($OwnerForm.Location.Y + (($OwnerForm.Height - $dlg.Height) / 2)))
+        [void]$dlg.ShowDialog($OwnerForm)
+    } else { [void]$dlg.ShowDialog() }
+    return $script:DarkConfirmResult
+}
+
 function Show-UsageDialog {
     param($OwnerForm)
     $path = $script:UsageDocPath
     if (-not $path -or -not (Test-Path -LiteralPath $path)) {
-        [void][System.Windows.Forms.MessageBox]::Show(
-            "未找到使用说明文档。`n`n请在 tool/dev-launcher 下放置 usage.md（或在 project-config.json 的 usageDoc 指定）。",
-            "$($script:ProjectName) 使用说明", 'OK', 'Information')
+        Show-DarkInfo -OwnerForm $OwnerForm -headline '使用说明' -caption "$($script:ProjectName) 使用说明" -message "未找到使用说明文档。`n`n请在 tool/dev-launcher 下放置 usage.md（或在 project-config.json 的 usageDoc 指定）。"
         return
     }
     try { $md = Get-Content -LiteralPath $path -Raw -Encoding UTF8 }
     catch {
-        [void][System.Windows.Forms.MessageBox]::Show("读取使用说明失败：$($_.Exception.Message)", "$($script:ProjectName) 使用说明", 'OK', 'Warning')
+        Show-DarkInfo -OwnerForm $OwnerForm -headline '使用说明' -caption "$($script:ProjectName) 使用说明" -message "读取使用说明失败：$($_.Exception.Message)"
         return
     }
     if (-not $md) { $md = '（文档为空）' }
@@ -2748,12 +2955,8 @@ function Show-LauncherGui {
     $script:BtnMode.Text = "模式:$($script:ModeLabels[(Get-LaunchMode $cfg)])"
 
     $null = Add-GuiButton "恢复默认`nReset" 'ghost' {
-        $r = [System.Windows.Forms.MessageBox]::Show(
-            '确认恢复默认配置？自定义端口/命令会丢失。',
-            $script:AppTitle,
-            [System.Windows.Forms.MessageBoxButtons]::YesNo,
-            [System.Windows.Forms.MessageBoxIcon]::Warning)
-        if ($r -eq [System.Windows.Forms.DialogResult]::Yes) {
+        $r = Show-DarkConfirm -OwnerForm $form -message '确认恢复默认配置？自定义端口/命令会丢失。' -headline '恢复默认配置' -yesText '恢复默认' -noText '取消' -Danger
+        if ($r) {
             Write-Config $DefaultConfig
             Write-Host '  [OK] 已恢复默认配置' -ForegroundColor Green
             $script:GuiSkipClosePrompt = $true
