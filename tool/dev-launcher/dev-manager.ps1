@@ -1474,7 +1474,7 @@ function New-SiteRowsPanel([pscustomobject]$cfgResult, $bgColor) {
     $content.AutoScroll = $true
     $content.BackColor = $bgColor
     $openScript = { Start-Process ([string]$this.Tag) }
-    $nameColW = Get-GuiPx 170
+    $nameColW = Get-GuiPx 200
     $y = Get-GuiPx 8
     $presentGroups = @($script:SiteGroupOrder | Where-Object { $g = $_; @($cfgResult.Sites | Where-Object { $_.group -eq $g }).Count -gt 0 })
     foreach ($g in $presentGroups) {
@@ -1489,11 +1489,20 @@ function New-SiteRowsPanel([pscustomobject]$cfgResult, $bgColor) {
         $y += Get-GuiPx 26
         foreach ($st in @($cfgResult.Sites | Where-Object { $_.group -eq $g })) {
             $dot = New-Object System.Windows.Forms.Label
-            $dot.Location = New-Object System.Drawing.Point((Get-GuiPx 20), ($y + (Get-GuiPx 9)))
-            $dot.Size = New-Object System.Drawing.Size((Get-GuiPx 10), (Get-GuiPx 10))
-            $dot.BackColor = if ($null -eq $st.port) { [System.Drawing.Color]::FromArgb(110, 110, 135) }
-                             elseif (Test-PortFree $st.port) { [System.Drawing.Color]::FromArgb(110, 110, 135) }
+            $dot.Location = New-Object System.Drawing.Point((Get-GuiPx 14), ($y + (Get-GuiPx 6)))
+            $dot.Size = New-Object System.Drawing.Size((Get-GuiPx 18), (Get-GuiPx 18))
+            $dot.ForeColor = if ($null -eq $st.port) { [System.Drawing.Color]::FromArgb(120, 120, 148) }
+                             elseif (Test-PortFree $st.port) { [System.Drawing.Color]::FromArgb(120, 120, 148) }
                              else { [System.Drawing.Color]::FromArgb(166, 227, 161) }
+            # 用 Paint 画抗锯齿圆形状态点（● 字符在小字号下会渲染成方块）
+            $dot.Add_Paint({
+                param($s, $e)
+                $e.Graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+                $pad = [int]($s.Width * 0.22)
+                $b = New-Object System.Drawing.SolidBrush($s.ForeColor)
+                $e.Graphics.FillEllipse($b, $pad, $pad, ($s.Width - 2 * $pad), ($s.Height - 2 * $pad))
+                $b.Dispose()
+            })
             $dot.Tag = [string]$st.url
             $dot.Add_Click($openScript)
             $dot.Cursor = 'Hand'
@@ -1511,7 +1520,7 @@ function New-SiteRowsPanel([pscustomobject]$cfgResult, $bgColor) {
             $nameLbl.Cursor = 'Hand'
             $content.Controls.Add($nameLbl)
             $urlLbl = New-Object System.Windows.Forms.Label
-            $urlLbl.Location = New-Object System.Drawing.Point((Get-GuiPx 42 + $nameColW), ($y + (Get-GuiPx 7)))
+            $urlLbl.Location = New-Object System.Drawing.Point(((Get-GuiPx 42) + $nameColW), ($y + (Get-GuiPx 7)))
             $urlLbl.AutoSize = $true
             $urlLbl.Text = [string]$st.url
             $urlLbl.ForeColor = [System.Drawing.Color]::FromArgb(125, 125, 152)
@@ -1549,85 +1558,6 @@ function New-SiteRowsPanel([pscustomobject]$cfgResult, $bgColor) {
 
 # 子站导航弹窗：分组列出 sites-config.json 全部子站（名称 + 地址 + 运行状态），点击条目用默认浏览器打开；
 # 底部可编辑/重载配置；每次打开都重新读文件（热加载），改完 JSON 保存后重新打开弹窗即生效。
-# 构建子站行内容面板：分组（dev -> hosted -> custom）+ 每行（状态点 + 名称链接 + 地址），整行可点开浏览器
-function New-SiteRowsPanel([pscustomobject]$cfgResult, $bgColor) {
-    $content = New-Object System.Windows.Forms.FlowLayoutPanel
-    $content.Dock = 'Fill'
-    $content.FlowDirection = 'TopDown'
-    $content.WrapContents = $false
-    $content.AutoScroll = $true
-    $content.BackColor = $bgColor
-    $content.Padding = New-Object System.Windows.Forms.Padding((Get-GuiPx 10), (Get-GuiPx 6), (Get-GuiPx 10), 0)
-    $openScript = { Start-Process ([string]$this.Tag) }
-    $presentGroups = @($script:SiteGroupOrder | Where-Object { $g = $_; @($cfgResult.Sites | Where-Object { $_.group -eq $g }).Count -gt 0 })
-    foreach ($g in $presentGroups) {
-        $gLbl = New-Object System.Windows.Forms.Label
-        $gLbl.Text = "  $($script:SiteGroupLabels[$g])"
-        $gLbl.Width = Get-GuiPx 640
-        $gLbl.Height = Get-GuiPx 22
-        $gLbl.ForeColor = [System.Drawing.Color]::FromArgb(147, 147, 170)
-        $gLbl.Margin = New-Object System.Windows.Forms.Padding(0, (Get-GuiPx 8), 0, (Get-GuiPx 2))
-        $content.Controls.Add($gLbl)
-        foreach ($st in @($cfgResult.Sites | Where-Object { $_.group -eq $g })) {
-            $row = New-Object System.Windows.Forms.FlowLayoutPanel
-            $row.AutoSize = $true
-            $row.WrapContents = $false
-            $row.Margin = New-Object System.Windows.Forms.Padding(0)
-            $row.BackColor = $bgColor
-            $dot = New-Object System.Windows.Forms.Label
-            $dot.Size = New-Object System.Drawing.Size((Get-GuiPx 10), (Get-GuiPx 10))
-            $dot.Margin = New-Object System.Windows.Forms.Padding((Get-GuiPx 6), (Get-GuiPx 12), (Get-GuiPx 8), 0)
-            $dot.BackColor = if ($null -eq $st.port) { [System.Drawing.Color]::FromArgb(110, 110, 135) }
-                             elseif (Test-PortFree $st.port) { [System.Drawing.Color]::FromArgb(110, 110, 135) }
-                             else { [System.Drawing.Color]::FromArgb(166, 227, 161) }
-            $dot.Tag = [string]$st.url
-            $dot.Add_Click($openScript)
-            $dot.Cursor = 'Hand'
-            $row.Controls.Add($dot)
-            $nameLbl = New-Object System.Windows.Forms.LinkLabel
-            $nameLbl.Text = [string]$st.name
-            $nameLbl.AutoSize = $true
-            $nameLbl.LinkArea = New-Object System.Windows.Forms.LinkArea(0, $nameLbl.Text.Length)
-            $nameLbl.LinkColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
-            $nameLbl.ActiveLinkColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
-            $nameLbl.LinkBehavior = 'HoverUnderline'
-            $nameLbl.Margin = New-Object System.Windows.Forms.Padding(0, (Get-GuiPx 5), (Get-GuiPx 10), 0)
-            $nameLbl.Tag = [string]$st.url
-            $nameLbl.Add_Click($openScript)
-            $row.Controls.Add($nameLbl)
-            $urlLbl = New-Object System.Windows.Forms.Label
-            $urlLbl.Text = [string]$st.url
-            $urlLbl.AutoSize = $true
-            $urlLbl.ForeColor = [System.Drawing.Color]::FromArgb(125, 125, 152)
-            $urlLbl.Margin = New-Object System.Windows.Forms.Padding(0, (Get-GuiPx 7), 0, 0)
-            $urlLbl.Tag = [string]$st.url
-            $urlLbl.Add_Click($openScript)
-            $urlLbl.Cursor = 'Hand'
-            $row.Controls.Add($urlLbl)
-            $content.Controls.Add($row)
-        }
-    }
-    if ($cfgResult.InvalidCount -gt 0) {
-        $invLbl = New-Object System.Windows.Forms.Label
-        $invLbl.Text = "  有 $($cfgResult.InvalidCount) 条无效条目被忽略（缺 name/url 或 url 非 http(s) 或 key 重复）"
-        $invLbl.AutoSize = $true
-        $invLbl.ForeColor = [System.Drawing.Color]::FromArgb(147, 147, 170)
-        $invLbl.Margin = New-Object System.Windows.Forms.Padding(0, (Get-GuiPx 8), 0, 0)
-        $content.Controls.Add($invLbl)
-    }
-    if ($cfgResult.Sites.Count -eq 0) {
-        $emptyLbl = New-Object System.Windows.Forms.Label
-        $emptyLbl.Text = '  清单为空：请在 sites-config.json 添加站点（或把 enabled 改回 true）'
-        $emptyLbl.AutoSize = $true
-        $emptyLbl.ForeColor = [System.Drawing.Color]::FromArgb(147, 147, 170)
-        $emptyLbl.Margin = New-Object System.Windows.Forms.Padding(0, (Get-GuiPx 8), 0, 0)
-        $content.Controls.Add($emptyLbl)
-    }
-    return $content
-}
-
-# 子站导航弹窗：分组列出 sites-config.json 全部子站（名称 + 地址 + 运行状态），点击条目用默认浏览器打开；
-# 底部可编辑/重载配置；每次打开都重新读文件（热加载），改完 JSON 保存后重新打开弹窗即生效。
 function Show-SitesDialog {
     param($OwnerForm)
     $r = Get-SiteConfig
@@ -1645,7 +1575,7 @@ function Show-SitesDialog {
     $presentGroups = @($script:SiteGroupOrder | Where-Object { $g = $_; @($r.Sites | Where-Object { $_.group -eq $g }).Count -gt 0 })
     $contentH = ($presentGroups.Count * (Get-GuiPx 28)) + ($r.Sites.Count * (Get-GuiPx 27)) + (Get-GuiPx 14)
     if ($r.Error) { $contentH += Get-GuiPx 40 }
-    $dlg.ClientSize = New-Object System.Drawing.Size((Get-GuiPx 680), ((Get-GuiPx 44) + $contentH + (Get-GuiPx 50)))
+    $dlg.ClientSize = New-Object System.Drawing.Size((Get-GuiPx 680), ((Get-GuiPx 44) + $contentH + (Get-GuiPx 62)))
 
     $header = New-Object System.Windows.Forms.Label
     $header.Dock = 'Top'
@@ -1668,11 +1598,11 @@ function Show-SitesDialog {
 
     $footer = New-Object System.Windows.Forms.Panel
     $footer.Dock = 'Bottom'
-    $footer.Height = Get-GuiPx 46
+    $footer.Height = Get-GuiPx 56
     $footer.BackColor = $dlg.BackColor
     # 按钮先加（绝对定位在最前），提示 Label 最后加（Dock=Fill 垫底，避免盖住按钮）
     $btnEdit = New-Object System.Windows.Forms.Button
-    $btnEdit.Location = New-Object System.Drawing.Point((Get-GuiPx 330), (Get-GuiPx 8))
+    $btnEdit.Location = New-Object System.Drawing.Point((Get-GuiPx 330), (Get-GuiPx 14))
     $btnEdit.Size = New-Object System.Drawing.Size((Get-GuiPx 150), (Get-GuiPx 28))
     $btnEdit.Text = '编辑 sites-config'
     $btnEdit.FlatStyle = 'Flat'
@@ -1683,7 +1613,7 @@ function Show-SitesDialog {
     $btnEdit.Add_Click({ Start-Process notepad.exe $SitesConfigPath })
     $footer.Controls.Add($btnEdit)
     $btnClose = New-Object System.Windows.Forms.Button
-    $btnClose.Location = New-Object System.Drawing.Point((Get-GuiPx 488), (Get-GuiPx 8))
+    $btnClose.Location = New-Object System.Drawing.Point((Get-GuiPx 488), (Get-GuiPx 14))
     $btnClose.Size = New-Object System.Drawing.Size((Get-GuiPx 80), (Get-GuiPx 28))
     $btnClose.Text = '关闭'
     $btnClose.FlatStyle = 'Flat'
@@ -1695,7 +1625,7 @@ function Show-SitesDialog {
     $btnClose.Add_Click({ $dlg.Close() })
     $footer.Controls.Add($btnClose)
     $btnReload = New-Object System.Windows.Forms.Button
-    $btnReload.Location = New-Object System.Drawing.Point((Get-GuiPx 574), (Get-GuiPx 8))
+    $btnReload.Location = New-Object System.Drawing.Point((Get-GuiPx 574), (Get-GuiPx 14))
     $btnReload.Size = New-Object System.Drawing.Size((Get-GuiPx 80), (Get-GuiPx 28))
     $btnReload.Text = '重载'
     $btnReload.FlatStyle = 'Flat'
@@ -1714,7 +1644,7 @@ function Show-SitesDialog {
     $footer.Controls.Add($btnReload)
     $footTip = New-Object System.Windows.Forms.Label
     $footTip.Dock = 'Fill'
-    $footTip.Text = '  全部子站经由后端 8000 提供服务 · 改 sites-config.json 后：保存 → 重开弹窗即生效'
+    $footTip.Text = "  全部子站经由后端 8000 提供服务`n  改 sites-config.json 后：保存 → 重开弹窗即生效"
     $footTip.ForeColor = [System.Drawing.Color]::FromArgb(110, 110, 135)
     $footTip.TextAlign = 'MiddleLeft'
     $footer.Controls.Add($footTip)
@@ -1726,7 +1656,14 @@ function Show-SitesDialog {
     $dlg.Controls.Add($footer)
     $dlg.Controls.Add($header)
     Set-DarkTitleBar $dlg
-    if ($OwnerForm) { [void]$dlg.ShowDialog($OwnerForm) } else { [void]$dlg.ShowDialog() }
+    # 显式居中到主窗体上方：不依赖 StartPosition.CenterParent（多屏/DPI 下偶发偏移到屏幕外）
+    if ($OwnerForm) {
+        $dlg.StartPosition = 'Manual'
+        $dlg.Location = New-Object System.Drawing.Point(
+            [int]($OwnerForm.Location.X + (($OwnerForm.Width - $dlg.Width) / 2)),
+            [int]($OwnerForm.Location.Y + (($OwnerForm.Height - $dlg.Height) / 2)))
+        [void]$dlg.ShowDialog($OwnerForm)
+    } else { [void]$dlg.ShowDialog() }
 }
 
 function Show-LauncherGui {
