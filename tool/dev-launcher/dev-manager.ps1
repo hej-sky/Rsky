@@ -600,23 +600,28 @@ function Save-Config($cfg) {
 
 # ---------- 子站导航配置（sites-config.json，只读不写，改完重开弹窗即生效） ----------
 # 弹窗/主页快速访问/控制台 S 菜单共用同一份数据源；解析失败时回退内置默认清单，保证功能不瘫痪。
-$script:SiteGroupOrder = @('dev', 'hosted', 'custom')
+$script:SiteGroupOrder = @('api', 'admin', 'frontend', 'other')
 $script:SiteGroupLabels = @{
-    dev    = '开发服务（Vite / php think run，热重载）'
-    hosted = '托管站点（backend\public，需后端 8000 运行）'
-    custom = '自定义站点'
+    api      = 'API 服务（后端 8000）'
+    admin    = '后台管理'
+    frontend = '前端展示'
+    other    = '其他页面（微信端 / 原生视图）'
 }
 
 function Get-DefaultSites {
     @(
-        [pscustomobject]@{ key='api-dev';        name='后端 API(开发)';    url='http://localhost:8000';          group='dev';    port=8000; favorite=$false; enabled=$true },
-        [pscustomobject]@{ key='admin-dev';      name='后台管理(开发)';    url='http://localhost:5173';          group='dev';    port=5173; favorite=$true;  enabled=$true },
-        [pscustomobject]@{ key='frontend-dev';   name='前台展示(开发)';    url='http://localhost:5174';          group='dev';    port=5174; favorite=$true;  enabled=$true },
-        [pscustomobject]@{ key='h5-dev';         name='小程序H5(开发)';    url='http://localhost:5175';          group='dev';    port=5175; favorite=$false; enabled=$true },
-        [pscustomobject]@{ key='admin-prod';     name='后台管理(生产包)';  url='http://localhost:8000/admin/';   group='hosted'; port=8000; favorite=$true;  enabled=$true },
-        [pscustomobject]@{ key='h5-prod';        name='小程序H5(生产包)';  url='http://localhost:8000/h5-mini/'; group='hosted'; port=8000; favorite=$false; enabled=$true },
-        [pscustomobject]@{ key='docs-readme';    name='文档站';            url='http://localhost:8000/readme/';  group='hosted'; port=8000; favorite=$true;  enabled=$true },
-        [pscustomobject]@{ key='site-templates'; name='前台模板页';        url='http://localhost:8000/site';     group='hosted'; port=8000; favorite=$false; enabled=$true }
+        [pscustomobject]@{ key='backend-api';    name='后端 API';              url='http://localhost:8000';              group='api';      port=8000; favorite=$true;  enabled=$true },
+        [pscustomobject]@{ key='api-frontend';   name='前台API';               url='http://localhost:8000/api/v1/';      group='api';      port=8000; favorite=$true;  enabled=$true },
+        [pscustomobject]@{ key='api-admin';      name='后台API';               url='http://localhost:8000/api/admin/v1/'; group='api';      port=8000; favorite=$true;  enabled=$true },
+        [pscustomobject]@{ key='admin-vite';     name='后台管理（Vite打包版）'; url='http://localhost:8000/admin/';       group='admin';    port=8000; favorite=$true;  enabled=$true },
+        [pscustomobject]@{ key='admin-cdn';      name='后台管理（Vue CDN版）';  url='http://localhost:8000/admin-cdn/';   group='admin';    port=8000; favorite=$false; enabled=$true },
+        [pscustomobject]@{ key='admin-layui';    name='后台管理（Layui版）';    url='http://localhost:8000/admin-layui/'; group='admin';    port=8000; favorite=$false; enabled=$true },
+        [pscustomobject]@{ key='frontend-vite';  name='前端展示（Vite打包版）'; url='http://localhost:8000/app/';         group='frontend'; port=8000; favorite=$true;  enabled=$true },
+        [pscustomobject]@{ key='frontend-cdn';   name='前端展示（Vue CDN版）';  url='http://localhost:8000/page/';        group='frontend'; port=8000; favorite=$false; enabled=$true },
+        [pscustomobject]@{ key='frontend-jquery'; name='前端展示（jQuery版）';  url='http://localhost:8000/page-jquery/'; group='frontend'; port=8000; favorite=$false; enabled=$true },
+        [pscustomobject]@{ key='wechat-pages';   name='微信端页面';            url='http://localhost:8000/wechat/';      group='other';    port=8000; favorite=$false; enabled=$true },
+        [pscustomobject]@{ key='web-view';       name='前台原生视图';          url='http://localhost:8000/web/';         group='other';    port=8000; favorite=$false; enabled=$true },
+        [pscustomobject]@{ key='manage-view';    name='后台原生视图';          url='http://localhost:8000/manage/';      group='other';    port=8000; favorite=$false; enabled=$true }
     )
 }
 
@@ -641,7 +646,7 @@ function Get-SiteConfig {
                     $seenKeys[$key] = $true
                 }
                 $group = [string]$s.group
-                if ($script:SiteGroupOrder -notcontains $group) { $group = 'custom' }
+                if ($script:SiteGroupOrder -notcontains $group) { $group = 'other' }
                 $port = $null
                 if ($null -ne $s.port) { try { $port = [int]$s.port } catch { $port = $null } }
                 $list += [pscustomobject]@{
@@ -1709,7 +1714,7 @@ function Show-SitesDialog {
     $footer.Controls.Add($btnReload)
     $footTip = New-Object System.Windows.Forms.Label
     $footTip.Dock = 'Fill'
-    $footTip.Text = '  改 sites-config.json 后：保存 → 重开弹窗即生效'
+    $footTip.Text = '  全部子站经由后端 8000 提供服务 · 改 sites-config.json 后：保存 → 重开弹窗即生效'
     $footTip.ForeColor = [System.Drawing.Color]::FromArgb(110, 110, 135)
     $footTip.TextAlign = 'MiddleLeft'
     $footer.Controls.Add($footTip)
