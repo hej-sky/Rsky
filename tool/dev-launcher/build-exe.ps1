@@ -1,12 +1,12 @@
 ﻿# build-exe.ps1 —— 一键编译 RskyCMS 开发管理器 exe
 # 用法（在任意机器同步代码后执行）：
-#   powershell -ExecutionPolicy Bypass -File build-exe.ps1 [-Version 1.2.7]
+#   powershell -ExecutionPolicy Bypass -File build-exe.ps1 [-Version 1.2.8]
 # 说明：
 #   - 源码 dev-manager.ps1 与图标 dev-manager.ico 均在仓库中
 #   - 编译器 PS2EXE 不入库（.gitignore 已排除），本脚本自动获取：
 #     1) 优先用本目录已有的 ps2exe.ps1（之前本地编译过就会存在）
 #     2) 没有则从 PowerShell Gallery 安装 ps2exe 模块（一次性，约 100KB）
-param([string]$Version = '1.2.7')
+param([string]$Version = '1.2.8')
 
 $ErrorActionPreference = 'Stop'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path

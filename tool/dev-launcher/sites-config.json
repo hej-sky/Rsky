@@ -1,0 +1,77 @@
+{
+  "_说明": "子站导航配置：dev-manager 弹窗/主页快速访问/控制台 S 菜单都读本文件，改完保存立即生效（重新打开弹窗即可），无需重启管理器。字段：key 必填唯一；name/url 必填，url 需 http(s):// 开头；group 可选 dev|hosted|custom；port 可选（填了才显示运行状态圆点）；favorite=true 进主页快速访问（最多取前 4 条）；enabled=false 临时隐藏该条。",
+  "sites": [
+    {
+      "key": "api-dev",
+      "name": "后端 API(开发)",
+      "url": "http://localhost:8000",
+      "group": "dev",
+      "port": 8000,
+      "favorite": false,
+      "enabled": true
+    },
+    {
+      "key": "admin-dev",
+      "name": "后台管理(开发)",
+      "url": "http://localhost:5173",
+      "group": "dev",
+      "port": 5173,
+      "favorite": true,
+      "enabled": true
+    },
+    {
+      "key": "frontend-dev",
+      "name": "前台展示(开发)",
+      "url": "http://localhost:5174",
+      "group": "dev",
+      "port": 5174,
+      "favorite": true,
+      "enabled": true
+    },
+    {
+      "key": "h5-dev",
+      "name": "小程序H5(开发)",
+      "url": "http://localhost:5175",
+      "group": "dev",
+      "port": 5175,
+      "favorite": false,
+      "enabled": true
+    },
+    {
+      "key": "admin-prod",
+      "name": "后台管理(生产包)",
+      "url": "http://localhost:8000/admin/",
+      "group": "hosted",
+      "port": 8000,
+      "favorite": true,
+      "enabled": true
+    },
+    {
+      "key": "h5-prod",
+      "name": "小程序H5(生产包)",
+      "url": "http://localhost:8000/h5-mini/",
+      "group": "hosted",
+      "port": 8000,
+      "favorite": false,
+      "enabled": true
+    },
+    {
+      "key": "docs-readme",
+      "name": "文档站",
+      "url": "http://localhost:8000/readme/",
+      "group": "hosted",
+      "port": 8000,
+      "favorite": true,
+      "enabled": true
+    },
+    {
+      "key": "site-templates",
+      "name": "前台模板页",
+      "url": "http://localhost:8000/site",
+      "group": "hosted",
+      "port": 8000,
+      "favorite": false,
+      "enabled": true
+    }
+  ]
+}
