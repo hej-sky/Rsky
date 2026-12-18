@@ -21,6 +21,97 @@ $script:UiOutput = $null
 $script:PendingOutput = @()
 $ErrorActionPreference = 'Stop'
 
+
+# ---------- 通用自绘标题栏：统一所有弹窗标题栏（暗色底 + 文字左留白 + 关闭按钮 + 可拖动） ----------
+# 系统标题栏由 Windows 绘制，背景染色不稳、文字贴边无法留白；自绘后样式完全可控。
+function Set-CustomTitleBar($form, [string]$titleText) {
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -AssemblyName System.Drawing
+    if (-not ('RskyCMS.TitleBarDrag' -as [type])) {
+        Add-Type -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool ReleaseCapture();
+[DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+'@ -Name TitleBarDrag -Namespace RskyCMS
+    }
+    $dpiG = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero)
+    $sc = [Math]::Max(1.0, $dpiG.DpiX / 96.0)
+    $dpiG.Dispose()
+    function PX([double]$v) { [int][Math]::Round($v * $sc) }
+
+    $barH  = PX 40
+    $bgBar = [System.Drawing.Color]::FromArgb(24, 24, 39)
+    $line  = [System.Drawing.Color]::FromArgb(60, 60, 92)
+    $fg    = [System.Drawing.Color]::FromArgb(226, 226, 240)
+
+    # 去掉系统标题栏：加高客户区，并用 Dock=Top 的 spacer 把原有 Dock 控件整体下移腾出标题栏位置
+    # （绝对定位控件上面已逐个下移；Dock 控件靠 spacer 自动下移，两种布局都能正确让位）
+    $oldH = $form.ClientSize.Height
+    $form.FormBorderStyle = 'None'
+    $form.ClientSize = New-Object System.Drawing.Size($form.ClientSize.Width, ($oldH + $barH))
+    $spacer = New-Object System.Windows.Forms.Panel
+    $spacer.Dock = 'Top'
+    $spacer.Height = $barH
+    $spacer.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 48)
+    $form.Controls.Add($spacer)
+    $form.Controls.SetChildIndex($spacer, 0)
+    foreach ($c in @($form.Controls)) {
+        if ($c -ne $spacer -and $c.Dock -eq [System.Windows.Forms.DockStyle]::None) { $c.Top = $c.Top + $barH }
+    }
+
+    $bar = New-Object System.Windows.Forms.Panel
+    # 绝对定位钉在左上角，宽度随窗体拉伸（Anchor 左右上），避免被 Dock 布局重排
+    $bar.Location = New-Object System.Drawing.Point(0, 0)
+    $bar.Size = New-Object System.Drawing.Size(($form.ClientSize.Width - (PX 2)), $barH)
+    $bar.Anchor = ([System.Windows.Forms.AnchorStyles]::Top -bor [System.Windows.Forms.AnchorStyles]::Left -bor [System.Windows.Forms.AnchorStyles]::Right)
+    $bar.BackColor = $bgBar
+    $bar.Padding = New-Object System.Windows.Forms.Padding((PX 18), 0, (PX 12), 0)
+
+    $lbl = New-Object System.Windows.Forms.Label
+    $lbl.Text = $titleText
+    $lbl.Dock = 'Left'
+    $lbl.Width = PX 420
+    $lbl.TextAlign = 'MiddleLeft'
+    $lbl.ForeColor = $fg
+    $lbl.BackColor = $bgBar
+    $lbl.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5, [System.Drawing.FontStyle]::Bold)
+    $bar.Controls.Add($lbl)
+
+    $close = New-Object System.Windows.Forms.Label
+    $close.Text = [char]0x2715
+    $close.Dock = 'Right'
+    $close.Width = PX 30
+    $close.TextAlign = 'MiddleCenter'
+    $close.ForeColor = [System.Drawing.Color]::FromArgb(160, 160, 185)
+    $close.BackColor = $bgBar
+    $close.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 11)
+    $close.Cursor = 'Hand'
+    $close.Add_Click({ param($sd, $ev) $sd.FindForm().Close() })
+    $close.Add_MouseEnter({ param($sd, $ev) $sd.ForeColor = [System.Drawing.Color]::FromArgb(243, 139, 168) })
+    $close.Add_MouseLeave({ param($sd, $ev) $sd.ForeColor = [System.Drawing.Color]::FromArgb(160, 160, 185) })
+    $bar.Controls.Add($close)
+
+    # 标题栏按住可拖动窗体
+    $drag = {
+        param($sd, $ev)
+        [void][RskyCMS.TitleBarDrag]::ReleaseCapture()
+        [void][RskyCMS.TitleBarDrag]::SendMessage($sd.FindForm().Handle, 0x00A1, [IntPtr]2, [IntPtr]::Zero)
+    }
+    $bar.Add_MouseDown($drag)
+    $lbl.Add_MouseDown($drag)
+
+    # 标题栏底部分隔线
+    $bar.Add_Paint({
+        param($sd, $ev)
+        $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(60, 60, 92), 1)
+        $ev.Graphics.DrawLine($pen, 0, ($sd.Height - 1), $sd.Width, ($sd.Height - 1))
+        $pen.Dispose()
+    })
+
+    # 最后加入并置顶：标题栏绘制在所有控件之上，盖住 spacer
+    $form.Controls.Add($bar)
+    $bar.BringToFront()
+}
+
 # ---------- 路径 + 项目档案（project-config.json，通用化核心） ----------
 # 目录定位：PS2EXE 编译后 $MyInvocation 失效，编译环境使用其内置的 $ScriptRoot 变量。
 # exe/脚本可放在 dev-launcher 目录或项目根目录：按所在目录能否找到标志文件自动定位。
@@ -213,13 +304,7 @@ function Show-InstanceNoticeDialog([string]$message) {
     $dlg.Controls.Add($btn)
     $dlg.AcceptButton = $btn
 
-    try {
-        Add-Type -Name Dwm -Namespace Rsky -MemberDefinition '
-            [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);' -ErrorAction SilentlyContinue
-        $v = 1
-        $r = [Rsky.Dwm]::DwmSetWindowAttribute($dlg.Handle, 20, [ref]$v, 4)
-        if ($r -ne 0) { [void][Rsky.Dwm]::DwmSetWindowAttribute($dlg.Handle, 19, [ref]$v, 4) }
-    } catch { }
+    Set-CustomTitleBar $dlg $script:AppTitle
     [void]$dlg.ShowDialog()
 }
 
@@ -1584,6 +1669,7 @@ function Show-BackupTargetDialog([string]$currentTarget) {
     $dlg.Controls.Add($btnGo)
 
     $dlg.AcceptButton = $btnGo
+    Set-CustomTitleBar $dlg '备份目标不可用'
     [void]$dlg.ShowDialog()
     return $script:GuiBackupAction
 }
@@ -1637,6 +1723,7 @@ function Show-LogChooseDialog([string]$svcName) {
     $btnBoth.Add_Click({ $script:GuiLogChoice = 'both'; $dlg.Close() })
     $dlg.Controls.Add($btnBoth)
 
+    Set-CustomTitleBar $dlg '选择日志'
     [void]$dlg.ShowDialog()
     return $script:GuiLogChoice
 }
@@ -2021,7 +2108,7 @@ function Show-ExitChoiceDialog {
         param($s, $e)
         if ($e.KeyCode -eq [System.Windows.Forms.Keys]::Escape) { $script:ExitChoice = 'cancel'; $dlg.Close() }
     })
-    Set-DarkTitleBar $dlg
+    Set-CustomTitleBar $dlg $script:AppTitle
 
     if ($OwnerForm) {
         $dlg.StartPosition = 'Manual'
@@ -2087,7 +2174,7 @@ function Show-DarkInfo {
         param($s, $e)
         if ($e.KeyCode -eq [System.Windows.Forms.Keys]::Enter -or $e.KeyCode -eq [System.Windows.Forms.Keys]::Escape) { $dlg.Close() }
     })
-    Set-DarkTitleBar $dlg
+    Set-CustomTitleBar $dlg $caption
     if ($OwnerForm) {
         $dlg.StartPosition = 'Manual'
         $dlg.Location = New-Object System.Drawing.Point(
@@ -2177,7 +2264,7 @@ function Show-DarkConfirm {
         param($s, $e)
         if ($e.KeyCode -eq [System.Windows.Forms.Keys]::Escape) { $script:DarkConfirmResult = $false; $dlg.Close() }
     })
-    Set-DarkTitleBar $dlg
+    Set-CustomTitleBar $dlg $caption
     if ($OwnerForm) {
         $dlg.StartPosition = 'Manual'
         $dlg.Location = New-Object System.Drawing.Point(
