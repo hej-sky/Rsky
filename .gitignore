@@ -87,3 +87,4 @@ memory/
 
 # Loomy 技能副本（工具私有目录，不入库）
 .loomy-skill-learned-*/
+.loomy-skill-store-*/
