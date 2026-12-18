@@ -66,6 +66,18 @@ if ($script:ProjectInfo.PSObject.Properties['projectName'] -and $script:ProjectI
 if (-not $script:ProjectName) { $script:ProjectName = Split-Path -Leaf $ProjectRoot }
 $script:AppTitle = "$($script:ProjectName) 开发管理器"
 
+# 使用说明文档：project-config.json 的 usageDoc（相对本目录）→ 同目录 usage.md → README.md 依次查找
+$script:UsageDocPath = $null
+$usageCandidates = @()
+if ($script:ProjectInfo.PSObject.Properties['usageDoc'] -and $script:ProjectInfo.usageDoc) {
+    $usageCandidates += (Join-Path $ScriptDir ([string]$script:ProjectInfo.usageDoc))
+}
+$usageCandidates += (Join-Path $ScriptDir 'usage.md')
+$usageCandidates += (Join-Path $ScriptDir 'README.md')
+foreach ($uc in $usageCandidates) {
+    if ($uc -and (Test-Path -LiteralPath $uc)) { $script:UsageDocPath = (Resolve-Path -LiteralPath $uc).Path; break }
+}
+
 # ---------- -Init：为当前目录生成通用化配置模板（项目档案 + 子站清单；已存在的文件不覆盖） ----------
 if ($Init) {
     $projRelJson = '.'
@@ -79,6 +91,7 @@ if ($Init) {
   "projectName": "$($script:ProjectName)",
   "projectRoot": "$projRelJson",
   "icon": "dev-manager.ico",
+  "usageDoc": "usage.md",
   "pathHeal": [],
   "siteGroups": [
     { "key": "local", "label": "本地服务" },
@@ -107,6 +120,21 @@ if ($Init) {
 "@
         [System.IO.File]::WriteAllText($SitesConfigPath, $tpl2, $enc)
         $wrote += $SitesConfigPath
+    }
+    $usagePath = Join-Path $ScriptDir 'usage.md'
+    if (-not (Test-Path $usagePath)) {
+        $tpl3 = @"
+# $($script:ProjectName) 开发管理器 · 使用说明
+
+（示例模板：请改成你项目的实际使用说明，管理器「使用说明」弹窗会读取本文件）
+
+- 启动：双击 dev-manager.exe（或 start-all.vbs）
+- 左侧服务列表：单击勾选，顶部按钮启动 / 停止 / 升级 / 打包
+- 子站导航：顶部按钮或按 S，数据来自 sites-config.json
+- 快捷键：Q 退出 · X 停服务退出 · S 子站导航
+"@
+        [System.IO.File]::WriteAllText($usagePath, $tpl3, $enc)
+        $wrote += $usagePath
     }
     Write-Host ''
     Write-Host "  [$($script:ProjectName)] 通用化配置初始化完成" -ForegroundColor Cyan
@@ -1772,6 +1800,177 @@ function Show-SitesDialog {
     } else { [void]$dlg.ShowDialog() }
 }
 
+# ---------- 使用说明：读取外部 md 文档并在弹窗内轻量渲染（Markdown 基本语法：#标题 / - 列表 / **加粗** / `代码`） ----------
+function Add-UsageMarkdown($rtb, [string]$md) {
+    $fontBody = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
+    $fontBold = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5, [System.Drawing.FontStyle]::Bold)
+    $fontH1   = New-Object System.Drawing.Font('Microsoft YaHei UI', 14, [System.Drawing.FontStyle]::Bold)
+    $fontH2   = New-Object System.Drawing.Font('Microsoft YaHei UI', 12, [System.Drawing.FontStyle]::Bold)
+    $fontH3   = New-Object System.Drawing.Font('Microsoft YaHei UI', 11, [System.Drawing.FontStyle]::Bold)
+    $fontCode = New-Object System.Drawing.Font('Consolas', 9.5)
+    $cBody = [System.Drawing.Color]::FromArgb(205, 214, 244)
+    $cHead = [System.Drawing.Color]::FromArgb(160, 140, 255)
+    $cCode = [System.Drawing.Color]::FromArgb(170, 185, 215)
+    $inCode = $false
+    foreach ($ln in ($md -split "`r?`n")) {
+        if ($ln -match '^\s*```') { $inCode = -not $inCode; continue }
+        if ($inCode) {
+            $rtb.SelectionFont = $fontCode
+            $rtb.SelectionColor = $cCode
+            $rtb.AppendText("  $ln`n")
+            continue
+        }
+        if ($ln -match '^(#{1,3})\s+(.+?)\s*$') {
+            $lvl = $Matches[1].Length
+            $rtb.SelectionFont = @($fontH1, $fontH2, $fontH3)[$lvl - 1]
+            $rtb.SelectionColor = $cHead
+            $rtb.AppendText("$($Matches[2])`n")
+            continue
+        }
+        $prefix = ''
+        $body = $ln
+        if ($ln -match '^\s*[-*]\s+(.+)$') { $prefix = "  •  "; $body = $Matches[1] }
+        if ($prefix) {
+            $rtb.SelectionFont = $fontBody
+            $rtb.SelectionColor = $cHead
+            $rtb.AppendText($prefix)
+        }
+        $tokens = [System.Text.RegularExpressions.Regex]::Split($body, '(\*\*[^*]+\*\*|`[^`]+`)')
+        foreach ($tk in $tokens) {
+            if ($tk -eq '') { continue }
+            if ($tk.Length -ge 4 -and $tk.StartsWith('**') -and $tk.EndsWith('**')) {
+                $rtb.SelectionFont = $fontBold
+                $rtb.SelectionColor = $cBody
+                $rtb.AppendText($tk.Substring(2, $tk.Length - 4))
+            } elseif ($tk.Length -ge 2 -and $tk.StartsWith('`') -and $tk.EndsWith('`')) {
+                $rtb.SelectionFont = $fontCode
+                $rtb.SelectionColor = $cCode
+                $rtb.AppendText($tk.Substring(1, $tk.Length - 2))
+            } else {
+                $rtb.SelectionFont = $fontBody
+                $rtb.SelectionColor = $cBody
+                $rtb.AppendText($tk)
+            }
+        }
+        $rtb.AppendText("`n")
+    }
+    $rtb.SelectionStart = 0
+    $rtb.SelectionLength = 0
+    $rtb.ScrollToCaret()
+}
+
+# 使用说明链接定位：贴标题区右下角（副标题行右端，随窗口宽度变化）
+function Set-UsageLinkPos {
+    $u = $script:UsageLink
+    $p = $script:UsageTopPanel
+    if (-not $u -or -not $p) { return }
+    $x = [int]($p.ClientSize.Width - $u.Width - (Get-GuiPx 16))
+    $y = [int]((Get-GuiPx 40) + (((Get-GuiPx 24) - $u.Height) / 2))
+    $u.Location = New-Object System.Drawing.Point($x, $y)
+}
+
+function Show-UsageDialog {
+    param($OwnerForm)
+    $path = $script:UsageDocPath
+    if (-not $path -or -not (Test-Path -LiteralPath $path)) {
+        [void][System.Windows.Forms.MessageBox]::Show(
+            "未找到使用说明文档。`n`n请在 tool/dev-launcher 下放置 usage.md（或在 project-config.json 的 usageDoc 指定）。",
+            "$($script:ProjectName) 使用说明", 'OK', 'Information')
+        return
+    }
+    try { $md = Get-Content -LiteralPath $path -Raw -Encoding UTF8 }
+    catch {
+        [void][System.Windows.Forms.MessageBox]::Show("读取使用说明失败：$($_.Exception.Message)", "$($script:ProjectName) 使用说明", 'OK', 'Warning')
+        return
+    }
+    if (-not $md) { $md = '（文档为空）' }
+
+    $waArea = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    if ($OwnerForm) { try { $waArea = [System.Windows.Forms.Screen]::FromControl($OwnerForm).WorkingArea } catch { } }
+    $dlgW = [Math]::Min((Get-GuiPx 860), ($waArea.Width - 40))
+    $dlgH = [Math]::Min((Get-GuiPx 640), [int]($waArea.Height * 0.85))
+
+    $dlg = New-Object System.Windows.Forms.Form
+    $dlg.Text = "$($script:ProjectName) 使用说明"
+    $dlg.FormBorderStyle = 'FixedDialog'
+    $dlg.MaximizeBox = $false
+    $dlg.MinimizeBox = $false
+    $dlg.ShowInTaskbar = $false
+    $dlg.StartPosition = 'CenterParent'
+    $dlg.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 48)
+    $dlg.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
+    $dlg.ClientSize = New-Object System.Drawing.Size($dlgW, $dlgH)
+
+    $header = New-Object System.Windows.Forms.Label
+    $header.Dock = 'Top'
+    $header.Height = Get-GuiPx 40
+    $header.Text = "  使用说明  ·  $([System.IO.Path]::GetFileName($path))"
+    $header.ForeColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
+    $header.BackColor = $dlg.BackColor
+    $header.TextAlign = 'MiddleLeft'
+    $header.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5, [System.Drawing.FontStyle]::Bold)
+
+    $footer = New-Object System.Windows.Forms.Panel
+    $footer.Dock = 'Bottom'
+    $footer.Height = Get-GuiPx 56
+    $footer.BackColor = $dlg.BackColor
+    $btnOpen = New-Object System.Windows.Forms.Button
+    $btnOpen.Location = New-Object System.Drawing.Point(($dlgW - (Get-GuiPx 254)), (Get-GuiPx 14))
+    $btnOpen.Size = New-Object System.Drawing.Size((Get-GuiPx 150), (Get-GuiPx 28))
+    $btnOpen.Text = '打开 md 原文件'
+    $btnOpen.FlatStyle = 'Flat'
+    $btnOpen.UseVisualStyleBackColor = $false
+    $btnOpen.BackColor = [System.Drawing.Color]::FromArgb(37, 37, 60)
+    $btnOpen.ForeColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
+    $btnOpen.Cursor = 'Hand'
+    $btnOpen.Add_Click({ Start-Process notepad.exe $path })
+    $footer.Controls.Add($btnOpen)
+    $btnClose = New-Object System.Windows.Forms.Button
+    $btnClose.Location = New-Object System.Drawing.Point(($dlgW - (Get-GuiPx 96)), (Get-GuiPx 14))
+    $btnClose.Size = New-Object System.Drawing.Size((Get-GuiPx 80), (Get-GuiPx 28))
+    $btnClose.Text = '关闭'
+    $btnClose.FlatStyle = 'Flat'
+    $btnClose.UseVisualStyleBackColor = $false
+    $btnClose.BackColor = [System.Drawing.Color]::FromArgb(37, 37, 60)
+    $btnClose.ForeColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
+    $btnClose.Cursor = 'Hand'
+    $dlg.CancelButton = $btnClose
+    $btnClose.Add_Click({ $dlg.Close() })
+    $footer.Controls.Add($btnClose)
+    $footTip = New-Object System.Windows.Forms.Label
+    $footTip.Dock = 'Fill'
+    $footTip.Text = "  $path"
+    $footTip.ForeColor = [System.Drawing.Color]::FromArgb(110, 110, 135)
+    $footTip.TextAlign = 'MiddleLeft'
+    $footTip.AutoEllipsis = $true
+    $footer.Controls.Add($footTip)
+
+    $rtb = New-Object System.Windows.Forms.RichTextBox
+    $rtb.Dock = 'Fill'
+    $rtb.ReadOnly = $true
+    $rtb.BorderStyle = 'None'
+    $rtb.BackColor = [System.Drawing.Color]::FromArgb(24, 24, 39)
+    $rtb.ForeColor = [System.Drawing.Color]::FromArgb(205, 214, 244)
+    $rtb.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
+    $rtb.DetectUrls = $false
+    $rtb.WordWrap = $true
+    $rtb.TabStop = $false
+    Add-UsageMarkdown $rtb $md
+
+    # 加入顺序：内容 Fill 最先，footer/header 后加（先布局且 z 序在内容之上）
+    $dlg.Controls.Add($rtb)
+    $dlg.Controls.Add($footer)
+    $dlg.Controls.Add($header)
+    Set-DarkTitleBar $dlg
+    if ($OwnerForm) {
+        $dlg.StartPosition = 'Manual'
+        $dlg.Location = New-Object System.Drawing.Point(
+            [int]($OwnerForm.Location.X + (($OwnerForm.Width - $dlg.Width) / 2)),
+            [int]($OwnerForm.Location.Y + (($OwnerForm.Height - $dlg.Height) / 2)))
+        [void]$dlg.ShowDialog($OwnerForm)
+    } else { [void]$dlg.ShowDialog() }
+}
+
 function Show-LauncherGui {
     $script:GuiSkipClosePrompt = $false
     $cfg = Read-Config
@@ -2104,6 +2303,27 @@ function Show-LauncherGui {
     $topPanel.Controls.Add($titleAccent)
     $topPanel.Controls.Add($subtitleLabel)
     $topPanel.Controls.Add($titleLabel)
+
+    # 使用说明链接：标题行右下角（副标题行右端），点击打开外部 md 文档（project-config.json 的 usageDoc → usage.md → README.md）
+    if ($script:UsageDocPath) {
+        $script:UsageLink = New-Object System.Windows.Forms.LinkLabel
+        $script:UsageLink.Text = '使用说明'
+        $script:UsageLink.AutoSize = $true
+        $script:UsageLink.LinkBehavior = 'HoverUnderline'
+        $script:UsageLink.LinkColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
+        $script:UsageLink.ActiveLinkColor = [System.Drawing.Color]::White
+        $script:UsageLink.BackColor = $panelBg
+        $script:UsageLink.Font = $subtitleFont
+        $script:UsageLink.Cursor = 'Hand'
+        $script:UsageLink.Add_Click({ Show-UsageDialog $form })
+        $topPanel.Controls.Add($script:UsageLink)
+        $script:UsageLink.BringToFront()
+        $script:UsageTopPanel = $topPanel
+        $topPanel.Add_Resize({ Set-UsageLinkPos })
+        # 窗体显示完成后再定位一次：AutoSize 后的实际高度此时才稳定
+        $form.Add_Shown({ Set-UsageLinkPos })
+        Set-UsageLinkPos
+    }
 
     # 左右分区之间的发丝分隔线
     $divider = New-Object System.Windows.Forms.Panel

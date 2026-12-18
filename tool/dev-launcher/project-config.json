@@ -1,8 +1,9 @@
 {
-  "_说明": "项目档案（dev-manager 通用化配置）：换项目只改本文件（或运行 dev-manager.ps1 -Init 生成模板）。字段：projectName 窗口/提示中显示的项目名；projectRoot 相对本目录的项目根路径；icon 窗口/任务栏图标（相对本目录，缺省 dev-manager.ico）；pathHeal 启动时自动补 PATH 的工具清单（php/composer/node/npm，不需要就写 []，配置了才会去扫描全盘，会拖慢启动）；siteGroups 子站弹窗的分组顺序与标题（键名供 sites-config.json 的 group 引用，多余未知分组归入 other）；defaults 首次生成 dev-config.json（个人本机配置，不入库）时用的默认服务 / 打包任务 / 备份设置。",
+  "_说明": "项目档案（dev-manager 通用化配置）：换项目只改本文件（或运行 dev-manager.ps1 -Init 生成模板）。字段：projectName 窗口/提示中显示的项目名；projectRoot 相对本目录的项目根路径；icon 窗口/任务栏图标（相对本目录，缺省 dev-manager.ico）；pathHeal 启动时自动补 PATH 的工具清单（php/composer/node/npm，不需要就写 []，配置了才会去扫描全盘，会拖慢启动）；siteGroups 子站弹窗的分组顺序与标题（键名供 sites-config.json 的 group 引用，多余未知分组归入 other）；usageDoc 使用说明 md 文档（相对本目录，缺省 usage.md）；defaults 首次生成 dev-config.json（个人本机配置，不入库）时用的默认服务 / 打包任务 / 备份设置。",
   "projectName": "RskyCMS",
   "projectRoot": "..\\..",
   "icon": "dev-manager.ico",
+  "usageDoc": "usage.md",
   "pathHeal": ["php", "composer", "node", "npm"],
   "siteGroups": [
     { "key": "api", "label": "API 服务（后端 8000）" },

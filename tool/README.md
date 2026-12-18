@@ -610,7 +610,8 @@ tool/
 │   ├── dev-manager.ps1                    # PowerShell 核心逻辑（通用，配置驱动）
 │   ├── project-config.json                # 项目档案：项目名/图标/分组/默认服务·打包·备份（换项目只改它，入库）
 │   ├── dev-config.json                    # 本机个人配置（不入库，缺失时按项目档案自动生成）
-│   └── sites-config.json                  # 子站导航清单（入库，可自行增删）
+│   ├── sites-config.json                  # 子站导航清单（入库，可自行增删）
+│   └── usage.md                           # 使用说明（入库，「使用说明」链接弹窗显示）
 ├── start-dev/                             # 开发环境启动工具（旧）
 │   ├── start-dev.bat                      # Windows版本
 │   ├── start-dev.py                       # Python跨平台版本

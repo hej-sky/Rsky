@@ -18,6 +18,7 @@
 | `project-config.json` | **项目档案（通用化核心，入库）**：项目名、项目根、图标、PATH 自愈工具清单、子站分组、默认服务/打包/备份。换项目只改它 |
 | `dev-config.json` | 个人本地配置：端口、启动命令、升级命令、默认启动项、打包任务、备份设置（**不入库**；文件缺失时按 `project-config.json` 的 defaults 自动生成） |
 | `sites-config.json` | 子站导航配置：弹窗/主页快速访问/控制台 S 菜单共用的子站清单（**入库**；管理器只读不写，改完保存重开弹窗即生效，解析失败时按当前服务清单生成临时入口兜底） |
+| `usage.md` | 使用说明（**入库**；标题区右下角「使用说明」链接弹窗渲染显示本文件，改完保存重开弹窗即生效；也可在 `project-config.json` 的 `usageDoc` 指定其他 md 文件） |
 | `logs/` | 后台模式运行时的服务日志（`*.out.log` / `*.err.log`，已由根 `.gitignore` 的 `*.log` 忽略） |
 | `README.md` | 本文档 |
 
@@ -35,6 +36,7 @@
 
   「选中」类按钮需先在左侧勾选服务（未勾选时置灰并悬停提示）；启动/打包/备份的执行日志会实时滚动显示在右侧日志区
 - 键盘快捷键：`Q` = 退出（等同退出按钮：无服务运行直接退出，有服务运行弹窗选择）；`X` = 停止服务并**直接退出**（不弹窗，慎用）；`S` = 子站导航弹窗。底部状态栏有提示；「退出并停服务」只有键盘快捷键，没有对应按钮
+- `使用说明`（标题区右下角链接）：弹窗内读取外部 md 文档（`project-config.json` 的 `usageDoc` → 同目录 `usage.md` → `README.md`）并渲染标题/列表/加粗/代码，底部可「打开 md 原文件」；改文档保存后重开弹窗即生效
 - `子站导航`：弹窗分组展示 `sites-config.json` 里全部子站（名称 + 访问地址 + 运行状态点），点击条目用默认浏览器打开；底部可「编辑 sites-config」「重载」，改 JSON 后保存重开弹窗即生效（无需重启管理器）。数据源异常时自动按当前服务清单生成临时入口（http://localhost:{port}）并在弹窗顶部提示；条目多时弹窗高度封顶屏幕可用高度 85%、内容区出现竖向滚动条；主页服务列表底部有「快速访问」常驻区（`favorite=true` 的前 4 条同步展示）；服务列表**双击行**也可直接用浏览器打开该服务站点
 - `备份产物`：默认备份盘符不可用（如 `W:` 不存在）时会弹窗输入新地址（输入框 + 浏览 + 「保存默认」/「备份」按钮）；执行时 robocopy **隐藏后台运行**，文件明细实时显示在右侧日志区，并按内容自动探测 UTF-8/GBK 编码避免乱码
 - `打包选中`：按勾选的服务自动匹配打包任务（`builds` 的 `key` 与服务 `key` 一致，或 `dir` 同目录）；隐藏后台执行，vite/npm 编译明细实时显示；打包成功且任务配置了 `deployTo` 时自动 robocopy 部署产物
@@ -130,7 +132,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
 管理器代码不再写死项目名/服务/子站，全部由项目档案 `project-config.json` 驱动。复用到另一个项目的步骤：
 
 1. 把 `tool/dev-launcher/` 整个目录复制到目标项目（推荐放 `tool/dev-launcher/`，`projectRoot` 保持 `..\\..`；若直接放项目根，把 `projectRoot` 改成 `.`）。
-2. 在目录里运行 `powershell -ExecutionPolicy Bypass -File dev-manager.ps1 -Init`：自动生成 `project-config.json` / `sites-config.json` 模板（已存在的文件不会被覆盖），模板带一份可直接跑的示例。
+2. 在目录里运行 `powershell -ExecutionPolicy Bypass -File dev-manager.ps1 -Init`：自动生成 `project-config.json` / `sites-config.json` / `usage.md` 模板（已存在的文件不会被覆盖），模板带一份可直接跑的示例。
 3. 改 `project-config.json`：`projectName`（窗口标题）、`defaults.services`（要启动的服务）、`defaults.builds`（打包任务，可空）、`siteGroups`（子站分组）、`pathHeal`（需要自动补 PATH 的工具）。
 4. 改 `sites-config.json`：要展示的子站（可留空，缺省按服务清单自动生成 `http://localhost:{port}` 入口）。
 5. 双击 `dev-manager.exe` 即可；想换窗口图标/标题，可替换 `dev-manager.ico` 后运行 `build-exe.ps1`（会读 `project-config.json` 的项目名/图标/项目根）。
@@ -145,6 +147,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
 | `icon` | 窗口/exe 图标（相对本目录），缺省 `dev-manager.ico` |
 | `pathHeal` | 启动时自动补 PATH 的工具清单：`php` / `composer` / `node` / `npm`；不配则不做全盘扫描（会拖慢启动） |
 | `siteGroups` | 子站分组顺序与标题（`key` 供 sites-config.json 的 `group` 引用，未知分组归 `other`） |
+| `usageDoc` | 使用说明 md 文档（相对本目录，缺省 `usage.md`；找不到时退回 `README.md`） |
 | `defaults.services` | 服务默认清单（字段同原 dev-config.json 的 services） |
 | `defaults.builds` | 打包任务默认清单 |
 | `defaults.backup` | 备份默认设置（`targetRoot` 等） |
