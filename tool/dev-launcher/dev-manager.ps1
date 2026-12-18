@@ -1666,11 +1666,17 @@ function Show-SitesDialog {
     $dlg.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 48)
     $dlg.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
 
-    # 行数/组数决定高度，内容区自带滚动条兜底
+    # 行数/组数决定高度；条目过多时封顶到屏幕可用高度，由内容面板（AutoScroll）出滚动条
     $presentGroups = @($script:SiteGroupOrder | Where-Object { $g = $_; @($r.Sites | Where-Object { $_.group -eq $g }).Count -gt 0 })
     $contentH = ($presentGroups.Count * (Get-GuiPx 28)) + ($r.Sites.Count * (Get-GuiPx 27)) + (Get-GuiPx 14)
     if ($r.Error) { $contentH += Get-GuiPx 40 }
-    $dlg.ClientSize = New-Object System.Drawing.Size((Get-GuiPx 680), ((Get-GuiPx 44) + $contentH + (Get-GuiPx 62)))
+    $needH = (Get-GuiPx 44) + $contentH + (Get-GuiPx 62)
+    $waH = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Height
+    if ($OwnerForm) { try { $waH = [System.Windows.Forms.Screen]::FromControl($OwnerForm).WorkingArea.Height } catch { } }
+    $capH = [int]($waH * 0.85)
+    if ($capH -lt (Get-GuiPx 420)) { $capH = Get-GuiPx 420 }
+    $dlgH = [Math]::Min($needH, $capH)
+    $dlg.ClientSize = New-Object System.Drawing.Size((Get-GuiPx 680), $dlgH)
 
     $header = New-Object System.Windows.Forms.Label
     $header.Dock = 'Top'
