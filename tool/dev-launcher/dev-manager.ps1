@@ -1624,6 +1624,10 @@ function New-SiteRowsPanel([pscustomobject]$cfgResult, $bgColor) {
             $urlLbl.Add_Click($openScript)
             $urlLbl.Cursor = 'Hand'
             $content.Controls.Add($urlLbl)
+            # 垂直对齐：标签加入父容器继承字体后高度才是最终值，这里按文字标签实测高度取行中心，圆点和 URL 统一对齐
+            $rowCenterY = $nameLbl.Top + ($nameLbl.Height / 2)
+            $dot.Top = [int]($rowCenterY - ($dot.Height / 2))
+            $urlLbl.Top = [int]($rowCenterY - ($urlLbl.Height / 2))
             $y += Get-GuiPx 27
         }
     }
