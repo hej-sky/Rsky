@@ -1730,18 +1730,34 @@ function Show-LogChooseDialog([string]$svcName) {
 
 # 子站导航弹窗：分组列出 sites-config.json 全部子站（名称 + 地址 + 运行状态），点击条目用默认浏览器打开；
 # 底部可编辑/重载配置；每次打开都重新读文件（热加载），改完 JSON 保存后重新打开弹窗即生效。
+# 滚轮驱动内容面板滚动：滚轮消息只发给焦点控件（行内 LinkLabel 可获得焦点），
+# 统一在弹窗 / 按钮 / 行控件上挂同一处理器，手动驱动 AutoScroll，保证任何位置滚轮都有效
+$script:SiteWheelScroll = {
+    param($s, $e)
+    $p = $script:SiteDlgContent
+    if (-not $p -or -not $p.VerticalScroll.Visible) { return }
+    $new = [Math]::Max(0, ($p.VerticalScroll.Value - $e.Delta))
+    if ($new -ne $p.VerticalScroll.Value) {
+        $p.AutoScrollPosition = New-Object System.Drawing.Point(0, $new)
+        $e.Handled = $true
+    }
+}
 # 构建子站行内容面板：分组（dev -> hosted -> custom）+ 每行（状态点 + 名称链接 + 地址），整行可点开浏览器
 function New-SiteRowsPanel([pscustomobject]$cfgResult, $bgColor) {
-    # 绝对定位布局（不用嵌套 FlowLayoutPanel，避免测量时序导致的渲染异常）
+    # 绝对定位布局（不用嵌套 FlowLayoutPanel，避免测量时序导致的渲染异常）；
+    # 不设 Dock/尺寸，由调用方按可用区域指定 Bounds（含自绘标题栏场景下的确定性布局）
     $content = New-Object System.Windows.Forms.Panel
-    $content.Dock = 'Fill'
     $content.AutoScroll = $true
     $content.BackColor = $bgColor
     $openScript = { Start-Process ([string]$this.Tag) }
-    $nameColW = Get-GuiPx 200
+    $nameColW = Get-GuiPx 240
     $y = Get-GuiPx 8
     $presentGroups = @($script:SiteGroupOrder | Where-Object { $g = $_; @($cfgResult.Sites | Where-Object { $_.group -eq $g }).Count -gt 0 })
+    $firstGroup = $true
     foreach ($g in $presentGroups) {
+        # 组间留 8px 空隙（首组除外），避免组标签贴住上一行
+        if (-not $firstGroup) { $y += Get-GuiPx 8 }
+        $firstGroup = $false
         $gLbl = New-Object System.Windows.Forms.Label
         $gLbl.Location = New-Object System.Drawing.Point((Get-GuiPx 14), $y)
         $gLbl.Size = New-Object System.Drawing.Size((Get-GuiPx 600), (Get-GuiPx 20))
@@ -1822,6 +1838,10 @@ function New-SiteRowsPanel([pscustomobject]$cfgResult, $bgColor) {
         $y += Get-GuiPx 24
     }
     $content.VerticalScroll.Visible = $true
+    # 行控件挂滚轮处理：焦点落在行内 LinkLabel 时滚轮消息会发给它，统一转发给内容面板
+    if ($script:SiteWheelScroll) {
+        foreach ($c in $content.Controls) { $c.Add_MouseWheel($script:SiteWheelScroll) }
+    }
     return $content
 }
 
@@ -1831,7 +1851,7 @@ function Show-SitesDialog {
     param($OwnerForm)
     $r = Get-SiteConfig
     $dlg = New-Object System.Windows.Forms.Form
-    $dlg.Text = '子站导航'
+    $dlg.Text = "$($script:ProjectName) 子站导航"
     $dlg.FormBorderStyle = 'FixedDialog'
     $dlg.MaximizeBox = $false
     $dlg.MinimizeBox = $false
@@ -1840,21 +1860,31 @@ function Show-SitesDialog {
     $dlg.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 48)
     $dlg.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
 
-    # 行数/组数决定高度；条目过多时封顶到屏幕可用高度，由内容面板（AutoScroll）出滚动条
+    # 尺寸：与主窗口对齐——弹窗外框总高（ClientSize + 自绘标题栏 40）不超过主窗口高度
+    # （主窗口 = min(Get-GuiPx 640, 屏高-20)），即 ClientSize 封顶 Get-GuiPx 600；
+    # 条目再多窗口高度也恒定，超出部分由内容面板（AutoScroll）出滚动条
+    $waArea = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    if ($OwnerForm) { try { $waArea = [System.Windows.Forms.Screen]::FromControl($OwnerForm).WorkingArea } catch { } }
+    $dlgW = [Math]::Min((Get-GuiPx 760), ($waArea.Width - 40))
     $presentGroups = @($script:SiteGroupOrder | Where-Object { $g = $_; @($r.Sites | Where-Object { $_.group -eq $g }).Count -gt 0 })
-    $contentH = ($presentGroups.Count * (Get-GuiPx 28)) + ($r.Sites.Count * (Get-GuiPx 27)) + (Get-GuiPx 14)
+    $contentH = ($presentGroups.Count * (Get-GuiPx 28)) + (([Math]::Max(0, ($presentGroups.Count - 1))) * (Get-GuiPx 8)) + ($r.Sites.Count * (Get-GuiPx 27)) + (Get-GuiPx 14)
     if ($r.Error) { $contentH += Get-GuiPx 40 }
-    $needH = (Get-GuiPx 44) + $contentH + (Get-GuiPx 62)
-    $waH = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Height
-    if ($OwnerForm) { try { $waH = [System.Windows.Forms.Screen]::FromControl($OwnerForm).WorkingArea.Height } catch { } }
-    $capH = [int]($waH * 0.85)
-    if ($capH -lt (Get-GuiPx 420)) { $capH = Get-GuiPx 420 }
+    $needH = (Get-GuiPx 40) + $contentH + (Get-GuiPx 56) + (Get-GuiPx 6)
+    $capH = [Math]::Min((Get-GuiPx 600), ([int]($waArea.Height * 0.85) - (Get-GuiPx 40)))
+    if ($capH -lt (Get-GuiPx 360)) { $capH = Get-GuiPx 360 }
     $dlgH = [Math]::Min($needH, $capH)
-    $dlg.ClientSize = New-Object System.Drawing.Size((Get-GuiPx 680), $dlgH)
+    $dlg.ClientSize = New-Object System.Drawing.Size($dlgW, $dlgH)
+
+    # 布局：全部绝对定位（Set-CustomTitleBar 会把 Dock=None 控件整体下移一个栏高并加高窗口，
+    # 因此这里按"移位前"坐标计算：header y0 / errLbl y0 / content y=0，footer y=H-56，
+    # 移位后正好是 栏40 → header → content → footer贴底）；有错误横幅时整体再让出 40
+    $topExtra = 0
+    if ($r.Error) { $topExtra = Get-GuiPx 40 }
+    $contentRectH = $dlgH - (Get-GuiPx 96) - $topExtra
 
     $header = New-Object System.Windows.Forms.Label
-    $header.Dock = 'Top'
-    $header.Height = Get-GuiPx 40
+    $header.Location = New-Object System.Drawing.Point(0, $topExtra)
+    $header.Size = New-Object System.Drawing.Size($dlgW, (Get-GuiPx 40))
     $header.Text = '  子站导航  ·  点击条目用默认浏览器打开'
     $header.ForeColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
     $header.BackColor = $dlg.BackColor
@@ -1863,8 +1893,8 @@ function Show-SitesDialog {
 
     if ($r.Error) {
         $errLbl = New-Object System.Windows.Forms.Label
-        $errLbl.Dock = 'Top'
-        $errLbl.Height = Get-GuiPx 40
+        $errLbl.Location = New-Object System.Drawing.Point(0, 0)
+        $errLbl.Size = New-Object System.Drawing.Size($dlgW, (Get-GuiPx 40))
         $errLbl.Text = "  [!] 配置读取失败：$($r.Error)，已按服务清单生成临时入口"
         $errLbl.ForeColor = [System.Drawing.Color]::FromArgb(235, 154, 174)
         $errLbl.BackColor = [System.Drawing.Color]::FromArgb(49, 33, 43)
@@ -1872,48 +1902,62 @@ function Show-SitesDialog {
     }
 
     $footer = New-Object System.Windows.Forms.Panel
-    $footer.Dock = 'Bottom'
-    $footer.Height = Get-GuiPx 56
+    $footer.Location = New-Object System.Drawing.Point(0, ($dlgH - (Get-GuiPx 56)))
+    $footer.Size = New-Object System.Drawing.Size($dlgW, (Get-GuiPx 56))
     $footer.BackColor = $dlg.BackColor
-    # 按钮先加（绝对定位在最前），提示 Label 最后加（Dock=Fill 垫底，避免盖住按钮）
-    $btnEdit = New-Object System.Windows.Forms.Button
-    $btnEdit.Location = New-Object System.Drawing.Point((Get-GuiPx 330), (Get-GuiPx 14))
-    $btnEdit.Size = New-Object System.Drawing.Size((Get-GuiPx 150), (Get-GuiPx 28))
+    # 按钮先加（绝对定位在最前），提示 Label 最后加（Dock=Fill 垫底，避免盖住按钮）；
+    # 圆角按钮与主界面同款 RskyCMS.UiButton / 同套配色，右对齐随宽度计算（与使用说明弹窗一致）
+    $btnEdit = New-Object RskyCMS.UiButton
+    $btnEdit.Location = New-Object System.Drawing.Point(($dlgW - (Get-GuiPx 350)), (Get-GuiPx 12))
+    $btnEdit.Size = New-Object System.Drawing.Size((Get-GuiPx 150), (Get-GuiPx 32))
+    $btnEdit.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5, [System.Drawing.FontStyle]::Bold)
+    $btnEdit.CornerRadius = Get-GuiPx 6
     $btnEdit.Text = '编辑 sites-config'
-    $btnEdit.FlatStyle = 'Flat'
-    $btnEdit.UseVisualStyleBackColor = $false
     $btnEdit.BackColor = [System.Drawing.Color]::FromArgb(37, 37, 60)
-    $btnEdit.ForeColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
-    $btnEdit.Cursor = 'Hand'
+    $btnEdit.HoverColor = [System.Drawing.Color]::FromArgb(51, 51, 80)
+    $btnEdit.PressColor = [System.Drawing.Color]::FromArgb(60, 60, 92)
+    $btnEdit.BorderColor = [System.Drawing.Color]::FromArgb(58, 58, 88)
+    $btnEdit.BorderWidth = 0
+    $btnEdit.MainTextColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
+    $btnEdit.SubTextColor = [System.Drawing.Color]::FromArgb(140, 140, 168)
     $btnEdit.Add_Click({ Start-Process notepad.exe $SitesConfigPath })
     $footer.Controls.Add($btnEdit)
-    $btnClose = New-Object System.Windows.Forms.Button
-    $btnClose.Location = New-Object System.Drawing.Point((Get-GuiPx 488), (Get-GuiPx 14))
-    $btnClose.Size = New-Object System.Drawing.Size((Get-GuiPx 80), (Get-GuiPx 28))
+    $btnClose = New-Object RskyCMS.UiButton
+    $btnClose.Location = New-Object System.Drawing.Point(($dlgW - (Get-GuiPx 96)), (Get-GuiPx 12))
+    $btnClose.Size = New-Object System.Drawing.Size((Get-GuiPx 80), (Get-GuiPx 32))
+    $btnClose.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5, [System.Drawing.FontStyle]::Bold)
+    $btnClose.CornerRadius = Get-GuiPx 6
     $btnClose.Text = '关闭'
-    $btnClose.FlatStyle = 'Flat'
-    $btnClose.UseVisualStyleBackColor = $false
     $btnClose.BackColor = [System.Drawing.Color]::FromArgb(37, 37, 60)
-    $btnClose.ForeColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
-    $btnClose.Cursor = 'Hand'
-    $dlg.CancelButton = $btnClose
+    $btnClose.HoverColor = [System.Drawing.Color]::FromArgb(51, 51, 80)
+    $btnClose.PressColor = [System.Drawing.Color]::FromArgb(60, 60, 92)
+    $btnClose.BorderColor = [System.Drawing.Color]::FromArgb(58, 58, 88)
+    $btnClose.BorderWidth = 0
+    $btnClose.MainTextColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
+    $btnClose.SubTextColor = [System.Drawing.Color]::FromArgb(140, 140, 168)
     $btnClose.Add_Click({ $dlg.Close() })
     $footer.Controls.Add($btnClose)
-    $btnReload = New-Object System.Windows.Forms.Button
-    $btnReload.Location = New-Object System.Drawing.Point((Get-GuiPx 574), (Get-GuiPx 14))
-    $btnReload.Size = New-Object System.Drawing.Size((Get-GuiPx 80), (Get-GuiPx 28))
+    $btnReload = New-Object RskyCMS.UiButton
+    $btnReload.Location = New-Object System.Drawing.Point(($dlgW - (Get-GuiPx 184)), (Get-GuiPx 12))
+    $btnReload.Size = New-Object System.Drawing.Size((Get-GuiPx 80), (Get-GuiPx 32))
+    $btnReload.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5, [System.Drawing.FontStyle]::Bold)
+    $btnReload.CornerRadius = Get-GuiPx 6
     $btnReload.Text = '重载'
-    $btnReload.FlatStyle = 'Flat'
-    $btnReload.UseVisualStyleBackColor = $false
     $btnReload.BackColor = [System.Drawing.Color]::FromArgb(37, 37, 60)
-    $btnReload.ForeColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
-    $btnReload.Cursor = 'Hand'
+    $btnReload.HoverColor = [System.Drawing.Color]::FromArgb(51, 51, 80)
+    $btnReload.PressColor = [System.Drawing.Color]::FromArgb(60, 60, 92)
+    $btnReload.BorderColor = [System.Drawing.Color]::FromArgb(58, 58, 88)
+    $btnReload.BorderWidth = 0
+    $btnReload.MainTextColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
+    $btnReload.SubTextColor = [System.Drawing.Color]::FromArgb(140, 140, 168)
     $btnReload.Add_Click({
-        # 重载：重建内容区（改完 JSON 不重开弹窗也能刷）
+        # 重载：重建内容区（改完 JSON 不重开弹窗也能刷），保持原位置尺寸
         $nr = Get-SiteConfig
         $dlg.Controls.Remove($script:SiteDlgContent)
         $script:SiteDlgContent.Dispose()
         $script:SiteDlgContent = New-SiteRowsPanel $nr $dlg.BackColor
+        $script:SiteDlgContent.Location = $contentRectLoc
+        $script:SiteDlgContent.Size = $contentRectSize
         $dlg.Controls.Add($script:SiteDlgContent)
     })
     $footer.Controls.Add($btnReload)
@@ -1924,13 +1968,26 @@ function Show-SitesDialog {
     $footTip.TextAlign = 'MiddleLeft'
     $footer.Controls.Add($footTip)
 
+    # 内容区（AutoScroll）：固定于 header 之下、footer 之上，超出即出滚动条
+    $contentRectLoc = New-Object System.Drawing.Point(0, ((Get-GuiPx 40) + $topExtra))
+    $contentRectSize = New-Object System.Drawing.Size($dlgW, $contentRectH)
     $script:SiteDlgContent = New-SiteRowsPanel $r $dlg.BackColor
-    # 加入顺序：Fill 最先（最后布局），Top/Bottom 后加（先布局）；且 z 序在内容之上，避免遮住首行
+    $script:SiteDlgContent.Location = $contentRectLoc
+    $script:SiteDlgContent.Size = $contentRectSize
     $dlg.Controls.Add($script:SiteDlgContent)
     if ($errLbl) { $dlg.Controls.Add($errLbl) }
     $dlg.Controls.Add($footer)
     $dlg.Controls.Add($header)
-    Set-DarkTitleBar $dlg
+    # UiButton 不实现 IButtonControl，CancelButton 不能用；改为 KeyDown 处理 Esc
+    $dlg.KeyPreview = $true
+    $dlg.Add_KeyDown({
+        param($s, $e)
+        if ($e.KeyCode -eq [System.Windows.Forms.Keys]::Escape) { $dlg.Close() }
+    })
+    # 滚轮统一驱动内容面板：焦点在弹窗/按钮/行控件时滚轮消息只发给焦点控件，逐个挂同一处理器
+    $dlg.Add_MouseWheel($script:SiteWheelScroll)
+    foreach ($fb in @($btnEdit, $btnClose, $btnReload)) { $fb.Add_MouseWheel($script:SiteWheelScroll) }
+    Set-CustomTitleBar $dlg "$($script:ProjectName) 子站导航"
     # 显式居中到主窗体上方：不依赖 StartPosition.CenterParent（多屏/DPI 下偶发偏移到屏幕外）
     if ($OwnerForm) {
         $dlg.StartPosition = 'Manual'

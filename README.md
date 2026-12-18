@@ -192,6 +192,9 @@ npm run dev
 | 微信端页面 | http://localhost:8000/wechat/ | 8000 |
 | 前台原生视图 | http://localhost:8000/web/ | 8000 |
 | 后台原生视图 | http://localhost:8000/manage/ | 8000 |
+| 小程序H5（打包版） | http://localhost:8000/h5-mini/ | 8000 |
+| 项目文档站（README） | http://localhost:8000/readme/ | 8000 |
+| 微信分享测试页 | http://localhost:8000/h5/ | 8000 |
 | 前台API | http://localhost:8000/api/v1/ | 8000 |
 | 后台API | http://localhost:8000/api/admin/v1/ | 8000 |
 
@@ -202,6 +205,7 @@ npm run dev
 | 后端 API | http://localhost:8000 | 8000 |
 | 后台管理开发 | http://localhost:5173 | 5173 |
 | 前端展示开发 | http://localhost:5174 | 5174 |
+| 小程序H5开发 | http://localhost:5175 | 5175 |
 
 ## 配置说明
 

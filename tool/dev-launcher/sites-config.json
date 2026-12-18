@@ -108,6 +108,60 @@
       "port": 8000,
       "favorite": false,
       "enabled": true
+    },
+    {
+      "key": "miniprogram-h5",
+      "name": "小程序H5（打包版）",
+      "url": "http://localhost:8000/h5-mini/",
+      "group": "other",
+      "port": 8000,
+      "favorite": false,
+      "enabled": true
+    },
+    {
+      "key": "miniprogram-h5-dev",
+      "name": "小程序H5（开发服务器）",
+      "url": "http://localhost:5175",
+      "group": "other",
+      "port": 5175,
+      "favorite": false,
+      "enabled": true
+    },
+    {
+      "key": "readme-site",
+      "name": "项目文档站（README）",
+      "url": "http://localhost:8000/readme/",
+      "group": "other",
+      "port": 8000,
+      "favorite": false,
+      "enabled": true
+    },
+    {
+      "key": "wechat-share-h5",
+      "name": "微信分享测试页",
+      "url": "http://localhost:8000/h5/",
+      "group": "other",
+      "port": 8000,
+      "favorite": false,
+      "enabled": true
+    },
+    {
+      "key": "admin-dev",
+      "name": "后台管理（开发服务器）",
+      "url": "http://localhost:5173",
+      "group": "admin",
+      "port": 5173,
+      "favorite": false,
+      "enabled": true
+    },
+    {
+      "key": "frontend-dev",
+      "name": "前端展示（开发服务器）",
+      "url": "http://localhost:5174",
+      "group": "frontend",
+      "port": 5174,
+      "favorite": false,
+      "enabled": true
     }
   ]
 }
