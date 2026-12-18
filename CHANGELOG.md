@@ -16,6 +16,7 @@
 - 子站导航行内垂直对齐：以文字标签实测高度取行中心，圆点与 URL 统一对齐（原来圆点偏低、URL 比名称低约 4px）
 - 圆点视觉重心微调：汉字字形墨迹重心偏下，圆点几何居中时显得略偏上，再下移约 1.5px（随 DPI 缩放）；dev-manager.exe 重编译至 v1.2.12
 - 新增「使用说明」入口：主窗口标题区右下角链接文字，点击弹窗读取外部 md 文档（`project-config.json` 的 `usageDoc` → `usage.md` → `README.md`）并轻量渲染（#标题 / - 列表 / **加粗** / `代码`）；弹窗底部可「打开 md 原文件」；新增 `tool/dev-launcher/usage.md`；`-Init` 一并生成 usage.md 模板；dev-manager.exe 重编译至 v1.2.13
+- 退出确认弹窗改为暗色自定义弹窗（与主界面统一配色 + 圆角 UiButton 按钮，替代系统 MessageBox）：三选一「停止服务并退出 / 仅退出 · 保留服务 / 取消」，Esc 等同取消；退出按钮与关闭窗口两处都用它；dev-manager.exe 重编译至 v1.2.14
 - README / tool/README / 项目结构文档同步「通用化：在其他项目中使用」说明；dev-manager.exe 重编译至 v1.2.10
 
 ### v3.9.5 (2026-12-18)

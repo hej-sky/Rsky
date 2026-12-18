@@ -1869,6 +1869,116 @@ function Set-UsageLinkPos {
     $u.Location = New-Object System.Drawing.Point($x, $y)
 }
 
+# ---------- 退出确认弹窗：暗色自定义弹窗（配色 / 圆角按钮与主界面统一，替代系统 MessageBox） ----------
+# 返回：'yes' = 停止服务并退出；'no' = 仅退出保留服务；'cancel' = 取消
+function Show-ExitChoiceDialog {
+    param($OwnerForm, [string]$message)
+    $script:ExitChoice = 'cancel'
+
+    $dlg = New-Object System.Windows.Forms.Form
+    $dlg.Text = $script:AppTitle
+    $dlg.FormBorderStyle = 'FixedDialog'
+    $dlg.MaximizeBox = $false
+    $dlg.MinimizeBox = $false
+    $dlg.ShowInTaskbar = $false
+    $dlg.StartPosition = 'CenterParent'
+    $dlg.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 48)
+    $dlg.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
+    $dlg.ClientSize = New-Object System.Drawing.Size((Get-GuiPx 560), (Get-GuiPx 300))
+
+    $head = New-Object System.Windows.Forms.Label
+    $head.Location = New-Object System.Drawing.Point((Get-GuiPx 18), (Get-GuiPx 14))
+    $head.Size = New-Object System.Drawing.Size((Get-GuiPx 524), (Get-GuiPx 24))
+    $head.Text = '退出确认'
+    $head.ForeColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
+    $head.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5, [System.Drawing.FontStyle]::Bold)
+    $head.TextAlign = 'MiddleLeft'
+    $dlg.Controls.Add($head)
+
+    $lblMsg = New-Object System.Windows.Forms.Label
+    $lblMsg.Location = New-Object System.Drawing.Point((Get-GuiPx 18), (Get-GuiPx 48))
+    $lblMsg.Size = New-Object System.Drawing.Size((Get-GuiPx 524), (Get-GuiPx 40))
+    $lblMsg.Text = $message
+    $lblMsg.ForeColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
+    $lblMsg.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 12, [System.Drawing.FontStyle]::Bold)
+    $lblMsg.TextAlign = 'MiddleLeft'
+    $dlg.Controls.Add($lblMsg)
+
+    $lblHint = New-Object System.Windows.Forms.Label
+    $lblHint.Location = New-Object System.Drawing.Point((Get-GuiPx 18), (Get-GuiPx 96))
+    $lblHint.Size = New-Object System.Drawing.Size((Get-GuiPx 524), (Get-GuiPx 96))
+    $lblHint.Text = "  停止服务并退出  —  停止由管理器启动的服务后再关闭`n  仅退出 · 保留服务  —  只关闭管理器，服务继续运行`n  取消  —  返回，不关闭管理器"
+    $lblHint.ForeColor = [System.Drawing.Color]::FromArgb(147, 147, 170)
+    $lblHint.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
+    $dlg.Controls.Add($lblHint)
+
+    # 圆角按钮（与主界面同款 RskyCMS.UiButton / 同套配色）
+    $btnYes = New-Object RskyCMS.UiButton
+    $btnYes.Text = '停止服务并退出'
+    $btnYes.Size = New-Object System.Drawing.Size((Get-GuiPx 150), (Get-GuiPx 36))
+    $btnYes.Location = New-Object System.Drawing.Point((Get-GuiPx 122), (Get-GuiPx 238))
+    $btnYes.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5, [System.Drawing.FontStyle]::Bold)
+    $btnYes.CornerRadius = Get-GuiPx 6
+    $btnYes.BackColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
+    $btnYes.HoverColor = [System.Drawing.Color]::FromArgb(154, 130, 255)
+    $btnYes.PressColor = [System.Drawing.Color]::FromArgb(154, 130, 255)
+    $btnYes.BorderColor = [System.Drawing.Color]::FromArgb(137, 110, 255)
+    $btnYes.BorderWidth = 0
+    $btnYes.MainTextColor = [System.Drawing.Color]::White
+    $btnYes.SubTextColor = [System.Drawing.Color]::FromArgb(222, 217, 255)
+    $btnYes.Add_Click({ $script:ExitChoice = 'yes'; $dlg.Close() })
+    $dlg.Controls.Add($btnYes)
+
+    $btnNo = New-Object RskyCMS.UiButton
+    $btnNo.Text = '仅退出 · 保留服务'
+    $btnNo.Size = New-Object System.Drawing.Size((Get-GuiPx 170), (Get-GuiPx 36))
+    $btnNo.Location = New-Object System.Drawing.Point((Get-GuiPx 282), (Get-GuiPx 238))
+    $btnNo.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5, [System.Drawing.FontStyle]::Bold)
+    $btnNo.CornerRadius = Get-GuiPx 6
+    $btnNo.BackColor = [System.Drawing.Color]::FromArgb(37, 37, 60)
+    $btnNo.HoverColor = [System.Drawing.Color]::FromArgb(51, 51, 80)
+    $btnNo.PressColor = [System.Drawing.Color]::FromArgb(60, 60, 92)
+    $btnNo.BorderColor = [System.Drawing.Color]::FromArgb(58, 58, 88)
+    $btnNo.BorderWidth = 0
+    $btnNo.MainTextColor = [System.Drawing.Color]::FromArgb(220, 220, 235)
+    $btnNo.SubTextColor = [System.Drawing.Color]::FromArgb(140, 140, 168)
+    $btnNo.Add_Click({ $script:ExitChoice = 'no'; $dlg.Close() })
+    $dlg.Controls.Add($btnNo)
+
+    $btnCancel = New-Object RskyCMS.UiButton
+    $btnCancel.Text = '取消'
+    $btnCancel.Size = New-Object System.Drawing.Size((Get-GuiPx 80), (Get-GuiPx 36))
+    $btnCancel.Location = New-Object System.Drawing.Point((Get-GuiPx 462), (Get-GuiPx 238))
+    $btnCancel.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5, [System.Drawing.FontStyle]::Bold)
+    $btnCancel.CornerRadius = Get-GuiPx 6
+    $btnCancel.BackColor = [System.Drawing.Color]::FromArgb(30, 30, 48)
+    $btnCancel.HoverColor = [System.Drawing.Color]::FromArgb(37, 37, 60)
+    $btnCancel.PressColor = [System.Drawing.Color]::FromArgb(51, 51, 80)
+    $btnCancel.BorderColor = [System.Drawing.Color]::FromArgb(58, 58, 88)
+    $btnCancel.BorderWidth = 1
+    $btnCancel.MainTextColor = [System.Drawing.Color]::FromArgb(147, 147, 170)
+    $btnCancel.SubTextColor = [System.Drawing.Color]::FromArgb(110, 110, 140)
+    $btnCancel.Add_Click({ $script:ExitChoice = 'cancel'; $dlg.Close() })
+    $dlg.Controls.Add($btnCancel)
+
+    # UiButton 不实现 IButtonControl，CancelButton 不能用；改为 KeyDown 处理 Esc
+    $dlg.KeyPreview = $true
+    $dlg.Add_KeyDown({
+        param($s, $e)
+        if ($e.KeyCode -eq [System.Windows.Forms.Keys]::Escape) { $script:ExitChoice = 'cancel'; $dlg.Close() }
+    })
+    Set-DarkTitleBar $dlg
+
+    if ($OwnerForm) {
+        $dlg.StartPosition = 'Manual'
+        $dlg.Location = New-Object System.Drawing.Point(
+            [int]($OwnerForm.Location.X + (($OwnerForm.Width - $dlg.Width) / 2)),
+            [int]($OwnerForm.Location.Y + (($OwnerForm.Height - $dlg.Height) / 2)))
+        [void]$dlg.ShowDialog($OwnerForm)
+    } else { [void]$dlg.ShowDialog() }
+    return $script:ExitChoice
+}
+
 function Show-UsageDialog {
     param($OwnerForm)
     $path = $script:UsageDocPath
@@ -2658,13 +2768,9 @@ function Show-LauncherGui {
             $form.Close()
             return
         }
-        $r = [System.Windows.Forms.MessageBox]::Show(
-            "是否同时停止由管理器启动的服务？`n`n是 = 停止服务后退出`n否 = 仅关闭管理器（服务保持运行）`n取消 = 返回",
-            $script:AppTitle,
-            [System.Windows.Forms.MessageBoxButtons]::YesNoCancel,
-            [System.Windows.Forms.MessageBoxIcon]::Question)
-        if ($r -eq [System.Windows.Forms.DialogResult]::Cancel) { return }
-        if ($r -eq [System.Windows.Forms.DialogResult]::Yes) {
+        $r = Show-ExitChoiceDialog $form '是否同时停止由管理器启动的服务？'
+        if ($r -eq 'cancel') { return }
+        if ($r -eq 'yes') {
             $c = Read-Config
             $script:ManagedPorts = @($c.services | ForEach-Object { [int]$_.port }); Update-CloseGuardPorts
             Stop-ManagedServices
@@ -2700,14 +2806,9 @@ function Show-LauncherGui {
         param($sender, $e)
         if ($script:GuiSkipClosePrompt) { $script:GuiSkipClosePrompt = $false; return }
         if ($e.CloseReason -eq [System.Windows.Forms.CloseReason]::UserClosing -and (Test-AnyManagedPortRunning)) {
-            $r = [System.Windows.Forms.MessageBox]::Show(
-                "检测到项目服务仍在运行。`n`n是(Y)：退出并停止运行中的项目服务`n否(N)：退出但保留服务`n取消：不关闭启动器",
-                $script:AppTitle,
-                [System.Windows.Forms.MessageBoxButtons]::YesNoCancel,
-                [System.Windows.Forms.MessageBoxIcon]::Question,
-                [System.Windows.Forms.MessageBoxDefaultButton]::Button3)
-            if ($r -eq [System.Windows.Forms.DialogResult]::Cancel) { $e.Cancel = $true; return }
-            if ($r -eq [System.Windows.Forms.DialogResult]::Yes) { Stop-ManagedServices }
+            $r = Show-ExitChoiceDialog $sender '检测到项目服务仍在运行。'
+            if ($r -eq 'cancel') { $e.Cancel = $true; return }
+            if ($r -eq 'yes') { Stop-ManagedServices }
         }
     })
 
