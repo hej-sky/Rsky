@@ -4,6 +4,17 @@
 
 ## 更新日志
 
+### v3.9.6 (2026-12-18)
+
+**开发管理器通用化（配置驱动，可复用到其他项目）：**
+
+- 新增项目档案 `tool/dev-launcher/project-config.json`（入库）：项目名、项目根、图标、PATH 自愈工具清单、子站分组、默认服务 / 打包任务 / 备份设置，全部由它驱动；脚本内不再写死 RskyCMS 品牌、服务清单与 12 项子站默认表
+- 新增 `dev-manager.ps1 -Init`：在新项目目录一键生成 `project-config.json` / `sites-config.json` 模板（不覆盖已有文件）
+- 通用化改造：窗口/弹窗/任务栏/临时文件名/备份默认值改读配置；单实例锁按项目根目录区分（不同项目可同时运行）；`sites-config.json` 不可用时按当前服务清单自动生成 `http://localhost:{port}` 临时入口；`pathHeal` 未配置时不再全盘扫描 PATH（启动更快）；目录定位改用标志文件判断（不再依赖 backend/admin/frontend 子目录）；`build-exe.ps1` 读项目档案定项目名/图标/项目根；`start-all.vbs` 启动失败提示改为通用文案并兼容脚本放项目根
+- 修复通用场景下的旧配置兼容问题：空数组/空字符串字段被误判"缺失"后 Add-Member 报成员已存在；dev-config.json 的 services 为空时报错文案
+- README / tool/README / 项目结构文档同步「通用化：在其他项目中使用」说明；dev-manager.exe 重编译至 v1.2.9
+
+### v3.9.5 (2026-12-18)
 ### v3.9.5 (2026-12-18)
 
 **开发管理器子站导航：**

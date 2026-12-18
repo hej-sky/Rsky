@@ -1,0 +1,91 @@
+{
+  "_说明": "项目档案（dev-manager 通用化配置）：换项目只改本文件（或运行 dev-manager.ps1 -Init 生成模板）。字段：projectName 窗口/提示中显示的项目名；projectRoot 相对本目录的项目根路径；icon 窗口/任务栏图标（相对本目录，缺省 dev-manager.ico）；pathHeal 启动时自动补 PATH 的工具清单（php/composer/node/npm，不需要就写 []，配置了才会去扫描全盘，会拖慢启动）；siteGroups 子站弹窗的分组顺序与标题（键名供 sites-config.json 的 group 引用，多余未知分组归入 other）；defaults 首次生成 dev-config.json（个人本机配置，不入库）时用的默认服务 / 打包任务 / 备份设置。",
+  "projectName": "RskyCMS",
+  "projectRoot": "..\\..",
+  "icon": "dev-manager.ico",
+  "pathHeal": ["php", "composer", "node", "npm"],
+  "siteGroups": [
+    { "key": "api", "label": "API 服务（后端 8000）" },
+    { "key": "admin", "label": "后台管理" },
+    { "key": "frontend", "label": "前端展示" },
+    { "key": "other", "label": "其他页面（微信端 / 原生视图）" }
+  ],
+  "defaults": {
+    "services": [
+      {
+        "key": "backend",
+        "name": "后端 API",
+        "dir": "backend",
+        "port": 8000,
+        "startCmd": "php think run -p {port}",
+        "upgradeCmd": "composer update --no-interaction",
+        "depsCheck": "vendor/autoload.php",
+        "depsInstall": "composer install",
+        "startDefault": true
+      },
+      {
+        "key": "admin",
+        "name": "后台管理",
+        "dir": "admin",
+        "port": 5173,
+        "startCmd": "npm run dev -- --port {port}",
+        "upgradeCmd": "npm update",
+        "depsCheck": "node_modules",
+        "depsInstall": "npm ci",
+        "startDefault": true
+      },
+      {
+        "key": "frontend",
+        "name": "前台展示",
+        "dir": "frontend",
+        "port": 5174,
+        "startCmd": "npm run dev -- --port {port}",
+        "upgradeCmd": "npm update",
+        "depsCheck": "node_modules",
+        "depsInstall": "npm ci",
+        "startDefault": true
+      },
+      {
+        "key": "miniapp-h5-dev",
+        "name": "小程序H5(开发)",
+        "dir": "miniprogram",
+        "port": 5175,
+        "startCmd": "npm run dev:h5",
+        "upgradeCmd": "npm update",
+        "depsCheck": "node_modules",
+        "depsInstall": "npm ci",
+        "startDefault": false
+      }
+    ],
+    "builds": [
+      {
+        "key": "miniapp-h5",
+        "name": "小程序H5包",
+        "dir": "miniprogram",
+        "cmd": "npm run build:h5",
+        "output": "miniprogram/dist/build/h5",
+        "deployTo": "backend/public/h5-mini"
+      },
+      {
+        "key": "admin",
+        "name": "后台管理包",
+        "dir": "admin",
+        "cmd": "npm run build:prod",
+        "output": "admin/dist"
+      },
+      {
+        "key": "frontend",
+        "name": "前台展示包",
+        "dir": "frontend",
+        "cmd": "npm run build:prod",
+        "output": "frontend/dist"
+      }
+    ],
+    "backup": {
+      "sourceDir": "{projectRoot}",
+      "targetRoot": "W:\\RskyCMS",
+      "exclude": [".git", ".idea", "node_modules", ".cargo", ".backup", ".arts", ".codeartsdoer", ".screenshots", ".security", ".tool", ".trae", ".loomy-browser-downloads"],
+      "useTimestamp": true
+    }
+  }
+}

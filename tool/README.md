@@ -605,10 +605,12 @@ tool/
 │   ├── README.md
 │   ├── rename_cms.py                      # Python主脚本
 │   └── rename_cms.bat                     # Windows批处理入口
-├── dev-launcher/                          # 开发管理器核心（交互式，推荐）
+├── dev-launcher/                          # 开发管理器核心（交互式，推荐；通用化可复用）
 │   ├── README.md
-│   ├── dev-manager.ps1                    # PowerShell 核心逻辑
-│   └── dev-config.json                    # 可自定义端口/命令/默认启动项
+│   ├── dev-manager.ps1                    # PowerShell 核心逻辑（通用，配置驱动）
+│   ├── project-config.json                # 项目档案：项目名/图标/分组/默认服务·打包·备份（换项目只改它，入库）
+│   ├── dev-config.json                    # 本机个人配置（不入库，缺失时按项目档案自动生成）
+│   └── sites-config.json                  # 子站导航清单（入库，可自行增删）
 ├── start-dev/                             # 开发环境启动工具（旧）
 │   ├── start-dev.bat                      # Windows版本
 │   ├── start-dev.py                       # Python跨平台版本

@@ -1,14 +1,16 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-  RskyCMS 开发管理器：按配置启动 / 停止 / 升级前后端服务。
+  通用开发管理器：按配置启动 / 停止 / 升级开发服务，配置化适配任意项目。
 .DESCRIPTION
   纯 PowerShell 5.1 实现，无第三方依赖。
   -Gui 使用 WinForms 图形界面（关闭按钮可弹窗选择，推荐）；不带参数时为原控制台菜单。
-  配置文件与本脚本同目录的 dev-config.json；子站清单在同目录 sites-config.json（弹窗/主页快速访问/控制台 S 菜单共用，改完重开弹窗即生效）。
+  -Init 在当前目录生成通用化配置模板（project-config.json / sites-config.json）。
+  项目档案 project-config.json：项目名 / 项目根 / 图标 / 站点分组 / 默认服务·打包·备份 / PATH 自愈清单 —— 换项目只改它。
+  本机配置 dev-config.json（首次由项目档案自动生成，不入库）；子站清单 sites-config.json（弹窗/主页快速访问/控制台 S 菜单共用，改完重开弹窗即生效）。
   服务可按配置以后台无窗口 / 最小化窗口 / 可见窗口方式启动；后台模式写入 logs/ 日志。
 #>
-param([switch]$Gui, [switch]$NoHide)
+param([switch]$Gui, [switch]$NoHide, [switch]$Init)
 
 # PS2EXE 编译产物（存在内置变量 $ScriptRoot）没有控制台：必须强制 GUI 模式，
 # 否则控制台菜单的 Read-Host/Write-Host 会被 PS2EXE 转成消息框连环弹窗
@@ -18,6 +20,102 @@ $script:GuiMode = [bool]$Gui
 $script:UiOutput = $null
 $script:PendingOutput = @()
 $ErrorActionPreference = 'Stop'
+
+# ---------- 路径 + 项目档案（project-config.json，通用化核心） ----------
+# 目录定位：PS2EXE 编译后 $MyInvocation 失效，编译环境使用其内置的 $ScriptRoot 变量。
+# exe/脚本可放在 dev-launcher 目录或项目根目录：按所在目录能否找到标志文件自动定位。
+$launcherMarkers = @('project-config.json', 'dev-config.json', 'sites-config.json', 'dev-manager.ps1')
+$scriptDirCandidate = if ($ScriptRoot) { $ScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
+$ScriptDir = $scriptDirCandidate
+if (@($launcherMarkers | Where-Object { Test-Path (Join-Path $scriptDirCandidate $_) }).Count -eq 0) {
+    $subDir = Join-Path $scriptDirCandidate 'tool\dev-launcher'
+    if (@($launcherMarkers | Where-Object { Test-Path (Join-Path $subDir $_) }).Count -gt 0) { $ScriptDir = $subDir }
+}
+$ProjectConfigPath = Join-Path $ScriptDir 'project-config.json'
+$ConfigPath = Join-Path $ScriptDir 'dev-config.json'
+$SitesConfigPath = Join-Path $ScriptDir 'sites-config.json'
+$LogDir = Join-Path $ScriptDir 'logs'
+
+# 项目档案读取：换项目只需改 project-config.json（或 dev-manager.ps1 -Init 生成模板）。
+# 解析失败 / 缺文件时不阻断：按通用默认运行（项目名取项目根目录名）。
+$script:ProjectInfo = $null
+if (Test-Path $ProjectConfigPath) {
+    try { $script:ProjectInfo = Get-Content -Path $ProjectConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json }
+    catch { Write-Host "  [!] project-config.json 解析失败，已按通用默认运行：$($_.Exception.Message)" -ForegroundColor Yellow }
+}
+if (-not $script:ProjectInfo) { $script:ProjectInfo = [pscustomobject]@{} }
+
+# ProjectRoot 定位：优先 project-config.json 的 projectRoot（相对本目录）；未配置时按目录名推断
+$resolvedRoot = $null
+if ($script:ProjectInfo.PSObject.Properties['projectRoot'] -and $script:ProjectInfo.projectRoot) {
+    $cand = Join-Path $ScriptDir ([string]$script:ProjectInfo.projectRoot)
+    if (Test-Path -LiteralPath $cand) { $resolvedRoot = (Resolve-Path -LiteralPath $cand).Path }
+}
+if (-not $resolvedRoot) {
+    if ((Split-Path -Leaf $ScriptDir) -eq 'dev-launcher') {
+        $cand = Join-Path $ScriptDir '..\..'
+        if (Test-Path -LiteralPath $cand) { $resolvedRoot = (Resolve-Path -LiteralPath $cand).Path }
+    }
+}
+if (-not $resolvedRoot) { $resolvedRoot = (Resolve-Path -LiteralPath $ScriptDir).Path }
+$ProjectRoot = $resolvedRoot
+
+# 项目名/窗口标题：projectName 缺省用项目根目录名；全脚本不再写死项目品牌
+$script:ProjectName = ''
+if ($script:ProjectInfo.PSObject.Properties['projectName'] -and $script:ProjectInfo.projectName) { $script:ProjectName = [string]$script:ProjectInfo.projectName }
+if (-not $script:ProjectName) { $script:ProjectName = Split-Path -Leaf $ProjectRoot }
+$script:AppTitle = "$($script:ProjectName) 开发管理器"
+
+# ---------- -Init：为当前目录生成通用化配置模板（项目档案 + 子站清单；已存在的文件不覆盖） ----------
+if ($Init) {
+    $projRelJson = '.'
+    if ((Split-Path -Leaf $ScriptDir) -eq 'dev-launcher') { $projRelJson = '..\\..' }
+    $enc = New-Object System.Text.UTF8Encoding($false)
+    $wrote = @()
+    if (-not (Test-Path $ProjectConfigPath)) {
+        $tpl = @"
+{
+  "_说明": "项目档案（dev-manager 通用化配置）：换项目只改本文件。projectName 窗口/提示中显示的项目名；projectRoot 相对本目录的项目根路径；icon 窗口/任务栏图标（可留 dev-manager.ico）；pathHeal 启动时自动补 PATH 的工具清单（php/composer/node/npm，不需要就 []，配了才会全盘扫描）；siteGroups 子站弹窗分组顺序与标题；defaults 首次生成 dev-config.json（个人本机配置，不入库）时用的默认服务 / 打包任务 / 备份设置。",
+  "projectName": "$($script:ProjectName)",
+  "projectRoot": "$projRelJson",
+  "icon": "dev-manager.ico",
+  "pathHeal": [],
+  "siteGroups": [
+    { "key": "local", "label": "本地服务" },
+    { "key": "other", "label": "其他" }
+  ],
+  "defaults": {
+    "services": [
+      { "key": "web", "name": "前端开发", "dir": ".", "port": 3000, "startCmd": "npm run dev -- --port {port}", "upgradeCmd": "npm update", "depsCheck": "node_modules", "depsInstall": "npm ci", "startDefault": true }
+    ],
+    "builds": [],
+    "backup": { "sourceDir": "{projectRoot}", "targetRoot": "", "exclude": [".git", "node_modules"], "useTimestamp": true }
+  }
+}
+"@
+        [System.IO.File]::WriteAllText($ProjectConfigPath, $tpl, $enc)
+        $wrote += $ProjectConfigPath
+    }
+    if (-not (Test-Path $SitesConfigPath)) {
+        $tpl2 = @"
+{
+  "_说明": "子站导航清单（dev-manager 弹窗 / 主页快速访问 / 控制台 S 菜单共用；改完保存重开弹窗即生效）。key 必填唯一；name/url 必填（url 需 http(s):// 开头）；group 对应 project-config.json 的 siteGroups（未知分组归 other）；port 填了才显示运行状态点；favorite=true 进主页快速访问（最多前 4 条）；enabled=false 临时隐藏。",
+  "sites": [
+    { "key": "web", "name": "前端开发", "url": "http://localhost:3000", "group": "local", "port": 3000, "favorite": true, "enabled": true }
+  ]
+}
+"@
+        [System.IO.File]::WriteAllText($SitesConfigPath, $tpl2, $enc)
+        $wrote += $SitesConfigPath
+    }
+    Write-Host ''
+    Write-Host "  [$($script:ProjectName)] 通用化配置初始化完成" -ForegroundColor Cyan
+    if ($wrote.Count -gt 0) { Write-Host ("  已生成模板：{0}" -f ($wrote -join '、')) -ForegroundColor Green }
+    else { Write-Host '  配置文件已存在，未覆盖' -ForegroundColor DarkGray }
+    Write-Host '  后续：改 project-config.json 的 defaults.services / siteGroups 为实际项目配置，再改 sites-config.json 的站点清单' -ForegroundColor DarkGray
+    Write-Host '  然后双击 dev-manager.exe（或运行 dev-manager.ps1 -Gui）即可使用；dev-config.json 首次会自动生成' -ForegroundColor DarkGray
+    exit 0
+}
 
 # ---------- 环境变量去重：存在大小写不同的重复项（如 HTTPS_PROXY 与 https_proxy 并存）时，
 # Start-Process 构建子进程环境字典会抛"已添加项"异常导致服务无法启动。静默去重（保留每组首项）----------
@@ -41,10 +139,13 @@ try {
 } catch { }
 
 # ---------- 单实例检测：检测到已运行则提示后退出 ----------
+# 互斥锁按项目根路径区分：同一项目只能开一个窗口；不同项目（不同目录）可同时运行
 $script:SingleInstanceMutex = $null
 $mutexCreatedNew = $false
 try {
-    $script:SingleInstanceMutex = New-Object System.Threading.Mutex($true, 'Local\RskyCMS_DevManager', [ref]$mutexCreatedNew)
+    $mutexSuffix = $ProjectRoot.ToLowerInvariant() -replace '[^a-z0-9]', '_'
+    if ($mutexSuffix.Length -gt 180) { $mutexSuffix = $mutexSuffix.Substring(0, 180) }
+    $script:SingleInstanceMutex = New-Object System.Threading.Mutex($true, ("Local\DevManager_" + $mutexSuffix), [ref]$mutexCreatedNew)
 } catch {
     # Mutex 创建失败（权限受限等）不阻断启动
     $mutexCreatedNew = $true
@@ -52,7 +153,7 @@ try {
 if (-not $mutexCreatedNew) {
     if ($script:GuiMode) {
         Add-Type -AssemblyName System.Windows.Forms
-        [void][System.Windows.Forms.MessageBox]::Show('RskyCMS 开发管理器已在运行，请先关闭已有窗口后再执行。', 'RskyCMS 开发管理器', 'OK', 'Warning')
+        [void][System.Windows.Forms.MessageBox]::Show("$($script:AppTitle)已在运行，请先关闭已有窗口后再执行。", $script:AppTitle, 'OK', 'Warning')
     } else {
         Write-Host '  检测到开发管理器已在运行，请先关闭后再执行。' -ForegroundColor Yellow
     }
@@ -269,34 +370,6 @@ namespace RskyCMS
 $script:GuiScale = 1.0
 function Get-GuiPx([double]$v) { [int][Math]::Round($v * $script:GuiScale) }
 
-# ---------- 路径 ----------
-# PS2EXE 编译后 $MyInvocation 失效，编译环境使用其内置的 $ScriptRoot 变量。
-# exe 可放在 dev-launcher 目录或项目根目录：按 exe 目录下能否找到 dev-config.json 自动定位。
-if ($ScriptRoot) {
-    if (Test-Path (Join-Path $ScriptRoot 'dev-config.json')) {
-        $ScriptDir = $ScriptRoot
-    } elseif (Test-Path (Join-Path $ScriptRoot 'tool\dev-launcher\dev-config.json')) {
-        $ScriptDir = Join-Path $ScriptRoot 'tool\dev-launcher'
-    } else {
-        $ScriptDir = $ScriptRoot
-    }
-} else {
-    $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-}
-# ProjectRoot 定位：exe/脚本可能在 tool\dev-launcher 里，也可能已放到项目根目录。
-# 判断依据：$ScriptDir 自身是否就是项目根（同时含 backend / admin / frontend 子目录）。
-# 是则直接用它，否则退回上一级两级（tool\dev-launcher -> 项目根）。
-if ((Test-Path (Join-Path $ScriptDir 'backend')) -and
-    (Test-Path (Join-Path $ScriptDir 'admin')) -and
-    (Test-Path (Join-Path $ScriptDir 'frontend'))) {
-    $ProjectRoot = (Resolve-Path $ScriptDir).Path
-} else {
-    $ProjectRoot = (Resolve-Path (Join-Path $ScriptDir '..\..')).Path
-}
-$ConfigPath = Join-Path $ScriptDir 'dev-config.json'
-$SitesConfigPath = Join-Path $ScriptDir 'sites-config.json'
-$LogDir = Join-Path $ScriptDir 'logs'
-
 # ---------- PATH 自愈：FlyEnv 等集成环境装的 PHP/Node/Composer 常不在系统 PATH，双击 exe 时找不到。
 # 遍历所有固定盘符查找（不假设 FlyEnv 在 C 盘），只补当前进程 PATH，不改系统环境变量。----------
 function Add-ToolToPath {
@@ -317,22 +390,31 @@ function Add-ToolToPath {
     else { $best = $candidates | Sort-Object { $_.FullName.Length } | Select-Object -First 1 }
     $env:Path = (Split-Path -Parent $best.FullName) + ';' + $env:Path
 }
-# PHP：优先 8.x 高版本（ThinkPHP/composer 要求 8.0+），php 需在 PATH 供 composer.bat 内部调用
-$phpRank = {
-    param($p)
-    $m = [regex]::Match($p.FullName, 'php-?(\d+)\.(\d+)')
-    if ($m.Success) { [int]$m.Groups[1].Value * 100 + [int]$m.Groups[2].Value } else { 0 }
+# 哪些工具需要 PATH 自愈由 project-config.json 的 pathHeal 决定（未配置则一个都不扫，避免全盘搜索拖慢启动）
+$script:PathHeal = @()
+if ($script:ProjectInfo.PSObject.Properties['pathHeal'] -and $script:ProjectInfo.pathHeal) {
+    $script:PathHeal = @($script:ProjectInfo.pathHeal | ForEach-Object { ([string]$_).ToLowerInvariant() })
 }
-Add-ToolToPath -ExeName 'php.exe' -SubDirs @('FlyEnv\FlyEnv-Data\app', 'php', 'php\php-8*', 'Program Files\php') -Rank $phpRank
-Add-ToolToPath -ExeName 'composer.bat' -SubDirs @('FlyEnv\FlyEnv-Data\env\composer')
-# 修复(2026-12-17): node/npm 若由 FlyEnv 等集成环境安装且不在 PATH，预检会误报缺失，这里一并自愈
-$nodeRank = {
-    param($p)
-    $m = [regex]::Match($p.FullName, 'node[\\/]?v?(\d+)\.(\d+)')
-    if ($m.Success) { [int]$m.Groups[1].Value * 100 + [int]$m.Groups[2].Value } else { 0 }
+if ($script:PathHeal -contains 'php') {
+    # PHP：优先 8.x 高版本（ThinkPHP/composer 要求 8.0+），php 需在 PATH 供 composer.bat 内部调用
+    $phpRank = {
+        param($p)
+        $m = [regex]::Match($p.FullName, 'php-?(\d+)\.(\d+)')
+        if ($m.Success) { [int]$m.Groups[1].Value * 100 + [int]$m.Groups[2].Value } else { 0 }
+    }
+    Add-ToolToPath -ExeName 'php.exe' -SubDirs @('FlyEnv\FlyEnv-Data\app', 'php', 'php\php-8*', 'Program Files\php') -Rank $phpRank
+    Add-ToolToPath -ExeName 'composer.bat' -SubDirs @('FlyEnv\FlyEnv-Data\env\composer')
 }
-Add-ToolToPath -ExeName 'node.exe' -SubDirs @('FlyEnv\FlyEnv-Data\env', 'FlyEnv\FlyEnv-Data\app', 'nodejs', 'Program Files\nodejs') -Rank $nodeRank
-Add-ToolToPath -ExeName 'npm.cmd' -SubDirs @('FlyEnv\FlyEnv-Data\env', 'FlyEnv\FlyEnv-Data\app', 'nodejs', 'Program Files\nodejs')
+if ($script:PathHeal -contains 'node') {
+    # node/npm 若由 FlyEnv 等集成环境安装且不在 PATH，预检会误报缺失，这里一并自愈
+    $nodeRank = {
+        param($p)
+        $m = [regex]::Match($p.FullName, 'node[\\/]?v?(\d+)\.(\d+)')
+        if ($m.Success) { [int]$m.Groups[1].Value * 100 + [int]$m.Groups[2].Value } else { 0 }
+    }
+    Add-ToolToPath -ExeName 'node.exe' -SubDirs @('FlyEnv\FlyEnv-Data\env', 'FlyEnv\FlyEnv-Data\app', 'nodejs', 'Program Files\nodejs') -Rank $nodeRank
+    Add-ToolToPath -ExeName 'npm.cmd' -SubDirs @('FlyEnv\FlyEnv-Data\env', 'FlyEnv\FlyEnv-Data\app', 'nodejs', 'Program Files\nodejs')
+}
 # ---------- GUI 日志颜色映射（协调的暗色色板） ----------
 function Get-UiConsoleColor([string]$name) {
     switch ($name) {
@@ -374,11 +456,17 @@ namespace RskyCMS
         private static Thread _dialogThread;
         private static int[] _ports = new int[0];
         private static string _logPath = "";
+        private static string _appTitle = "开发管理器";
         public static bool Registered { get; private set; }
 
         public static void SetLogPath(string path)
         {
             _logPath = path ?? "";
+        }
+
+        public static void SetAppTitle(string title)
+        {
+            _appTitle = string.IsNullOrEmpty(title) ? "开发管理器" : title;
         }
 
         public static void Register()
@@ -428,7 +516,7 @@ namespace RskyCMS
                         "是(Y)：退出并停止运行中的项目服务\n" +
                         "否(N)：仅退出启动器，保留服务\n" +
                         "取消：不关闭启动器",
-                        "RskyCMS 开发管理器",
+                        _appTitle,
                         MessageBoxButtons.YesNoCancel,
                         MessageBoxIcon.Question,
                         MessageBoxDefaultButton.Button3);
@@ -517,6 +605,7 @@ namespace RskyCMS
 }
 if ('RskyCMS.CloseGuard' -as [type]) {
     [RskyCMS.CloseGuard]::SetLogPath((Join-Path $ScriptDir 'close-guard.log'))
+    [RskyCMS.CloseGuard]::SetAppTitle($script:AppTitle)
     [RskyCMS.CloseGuard]::Register()
     [RskyCMS.CloseGuard]::SetPorts([int[]]@())
     if ([RskyCMS.CloseGuard]::Registered) {
@@ -528,27 +617,30 @@ if ('RskyCMS.CloseGuard' -as [type]) {
     Write-Host '  [!] 关闭按钮弹窗不可用，点 X 将直接退出' -ForegroundColor Yellow
 }
 
-# ---------- 默认配置（配置损坏时的兜底） ----------
+# ---------- 默认配置（dev-config.json 缺失/损坏时的兜底，内容来自项目档案 project-config.json 的 defaults） ----------
+# 通用兜底：没有项目档案时界面仍可启动，但服务/打包为空 —— 需先在 project-config.json 配好 defaults（或 -Init 生成模板）。
 $DefaultConfig = @{
     version = 2
     launchMode = 'hidden'
-    builds = @(
-        @{ key='miniapp-h5'; name='小程序H5包'; dir='miniprogram'; cmd='npm run build:h5'; output='miniprogram/dist/build/h5'; deployTo='backend/public/h5-mini' },
-        @{ key='admin'; name='后台管理包'; dir='admin'; cmd='npm run build:prod'; output='admin/dist' },
-        @{ key='frontend'; name='前台展示包'; dir='frontend'; cmd='npm run build:prod'; output='frontend/dist' }
-    )
+    builds = @()
     backup = @{
         sourceDir = '{projectRoot}'
-        targetRoot = 'W:\RskyCMS'
-        exclude = @('.git', '.idea', 'node_modules', '.cargo', '.backup', '.arts', '.codeartsdoer', '.screenshots', '.security', '.tool', '.trae', '.loomy-browser-downloads')
+        targetRoot = ''
+        exclude = @('.git', 'node_modules', '.backup')
         useTimestamp = $true
     }
-    services = @(
-        @{ key='backend';  name='后端 API'; dir='backend';  port=8000; startCmd='php think run -p {port}';      upgradeCmd='composer update --no-interaction'; depsCheck='vendor/autoload.php'; depsInstall='composer install'; startDefault=$true },
-        @{ key='admin';    name='后台管理'; dir='admin';    port=5173; startCmd='npm run dev -- --port {port}'; upgradeCmd='npm update'; depsCheck='node_modules'; depsInstall='npm ci'; startDefault=$true },
-        @{ key='frontend'; name='前台展示'; dir='frontend'; port=5174; startCmd='npm run dev -- --port {port}'; upgradeCmd='npm update'; depsCheck='node_modules'; depsInstall='npm ci'; startDefault=$true },
-        @{ key='miniapp-h5-dev'; name='小程序H5(开发)'; dir='miniprogram'; port=5175; startCmd='npm run dev:h5'; upgradeCmd='npm update'; depsCheck='node_modules'; depsInstall='npm ci'; startDefault=$false }
-    )
+    services = @()
+}
+if ($script:ProjectInfo.PSObject.Properties['defaults'] -and $script:ProjectInfo.defaults) {
+    $pd = $script:ProjectInfo.defaults
+    if ($pd.services) { $DefaultConfig.services = @($pd.services) }
+    if ($pd.builds) { $DefaultConfig.builds = @($pd.builds) }
+    if ($pd.backup) {
+        if ($pd.backup.sourceDir) { $DefaultConfig.backup.sourceDir = [string]$pd.backup.sourceDir }
+        if ($pd.backup.PSObject.Properties['targetRoot'] -and $null -ne $pd.backup.targetRoot) { $DefaultConfig.backup.targetRoot = [string]$pd.backup.targetRoot }
+        if ($pd.backup.exclude) { $DefaultConfig.backup.exclude = @($pd.backup.exclude) }
+        if ($null -ne $pd.backup.useTimestamp) { $DefaultConfig.backup.useTimestamp = [bool]$pd.backup.useTimestamp }
+    }
 }
 
 # ---------- 工具函数 ----------
@@ -560,26 +652,19 @@ function Read-Config {
     try {
         $raw = Get-Content -Path $ConfigPath -Raw -Encoding UTF8
         $cfg = $raw | ConvertFrom-Json
-        if (-not $cfg.services -or $cfg.services.Count -eq 0) { throw 'empty services' }
-        # 兼容旧配置：services 缺少 miniapp-h5-dev 时追加（旧配置文件自动获得新服务）
-        if (-not ($cfg.services | Where-Object { $_.key -eq 'miniapp-h5-dev' })) {
-            $miniSvc = $DefaultConfig.services | Where-Object { $_.key -eq 'miniapp-h5-dev' }
-            if ($miniSvc) { $cfg.services += $miniSvc }
-        }
-        # 兼容旧配置：缺少 builds 段时补默认值
-        if (-not $cfg.builds) {
-            $cfg | Add-Member -NotePropertyName builds -NotePropertyValue $DefaultConfig.builds
-        }
-        # 兼容旧配置：缺少 backup 段时补默认值
-        if (-not $cfg.backup) {
-            $cfg | Add-Member -NotePropertyName backup -NotePropertyValue $DefaultConfig.backup
+        if ($null -eq $cfg.services) { throw '缺少 services 配置' }
+        $cfg.services = @($cfg.services)
+        # 兼容旧配置：缺字段时补默认值（用属性存在性判断，避免已有空数组/空字符串时 Add-Member 报"成员已存在"）
+        if (-not $cfg.PSObject.Properties['builds']) { $cfg | Add-Member -NotePropertyName builds -NotePropertyValue $DefaultConfig.builds }
+        if (-not $cfg.PSObject.Properties['backup'] -or $null -eq $cfg.backup) {
+            $cfg | Add-Member -NotePropertyName backup -NotePropertyValue $DefaultConfig.backup -Force
         } else {
-            if (-not $cfg.backup.sourceDir)    { $cfg.backup | Add-Member -NotePropertyName sourceDir -NotePropertyValue '{projectRoot}' }
-            if (-not $cfg.backup.targetRoot)   { $cfg.backup | Add-Member -NotePropertyName targetRoot -NotePropertyValue 'W:\RskyCMS' }
-            if (-not $cfg.backup.exclude)      { $cfg.backup | Add-Member -NotePropertyName exclude -NotePropertyValue $DefaultConfig.backup.exclude }
-            if ($null -eq $cfg.backup.useTimestamp) { $cfg.backup | Add-Member -NotePropertyName useTimestamp -NotePropertyValue $true }
+            if (-not $cfg.backup.PSObject.Properties['sourceDir'])    { $cfg.backup | Add-Member -NotePropertyName sourceDir -NotePropertyValue '{projectRoot}' }
+            if (-not $cfg.backup.PSObject.Properties['targetRoot'])   { $cfg.backup | Add-Member -NotePropertyName targetRoot -NotePropertyValue $DefaultConfig.backup.targetRoot }
+            if (-not $cfg.backup.PSObject.Properties['exclude'])      { $cfg.backup | Add-Member -NotePropertyName exclude -NotePropertyValue $DefaultConfig.backup.exclude }
+            if (-not $cfg.backup.PSObject.Properties['useTimestamp']) { $cfg.backup | Add-Member -NotePropertyName useTimestamp -NotePropertyValue $true }
         }
-        if (-not ($cfg.PSObject.Properties['launchMode'])) { $cfg | Add-Member -NotePropertyName launchMode -NotePropertyValue 'hidden' }
+        if (-not $cfg.PSObject.Properties['launchMode']) { $cfg | Add-Member -NotePropertyName launchMode -NotePropertyValue 'hidden' }
         return $cfg
     } catch {
         Write-Host "  [!] 配置文件解析失败，已恢复默认配置：$($_.Exception.Message)" -ForegroundColor Yellow
@@ -599,34 +684,44 @@ function Save-Config($cfg) {
 }
 
 # ---------- 子站导航配置（sites-config.json，只读不写，改完重开弹窗即生效） ----------
-# 弹窗/主页快速访问/控制台 S 菜单共用同一份数据源；解析失败时回退内置默认清单，保证功能不瘫痪。
-$script:SiteGroupOrder = @('api', 'admin', 'frontend', 'other')
-$script:SiteGroupLabels = @{
-    api      = 'API 服务（后端 8000）'
-    admin    = '后台管理'
-    frontend = '前端展示'
-    other    = '其他页面（微信端 / 原生视图）'
+# 弹窗/主页快速访问/控制台 S 菜单共用同一份数据源；解析失败时按当前服务清单生成临时入口，保证功能不瘫痪。
+# 分组顺序与标题来自 project-config.json 的 siteGroups（未配置时只有 other 一组）；未知分组值统一归入 other
+$script:SiteGroupOrder = @('other')
+$script:SiteGroupLabels = @{ other = '其他' }
+if ($script:ProjectInfo.PSObject.Properties['siteGroups'] -and $script:ProjectInfo.siteGroups) {
+    $gOrder = @(); $gLabels = @{}
+    foreach ($g in @($script:ProjectInfo.siteGroups)) {
+        $gk = [string]$g.key
+        if (-not $gk) { continue }
+        $gOrder += $gk
+        $gLabels[$gk] = if ($g.label) { [string]$g.label } else { $gk }
+    }
+    if ($gOrder.Count -gt 0) { $script:SiteGroupOrder = $gOrder; $script:SiteGroupLabels = $gLabels }
+}
+if ($script:SiteGroupOrder -notcontains 'other') {
+    $script:SiteGroupOrder = @($script:SiteGroupOrder) + 'other'
+    if (-not $script:SiteGroupLabels.ContainsKey('other')) { $script:SiteGroupLabels['other'] = '其他' }
 }
 
+# 兜底清单：sites-config.json 不可用时，按当前服务配置自动生成基础入口（每个带端口的服务一条，分组 other）
 function Get-DefaultSites {
-    @(
-        [pscustomobject]@{ key='backend-api';    name='后端 API';              url='http://localhost:8000';              group='api';      port=8000; favorite=$true;  enabled=$true },
-        [pscustomobject]@{ key='api-frontend';   name='前台API';               url='http://localhost:8000/api/v1/';      group='api';      port=8000; favorite=$true;  enabled=$true },
-        [pscustomobject]@{ key='api-admin';      name='后台API';               url='http://localhost:8000/api/admin/v1/'; group='api';      port=8000; favorite=$true;  enabled=$true },
-        [pscustomobject]@{ key='admin-vite';     name='后台管理（Vite打包版）'; url='http://localhost:8000/admin/';       group='admin';    port=8000; favorite=$true;  enabled=$true },
-        [pscustomobject]@{ key='admin-cdn';      name='后台管理（Vue CDN版）';  url='http://localhost:8000/admin-cdn/';   group='admin';    port=8000; favorite=$false; enabled=$true },
-        [pscustomobject]@{ key='admin-layui';    name='后台管理（Layui版）';    url='http://localhost:8000/admin-layui/'; group='admin';    port=8000; favorite=$false; enabled=$true },
-        [pscustomobject]@{ key='frontend-vite';  name='前端展示（Vite打包版）'; url='http://localhost:8000/app/';         group='frontend'; port=8000; favorite=$true;  enabled=$true },
-        [pscustomobject]@{ key='frontend-cdn';   name='前端展示（Vue CDN版）';  url='http://localhost:8000/page/';        group='frontend'; port=8000; favorite=$false; enabled=$true },
-        [pscustomobject]@{ key='frontend-jquery'; name='前端展示（jQuery版）';  url='http://localhost:8000/page-jquery/'; group='frontend'; port=8000; favorite=$false; enabled=$true },
-        [pscustomobject]@{ key='wechat-pages';   name='微信端页面';            url='http://localhost:8000/wechat/';      group='other';    port=8000; favorite=$false; enabled=$true },
-        [pscustomobject]@{ key='web-view';       name='前台原生视图';          url='http://localhost:8000/web/';         group='other';    port=8000; favorite=$false; enabled=$true },
-        [pscustomobject]@{ key='manage-view';    name='后台原生视图';          url='http://localhost:8000/manage/';      group='other';    port=8000; favorite=$false; enabled=$true }
-    )
+    $out = @()
+    try { $c = Read-Config } catch { return @() }
+    if (-not $c -or -not $c.services) { return @() }
+    foreach ($s in @($c.services)) {
+        if (-not $s) { continue }
+        $port = 0
+        try { $port = [int]$s.port } catch { continue }
+        if ($port -le 0) { continue }
+        $nm = if ($s.name) { [string]$s.name } else { [string]$s.key }
+        $sk = if ($s.key) { [string]$s.key } else { "port$port" }
+        $out += [pscustomobject]@{ key = "auto-$sk"; name = $nm; url = "http://localhost:$port"; group = 'other'; port = $port; favorite = $false; enabled = $true }
+    }
+    return $out
 }
 
 # 读取并校验 sites-config.json：缺 name/url、url 非 http(s)、key 重复的条目跳过并计入 InvalidCount；
-# 文件缺失 / JSON 解析失败 / 全部条目无效时回退内置默认清单（FromDefault=true）。每次调用都重新读文件（热加载）。
+# 文件缺失 / JSON 解析失败 / 全部条目无效时按服务清单生成临时入口（FromDefault=true）。每次调用都重新读文件（热加载）。
 function Get-SiteConfig {
     $r = [pscustomobject]@{ Sites = $null; Error = $null; InvalidCount = 0; FromDefault = $false }
     $list = @()
@@ -837,7 +932,7 @@ function Start-DevService($svc, $mode) {
         return
     }
     $cmd = Resolve-Cmd $svc.startCmd $svc.port
-    $title = "RskyCMS-$($svc.name)-$($svc.port)"
+    $title = "$($script:ProjectName)-$($svc.name)-$($svc.port)"
     $inner = 'title ' + $title + ' && ' + $cmd
     if ($mode -eq 'hidden') {
         if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Force | Out-Null }
@@ -865,7 +960,7 @@ function Start-DevServices($cfg, $targets, $mode) {
         if ($script:GuiMode) {
             $ans = [System.Windows.Forms.MessageBox]::Show(
                 '预检发现阻断项，仍要继续启动吗？',
-                'RskyCMS 开发管理器',
+                $script:AppTitle,
                 [System.Windows.Forms.MessageBoxButtons]::YesNo,
                 [System.Windows.Forms.MessageBoxIcon]::Warning)
             if ($ans -ne [System.Windows.Forms.DialogResult]::Yes) { return }
@@ -914,10 +1009,10 @@ function Upgrade-Service($svc) {
     # 生成临时批处理执行：title 独立成行，避开内联 && 的引号/转义问题；按退出码区分升级完成/失败
     # 批处理用 ANSI(GBK) 编码写入，与 cmd 默认代码页 936 一致，中文不会乱码
     $key = if ($svc.key) { $svc.key } else { ($svc.dir -replace '\W', '_') }
-    $bat = Join-Path $env:TEMP ("rsky-upgrade-{0}.cmd" -f $key)
+    $bat = Join-Path $env:TEMP ("devmgr-upgrade-{0}.cmd" -f $key)
     $lines = @(
         '@echo off',
-        "title RskyCMS-升级-$($svc.name)",
+        "title $($script:ProjectName)-升级-$($svc.name)",
         "cd /d `"$workDir`"",
         "echo 正在执行: $cmd",
         'echo.',
@@ -1129,7 +1224,7 @@ function Show-BuildMenu($cfg) {
             }
             Write-Host "  [..] 正在打包：$($b.name)" -ForegroundColor Yellow
             # 新窗口执行，结束后显示结果并暂停，便于查看日志
-            $windowTitle = "RskyCMS 打包 - $($b.name)"
+            $windowTitle = "$($script:ProjectName) 打包 - $($b.name)"
 
             # 自动部署段：配置了 deployTo 时，打包成功后用 robocopy /MIR 同步到部署目录
             # 注意 robocopy 退出码 <8 才是成功（1 表示有文件复制），不能用 && 判断
@@ -1152,7 +1247,7 @@ function Show-SiteConsole {
     $r = Get-SiteConfig
     Write-Host ''
     Write-Host '  ---------------- 子站导航 ----------------' -ForegroundColor Cyan
-    if ($r.Error) { Write-Host ("  [!] 配置读取失败：{0}，已使用内置默认清单" -f $r.Error) -ForegroundColor Yellow }
+    if ($r.Error) { Write-Host ("  [!] 配置读取失败：{0}，已按服务清单生成临时入口" -f $r.Error) -ForegroundColor Yellow }
     elseif ($r.InvalidCount -gt 0) { Write-Host ("  [!] 有 {0} 条无效条目被忽略" -f $r.InvalidCount) -ForegroundColor Yellow }
     Write-Host '  来源：sites-config.json（改完保存立即生效）' -ForegroundColor DarkGray
     $n = 0
@@ -1212,7 +1307,7 @@ function Start-GuiBuildTask($b) {
         return $false
     }
     Write-Host "  [..] 正在打包：$($b.name)（$($b.cmd)）" -ForegroundColor Yellow
-    $logFile = Join-Path $env:TEMP ("rsky-build-" + [guid]::NewGuid().ToString('N') + ".log")
+    $logFile = Join-Path $env:TEMP ("devmgr-build-" + [guid]::NewGuid().ToString('N') + ".log")
     $p = Start-Process cmd.exe -ArgumentList ("/c cd /d `"$dir`" && $($b.cmd) 2>&1") -RedirectStandardOutput $logFile -WindowStyle Hidden -PassThru
     $null = $p.Handle  # 提前缓存句柄，否则进程退出后 ExitCode 读不到
     $script:GuiBuildState = @{ Proc = $p; Log = $logFile; Offset = 0; Phase = 'build'; Build = $b }
@@ -1266,7 +1361,7 @@ function Invoke-GuiBuilds($cfg, $services) {
                         $deployDir = Join-Path $ProjectRoot $st.Build.deployTo
                         $outDir = Join-Path $ProjectRoot $st.Build.output
                         Write-Host "  [..] 部署产物：$outDir -> $deployDir" -ForegroundColor Cyan
-                        $logFile = Join-Path $env:TEMP ("rsky-deploy-" + [guid]::NewGuid().ToString('N') + ".log")
+                        $logFile = Join-Path $env:TEMP ("devmgr-deploy-" + [guid]::NewGuid().ToString('N') + ".log")
                         $p = Start-Process robocopy -ArgumentList "`"$outDir`" `"$deployDir`" /MIR /NFL /NDL /NJH /NJS /NP /R:1 /W:1" -RedirectStandardOutput $logFile -WindowStyle Hidden -PassThru
                         $null = $p.Handle
                         $script:GuiBuildState = @{ Proc = $p; Log = $logFile; Offset = 0; Phase = 'deploy'; Build = $st.Build }
@@ -1590,7 +1685,7 @@ function Show-SitesDialog {
         $errLbl = New-Object System.Windows.Forms.Label
         $errLbl.Dock = 'Top'
         $errLbl.Height = Get-GuiPx 40
-        $errLbl.Text = "  [!] 配置读取失败：$($r.Error)，已使用内置默认清单"
+        $errLbl.Text = "  [!] 配置读取失败：$($r.Error)，已按服务清单生成临时入口"
         $errLbl.ForeColor = [System.Drawing.Color]::FromArgb(235, 154, 174)
         $errLbl.BackColor = [System.Drawing.Color]::FromArgb(49, 33, 43)
         $errLbl.TextAlign = 'MiddleLeft'
@@ -1644,7 +1739,7 @@ function Show-SitesDialog {
     $footer.Controls.Add($btnReload)
     $footTip = New-Object System.Windows.Forms.Label
     $footTip.Dock = 'Fill'
-    $footTip.Text = "  全部子站经由后端 8000 提供服务`n  改 sites-config.json 后：保存 → 重开弹窗即生效"
+    $footTip.Text = "  点击条目用默认浏览器打开`n  改 sites-config.json 后：保存 → 重开弹窗即生效"
     $footTip.ForeColor = [System.Drawing.Color]::FromArgb(110, 110, 135)
     $footTip.TextAlign = 'MiddleLeft'
     $footer.Controls.Add($footTip)
@@ -1719,16 +1814,17 @@ function Show-LauncherGui {
     })
 
     $form = New-Object System.Windows.Forms.Form
-    $form.Text = 'RskyCMS 开发管理器'
+    $form.Text = $script:AppTitle
     $form.Size = New-Object System.Drawing.Size($fw, $fh)
     $form.MinimumSize = New-Object System.Drawing.Size((Get-GuiPx 760), (Get-GuiPx 480))
     $form.StartPosition = 'CenterScreen'
-    # 窗口/任务栏图标：优先脚本（或 exe）同目录，回退到 tool\dev-launcher 副本
-    $iconPath = Join-Path $ScriptDir 'dev-manager.ico'
-    if (-not (Test-Path $iconPath)) {
-        $fallbackIcon = Join-Path $ProjectRoot 'tool\dev-launcher\dev-manager.ico'
-        if (Test-Path $fallbackIcon) { $iconPath = $fallbackIcon }
-    }
+    # 窗口/任务栏图标：project-config.json 的 icon（相对本目录，缺省 dev-manager.ico），逐级回退保证总能找到
+    $iconRel = 'dev-manager.ico'
+    if ($script:ProjectInfo.PSObject.Properties['icon'] -and $script:ProjectInfo.icon) { $iconRel = [string]$script:ProjectInfo.icon }
+    $iconPath = Join-Path $ScriptDir $iconRel
+    if (-not (Test-Path $iconPath)) { $iconPath = Join-Path $ProjectRoot (Join-Path 'tool\dev-launcher' $iconRel) }
+    if (-not (Test-Path $iconPath)) { $iconPath = Join-Path $ScriptDir 'dev-manager.ico' }
+    if (-not (Test-Path $iconPath)) { $iconPath = Join-Path $ProjectRoot 'tool\dev-launcher\dev-manager.ico' }
     if (Test-Path $iconPath) {
         $form.Icon = New-Object System.Drawing.Icon($iconPath)
         $form.ShowIcon = $true
@@ -1965,7 +2061,7 @@ function Show-LauncherGui {
     $titleLabel = New-Object System.Windows.Forms.Label
     $titleLabel.Dock = 'Top'
     $titleLabel.Height = Get-GuiPx 40
-    $titleLabel.Text = 'RskyCMS  开发管理器'
+    $titleLabel.Text = "$($script:ProjectName)  开发管理器"
     $titleLabel.BackColor = $panelBg
     $titleLabel.ForeColor = [System.Drawing.Color]::White
     $titleLabel.Font = $titleFont
@@ -2255,7 +2351,7 @@ function Show-LauncherGui {
         catch { Write-Host "  [X] 创建目标目录失败：$($_.Exception.Message)" -ForegroundColor Red; return }
 
         # robocopy 隐藏后台执行，stdout 重定向到临时日志；定时器轮询新行流式打印到右侧日志区（不弹 cmd、不冻结界面）
-        $logFile = Join-Path $env:TEMP ("rsky-backup-" + (Get-Date -Format 'yyyyMMdd_HHmmss') + ".log")
+        $logFile = Join-Path $env:TEMP ("devmgr-backup-" + (Get-Date -Format 'yyyyMMdd_HHmmss') + ".log")
         $rcArgs = "`"$src`" `"$dest`" /E /NJH /NP /R:1 /W:1"
         if ($b.exclude -and @($b.exclude).Count -gt 0) { $rcArgs += ' /XD ' + ((@($b.exclude) | ForEach-Object { "`"$_`"" }) -join ' ') }
         $proc = Start-Process robocopy -ArgumentList $rcArgs -RedirectStandardOutput $logFile -WindowStyle Hidden -PassThru
@@ -2313,7 +2409,7 @@ function Show-LauncherGui {
     $null = Add-GuiButton "恢复默认`nReset" 'ghost' {
         $r = [System.Windows.Forms.MessageBox]::Show(
             '确认恢复默认配置？自定义端口/命令会丢失。',
-            'RskyCMS 开发管理器',
+            $script:AppTitle,
             [System.Windows.Forms.MessageBoxButtons]::YesNo,
             [System.Windows.Forms.MessageBoxIcon]::Warning)
         if ($r -eq [System.Windows.Forms.DialogResult]::Yes) {
@@ -2333,7 +2429,7 @@ function Show-LauncherGui {
         }
         $r = [System.Windows.Forms.MessageBox]::Show(
             "是否同时停止由管理器启动的服务？`n`n是 = 停止服务后退出`n否 = 仅关闭管理器（服务保持运行）`n取消 = 返回",
-            'RskyCMS 开发管理器',
+            $script:AppTitle,
             [System.Windows.Forms.MessageBoxButtons]::YesNoCancel,
             [System.Windows.Forms.MessageBoxIcon]::Question)
         if ($r -eq [System.Windows.Forms.DialogResult]::Cancel) { return }
@@ -2375,7 +2471,7 @@ function Show-LauncherGui {
         if ($e.CloseReason -eq [System.Windows.Forms.CloseReason]::UserClosing -and (Test-AnyManagedPortRunning)) {
             $r = [System.Windows.Forms.MessageBox]::Show(
                 "检测到项目服务仍在运行。`n`n是(Y)：退出并停止运行中的项目服务`n否(N)：退出但保留服务`n取消：不关闭启动器",
-                'RskyCMS 开发管理器',
+                $script:AppTitle,
                 [System.Windows.Forms.MessageBoxButtons]::YesNoCancel,
                 [System.Windows.Forms.MessageBoxIcon]::Question,
                 [System.Windows.Forms.MessageBoxDefaultButton]::Button3)
@@ -2409,7 +2505,7 @@ if ($Gui) {
     } catch {
         # GUI 启动失败：错误写入临时日志（exe 无控制台时这是唯一的排错入口）
         try {
-            Set-Content -Path (Join-Path $env:TEMP 'rsky-gui-error.log') -Encoding UTF8 -Value (
+            Set-Content -Path (Join-Path $env:TEMP 'devmgr-gui-error.log') -Encoding UTF8 -Value (
                 "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] GUI 启动失败`n" +
                 ($_ | Out-String) + "`n" + $_.ScriptStackTrace)
         } catch { }
@@ -2432,7 +2528,7 @@ while (-not $shouldExit) {
 
     Write-Host ''
     Write-Host '============================================================' -ForegroundColor Cyan
-    Write-Host '  RskyCMS 开发管理器' -ForegroundColor Cyan
+    Write-Host "  $($script:AppTitle)" -ForegroundColor Cyan
     Write-Host "  项目根目录：$ProjectRoot" -ForegroundColor DarkGray
     Write-Host "  启动模式：$mode（菜单 L 切换，V 查看日志）" -ForegroundColor DarkGray
     Write-Host '============================================================' -ForegroundColor Cyan
