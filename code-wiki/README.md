@@ -31,7 +31,7 @@ RskyCMS 是一个功能完善的**前后端分离**内容管理系统，采用**
 ### 核心特性
 
 - ✅ **前后端分离**：后端 API + 前端 SPA，支持多种静态资源部署方式
-- ✅ **插件化架构**：12 个独立模块（微信、广告、标签、友情链接、留言、内容、单页、万能API、代码生成器、小程序等）
+- ✅ **插件化架构**：11 个独立模块（微信、广告、标签、友情链接、留言、内容、单页、万能API、代码生成器、小程序、订单）
 - ✅ **自动路由**：基于反射的后端自动路由 + 基于文件系统的前端自动路由
 - ✅ **多端支持**：后台管理、前台展示、Vue CDN 版、jQuery 版、微信端、小程序
 - ✅ **安全加固**：JWT 认证、CSRF 防护、SQL 注入防护、XSS 防护、登录限流
@@ -80,7 +80,7 @@ RskyCMS 是一个功能完善的**前后端分离**内容管理系统，采用**
 
 ### 项目版本
 
-- 当前版本：v3.6.0
+- 文档基线：v3.9.x（2026-12-19 校对；版本记录见 [CHANGELOG](../CHANGELOG.md)）
 - 许可协议：MIT License
 
 ---
@@ -99,7 +99,7 @@ rsky-cms/
 │   │   ├── library/            # 通用类库
 │   │   ├── command/            # CLI 命令
 │   │   └── common.php          # 全局函数
-│   ├── modules/                # 插件模块目录（12个独立模块）
+│   ├── modules/                # 插件模块目录（11个独立模块）
 │   │   ├── wechat/             # 微信管理模块
 │   │   ├── content/            # 内容管理模块
 │   │   ├── page/               # 单页管理模块
@@ -145,10 +145,12 @@ rsky-cms/
 │   └── src/
 │       ├── pages/              # 小程序页面
 │       └── components/         # 小程序组件
-├── tool/dev-launcher/          # 开发管理器核心（交互式：启动/停止/升级/打包/备份）
+├── tool/dev-launcher/          # 开发管理器核心（交互式：启动/停止/安装依赖/升级/打包/备份/子站导航）
+├── tool/tests/                 # 全量检查 full-check.ps1 + 文档/Skill 校验 check-docs.py
 ├── tool/start-dev/             # 跨平台开发启动脚本（start-dev.py / .bat / .sh，旧）
 ├── tool/build-deploy/          # 一键构建并部署到 backend/public
 ├── skills/                     # 项目开发 Skill 与专项实施文档（随仓库同步）
+├── docs/                       # 项目主题文档（配置/数据库/缓存/功能特性/自动路由/审查报告）
 ├── code-wiki/                  # 代码级文档（本文档所在目录）
 └── README.md                   # 项目说明
 ```
@@ -169,9 +171,12 @@ rsky-cms/
 
 ### 一键启动（推荐）
 
+Windows 推荐直接双击项目根目录 `dev-manager.exe`（或 `start-all.vbs`）打开**开发管理器 GUI**：勾选服务后「启动选中」/「启动全部」，支持安装依赖、升级、打包、备份与子站导航（详见 [tool/dev-launcher/README.md](../tool/dev-launcher/README.md)）。
+
+旧版跨平台启动脚本：
+
 ```bash
 cd tool/start-dev
-# Windows / Linux / macOS 通用
 python start-dev.py
 ```
 
@@ -298,17 +303,4 @@ chore:    构建/工具链调整
 
 ---
 
-*本文档最后更新：基于 v3.6.0 代码分析生成*
-
-内容由AI生成
-
----
-AIGC:
-  Label: "1"
-  ContentProducer: 001191340100MA8QP9WJ5400000
-  ProduceID: 1be6aa43-23fe-437e-a7c2-5d6a1d0a9041:639c2b02-273f-40b3-b23f-7813a7f0a6da
-  ReservedCode1: ""
-  ContentPropagator: 001191340100MA8QP9WJ5400000
-  PropagateID: 1be6aa43-23fe-437e-a7c2-5d6a1d0a9041:639c2b02-273f-40b3-b23f-7813a7f0a6da
-  ReservedCode2: ""
----
+*本文档最后更新：2026-12-19（v3.9.x 文档与 Skill 同步校对）*

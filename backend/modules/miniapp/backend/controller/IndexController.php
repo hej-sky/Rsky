@@ -173,6 +173,13 @@ class IndexController extends BaseController
             ]);
         }
 
+        // 安全加固(2026-12-19)：签发前校验 JWT_SECRET，避免弱默认密钥或配置缺失导致可伪造 token
+        $jwtSecret = env('JWT_SECRET', '');
+        if ($jwtSecret === '' || strlen($jwtSecret) < 16) {
+            Log::error('JWT_SECRET 未配置或长度不足，拒绝签发小程序 token');
+            return $this->error('服务安全配置未完成，请联系管理员');
+        }
+
         // 生成 JWT token
         $token = $this->generateToken($user->id, $openid);
 
@@ -277,7 +284,12 @@ class IndexController extends BaseController
 
     protected function generateToken(int $userId, string $openid): string
     {
-        $jwtSecret = env('JWT_SECRET', 'rsky-cms-default-secret');
+        // 安全加固(2026-12-19)：移除弱默认密钥回退。未配置 JWT_SECRET 时签发可预测的 token，
+        // 攻击者可伪造任意用户身份。改为缺失时抛异常，由调用方明确失败。
+        $jwtSecret = env('JWT_SECRET', '');
+        if ($jwtSecret === '' || strlen($jwtSecret) < 16) {
+            throw new \RuntimeException('JWT_SECRET 未配置或长度不足（至少16位）');
+        }
         $payload = [
             'user_id' => $userId,
             'openid'  => $openid,
@@ -294,8 +306,11 @@ class IndexController extends BaseController
         $token = str_replace('Bearer ', '', $token);
         if (empty($token)) return 0;
 
+        $jwtSecret = env('JWT_SECRET', '');
+        if ($jwtSecret === '' || strlen($jwtSecret) < 16) {
+            return 0;
+        }
         try {
-            $jwtSecret = env('JWT_SECRET', 'rsky-cms-default-secret');
             $decoded = JWT::decode($token, new Key($jwtSecret, 'HS256'));
             return (int)($decoded->user_id ?? 0);
         } catch (\Exception $e) {

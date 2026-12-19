@@ -6,6 +6,7 @@ use app\model\Admin;
 use app\model\Module as ModuleModel;
 use app\model\ModulePermission;
 use app\service\ModuleService;
+use app\constants\SystemConstants;
 class ModuleController extends BaseController
 {
     /**
@@ -15,7 +16,7 @@ class ModuleController extends BaseController
     protected function checkModulePermission(string $code, string $action): bool
     {
         $adminId = $this->getAdminId();
-        if ($adminId === 1) {
+        if ($adminId === SystemConstants::SUPER_ADMIN_ID) {
             return true;
         }
 
@@ -37,7 +38,7 @@ class ModuleController extends BaseController
     public function permissions()
     {
         $adminId = $this->getAdminId();
-        $isAdmin = $adminId === 1;
+        $isAdmin = $adminId === SystemConstants::SUPER_ADMIN_ID;
 
         if ($isAdmin) {
             $modules = ModuleModel::column('code');

@@ -114,7 +114,6 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const contentId = computed(() => String(route.params.id))
-const isSlug = computed(() => !/^\d+$/.test(contentId.value))
 const contentData = ref<ContentItem | null>(null)
 const accessInfo = ref<AccessCheckResult | null>(null)
 const previewContent = ref('')
@@ -142,11 +141,8 @@ const sanitizedContent = computed(() => {
  */
 const loadContentDetail = async () => {
   loading.value = true
-  if (!isSlug.value) {
-    loading.value = false
-    contentData.value = null
-    return
-  }
+  // 修复(2026-12-19)：后端 /content/{id}/check-access 同时支持数字 ID 与 slug，
+  // 原先前端对数字 ID 直接拦截导致合法链接无法访问，移除该拦截。
 
   // 优先使用路由守卫的权限检查结果，避免重复请求
   const routeAccessInfo = route.meta?.accessInfo as AccessCheckResult | undefined

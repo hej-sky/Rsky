@@ -30,11 +30,13 @@ RskyCMS 是一个功能完善的内容管理系统，采用前后端分离架构
 | [docs/项目结构.md](./docs/项目结构.md) | 完整目录树与关键路径速查 |
 | [docs/自动路由.md](./docs/自动路由.md) | 前后端自动路由原理与新增模块页面步骤 |
 | [docs/打包部署.md](./docs/打包部署.md) | 一键打包脚本与产物部署流程（环境细则见 DEPLOY.md） |
+| [docs/项目审查报告-2026-12-19.md](./docs/项目审查报告-2026-12-19.md) | 项目体检报告：安全与 Bug 修复、缺失功能、Admin UI 完善、测试结果 |
+| [tool/tests/README.md](./tool/tests/README.md) | 全量检查 `full-check.ps1` + 文档 / Skill 校验 `check-docs.py` |
 | [code-wiki/](./code-wiki/README.md) | 代码级说明：架构、后端核心模块、前端架构、插件系统、数据库、API、安全、部署、类与函数速查 |
 | [skills/](./skills/README.md) | 项目开发 Skill / 架构图 / 专项实施文档（随仓库同步） |
 | [code-wiki/11-工程约束与待办](./code-wiki/docs/11-工程约束与待办.md) | 依赖升级约束、安全整改、工程质量建议（阶段性报告已本地留存） |
 | [tool/README.md](./tool/README.md) | 开发/测试/部署/维护工具说明（含后端运维脚本、批量复制工具） |
-| [tool/dev-launcher/README.md](./tool/dev-launcher/README.md) | 交互式开发管理器：勾选启动/重启/停止、打包选中、备份、一键升级，含编译产物 dev-manager.exe 使用说明 |
+| [tool/dev-launcher/README.md](./tool/dev-launcher/README.md) | 交互式开发管理器：勾选启动/重启/停止、安装依赖、打包选中、备份、一键升级，含编译产物 dev-manager.exe 使用说明 |
 | [skills/documents/](./skills/documents/) | 权限细化、操作日志、验证清单等专项实施文档（自 .trae 同步） |
 
 ## 项目结构
@@ -128,11 +130,12 @@ cd ../frontend && npm install
 - **服务管理**：勾选启动 / 停止 / 重启服务（后端 8000、后台 5173、前台 5174），支持一键全部启动/停止，日志实时滚动显示在右侧并支持清屏
 - **查看日志**：标准输出 / 错误日志双文件弹窗选择打开
 - **备份产物**：robocopy 全项目备份，目标盘不可用时弹窗换址（可保存为默认地址）
+- **安装依赖**：对勾选服务执行 `depsInstall`（依赖目录已存在则跳过），独立窗口可见进度
 - **打包选中**：按勾选服务执行 `build:prod` 生产构建，配置 `deployTo` 后自动部署产物
 - **一键升级**：composer / npm 依赖升级，启动窗口模式切换（后台/最小化/可见）
 - **快捷键**：`Q` 退出（有服务运行时弹窗选择）、`X` 停止服务并直接退出；关闭窗口时按服务运行状态弹窗确认
 
-> **版本与更新**：当前 v1.2.16（随 [CHANGELOG.md](./CHANGELOG.md) 更新）。代码更新后重新编译：先关闭运行中的管理器，再执行 `tool/dev-launcher/build-exe.ps1`（首次自动安装 ps2exe 编译器）。个人配置 `tool/dev-launcher/dev-config.json` 不入库、缺失自动生成。完整说明见 [开发管理器文档](./tool/dev-launcher/README.md)。
+> **版本与更新**：当前 v1.2.22（随 [CHANGELOG.md](./CHANGELOG.md) 更新）。代码更新后重新编译：先关闭运行中的管理器，再执行 `tool/dev-launcher/build-exe.ps1`（首次自动安装 ps2exe 编译器）。个人配置 `dev-config.json`（根目录或 `tool/dev-launcher/` 内）不入库、缺失自动生成。完整说明见 [开发管理器文档](./tool/dev-launcher/README.md)。
 
 **其它启动脚本**：`tool/start-dev/` 下也保留了固定三服务启动脚本（Python / Bat / Shell），可自动同时拉起后端（8000）、后台（5173）、前台（5174）：
 

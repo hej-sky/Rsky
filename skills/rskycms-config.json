@@ -2,9 +2,15 @@
   "name": "rskycms",
   "displayName": "RskyCMS 内容管理系统",
   "description": "RskyCMS 项目（ThinkPHP 8 + Vue 3 + Element Plus）的结构化配置信息，供工具自动读取使用",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "RskyCMS Team",
-  "tags": ["php", "thinkphp", "vue", "element-plus", "cms"],
+  "tags": [
+    "php",
+    "thinkphp",
+    "vue",
+    "element-plus",
+    "cms"
+  ],
   "project": {
     "rootDir": ".",
     "backendDir": "backend",
@@ -57,7 +63,12 @@
     },
     "staticPages": {
       "type": "static-html",
-      "variants": ["vue-cdn", "jquery", "h5", "admin-cdn"]
+      "variants": [
+        "vue-cdn",
+        "jquery",
+        "h5",
+        "admin-cdn"
+      ]
     }
   },
   "structure": {
@@ -127,17 +138,61 @@
     "OperationLogService": "操作日志服务"
   },
   "modules": [
-    {"code": "codegen", "name": "代码生成器", "description": "可视化配置自动生成 CRUD 代码与页面，零侵入安装卸载"},
-    {"code": "wechat", "name": "微信管理", "description": "公众号自动回复 / 粉丝 / 群发 / 素材 / 菜单 / 场景"},
-    {"code": "content", "name": "内容管理", "description": "分类 + 内容（含自定义接口输出）"},
-    {"code": "page", "name": "单页管理", "description": "单页创建与管理"},
-    {"code": "tag", "name": "标签管理", "description": "内容标签关联、标签地图"},
-    {"code": "advert", "name": "广告管理", "description": "广告位 + 广告投放"},
-    {"code": "friendlink", "name": "友情链接", "description": "分类 + 链接管理"},
-    {"code": "guestbook", "name": "留言管理", "description": "前台提交 + 后台审核"},
-    {"code": "customapi", "name": "万能 API", "description": "自定义接口输出规则"},
-    {"code": "miniapp", "name": "微信小程序", "description": "页面配置、用户管理、分享功能"},
-    {"code": "order", "name": "订单系统", "description": "商品管理、订单管理、微信支付一体化"}
+    {
+      "code": "codegen",
+      "name": "代码生成器",
+      "description": "可视化配置自动生成 CRUD 代码与页面，零侵入安装卸载"
+    },
+    {
+      "code": "wechat",
+      "name": "微信管理",
+      "description": "公众号自动回复 / 粉丝 / 群发 / 素材 / 菜单 / 场景"
+    },
+    {
+      "code": "content",
+      "name": "内容管理",
+      "description": "分类 + 内容（含自定义接口输出）"
+    },
+    {
+      "code": "page",
+      "name": "单页管理",
+      "description": "单页创建与管理"
+    },
+    {
+      "code": "tag",
+      "name": "标签管理",
+      "description": "内容标签关联、标签地图"
+    },
+    {
+      "code": "advert",
+      "name": "广告管理",
+      "description": "广告位 + 广告投放"
+    },
+    {
+      "code": "friendlink",
+      "name": "友情链接",
+      "description": "分类 + 链接管理"
+    },
+    {
+      "code": "guestbook",
+      "name": "留言管理",
+      "description": "前台提交 + 后台审核"
+    },
+    {
+      "code": "customapi",
+      "name": "万能 API",
+      "description": "自定义接口输出规则"
+    },
+    {
+      "code": "miniapp",
+      "name": "微信小程序",
+      "description": "页面配置、用户管理、分享功能"
+    },
+    {
+      "code": "order",
+      "name": "订单系统",
+      "description": "商品管理、订单管理、微信支付一体化"
+    }
   ],
   "routePrefix": {
     "frontend": "api/v1",
@@ -157,13 +212,41 @@
     "backend": {
       "scanner": "PHP ReflectionClass",
       "patterns": [
-        {"method": "list()", "http": "GET", "route": "/{module}/list"},
-        {"method": "detail($id)", "http": "GET", "route": "/{module}/detail/:id"},
-        {"method": "add()", "http": "POST", "route": "/{module}/add"},
-        {"method": "edit($id)", "http": "POST", "route": "/{module}/edit/:id"},
-        {"method": "delete($id)", "http": "POST", "route": "/{module}/delete/:id"},
-        {"method": "getConfig()", "http": "GET", "route": "/{module}/getConfig"},
-        {"method": "saveConfig()", "http": "POST", "route": "/{module}/saveConfig"}
+        {
+          "method": "list()",
+          "http": "GET",
+          "route": "/{module}/list"
+        },
+        {
+          "method": "detail($id)",
+          "http": "GET",
+          "route": "/{module}/detail/:id"
+        },
+        {
+          "method": "add()",
+          "http": "POST",
+          "route": "/{module}/add"
+        },
+        {
+          "method": "edit($id)",
+          "http": "POST",
+          "route": "/{module}/edit/:id"
+        },
+        {
+          "method": "delete($id)",
+          "http": "POST",
+          "route": "/{module}/delete/:id"
+        },
+        {
+          "method": "getConfig()",
+          "http": "GET",
+          "route": "/{module}/getConfig"
+        },
+        {
+          "method": "saveConfig()",
+          "http": "POST",
+          "route": "/{module}/saveConfig"
+        }
       ],
       "coreFile": "backend/app/service/AutoRouteService.php",
       "helperFile": "backend/app/library/RouteHelper.php",
@@ -183,7 +266,10 @@
     },
     "backend": {
       "controllerExtends": "app\\controller\\BaseController",
-      "responseMethods": ["success", "error"],
+      "responseMethods": [
+        "success",
+        "error"
+      ],
       "listQueryMethod": "listQuery",
       "moduleSql": "必须用 Db::execute()，不要用 PDO 原生事务"
     },
@@ -210,14 +296,54 @@
         "sessionStorageMenuKey": "rskycms_menu_tree",
         "darkModeClass": "html.dark",
         "presets": [
-          {"name": "default", "label": "默认蓝紫", "mode": "light", "primary": "#667eea"},
-          {"name": "tech-blue", "label": "科技蓝", "mode": "light", "primary": "#409eff"},
-          {"name": "fresh-green", "label": "清新绿", "mode": "light", "primary": "#67c23a"},
-          {"name": "warm-orange", "label": "活力橙", "mode": "light", "primary": "#e6a23c"},
-          {"name": "elegant-red", "label": "中国红", "mode": "light", "primary": "#f56c6c"},
-          {"name": "dark", "label": "暗黑模式", "mode": "dark", "primary": "#667eea"},
-          {"name": "dark-blue", "label": "深蓝暗黑", "mode": "dark", "primary": "#409eff"},
-          {"name": "dark-green", "label": "深绿暗黑", "mode": "dark", "primary": "#67c23a"}
+          {
+            "name": "default",
+            "label": "默认蓝紫",
+            "mode": "light",
+            "primary": "#667eea"
+          },
+          {
+            "name": "tech-blue",
+            "label": "科技蓝",
+            "mode": "light",
+            "primary": "#409eff"
+          },
+          {
+            "name": "fresh-green",
+            "label": "清新绿",
+            "mode": "light",
+            "primary": "#67c23a"
+          },
+          {
+            "name": "warm-orange",
+            "label": "活力橙",
+            "mode": "light",
+            "primary": "#e6a23c"
+          },
+          {
+            "name": "elegant-red",
+            "label": "中国红",
+            "mode": "light",
+            "primary": "#f56c6c"
+          },
+          {
+            "name": "dark",
+            "label": "暗黑模式",
+            "mode": "dark",
+            "primary": "#667eea"
+          },
+          {
+            "name": "dark-blue",
+            "label": "深蓝暗黑",
+            "mode": "dark",
+            "primary": "#409eff"
+          },
+          {
+            "name": "dark-green",
+            "label": "深绿暗黑",
+            "mode": "dark",
+            "primary": "#67c23a"
+          }
         ]
       },
       "responsive": {
@@ -232,18 +358,118 @@
         "hideOnMobileClass": "hide-on-mobile"
       },
       "globalComponents": [
-        {"name": "ThemeSwitcher", "path": "admin/src/components/ThemeSwitcher.vue", "description": "明暗模式 + 主题色切换"},
-        {"name": "GlobalSearch", "path": "admin/src/components/GlobalSearch.vue", "description": "Ctrl+K 全局搜索"},
-        {"name": "NotificationCenter", "path": "admin/src/components/NotificationCenter.vue", "description": "通知中心 + 未读标记"},
-        {"name": "FullscreenToggle", "path": "admin/src/components/FullscreenToggle.vue", "description": "全屏/退出全屏切换"},
-        {"name": "Tabs", "path": "admin/src/components/Tabs.vue", "description": "多标签页管理"},
-        {"name": "ErrorPage", "path": "admin/src/views/ErrorPage.vue", "description": "404 / 500 统一错误页面"}
+        {
+          "name": "ThemeSwitcher",
+          "path": "admin/src/components/ThemeSwitcher.vue",
+          "description": "明暗模式 + 主题色切换"
+        },
+        {
+          "name": "SettingsDrawer",
+          "path": "admin/src/components/SettingsDrawer.vue",
+          "description": "偏好设置抽屉（布局模式 / 主题 / 开关 / 字号）"
+        },
+        {
+          "name": "GlobalSearch",
+          "path": "admin/src/components/GlobalSearch.vue",
+          "description": "Ctrl+K 全局搜索"
+        },
+        {
+          "name": "NotificationCenter",
+          "path": "admin/src/components/NotificationCenter.vue",
+          "description": "通知中心 + 未读标记"
+        },
+        {
+          "name": "FullscreenToggle",
+          "path": "admin/src/components/FullscreenToggle.vue",
+          "description": "全屏/退出全屏切换"
+        },
+        {
+          "name": "Tabs",
+          "path": "admin/src/components/Tabs.vue",
+          "description": "多标签页管理"
+        },
+        {
+          "name": "ErrorPage",
+          "path": "admin/src/views/ErrorPage.vue",
+          "description": "404 / 500 统一错误页面"
+        },
+        {
+          "name": "BrandLogo",
+          "path": "admin/src/components/BrandLogo.vue",
+          "description": "品牌 SVG Logo"
+        },
+        {
+          "name": "ShareQrcodeDialog",
+          "path": "admin/src/components/ShareQrcodeDialog.vue",
+          "description": "内容 / 单页分享二维码"
+        },
+        {
+          "name": "UploadImage",
+          "path": "admin/src/components/UploadImage.vue",
+          "description": "图片上传"
+        },
+        {
+          "name": "UploadFile",
+          "path": "admin/src/components/UploadFile.vue",
+          "description": "文件上传"
+        },
+        {
+          "name": "VirtualList",
+          "path": "admin/src/components/VirtualList.vue",
+          "description": "虚拟列表"
+        },
+        {
+          "name": "ParticleBackground",
+          "path": "admin/src/components/ParticleBackground.vue",
+          "description": "登录页粒子背景"
+        },
+        {
+          "name": "MenuItem",
+          "path": "admin/src/components/MenuItem.vue",
+          "description": "递归菜单项组件（侧边/顶部菜单共用，替代 Layout 三处重复模板）"
+        }
       ],
       "performance": {
         "menuCache": "sessionStorage:rskycms_menu_tree",
         "iconRegistration": "on-demand-import",
         "routeLoading": "lazy-import"
-      }
+      },
+      "layoutModes": {
+        "store": "admin/src/stores/settings.ts",
+        "type": "'side' | 'top' | 'mix'",
+        "default": "side",
+        "mobileFallback": "side（抽屉）",
+        "containerClass": "el-container.layout-{layoutMode}"
+      },
+      "settings": {
+        "store": "admin/src/stores/settings.ts",
+        "localStorageKey": "rskycms_settings",
+        "fields": [
+          "themeName",
+          "layoutMode",
+          "sidebarCollapsed",
+          "showTagsView",
+          "fixedHeader",
+          "showBreadcrumb",
+          "showLogo",
+          "fontSize",
+          "animationEnabled"
+        ],
+        "fontSizeRange": [
+          12,
+          18
+        ],
+        "drawer": "admin/src/components/SettingsDrawer.vue",
+        "globalEffects": "App.vue 写入 --rs-font-size 与 html.rs-no-animation"
+      },
+      "autoRouteExcludeFiles": [
+        "FieldConfigEditor",
+        "FilterConfigEditor",
+        "GapTable",
+        "ApiRuleForm",
+        "CustomApiRuleForm",
+        "UserGroupAssignDialog"
+      ]
     }
   },
   "commands": {
@@ -255,17 +481,26 @@
       "testVersion": "cd backend && ./vendor/bin/phpunit --version",
       "phpVersionCheck": "cd backend && ./vendor/bin/phpunit tests/PhpVersionTest.php",
       "clearCache": "cd backend && php think clear",
-      "listRoutes": "cd backend && php think route:list"
+      "listRoutes": "cd backend && php think route:list",
+      "testAll": "cd backend && ./vendor/bin/phpunit"
     },
     "admin": {
       "dev": "cd admin && npm run dev",
       "install": "cd admin && npm install",
-      "build": "cd admin && npm run build"
+      "build": "cd admin && npm run build",
+      "typecheck": "cd admin && npm run typecheck",
+      "buildProd": "cd admin && npm run build:prod"
     },
     "frontend": {
       "dev": "cd frontend && npm run dev",
       "install": "cd frontend && npm install",
-      "build": "cd frontend && npm run build"
+      "build": "cd frontend && npm run build",
+      "typecheck": "cd frontend && npm run typecheck",
+      "test": "cd frontend && npm run test:run",
+      "buildProd": "cd frontend && npm run build:prod"
+    },
+    "docs": {
+      "check": "python tool/tests/check-docs.py"
     }
   },
   "database": {
@@ -276,7 +511,10 @@
       "table": "lowercase_with_underscore",
       "column": "lowercase_with_underscore",
       "primaryKey": "id (INT auto_increment)",
-      "timestamps": ["create_time", "update_time"],
+      "timestamps": [
+        "create_time",
+        "update_time"
+      ],
       "status": "TINYINT (1=enabled, 0=disabled)"
     },
     "initScript": "backend/sql/cms_rsky_cn.sql"
@@ -325,7 +563,12 @@
     "路由注册时具体路由在前、通用路由在后；带参路由必须 $ 结尾精确匹配",
     "后台分页组件必须使用 Element Plus 中文模式",
     "CORS_ORIGINS=* 与 CORS_ALLOW_CREDENTIALS=true 不可同时使用",
-    "代码注释必须中文，类 / 方法 / 行内 / 测试都要有；严禁移除任何已有注释"
+    "代码注释必须中文，类 / 方法 / 行内 / 测试都要有；严禁移除任何已有注释",
+    "动态表名/字段名等标识符必须格式校验并命中白名单，禁止直接拼请求参数",
+    "下载/写入类接口禁止使用请求传入的保存路径，文件名只取 basename 且限制在 runtime 白名单目录、禁止脚本扩展名",
+    "批量操作 ids 必须是正整数数组，逐项 intval 过滤后使用",
+    "views/modules/ 下非页面子组件必须加入 admin/src/router/auto-routes.ts 的 excludeFiles",
+    "后台跳转路径必须与自动路由生成路径一致（/module/{code}/...），编辑态用 ?id= 查询参数"
   ],
   "codegen": {
     "moduleCode": "codegen",
@@ -337,11 +580,35 @@
       "frontend": "frontend/src/views/modules/{name}/"
     },
     "generatedFiles": {
-      "backend": ["Controller.php", "Model.php", "install.sql", "uninstall.sql", "module.json"],
-      "admin": ["List.vue", "Add.vue"],
-      "frontend": ["{PascalName}List.vue", "{PascalName}Detail.vue"]
+      "backend": [
+        "Controller.php",
+        "Model.php",
+        "install.sql",
+        "uninstall.sql",
+        "module.json"
+      ],
+      "admin": [
+        "List.vue",
+        "Add.vue"
+      ],
+      "frontend": [
+        "{PascalName}List.vue",
+        "{PascalName}Detail.vue"
+      ]
     },
-    "formTypes": ["text", "textarea", "number", "date", "datetime", "select", "radio", "checkbox", "image", "file", "other"],
+    "formTypes": [
+      "text",
+      "textarea",
+      "number",
+      "date",
+      "datetime",
+      "select",
+      "radio",
+      "checkbox",
+      "image",
+      "file",
+      "other"
+    ],
     "apiEndpoints": [
       "GET  /list",
       "GET  /detail/:id",
@@ -354,7 +621,7 @@
       "POST /cleanup/:id",
       "GET  /backup-list/:id"
     ],
-    "doc": "skills/documents/代码生成插件详细文档.md"
+    "doc": "code-wiki/docs/05-插件系统.md"
   },
   "files": {
     "skillFull": "skills/rskycms-skill.md",
@@ -365,6 +632,29 @@
     "corsConfig": "backend/config/cors.php",
     "viewConfig": "backend/config/view.php",
     "routeMappings": "admin/src/config/routeMappings.json",
-    "documentsDir": "skills/documents/"
+    "documentsDir": "skills/documents/",
+    "docsDir": "docs/",
+    "reviewReport": "docs/项目审查报告-2026-12-19.md",
+    "docsCheck": "tool/tests/check-docs.py",
+    "devManagerReadme": "tool/dev-launcher/README.md"
+  },
+  "menuHighlights": {
+    "userGroup": "/module/user/group/list",
+    "governance": [
+      "/module/governance/standard/list",
+      "/module/governance/defect/list",
+      "/module/governance/vulnerability/list",
+      "/module/governance/analysis-page",
+      "/module/governance/quality-gate",
+      "/module/governance/report/list"
+    ],
+    "note": "规范治理菜单 id 61-67、会员组管理 id 60，已写入 backend/sql/cms_rsky_cn.sql；route-permissions.json 的 menu_api_map 已补 user-group 与 governance 前缀"
+  },
+  "permissionNotes": {
+    "menuApiMap": "backend/config/route-permissions.json",
+    "nestedRouteMapping": "PermissionService::getRequiredOperationPermission 支持 a/b/action 嵌套路由（a-b:action），145 条按钮权限记录可回环匹配",
+    "governancePermissions": "permission 表 242–247（菜单）+ 251–275（按钮）",
+    "orderPermissions": "permission 表 248–250（菜单）+ 276–282（按钮）",
+    "note": "cms_rsky_cn.sql 已预置 module id=11 order（is_installed=0）与上述权限；安装 order 模块后生效"
   }
 }

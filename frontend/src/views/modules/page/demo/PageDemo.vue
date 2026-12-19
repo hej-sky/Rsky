@@ -80,7 +80,7 @@
               <span>👁 {{ detailData.click || 0 }} 次浏览</span>
               <span v-if="detailData.inputtime">📅 {{ formatTime(detailData.inputtime) }}</span>
             </div>
-            <div class="detail-content" v-html="detailData.content"></div>
+            <div class="detail-content" v-html="safeHtml(detailData.content)"></div>
           </div>
         </div>
       </el-tab-pane>
@@ -125,6 +125,10 @@ import {
   getPageDetail,
 } from './api'
 import type { Page } from './types'
+import { sanitizeHtml } from '@/utils/sanitize'
+
+// 安全加固(2026-12-19)：demo 页 v-html 渲染接口返回的富文本，需先净化防止 XSS
+const safeHtml = (html?: string): string => sanitizeHtml(html || '')
 
 const activeTab = ref('all')
 
@@ -243,7 +247,7 @@ const codeComplete = `<!-- 4. 完整业务：底部链接 + 详情页路由 -->
   <!-- 4.2 详情页 -->
   <div v-if="page">
     <h1>{{ page.title }}</h1>
-    <div v-html="page.content"></div>
+    <div v-html="safeHtml(page.content)"></div>
   </div>
 </template>
 

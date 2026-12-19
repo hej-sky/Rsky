@@ -122,8 +122,12 @@ class WechatController extends \app\BaseController
         $savedState = session('wechat_oauth_state');
         // 先清除 session，防止重放攻击
         session('wechat_oauth_state', null);
-        
-        if ($savedState && $state !== $savedState) {
+
+        // 安全加固(2026-12-19)：原判断 $savedState && ... 在 session 无 state 时会直接跳过校验，
+        // 攻击者可不带 state 或伪造 state 直接触发回调，造成账号绑定劫持。
+        // 现在要求 session 与回调的 state 都必须存在且严格相等，并用 hash_equals 防时序攻击。
+        if (empty($savedState) || empty($state) || !is_string($savedState) || !is_string($state)
+            || !hash_equals($savedState, $state)) {
             return $this->error('state验证失败');
         }
 
@@ -204,8 +208,10 @@ class WechatController extends \app\BaseController
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+        // 安全加固(2026-12-19)：生产环境校验证书，防御中间人攻击
+        $sslVerify = env('APP_ENV') === 'production';
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $sslVerify);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $sslVerify ? 2 : 0);
         curl_setopt($ch, CURLOPT_TIMEOUT, 30);
         $response = curl_exec($ch);
         curl_close($ch);
@@ -266,8 +272,10 @@ class WechatController extends \app\BaseController
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+        // 安全加固(2026-12-19)：生产环境校验证书，防御中间人攻击
+        $sslVerify = env('APP_ENV') === 'production';
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $sslVerify);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $sslVerify ? 2 : 0);
         curl_setopt($ch, CURLOPT_TIMEOUT, 30);
         $response = curl_exec($ch);
         curl_close($ch);

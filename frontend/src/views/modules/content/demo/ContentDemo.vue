@@ -98,7 +98,7 @@
             <div v-if="accessResult" class="access-result">
               <el-alert :title="`访问结果：${accessResult.reason}`" :type="accessResult.allowed ? 'success' : 'error'" :closable="false" show-icon />
             </div>
-            <div class="content-body" v-html="contentDetail.content" style="margin-top: 12px"></div>
+            <div class="content-body" v-html="safeHtml(contentDetail.content)" style="margin-top: 12px"></div>
           </div>
         </div>
       </el-tab-pane>
@@ -178,6 +178,10 @@ import {
   getContentByRule,
 } from './api'
 import type { Content, Category, AccessCheckResult } from './types'
+import { sanitizeHtml } from '@/utils/sanitize'
+
+// 安全加固(2026-12-19)：demo 页 v-html 渲染接口返回的富文本，需先净化防止 XSS
+const safeHtml = (html?: string): string => sanitizeHtml(html || '')
 
 const activeTab = ref('list')
 

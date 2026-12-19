@@ -11,6 +11,7 @@
 import {
   Cellphone,
   Connection,
+  DataAnalysis,
   Document,
   Goods,
   Grid,
@@ -23,6 +24,7 @@ import {
   ShoppingCart,
   Tickets,
   User,
+  UserFilled,
 } from '@element-plus/icons-vue'
 import type { Component } from 'vue'
 
@@ -44,6 +46,7 @@ const iconAliases: Record<string, string> = {
 const menuIconMap: Record<string, Component> = {
   Cellphone,
   Connection,
+  DataAnalysis,
   Document,
   Goods,
   Grid,
@@ -56,6 +59,7 @@ const menuIconMap: Record<string, Component> = {
   ShoppingCart,
   Tickets,
   User,
+  UserFilled,
 }
 
 /** 默认图标（菜单未配置或配置了未登记的图标名时使用） */

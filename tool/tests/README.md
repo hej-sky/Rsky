@@ -4,6 +4,30 @@
 
 ## 可用脚本
 
+### check-docs.py
+
+**用途**: 文档与 Skill 一致性校验（无需安装第三方依赖，Python 3.8+）。
+
+**检查项目**:
+1. Markdown 相对链接目标是否存在（自动跳过 `vendor` / `node_modules` / `dist` / `runtime` / `.git`）
+2. 文档中反引号引用的项目路径是否存在（仅校验 `backend/`、`admin/`、`frontend/`、`tool/`、`skills/`、`docs/`、`code-wiki/`、根目录文件等明确路径；支持通配符跳过）
+3. 文档中的模块数量与实际 `backend/modules/` 目录数一致
+4. `package.json` 与 skills 中列出的命令脚本存在
+5. `skills/rskycms-config.json`、`routeMappings.json`、`cms_rsky_cn.sql` 等 JSON 可解析
+6. Skill frontmatter（`rskycms-skill.md`、`rskycms.skil`、`vue3-ts-dev-rules/SKILL.md`）存在必要字段
+7. 关键事实校对：菜单 ID / 模块清单与 `backend/modules/` 一致；文档中不再出现已废弃路径（如 `/wechat-config`、`/order/list` 跳转说明除外）
+8. 生成标记清理：文档中不得残留生成来源声明 / 元数据尾注（如生成来源、流水号等字段）
+
+**使用方法**:
+```bash
+cd d:\gitee\rsky-cms
+python tool/tests/check-docs.py
+# 指定根目录（默认自动定位到仓库根）
+python tool/tests/check-docs.py --root .
+```
+
+**退出码**: `0` 全部通过；`1` 存在不通过项（控制台列出 `[FAIL]`）。
+
 ### full-check.ps1
 
 **用途**: 项目全量检查，确保没有编译错误、构建失败和路由残留。

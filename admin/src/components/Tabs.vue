@@ -64,7 +64,7 @@
 
 <script setup lang="ts">
 // Vue 核心依赖
-import { ref, computed, watch, onMounted, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 // 路由相关
 import { useRouter, useRoute } from 'vue-router'
 // 图标组件
@@ -255,6 +255,11 @@ onMounted(() => {
   }
   checkScrollable()
   window.addEventListener('resize', checkMobile)
+})
+
+// 修复(2026-12-19)：组件卸载时移除 resize 监听器，避免内存泄漏与重复绑定
+onUnmounted(() => {
+  window.removeEventListener('resize', checkMobile)
 })
 </script>
 

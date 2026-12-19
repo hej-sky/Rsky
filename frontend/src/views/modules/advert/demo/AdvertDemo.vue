@@ -120,7 +120,7 @@
                 <el-icon class="arrow"><Right /></el-icon>
               </div>
               <!-- 自定义广告 -->
-              <div v-else class="render-custom" v-html="ad.content"></div>
+              <div v-else class="render-custom" v-html="safeHtml(ad.content)"></div>
             </div>
           </div>
         </div>
@@ -147,6 +147,10 @@ import {
   recordAdvertClick,
 } from './api'
 import type { Advert, AdvertByPositionResponse } from './types'
+import { sanitizeHtml } from '@/utils/sanitize'
+
+// 安全加固(2026-12-19)：demo 页 v-html 渲染接口返回的富文本，需先净化防止 XSS
+const safeHtml = (html?: string): string => sanitizeHtml(html || '')
 
 const activeTab = ref('all')
 
@@ -271,7 +275,7 @@ const codeRender = `<!-- 模板：根据 type 字段条件渲染 -->
       <h4>{{ ad.title }}</h4>
       <p>{{ ad.description }}</p>
     </div>
-    <div v-else v-html="ad.content"></div>
+    <div v-else v-html="safeHtml(ad.content)"></div>
   </div>
 </template>
 

@@ -2,7 +2,7 @@
   <!-- 登录页面：左右分栏布局 -->
   <div class="login-page">
     <!-- 左侧品牌展示区 -->
-    <div class="login-brand">
+    <div class="login-brand" :class="isTyping ? 'is-typing' : ''">
       <!-- 品牌背景装饰层 -->
       <div class="brand-bg">
         <div class="brand-grid"></div>
@@ -13,8 +13,10 @@
         <div class="brand-line line-2"></div>
         <div class="brand-line line-3"></div>
       </div>
-      <!-- 品牌核心内容 -->
-      <div class="brand-content">
+      <!-- 粒子连线背景：鼠标聚光 + 表单聚焦联动（参考科技感登录页效果） -->
+      <ParticleBackground :active="isTyping" />
+      <!-- 品牌核心内容：表单聚焦时轻微倾斜/缩放，呼应参考创意登录页的互动反馈 -->
+      <div class="brand-content" :style="brandMotionStyle">
         <!-- Logo标识：R+sky 组合标 -->
         <div class="brand-logo">
           <BrandLogo class="logo-mark" :size="88" wordmark />
@@ -59,7 +61,7 @@
           <p class="form-subtitle">请登录您的管理员账号</p>
         </div>
         <!-- 登录表单 -->
-        <el-form :model="loginForm" :rules="rules" ref="loginFormRef" label-position="top" hide-required-asterisk class="login-form">
+        <el-form :model="loginForm" :rules="rules" ref="loginFormRef" label-position="left" label-width="60px" hide-required-asterisk class="login-form">
           <!-- 用户名输入 -->
           <el-form-item label="账号" prop="username">
             <el-input
@@ -68,6 +70,8 @@
               :prefix-icon="User"
               size="large"
               class="login-input"
+              @focus="setFocusField('username')"
+              @blur="clearFocusField"
             />
           </el-form-item>
           <!-- 密码输入 -->
@@ -80,6 +84,8 @@
               show-password
               size="large"
               class="login-input"
+              @focus="setFocusField('password')"
+              @blur="clearFocusField"
               @keyup.enter="handleLogin"
             />
           </el-form-item>
@@ -92,6 +98,8 @@
                 :prefix-icon="Key"
                 size="large"
                 class="login-input"
+                @focus="setFocusField('captcha')"
+                @blur="clearFocusField"
                 @keyup.enter="handleLogin"
               />
               <!-- 验证码图片（点击刷新） -->
@@ -104,7 +112,7 @@
             </div>
           </el-form-item>
           <!-- 登录按钮 -->
-          <el-form-item>
+          <el-form-item class="login-btn-item">
             <el-button
               type="primary"
               @click="handleLogin"
@@ -127,7 +135,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue'
+import { reactive, ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 // 引入 Element Plus 图标：
@@ -141,6 +149,7 @@ import request from '@/utils/request'
 import { setPermissions } from '@/utils/permission'
 import type { FormInstance, FormRules } from 'element-plus'
 import config from '@/config'
+import ParticleBackground from '@/components/ParticleBackground.vue'
 
 // 路由实例
 const router = useRouter()
@@ -154,6 +163,29 @@ const loading = ref(false)
 const showCaptcha = ref(true)
 // 验证码图片地址
 const captchaUrl = ref('')
+
+// ---- 登录互动效果：表单聚焦时左侧品牌区联动 ----
+// 当前聚焦的字段名（username/password/captcha），空表示未聚焦
+const focusField = ref('')
+// 是否有任一输入框处于聚焦态
+const isTyping = computed(() => focusField.value !== '')
+// 根据聚焦字段动态计算品牌区倾斜/缩放/位移，呼应参考创意登录页的焦点跟随反馈
+const brandMotionStyle = computed(() => {
+  if (!isTyping.value) return {}
+  const presets: Record<string, Record<string, string>> = {
+    username: { transform: 'skewX(-4deg) scale(1.02) translate(6px, -2px)' },
+    password: { transform: 'skewX(-7deg) scale(1.04) translate(-8px, 4px)' },
+    captcha: { transform: 'skewX(-3deg) scale(1.01) translate(6px, -4px)' },
+  }
+  return presets[focusField.value] ?? {}
+})
+const setFocusField = (field: string) => { focusField.value = field }
+// 失焦时延迟清空，避免输入框之间切换造成闪烁
+let blurTimer: ReturnType<typeof setTimeout> | null = null
+const clearFocusField = () => {
+  if (blurTimer) clearTimeout(blurTimer)
+  blurTimer = setTimeout(() => { focusField.value = '' }, 120)
+}
 
 // 登录表单数据
 const loginForm = reactive({
@@ -224,6 +256,10 @@ const handleLogin = async () => {
 // 组件挂载时初始化验证码
 onMounted(() => {
   refreshCaptcha()
+})
+// 组件卸载时清理聚焦延迟定时器
+onBeforeUnmount(() => {
+  if (blurTimer) clearTimeout(blurTimer)
 })
 </script>
 
@@ -324,12 +360,26 @@ onMounted(() => {
   66% { transform: translate(-15px, 15px) scale(0.95); }
 }
 
-/* 品牌核心内容区 */
+/* 品牌核心内容区：聚焦联动的倾斜/缩放由行内 style 驱动，此处负责平滑过渡 */
 .brand-content {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   text-align: center;
   max-width: 400px;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* 表单聚焦时：品牌区整体色调与光晕增强，呼应粒子连线提亮 */
+.login-brand.is-typing .brand-content {
+  filter: drop-shadow(0 12px 40px rgba(201, 166, 255, 0.45));
+}
+
+/* 品牌标题/描述在聚焦时轻微提亮 */
+.login-brand.is-typing .brand-title {
+  background: linear-gradient(120deg, #fff 20%, #c9a6ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 
 /* Logo容器 */
@@ -507,12 +557,22 @@ onMounted(() => {
   font-weight: 400;
 }
 
-/* 表单标签样式覆盖 */
+/* 表单标签样式覆盖：文字与输入框同一行、垂直居中 */
 .login-form :deep(.el-form-item__label) {
+  display: inline-flex;
+  align-items: center;
+  height: 50px;
+  line-height: 1;
   font-weight: 500;
   color: #606266;
-  font-size: 13px;
-  padding-bottom: 4px;
+  font-size: 14px;
+  padding: 0 12px 0 0;
+  justify-content: flex-start;
+}
+
+/* 登录按钮无标签，右侧内容区与上方输入框左边缘对齐 */
+.login-form :deep(.login-btn-item .el-form-item__content) {
+  margin-left: 60px !important;
 }
 
 /* 输入框默认状态：浅灰底、更高更饱满 */

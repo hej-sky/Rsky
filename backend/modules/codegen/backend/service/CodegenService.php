@@ -101,8 +101,12 @@ class CodegenService
             'search_fields' => $codegen->search_fields,
         ];
 
-        $sqlGenerator = new SqlGenerator();
-        $sqlResult = $sqlGenerator->generate($config, $fields);
+        try {
+            $sqlGenerator = new SqlGenerator();
+            $sqlResult = $sqlGenerator->generate($config, $fields);
+        } catch (\InvalidArgumentException $e) {
+            return ['success' => false, 'message' => '代码生成配置非法：' . $e->getMessage()];
+        }
 
         $backendGenerator = new BackendGenerator();
         $backendResult = $backendGenerator->generate($config, $fields);
@@ -285,8 +289,12 @@ class CodegenService
             'search_fields' => $codegen->search_fields,
         ];
 
-        $sqlGenerator = new SqlGenerator();
-        $sqlResult = $sqlGenerator->generate($config, $fields);
+        try {
+            $sqlGenerator = new SqlGenerator();
+            $sqlResult = $sqlGenerator->generate($config, $fields);
+        } catch (\InvalidArgumentException $e) {
+            return ['success' => false, 'message' => '代码生成配置非法：' . $e->getMessage()];
+        }
 
         $backendGenerator = new BackendGenerator();
         $backendResult = $backendGenerator->generate($config, $fields);

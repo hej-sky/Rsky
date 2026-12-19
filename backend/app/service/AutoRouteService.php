@@ -38,7 +38,8 @@ class AutoRouteService
     /**
      * 路由缓存键名
      */
-    const ROUTE_CACHE_KEY = 'auto_routes_cache';
+    // v2: 2026-12-19 安全加固后提升版本号，避免生产环境旧缓存（含未鉴权写路由）继续生效
+    const ROUTE_CACHE_KEY = 'auto_routes_cache_v2';
 
     /**
      * 路由缓存有效期（秒），默认 24 小时
@@ -274,9 +275,18 @@ class AutoRouteService
         
         // 生成完整路径
         $fullPath = $prefix . '/' . strtolower($controllerName) . '/' . $routePath;
-        
+
         // 生成路由字符串
         $routeString = "{$className}/{$methodName}";
+
+        // 安全加固(2026-12-19)：frontend 作用域是公开 api/v1 组，无鉴权/CSRF。
+        // 禁止把管理端控制器的写方法（POST/PUT/DELETE）与完整配置读写方法暴露到公开组，
+        // 否则匿名请求可直接调用 saveConfig/add/edit/delete 篡改数据或读取 appsecret。
+        // 前台确需公开的写接口已在 route/app.php 显式注册（guestbook/add、advert/click、miniapp/login 等）。
+        if ($scope === 'frontend' && self::isSensitivePublicMethod($methodName, $httpMethod, $className)) {
+            trace("[AutoRoute] 已拦截公开组敏感方法: {$httpMethod} {$fullPath} -> {$routeString}", 'warning');
+            return null;
+        }
         
         // 判断是否需要模块检查
         $needModuleCheck = self::needModuleCheck($className, $scope);
@@ -323,6 +333,38 @@ class AutoRouteService
         }
 
         return true;
+    }
+
+    /**
+     * 判断某控制器方法是否属于「不得暴露到公开 api/v1 组」的敏感方法
+     *
+     * frontend 作用域的路由组无任何鉴权（无 Auth / CSRF / PermissionCheck），
+     * 因此管理端控制器的写方法与完整配置读取一律不允许通过自动路由泄漏到此处。
+     *
+     * @param string $methodName 方法名
+     * @param string $httpMethod 推断出的 HTTP 方法
+     * @param string $className  完整类名
+     * @return bool
+     */
+    protected static function isSensitivePublicMethod(string $methodName, string $httpMethod, string $className): bool
+    {
+        // 1) 所有写方法（POST/PUT/DELETE）禁止自动暴露到公开组
+        if (in_array(strtoupper($httpMethod), ['POST', 'PUT', 'DELETE'], true)) {
+            return true;
+        }
+
+        $lowerMethod = strtolower($methodName);
+        // 2) 配置读写：getConfig 会回传完整 module.json（含 appsecret 等凭据），saveConfig 可写配置
+        if (in_array($lowerMethod, ['getconfig', 'saveconfig'], true)) {
+            return true;
+        }
+
+        // 3) 管理配置控制器（*ConfigController）整体不暴露到公开组
+        if (str_ends_with(strtolower(class_basename($className)), 'configcontroller')) {
+            return true;
+        }
+
+        return false;
     }
 
     /**
@@ -476,7 +518,12 @@ class AutoRouteService
                             $httpMethod = self::inferHttpMethod($method->getName());
                             $routePath = self::methodNameToRoutePath($method->getName());
                             $fullPath = $prefix . '/' . strtolower($controllerName) . '/' . $routePath;
-                            
+
+                            // 与 registerMethodRoute 保持一致：公开组不列出被拦截的敏感方法
+                            if ($currentScope === 'frontend' && self::isSensitivePublicMethod($method->getName(), $httpMethod, $className)) {
+                                continue;
+                            }
+
                             $routes[] = [
                                 'scope' => $currentScope,
                                 'module' => $moduleCode,

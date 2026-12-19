@@ -7,6 +7,21 @@ class SqlGenerator
     public function generate(array $config, array $fields): array
     {
         $tableName = $config['table_name'];
+
+        // 安全加固(2026-12-19)：表名会被拼入 DDL，必须严格校验标识符格式，
+        // 否则反引号闭合后可注入任意 SQL（如 DROP TABLE / 越权建表）。
+        if (!preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/', (string)$tableName)) {
+            throw new \InvalidArgumentException('表名只能包含英文字母、数字、下划线，且以字母开头');
+        }
+
+        // 字段名同样会被拼入 DDL，逐个校验
+        foreach ($fields as $field) {
+            $fieldName = $field['field_name'] ?? '';
+            if (!preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/', (string)$fieldName)) {
+                throw new \InvalidArgumentException('字段名只能包含英文字母、数字、下划线，且以字母开头');
+            }
+        }
+
         $tableComment = $config['table_comment'] ?? '';
 
         $hasPrimary = false;
@@ -111,6 +126,23 @@ class SqlGenerator
     protected function buildTypeStr(string $type, string $length): string
     {
         $type = strtolower($type);
+
+        // 安全加固(2026-12-19)：类型与长度都拼入 DDL，必须白名单校验，防止注入
+        $allowedTypes = [
+            'int', 'tinyint', 'smallint', 'mediumint', 'bigint',
+            'float', 'double', 'decimal', 'char', 'varchar',
+            'text', 'longtext', 'mediumtext', 'tinytext',
+            'blob', 'longblob', 'mediumblob', 'tinyblob',
+            'date', 'datetime', 'timestamp', 'time', 'year',
+            'boolean', 'json',
+        ];
+        if (!in_array($type, $allowedTypes, true)) {
+            throw new \InvalidArgumentException('不支持的字段类型: ' . $type);
+        }
+        // 长度只允许纯数字或「数字,数字」（如 decimal(10,2)）
+        if ($length !== '' && !preg_match('/^\d+(,\d+)?$/', $length)) {
+            throw new \InvalidArgumentException('字段长度格式非法');
+        }
 
         $noLengthTypes = [
             'text', 'longtext', 'mediumtext', 'tinytext',

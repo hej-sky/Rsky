@@ -505,7 +505,7 @@ describe('accessGuard.ts - 路由权限守卫', () => {
     })
 
     it('纯数字ID不应调用API（无效标识）', async () => {
-      await preloadContentAccess([123, 456])
+      await preloadContentAccess([123, 456] as any)
 
       // 纯数字ID为无效slug，预加载时应跳过避免无效请求
       expect(request.get).not.toHaveBeenCalled()
@@ -529,7 +529,7 @@ describe('accessGuard.ts - 路由权限守卫', () => {
     })
 
     it('纯数字ID不应调用API（无效标识）', async () => {
-      await preloadPageAccess([789])
+      await preloadPageAccess([789] as any)
 
       // 纯数字ID为无效slug，预加载时应跳过
       expect(request.get).not.toHaveBeenCalled()

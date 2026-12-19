@@ -69,6 +69,9 @@ class ContentAccessController extends BaseController
     public function batchDelete()
     {
         $ids = request()->post('ids', []);
+        if (!is_array($ids)) return $this->error('参数格式错误');
+        // 仅接受正整数 ID，过滤非法值，防止数组/字符串被直接带入 whereIn
+        $ids = array_values(array_filter(array_map('intval', $ids), fn($v) => $v > 0));
         if (empty($ids)) return $this->error('请选择要删除的权限配置');
         $count = ContentAccessControl::whereIn('id', $ids)->delete();
         return $this->success(null, "已删除{$count}个权限配置");

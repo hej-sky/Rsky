@@ -343,7 +343,7 @@ CREATE TABLE `config`  (
 INSERT INTO `config` VALUES (1, 'cms', 'site_name', 'RskyCMS', '网站名称', 'text', 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
 INSERT INTO `config` VALUES (2, 'cms', 'site_logo', '', '网站Logo', 'text', 2, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
 INSERT INTO `config` VALUES (3, 'cms', 'site_keywords', 'RskyCMS', '网站关键词', 'text', 3, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
-INSERT INTO `config` VALUES (4, 'cms', 'site_description', 'RskyCMS内容管理系统，全部由AI生成，历时一个月，使用ThinkPHP+Vue(及Vue相关组件)+原生JS+CDN引入（Vue、Jquery）开发', '网站描述', 'text', 4, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
+INSERT INTO `config` VALUES (4, 'cms', 'site_description', 'RskyCMS内容管理系统，使用ThinkPHP+Vue(及Vue相关组件)+原生JS+CDN引入（Vue、Jquery）开发', '网站描述', 'text', 4, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
 INSERT INTO `config` VALUES (5, 'cms', 'site_copyright', 'Rsky', '版权信息', 'text', 5, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
 INSERT INTO `config` VALUES (6, 'cms', 'admin_email', 'hejmail@qq.com', '管理员邮箱', 'text', 6, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
 INSERT INTO `config` VALUES (7, 'cms', 'icp', '京ICP备10039013号-1', 'ICP备案号', 'text', 7, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
@@ -766,7 +766,7 @@ CREATE TABLE `menu`  (
   `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
   `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 60 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '菜单表' ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB AUTO_INCREMENT = 68 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '菜单表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of menu
@@ -830,6 +830,14 @@ INSERT INTO `menu` VALUES (56, '操作日志', '', '/operation-log/list', 'Opera
 INSERT INTO `menu` VALUES (57, '微信小程序', 'Cellphone', '/module/miniapp/config', 'MiniappConfig', 0, 50, 1, '2026-06-13 23:58:55', '2026-06-13 23:58:55');
 INSERT INTO `menu` VALUES (58, '模块配置', NULL, '/module/miniapp/config', 'MiniappConfig', 57, 0, 1, '2026-06-13 23:58:55', '2026-06-13 23:58:55');
 INSERT INTO `menu` VALUES (59, '页面列表', NULL, '/module/miniapp/pages', 'MiniappPageList', 57, 1, 1, '2026-06-13 23:58:55', '2026-06-13 23:58:55');
+INSERT INTO `menu` VALUES (60, '会员组管理', NULL, '/module/user/group/list', 'UserGroupList', 2, 6, 1, '2026-12-19 22:00:00', '2026-12-19 22:00:00');
+INSERT INTO `menu` VALUES (61, '规范治理', 'DataAnalysis', NULL, '', 0, 60, 1, '2026-12-19 22:00:00', '2026-12-19 22:00:00');
+INSERT INTO `menu` VALUES (62, '规范标准', NULL, '/module/governance/standard/list', 'StandardList', 61, 1, 1, '2026-12-19 22:00:00', '2026-12-19 22:00:00');
+INSERT INTO `menu` VALUES (63, '缺陷管理', NULL, '/module/governance/defect/list', 'DefectList', 61, 2, 1, '2026-12-19 22:00:00', '2026-12-19 22:00:00');
+INSERT INTO `menu` VALUES (64, '漏洞管理', NULL, '/module/governance/vulnerability/list', 'VulnerabilityList', 61, 3, 1, '2026-12-19 22:00:00', '2026-12-19 22:00:00');
+INSERT INTO `menu` VALUES (65, '规范分析', NULL, '/module/governance/analysis-page', 'AnalysisPage', 61, 4, 1, '2026-12-19 22:00:00', '2026-12-19 22:00:00');
+INSERT INTO `menu` VALUES (66, '质量门禁', NULL, '/module/governance/quality-gate', 'QualityGate', 61, 5, 1, '2026-12-19 22:00:00', '2026-12-19 22:00:00');
+INSERT INTO `menu` VALUES (67, '交付报告', NULL, '/module/governance/report/list', 'ReportList', 61, 6, 1, '2026-12-19 22:00:00', '2026-12-19 22:00:00');
 
 -- ----------------------------
 -- Table structure for miniapp_page
@@ -913,7 +921,7 @@ CREATE TABLE `module`  (
   `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `code`(`code`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 11 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '模块表' ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB AUTO_INCREMENT = 12 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '模块表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of module
@@ -928,6 +936,7 @@ INSERT INTO `module` VALUES (7, 'page', '单页面管理', '单页面管理模�
 INSERT INTO `module` VALUES (8, 'content', '内容管理', '内容管理模块，提供文章/新闻等内容的增删改查、栏目管理、API输出规则、会员组访问权限控制及UUID/Slug防爬取机制', '1.0.0', 'RskyCMS', 'Document', 0, 1, 1, 18, '2026-06-02 21:01:34', NULL, '2026-06-02 20:56:20', '2026-06-13 23:59:01');
 INSERT INTO `module` VALUES (9, 'wechat', '微信管理', '微信公众号管理模块，提供微信配置、OAuth授权登录、自定义菜单、素材管理、自动回复、粉丝管理、群发消息、场景二维码、客服消息、模板消息、用户标签、草稿箱、发布管理及数据统计等全功能支持', '2.0.0', 'RskyCMS', 'Tickets', 0, 1, 1, 19, '2026-06-04 21:24:46', '2026-06-04 21:23:32', '2026-06-02 20:56:20', '2026-06-13 23:59:01');
 INSERT INTO `module` VALUES (10, 'miniapp', '微信小程序', '微信小程序模块，提供页面配置、用户管理、分享功能，支持 uni-app + Vue3 + uView Pro + 无界微前端', '1.0.0', 'RskyCMS', 'Cellphone', 0, 1, 1, 50, '2026-06-13 23:58:55', NULL, '2026-06-13 23:58:50', '2026-06-13 23:59:01');
+INSERT INTO `module` VALUES (11, 'order', '订单系统', '商品管理、订单管理、微信支付一体化模块', '1.0.0', 'RskyCMS', 'ShoppingCart', 0, 0, 1, 22, NULL, NULL, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
 
 -- ----------------------------
 -- Table structure for module_permission
@@ -1042,7 +1051,7 @@ CREATE TABLE `permission`  (
   `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `code`(`code`) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 242 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '权限表' ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB AUTO_INCREMENT = 283 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '权限表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of permission
@@ -1194,6 +1203,50 @@ INSERT INTO `permission` VALUES (232, '编辑API输出规则', 'content-api-rule
 INSERT INTO `permission` VALUES (233, '删除API输出规则', 'content-api-rules:delete', 'delete', 'content/api-rules/delete', 'content-api-rules', 'button', 230, 3, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
 INSERT INTO `permission` VALUES (240, '操作日志', 'operation-log:list', 'list', 'operation-log/list', 'operation-log', 'menu', 0, 50, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
 INSERT INTO `permission` VALUES (241, '清理操作日志', 'operation-log:clean', 'config', 'operation-log/clean', 'operation-log', 'button', 240, 1, 1, '2026-06-13 00:19:09', '2026-06-13 00:19:09');
+-- ----------------------------
+-- Records of permission（2026-12-19 补齐：规范治理 / 订单 菜单级 + 按钮级权限）
+-- ----------------------------
+INSERT INTO `permission` VALUES (242, '规范标准', 'governance-standards:list', 'list', 'governance/standards', 'governance-standards', 'menu', 0, 61, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (243, '缺陷管理', 'governance-defects:list', 'list', 'governance/defects', 'governance-defects', 'menu', 0, 62, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (244, '漏洞管理', 'governance-vulnerabilities:list', 'list', 'governance/vulnerabilities', 'governance-vulnerabilities', 'menu', 0, 63, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (245, '规范分析', 'governance-analyzer:list', 'list', 'governance/standards/analyze', 'governance-analyzer', 'menu', 0, 64, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (246, '质量门禁', 'governance-quality-gate:list', 'list', 'governance/delivery/gate', 'governance-quality-gate', 'menu', 0, 65, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (247, '交付报告', 'governance-reports:list', 'list', 'governance/delivery/reports', 'governance-reports', 'menu', 0, 66, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (248, '订单管理', 'order:list', 'list', 'order/list', 'order', 'menu', 0, 22, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (249, '商品管理', 'order-product:list', 'list', 'orderproduct/list', 'order-product', 'menu', 0, 23, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (250, '支付配置', 'order-config:list', 'list', 'order/getConfig', 'order-config', 'menu', 0, 24, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (251, '新增规范条款', 'governance-standards:add', 'add', 'governance/standards/add', 'governance-standards', 'button', 242, 1, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (252, '编辑规范条款', 'governance-standards:edit', 'edit', 'governance/standards/edit', 'governance-standards', 'button', 242, 2, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (253, '删除规范条款', 'governance-standards:delete', 'delete', 'governance/standards/delete', 'governance-standards', 'button', 242, 3, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (254, '规范条款状态', 'governance-standards:updateStatus', 'config', 'governance/standards/update-status', 'governance-standards', 'button', 242, 4, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (255, '规范分析', 'governance-standards:analyze', 'config', 'governance/standards/analyze', 'governance-standards', 'button', 245, 1, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (256, '保存规范差距', 'governance-standards:save', 'config', 'governance/standards/gaps/save', 'governance-standards', 'button', 245, 2, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (257, '同步技能文件', 'governance-standards:syncSkills', 'config', 'governance/standards/sync-skills', 'governance-standards', 'button', 245, 3, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (258, '校验文档', 'governance-standards:validateDocs', 'config', 'governance/standards/validate-docs', 'governance-standards', 'button', 245, 4, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (259, '新增缺陷', 'governance-defects:add', 'add', 'governance/defects/add', 'governance-defects', 'button', 243, 1, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (260, '编辑缺陷', 'governance-defects:edit', 'edit', 'governance/defects/edit', 'governance-defects', 'button', 243, 2, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (261, '删除缺陷', 'governance-defects:delete', 'delete', 'governance/defects/delete', 'governance-defects', 'button', 243, 3, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (262, '缺陷状态流转', 'governance-defects:updateStatus', 'config', 'governance/defects/update-status', 'governance-defects', 'button', 243, 4, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (263, '验证缺陷', 'governance-defects:verify', 'config', 'governance/defects/verify', 'governance-defects', 'button', 243, 5, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (264, '回退缺陷验证', 'governance-defects:rollback', 'config', 'governance/defects/rollback', 'governance-defects', 'button', 243, 6, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (265, '新增漏洞', 'governance-vulnerabilities:add', 'add', 'governance/vulnerabilities/add', 'governance-vulnerabilities', 'button', 244, 1, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (266, '编辑漏洞', 'governance-vulnerabilities:edit', 'edit', 'governance/vulnerabilities/edit', 'governance-vulnerabilities', 'button', 244, 2, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (267, '删除漏洞', 'governance-vulnerabilities:delete', 'delete', 'governance/vulnerabilities/delete', 'governance-vulnerabilities', 'button', 244, 3, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (268, '漏洞状态', 'governance-vulnerabilities:updateStatus', 'config', 'governance/vulnerabilities/update-status', 'governance-vulnerabilities', 'button', 244, 4, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (269, '敏感信息检测', 'governance-vulnerabilities:detectSecrets', 'config', 'governance/vulnerabilities/detect-secrets', 'governance-vulnerabilities', 'button', 244, 5, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (270, '保存敏感信息结果', 'governance-vulnerabilities:save', 'config', 'governance/vulnerabilities/secrets/save', 'governance-vulnerabilities', 'button', 244, 6, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (271, '全量安全扫描', 'governance-vulnerabilities:fullScan', 'config', 'governance/vulnerabilities/full-scan', 'governance-vulnerabilities', 'button', 244, 7, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (272, '执行质量门禁', 'governance-delivery:gate', 'config', 'governance/delivery/gate', 'governance-delivery', 'button', 246, 1, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (273, '保存门禁报告', 'governance-delivery:save', 'config', 'governance/delivery/gate/save', 'governance-delivery', 'button', 246, 2, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (274, '查看交付报告', 'governance-delivery:reports', 'config', 'governance/delivery/reports', 'governance-delivery', 'button', 247, 1, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (275, '删除交付报告', 'governance-delivery:delete', 'delete', 'governance/delivery/reports/delete', 'governance-delivery', 'button', 247, 2, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (276, '取消订单', 'order:cancel', 'config', 'order/cancel', 'order', 'button', 248, 1, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (277, '订单退款', 'order:refund', 'config', 'order/refund', 'order', 'button', 248, 2, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (278, '新增商品', 'order-product:add', 'add', 'orderproduct/add', 'order-product', 'button', 249, 1, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (279, '编辑商品', 'order-product:edit', 'edit', 'orderproduct/edit', 'order-product', 'button', 249, 2, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (280, '删除商品', 'order-product:delete', 'delete', 'orderproduct/delete', 'order-product', 'button', 249, 3, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (281, '商品上下架', 'order-product:updateStatus', 'config', 'orderproduct/updateStatus', 'order-product', 'button', 249, 4, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
+INSERT INTO `permission` VALUES (282, '保存支付配置', 'order:saveConfig', 'config', 'order/saveConfig', 'order', 'button', 250, 1, 1, '2026-12-19 22:55:00', '2026-12-19 22:55:00');
 
 -- ----------------------------
 -- Table structure for role
@@ -1214,7 +1267,7 @@ CREATE TABLE `role`  (
 -- Records of role
 -- ----------------------------
 INSERT INTO `role` VALUES (1, '超级管理员', '拥有所有权限', '*', 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
-INSERT INTO `role` VALUES (2, '开发者', '开发者', '1,5,9,10,6,8,12,14,15,18,21,22,25,26,29,32,35,36,37,40,41,42,43,44,45,46,47,48', 1, '2026-06-02 21:11:29', '2026-06-04 21:11:05');
+INSERT INTO `role` VALUES (2, '开发者', '开发者', '1,5,9,10,6,8,12,14,15,18,21,22,25,26,29,32,35,36,37,40,41,42,43,44,45,46,47,48,60,61,62,63,64,65,66,67,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282', 1, '2026-06-02 21:11:29', '2026-12-19 22:00:00');
 
 -- ----------------------------
 -- Table structure for tag

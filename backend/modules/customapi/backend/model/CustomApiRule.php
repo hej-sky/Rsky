@@ -110,6 +110,13 @@ class CustomApiRule extends Model
             return ['valid' => false, 'message' => '只允许SELECT查询语句'];
         }
 
+        // 安全加固(2026-12-19)：MySQL 版本注释 /*! ... */ 内的语句会被真实执行，
+        // 但 removeSqlComments 将其删除后检测不到，可借此绕过 INTO OUTFILE 等黑名单。
+        // 直接拒绝任何版本注释。
+        if (preg_match('/\/\*!/', $sql)) {
+            return ['valid' => false, 'message' => '不允许使用 MySQL 版本注释'];
+        }
+
         foreach (self::$dangerousKeywords as $keyword) {
             $pattern = '/\b' . preg_quote($keyword, '/') . '\b/i';
             if (preg_match($pattern, $upperSql)) {
@@ -117,8 +124,11 @@ class CustomApiRule extends Model
             }
         }
 
+        // 安全加固(2026-12-19)：危险模式必须基于「去除注释后的 SQL」检查。
+        // 原实现对原始 $sql 匹配，攻击者可用 /**/ 注释拆分关键字（如 UN/**/ION SELECT）绕过。
+        // 同时对原始与净化后的 SQL 都检查，双保险防止注释本身携带 payload。
         foreach (self::$dangerousPatterns as $pattern => $label) {
-            if (preg_match($pattern, $sql)) {
+            if (preg_match($pattern, $cleanSql) || preg_match($pattern, $sql)) {
                 return ['valid' => false, 'message' => 'SQL中包含禁止的关键字: ' . $label];
             }
         }
@@ -137,6 +147,8 @@ class CustomApiRule extends Model
 
     protected static function removeSqlComments(string $sql): string
     {
+        // 安全加固(2026-12-19)：补齐 # 行注释（MySQL 同样支持），防止用 # 拆分关键字绕过检测
+        $sql = preg_replace('/#[^\n]*/', '', $sql);
         $sql = preg_replace('/--[^\n]*/', '', $sql);
         $sql = preg_replace('/\/\*.*?\*\//s', '', $sql);
         return trim($sql);
@@ -312,11 +324,24 @@ class CustomApiRule extends Model
     public static function getTableFields(string $tableName): array
     {
         try {
-            $prefix = env('DB_PREFIX', '');
-            $fullTable = $prefix . $tableName;
+            // 安全(2026-12-19)：表名来自请求参数，原先直接拼进 SHOW FULL COLUMNS 的反引号中，
+            // 未做任何校验（可被反引号/分号构造注入）。现要求表名必须命中真实表清单。
+            if ($tableName === '' || !preg_match('/^[A-Za-z0-9_]+$/', $tableName)) {
+                return [];
+            }
+            $fullTable = null;
+            foreach (self::getTableList() as $item) {
+                if (($item['table'] ?? '') === $tableName || ($item['full_table'] ?? '') === $tableName) {
+                    $fullTable = (string)$item['full_table'];
+                    break;
+                }
+            }
+            if ($fullTable === null) {
+                return [];
+            }
 
             foreach (self::$sensitiveTables as $st) {
-                if (strtolower($tableName) === strtolower($st)) {
+                if (strtolower($tableName) === strtolower($st) || strtolower($fullTable) === strtolower(env('DB_PREFIX', '') . $st)) {
                     return [];
                 }
             }

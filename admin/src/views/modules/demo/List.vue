@@ -78,7 +78,7 @@ const handleAdd = () => {
 }
 
 const handleEdit = (row: any) => {
-  router.push('/module/demo/add/' + row.id)
+  router.push('/module/demo/add?id=' + row.id)
 }
 
 onMounted(() => {

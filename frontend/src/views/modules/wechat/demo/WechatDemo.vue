@@ -23,9 +23,11 @@
         <div v-if="config" class="result">
           <h4>微信配置：</h4>
           <el-descriptions :column="2" border size="small">
-            <el-descriptions-item label="AppID">{{ config.appid || '未配置' }}</el-descriptions-item>
+            <el-descriptions-item label="AppID">
+              {{ config.appid_configured ? '已配置（公开接口不返回明文）' : '未配置' }}
+            </el-descriptions-item>
             <el-descriptions-item label="AppSecret">
-              {{ config.appsecret ? '******（已配置）' : '未配置' }}
+              由后端安全管理，公开接口不返回
             </el-descriptions-item>
             <el-descriptions-item label="服务启用">
               <el-tag :type="config.service_enabled ? 'success' : 'danger'">

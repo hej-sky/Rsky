@@ -34,13 +34,14 @@ frontend/.env
 frontend/.env.local
 frontend/.env.*.local
 
-# 阶段性审查/优化报告：本地保留，不随仓库分发
 # 小程序 H5 打包产物（由开发管理器打包任务自动生成/部署，不入库）
 /backend/public/h5-mini/
 
 # 开发管理器：本地编译工具与个人本地配置不入库；根目录 dev-manager.exe 已确认入库随仓库分发
 tool/dev-launcher/dev-manager.exe
 tool/dev-launcher/dev-config.json
+/dev-config.json
+*.swap
 tool/dev-launcher/ps2exe.ps1
 tool/dev-launcher/ps2exe.nupkg
 tool/dev-launcher/compile-log.txt
@@ -71,6 +72,7 @@ Thumbs.db
 *.bak
 *.tmp
 *.old
+*.swap
 composer.phar
 # composer.lock 已纳入版本管理(2026-12-17): 应用项目需锁定依赖版本以保证可复现部署
 /.idea
@@ -84,6 +86,8 @@ composer.phar
 
 # AI 工具本地记忆数据（不入库）
 memory/
+# WorkBuddy 项目本地数据（会话记忆、技能副本等，不入库）
+/.workbuddy/
 
 # Loomy 技能副本（工具私有目录，不入库）
 .loomy-skill-learned-*/
@@ -91,3 +95,6 @@ memory/
 
 # dev-manager 运行日志与本地配置副本
 tool/dev-launcher/logs/
+
+# PHPUnit 结果缓存（测试运行产物，不入库）
+.phpunit.result.cache

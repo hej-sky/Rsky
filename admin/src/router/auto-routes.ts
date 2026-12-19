@@ -74,7 +74,8 @@ const defaultOptions: AdminAutoRouteOptions = {
   excludeModules: [],
   // 排除 views/modules/content/components/ 下的子组件（被 ApiRuleForm 引用，非独立页面）
   // 以及 governance/components 下的展示型子组件（GapTable 只被 AnalysisPage 引用）
-  excludeFiles: ['FieldConfigEditor', 'FilterConfigEditor', 'GapTable']
+  // 另排除模块内被引用的表单/弹窗子组件（避免生成幽灵路由）
+  excludeFiles: ['FieldConfigEditor', 'FilterConfigEditor', 'GapTable', 'ApiRuleForm', 'CustomApiRuleForm', 'UserGroupAssignDialog']
 }
 
 /**
