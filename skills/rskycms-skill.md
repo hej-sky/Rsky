@@ -342,7 +342,7 @@ backend/modules/{code}/
   "sort": 10,
   "dependencies": [],
   "config": {
-    "frontend_domain": "http://localhost:5174",
+    "frontend_domain": "",
     "detail_path": "/{code}/show/"
   },
   "menus": [

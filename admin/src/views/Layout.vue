@@ -19,7 +19,7 @@
       <div class="sidebar-inner">
         <!-- 品牌区：侧边模式与移动端显示（顶栏模式/混合模式品牌在顶栏） -->
         <div class="logo-area" v-if="settingsStore.showLogo && (isMobile || effectiveLayoutMode === 'side')">
-          <BrandLogo class="logo-mark" :size="36" />
+          <BrandLogo class="logo-mark" :size="36" wordmark />
           <div class="logo-meta" v-show="!settingsStore.sidebarCollapsed">
             <span class="logo-title">RskyCMS</span>
             <span class="logo-sub">内容管理平台</span>
@@ -74,7 +74,7 @@
 
           <!-- 顶栏品牌（顶部/混合模式） -->
           <div v-if="showTopMenu && settingsStore.showLogo" class="header-logo" @click="router.push('/dashboard')">
-            <BrandLogo class="header-logo-mark" :size="28" />
+            <BrandLogo class="header-logo-mark" :size="28" wordmark />
             <span class="header-logo-title">RskyCMS</span>
           </div>
 
@@ -128,7 +128,7 @@
         </div>
 
         <div class="header-right">
-          <a href="/app/" class="frontend-link-btn" target="_blank" rel="noopener">
+          <a :href="frontendHomeUrl" class="frontend-link-btn" target="_blank" rel="noopener">
             <el-icon><HomeFilled /></el-icon>
             <span class="hide-on-mobile">前端首页</span>
           </a>
@@ -229,6 +229,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Fold, Expand, ArrowDown, User, SwitchButton, Refresh, HomeFilled, Setting } from '@element-plus/icons-vue'
 // 菜单图标白名单解析（避免全量引入图标库）
 import { resolveMenuIcon } from '@/utils/menuIcons'
+import { appUrl } from '@/utils/publicUrl'
 // 用户状态管理
 import { useUserStore } from '@/stores/user'
 // 设置状态管理
@@ -265,6 +266,8 @@ const menuList = ref<any[]>([])
 const isMobile = ref(false)
 // 偏好设置抽屉可见性
 const settingsDrawerVisible = ref(false)
+// 前台首页入口：地址由环境变量 PUBLIC_ORIGIN + VITE_FRONTEND_BASE_PATH 决定，代码内不写死域名端口
+const frontendHomeUrl = appUrl('')
 
 // 实际生效的布局模式：移动端强制使用侧边（抽屉）布局
 const effectiveLayoutMode = computed<LayoutMode>(() => (isMobile.value ? 'side' : settingsStore.layoutMode))
@@ -616,7 +619,7 @@ onUnmounted(() => {
 
 .logo-mark {
   flex-shrink: 0;
-  filter: drop-shadow(0 4px 14px rgba(102, 126, 234, 0.45));
+  filter: drop-shadow(0 4px 14px rgba(90, 76, 214, 0.45));
 }
 
 .logo-meta {

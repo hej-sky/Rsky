@@ -85,6 +85,7 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Check } from '@element-plus/icons-vue'
 import request from '@/utils/request'
+import { publicUrl } from '@/utils/publicUrl'
 
 const form = reactive({
   wechat_service_enabled: '0',
@@ -97,10 +98,7 @@ const form = reactive({
   wechat_auth_scope: 'snsapi_userinfo'
 })
 
-const serverUrl = computed(() => {
-  const origin = window.location.origin
-  return `${origin}/wechat/handle`
-})
+const serverUrl = computed(() => publicUrl('/wechat/handle'))
 
 const copyServerUrl = async () => {
   try {

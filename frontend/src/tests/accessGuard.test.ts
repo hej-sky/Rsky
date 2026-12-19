@@ -5,7 +5,7 @@
  *           会员组权限检查、权限缓存清理、内容/页面权限预加载
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import type { RouteLocationNormalized, NavigationGuardNext } from 'vue-router'
+import type { RouteLocationNormalized } from 'vue-router'
 
 // 模拟用户状态仓库，避免依赖真实store
 vi.mock('@/stores/user', () => ({
@@ -51,11 +51,8 @@ function createMockRoute(overrides: Partial<RouteLocationNormalized> = {}): Rout
 }
 
 describe('accessGuard.ts - 路由权限守卫', () => {
-  let mockNext: NavigationGuardNext
-
   beforeEach(() => {
     vi.clearAllMocks()
-    mockNext = vi.fn()
     // 每个用例前清理权限缓存，确保测试间互不影响
     clearAccessCache()
   })
@@ -78,10 +75,10 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      const result = await accessGuard(to, from)
 
-      // next()无参数表示放行，允许继续导航
-      expect(mockNext).toHaveBeenCalledWith()
+      // 返回 undefined 表示放行，允许继续导航
+      expect(result).toBeUndefined()
       // 权限信息应保存到路由meta中，供页面组件使用
       expect(to.meta.accessInfo).toEqual({ allowed: true, reason: '', preview: { allowed: false, length: 0 } })
     })
@@ -104,10 +101,10 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      const result = await accessGuard(to, from)
 
       // 不跳转，放行到详情页由组件展示无权限状态
-      expect(mockNext).toHaveBeenCalledWith()
+      expect(result).toBeUndefined()
       // 提示用户无权限原因，并引导登录
       expect(ElMessage.warning).toHaveBeenCalledWith({
         message: '需要会员权限，请登录后访问',
@@ -132,10 +129,10 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      const result = await accessGuard(to, from)
 
       // 已登录用户有预览权限时应放行，让页面展示预览内容
-      expect(mockNext).toHaveBeenCalledWith()
+      expect(result).toBeUndefined()
       // 提示用户当前为预览模式，引导升级查看完整内容
       expect(ElMessage.info).toHaveBeenCalledWith({
         message: '您可以预览此内容，登录后即可查看完整内容（200字符）',
@@ -160,10 +157,10 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      const result = await accessGuard(to, from)
 
       // 游客预览模式静默放行，不弹提示避免干扰浏览体验
-      expect(mockNext).toHaveBeenCalledWith()
+      expect(result).toBeUndefined()
       // 确认没有弹出任何提示信息
       expect(ElMessage.info).not.toHaveBeenCalled()
     })
@@ -181,12 +178,12 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      const result = await accessGuard(to, from)
 
       // 纯数字ID为无效slug，不应发起权限检查请求
       expect(request.get).not.toHaveBeenCalled()
       // 放行到详情页，由组件展示「无效的内容标识」
-      expect(mockNext).toHaveBeenCalledWith()
+      expect(result).toBeUndefined()
       expect(ElMessage.warning).toHaveBeenCalledWith({
         message: '无效的内容标识，请登录后访问',
         duration: 3000
@@ -212,10 +209,10 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      const result = await accessGuard(to, from)
 
       // 单页权限检查通过后正常放行
-      expect(mockNext).toHaveBeenCalledWith()
+      expect(result).toBeUndefined()
     })
 
     it('无权限且无预览时应放行并提示，保留 URL 由组件展示无权限状态', async () => {
@@ -236,10 +233,10 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      const result = await accessGuard(to, from)
 
       // 不跳转，放行到单页由组件展示无权限状态
-      expect(mockNext).toHaveBeenCalledWith()
+      expect(result).toBeUndefined()
       expect(ElMessage.warning).toHaveBeenCalledWith({
         message: '需要登录，请登录后访问',
         duration: 3000
@@ -264,11 +261,11 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      const result = await accessGuard(to, from)
 
       // 确认使用了单页权限检查API路径 /page/{id}/check-access
       expect(request.get).toHaveBeenCalledWith('/page/special/check-access')
-      expect(mockNext).toHaveBeenCalledWith()
+      expect(result).toBeUndefined()
       expect(ElMessage.warning).toHaveBeenCalledWith({
         message: '需要会员，请登录后访问',
         duration: 3000
@@ -290,10 +287,10 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      const result = await accessGuard(to, from)
 
       // 未登录用户访问需认证页面，应跳转登录页并携带回跳地址
-      expect(mockNext).toHaveBeenCalledWith({
+      expect(result).toEqual({
         path: '/login',
         query: { redirect: '/user' }
       })
@@ -312,10 +309,10 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      const result = await accessGuard(to, from)
 
       // 已登录用户直接放行
-      expect(mockNext).toHaveBeenCalledWith()
+      expect(result).toBeUndefined()
     })
   })
 
@@ -333,10 +330,10 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      const result = await accessGuard(to, from)
 
       // 未登录用户访问会员页面，先引导登录
-      expect(mockNext).toHaveBeenCalledWith({
+      expect(result).toEqual({
         path: '/login',
         query: { redirect: '/vip-content' }
       })
@@ -360,10 +357,10 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      const result = await accessGuard(to, from)
 
       // 用户等级5 < 要求等级20，跳转到会员升级页面
-      expect(mockNext).toHaveBeenCalledWith({
+      expect(result).toEqual({
         path: '/profile/membership',
         query: { redirect: '/premium' }
       })
@@ -386,10 +383,10 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      const result = await accessGuard(to, from)
 
       // 用户等级30 >= 要求等级20，权限满足直接放行
-      expect(mockNext).toHaveBeenCalledWith()
+      expect(result).toBeUndefined()
     })
 
     it('用户不在指定会员组应跳转会员页面', async () => {
@@ -409,10 +406,10 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      const result = await accessGuard(to, from)
 
       // 用户所在组id=1不在要求组[5,6]中，跳转会员页面
-      expect(mockNext).toHaveBeenCalledWith({
+      expect(result).toEqual({
         path: '/profile/membership',
         query: { redirect: '/special' }
       })
@@ -435,10 +432,10 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      const result = await accessGuard(to, from)
 
       // 用户所在组id=5在要求组[5,6]中，权限满足放行
-      expect(mockNext).toHaveBeenCalledWith()
+      expect(result).toBeUndefined()
     })
 
     it('membershipInfo未加载时应调用fetchMembershipInfo', async () => {
@@ -456,7 +453,7 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      await accessGuard(to, from)
 
       // 会员信息未加载时，守卫应主动触发获取，确保权限判断有数据依据
       expect(fetchMembershipInfo).toHaveBeenCalled()
@@ -473,10 +470,10 @@ describe('accessGuard.ts - 路由权限守卫', () => {
       const to = createMockRoute({ path: '/' })
       const from = createMockRoute()
 
-      await accessGuard(to, from, mockNext)
+      const result = await accessGuard(to, from)
 
       // 公开页面无需任何权限检查，直接放行
-      expect(mockNext).toHaveBeenCalledWith()
+      expect(result).toBeUndefined()
     })
   })
 

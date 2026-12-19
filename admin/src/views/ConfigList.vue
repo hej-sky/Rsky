@@ -219,24 +219,24 @@
             <el-form-item label="全局前端域名">
               <el-input
                 v-model="form.frontend_domain"
-                placeholder="如 https://www.example.com；留空时由请求头 Origin/Referer 自动推断"
+                placeholder="如 https://www.example.com；留空时使用环境变量 APP_URL 或当前请求域名"
                 clearable
               />
               <div class="form-tip">
                 <el-text size="small" type="info">
-                  这是所有模块默认共享的前台站点域名。优先级：<b>模块级覆盖</b> &gt; <b>本项（全局）</b> &gt; <b>请求头 Origin/Referer 推断</b>。
+                  这是所有模块默认共享的前台站点域名。优先级：<b>模块级覆盖</b> &gt; <b>本项（全局）</b> &gt; <b>环境变量 APP_URL</b> &gt; <b>当前请求域名</b>。
                 </el-text>
               </div>
             </el-form-item>
-            <el-form-item label="自动推断结果">
+            <el-form-item label="环境变量基址">
               <el-input
                 :value="autoDetectedDomain"
                 disabled
-                placeholder="从当前请求头 Origin/Referer 推断（仅预览）"
+                placeholder="由 VITE_PUBLIC_ORIGIN（开发期回退 VITE_PROXY_TARGET）决定"
               />
               <div class="form-tip">
                 <el-text size="small" type="info">
-                  本字段根据当前浏览器的请求头实时计算，仅供排查「不配置也能跑通」的场景使用。
+                  构建期环境变量提供的公开访问基址；生产同源部署时为空（即根相对路径）。全局域名留空时，后端使用 backend/.env 的 APP_URL。
                 </el-text>
               </div>
             </el-form-item>
@@ -248,7 +248,7 @@
               />
               <div class="form-tip">
                 <el-text size="small" type="info">
-                  后端实际使用的域名 = 模块 module.json 覆盖值 &gt; 本项全局值 &gt; 推断值。
+                  后端实际使用的域名 = 模块 module.json 覆盖值 &gt; 本项全局值 &gt; APP_URL 环境变量 &gt; 当前请求域名。
                 </el-text>
               </div>
             </el-form-item>
@@ -278,6 +278,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Check } from '@element-plus/icons-vue'
 import request from '@/utils/request'
+import { PUBLIC_ORIGIN } from '@/utils/publicUrl'
 
 const activeTab = ref('basic')
 
@@ -345,11 +346,8 @@ const qiniuRegionOptions = [
   { label: '东南亚 (as0)',       value: 'as0' },
 ]
 
-// 从当前浏览器请求推断的前端域名（仅用于预览，不持久化）
-const autoDetectedDomain = computed(() => {
-  if (typeof window === 'undefined') return ''
-  return window.location.origin
-})
+// 环境变量提供的公开访问基址（VITE_PUBLIC_ORIGIN；开发期回退 VITE_PROXY_TARGET），代码内不写死域名端口
+const autoDetectedDomain = computed(() => PUBLIC_ORIGIN)
 
 // 合并优先级后的最终生效值预览
 const effectiveDomain = computed(() => {

@@ -392,6 +392,7 @@ import { Plus, View, CopyDocument, Search } from '@element-plus/icons-vue'
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import request from '@/utils/request'
+import { appUrl } from '@/utils/publicUrl'
 import ShareQrcodeDialog from '@/components/ShareQrcodeDialog.vue'
 
 const tableData = ref<any[]>([])
@@ -919,8 +920,8 @@ const handleBatchSetAccess = async () => {
 }
 
 const getContentPreviewUrl = (row: any) => {
-  const origin = window.location.origin
-  return `${origin}/app/module/content/content-detail/${row.slug}`
+  // 前台地址来自环境变量（VITE_PUBLIC_ORIGIN / VITE_FRONTEND_BASE_PATH），代码内不写死域名端口
+  return appUrl(`module/content/content-detail/${row.slug}`)
 }
 
 const handlePreview = (row: any) => {

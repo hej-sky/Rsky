@@ -87,6 +87,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { FormInstance, ElMessage } from 'element-plus'
 import request from '@/utils/request'
 import { useGlobalFrontendDomain } from '@/composables/useGlobalFrontendDomain'
+import { appUrl } from '@/utils/publicUrl'
 
 const { globalFrontendDomain, frontendDomainPlaceholder, resolveFrontendDomain, loadGlobalFrontendDomain } = useGlobalFrontendDomain()
 
@@ -107,8 +108,10 @@ const form = reactive({
 const originalForm = reactive({})
 
 // 预览 URL 拼接：模块覆盖 > 全局配置 > 浏览器 origin
+// 预览地址：按前台真实路由生成（module/content/content-detail/:id），
+// 域名取「模块覆盖 > 全局配置 > 环境变量 PUBLIC_ORIGIN」，与后端 FrontendDomain 规则一致
 const previewUrl = computed(() => {
-  return `${resolveFrontendDomain(form.frontend_domain)}${form.detail_path}123`
+  return appUrl('module/content/content-detail/123', resolveFrontendDomain(form.frontend_domain))
 })
 
 // 校验规则：frontend_domain 改为可选（覆盖项），detail_path 仍然必填

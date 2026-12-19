@@ -4,6 +4,33 @@
 
 ## 更新日志
 
+### v3.10.6 (2026-12-20)
+
+**URL / 域名统一：所有域名、端口均改由环境变量配置（代码内不写死）**
+
+- 后端 `FrontendDomain`：删除 Origin/Referer 推断（开发期带 Vite 端口的根源）；新增 `APP_URL` 环境变量（第 3 级优先级）、`FRONTEND_BASE_PATH`（默认 `/app`）与 `frontendUrl()`；取不到 host 时返回空串（退化为根相对路径）
+- 分享链接 `ShareUrlController` 与小程序 webview `MiniappPageController` 改用 `FrontendDomain::frontendUrl()`（补上 `/app` 前缀）
+- 清除 `backend/modules/order` 5 处写死的 `http://localhost`（`module.json` + 4 个控制器）
+- `backend/config/cors.php`：`CORS_ORIGINS` 未配置时回退 `APP_URL`（不再写死 `http://localhost:8000`）
+- `backend/sql/cms_rsky_cn.sql` 新增 `cms.frontend_domain` 配置种子（空值）
+- 新增 `admin/src/utils/publicUrl.ts`、`frontend/src/utils/publicUrl.ts`：`PUBLIC_ORIGIN` 来自 `VITE_PUBLIC_ORIGIN`（开发期回退 `VITE_PROXY_TARGET`，生产同源为空），`publicUrl()` / `appUrl()` 统一拼接
+- 替换 admin 6 处 `window.location.origin`、`Layout.vue` 的 `/app/` 链接、7 个模块配置页预览路径（改为真实前台路由）、`useGlobalFrontendDomain` 兜底、ConfigList「环境变量基址」展示与说明文案
+- 前台：`AppLayout` 项目介绍链接、`useWechatShare` 分享缩略图、`ProductList` 商品占位图、`WechatDemo` 回调地址统一改用 `publicUrl` / `appUrl`
+- 小程序 `api.js`：非 H5 端未配置 `VITE_API_BASE_URL` 时不再请求占位域名，改为明确报错
+- `admin`/`frontend` 的 `vite.config.ts`：开发端口读取 `VITE_DEV_PORT`，代理目标读取 `VITE_PROXY_TARGET`（`.env` 补充对应变量）；新增 `VITE_FRONTEND_BASE_PATH=/app/`、`VITE_PUBLIC_ORIGIN=` 配置项
+- 新增 `backend/tests/Unit/FrontendDomainTest.php`（7 项）；`tool/tests/check-docs.py` 新增「代码内不写死域名/端口」检查
+- 文档：`docs/配置说明.md` 增加「对外访问地址（URL 统一）」；`docs/URL与域名统一方案-2026-12-20.md` 补实施记录
+
+### v3.10.5 (2026-12-20)
+
+**前台展示：Logo 图标 + 项目介绍链接修复（开发/生产均生效）：**
+
+- 新增前台品牌图标组件 `frontend/src/components/BrandLogo.vue`（引用 `public/logo.svg`，随 `VITE_BASE_PATH` 部署在 `/app/logo.svg`）
+- 前台头部（`AppLayout.vue`）与 6 个独立页面头部（广告列表、友情链接、留言板、订单商品列表、标签列表、404）的站点名称前统一加上 Logo 图标（`.logo` 改为 inline-flex，图标 32px / 30px）
+- 「项目介绍」导航链接修复：开发环境（Vite 5174）指向 `VITE_PROXY_TARGET` 的后端 `/readme/`（即 `http://localhost:8000/readme/`），生产环境与后端同源直接用 `/readme/`；去掉无意义的 `active` 判断
+- 同步前端生产构建并部署到 `backend/public/app`（含 `logo.svg`）；顺手修复 `accessGuard.test.ts` 未使用的 `result` 变量使 `vue-tsc` 通过
+- 新增 `docs/URL与域名统一方案-2026-12-20.md`：全局梳理「localhost 带端口 / 域名不带端口」的来源（`FrontendDomain` Origin 推断、admin `window.location.origin`、order 模块写死 `http://localhost`、分享链接缺 `/app` 前缀），给出 `APP_URL`/`VITE_PUBLIC_ORIGIN` + `publicUrl()` 的统一步骤与改造清单（待实施）
+
 ### v3.10.4 (2026-12-19)
 
 **开发管理器：按钮区与下方内容区之间的分隔更明显：**

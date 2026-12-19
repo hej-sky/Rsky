@@ -145,8 +145,8 @@ class MiniappPageController extends BaseController
      * 根据 webview_type 拼接完整 URL 并缓存
      *
      * 三种来源策略：
-     * - page：读取 Page 模型的 slug，拼接 FrontendDomain::resolve('page') + /page/{slug}
-     * - content：读取 Content 模型的 slug，拼接 FrontendDomain::resolve('content') + /content/{slug}
+     * - page：读取 Page 模型的 slug，经 FrontendDomain::frontendUrl('page/{slug}') 拼接
+     * - content：读取 Content 模型的 slug，经 FrontendDomain::frontendUrl('content/{slug}') 拼接
      * - custom：直接使用用户输入的 webview_url
      * - null（纯原生页）：返回 null
      *
@@ -171,15 +171,15 @@ class MiniappPageController extends BaseController
      * 复用现有 Page 模型的 slug 和 FrontendDomain 域名解析
      *
      * @param int $targetId 单页主键 ID
-     * @return string|null 完整 URL，如 https://example.com/page/abc12345
+     * @return string|null 完整 URL，如 {APP_URL}/app/page/abc12345
      */
     protected function buildUrlForPage(int $targetId): ?string
     {
         if ($targetId <= 0) return null;
         $page = PageModel::find($targetId);
         if (!$page || empty($page->slug)) return null;
-        $domain = FrontendDomain::resolve('page');
-        return rtrim($domain, '/') . '/page/' . $page->slug;
+        // frontendUrl() 自动拼接前台 basePath（FRONTEND_BASE_PATH，默认 /app）
+        return FrontendDomain::frontendUrl('page/' . $page->slug, 'page');
     }
 
     /**
@@ -188,14 +188,13 @@ class MiniappPageController extends BaseController
      * 复用现有 Content 模型的 slug 和 FrontendDomain 域名解析
      *
      * @param int $targetId 内容主键 ID
-     * @return string|null 完整 URL，如 https://example.com/content/xyz67890
+     * @return string|null 完整 URL，如 {APP_URL}/app/content/xyz67890
      */
     protected function buildUrlForContent(int $targetId): ?string
     {
         if ($targetId <= 0) return null;
         $content = ContentModel::find($targetId);
         if (!$content || empty($content->slug)) return null;
-        $domain = FrontendDomain::resolve('content');
-        return rtrim($domain, '/') . '/content/' . $content->slug;
+        return FrontendDomain::frontendUrl('content/' . $content->slug, 'content');
     }
 }

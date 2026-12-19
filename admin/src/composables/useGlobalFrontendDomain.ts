@@ -21,6 +21,7 @@
  */
 import { computed, ref } from 'vue'
 import request from '@/utils/request'
+import { PUBLIC_ORIGIN } from '@/utils/publicUrl'
 
 /**
  * useGlobalFrontendDomain
@@ -28,7 +29,7 @@ import request from '@/utils/request'
  * 暴露：
  * - globalFrontendDomain ：响应式字符串，加载后填充，留空表示未配置
  * - frontendDomainPlaceholder ：输入框 placeholder 文案（含全局值提示）
- * - resolveFrontendDomain ：计算生效域名（模块覆盖 > 全局 > 浏览器 origin）
+ * - resolveFrontendDomain ：计算生效域名（模块覆盖 > 全局 > 环境变量 PUBLIC_ORIGIN）
  * - loadGlobalFrontendDomain ：拉取并填充；失败时容错为空串
  *
  * 注意：该 composable 内部使用单例 ref（模块级），多个组件共享同一份值。
@@ -46,15 +47,17 @@ const frontendDomainPlaceholder = computed(() => {
 /**
  * 计算生效的前端域名
  *
- * 优先级：模块覆盖值 > 全局配置 > 浏览器当前 origin（兜底，保证预览可用）
+ * 优先级：模块覆盖值 > 全局配置 > 环境变量 PUBLIC_ORIGIN（兜底）
+ * 公开基址来自构建期环境变量（VITE_PUBLIC_ORIGIN / 开发期 VITE_PROXY_TARGET），
+ * 代码内不写死域名与端口；三者皆空时返回空串，预览地址退化为根相对路径。
  *
  * @param override 模块级 frontend_domain（可为空）
- * @returns 去掉首尾空白的域名，可能为空串（SSR 场景）
+ * @returns 去掉首尾空白的域名，可能为空串
  */
 function resolveFrontendDomain(override?: string | null): string {
   return (override || '').trim()
     || (globalFrontendDomain.value || '').trim()
-    || (typeof window !== 'undefined' ? window.location.origin : '')
+    || PUBLIC_ORIGIN
 }
 
 /**

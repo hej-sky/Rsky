@@ -116,6 +116,7 @@ import { useRoute } from 'vue-router'
 import { FormInstance, ElMessage } from 'element-plus'
 import request from '@/utils/request'
 import { useGlobalFrontendDomain } from '@/composables/useGlobalFrontendDomain'
+import { appUrl } from '@/utils/publicUrl'
 
 const route = useRoute()
 
@@ -154,7 +155,8 @@ const originalForm = reactive({})
 
 // 预览 URL 拼接：模块覆盖 > 全局配置 > 浏览器 origin
 const previewUrl = computed(() => {
-  return `${resolveFrontendDomain(form.frontend_domain)}${form.detail_path}123`
+  // 通用配置页：路径来自表单 detail_path，域名取「模块覆盖 > 全局 > 环境变量 PUBLIC_ORIGIN」
+  return appUrl(`${String(form.detail_path || '').replace(/^\//, '')}123`, resolveFrontendDomain(form.frontend_domain))
 })
 
 // 校验规则：frontend_domain 改为可选（覆盖项）；detail_path 保留可选

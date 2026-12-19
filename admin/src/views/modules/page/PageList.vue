@@ -190,6 +190,7 @@ import { Plus, View, CopyDocument, Search } from '@element-plus/icons-vue'
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 import request from '@/utils/request'
+import { appUrl } from '@/utils/publicUrl'
 import ShareQrcodeDialog from '@/components/ShareQrcodeDialog.vue'
 
 const tableData = ref<any[]>([])
@@ -485,8 +486,7 @@ const handleSubmit = async () => {
 }
 
 const getPagePreviewUrl = (row: any) => {
-  const origin = window.location.origin
-  return `${origin}/app/module/page/page-detail/${row.slug}`
+  return appUrl(`module/page/page-detail/${row.slug}`)
 }
 
 const handlePreview = (row: any) => {

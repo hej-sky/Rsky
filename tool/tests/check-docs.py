@@ -59,6 +59,11 @@ ALLOW_MISSING = {
     "dev-manager.exe.swap",
     "backend/.env.development",
     "backend/.env.production",
+    # 方案文档中规划新建、尚未落地的文件
+    "admin/src/utils/publicUrl.ts",
+    "frontend/src/utils/publicUrl.ts",
+    "backend/tests/Unit/FrontendDomainTest.php",
+    "frontend/public/static/images",
 }
 
 DOCS_MD = [
@@ -141,6 +146,8 @@ class Checker:
                     continue
                 # 允许 "path:line" 或带锚点写法
                 tok_clean = tok.split("#")[0].split("?")[0]
+                # 支持 "path:123" / "path:56-58" 行号写法：校验前去掉行号后缀
+                tok_clean = re.sub(r":\d+(?:-\d+)?$", "", tok_clean)
                 if tok_clean in ALLOW_MISSING:
                     continue
                 # 路由路径（/module/...）不在本检查范围内
@@ -378,6 +385,55 @@ class Checker:
         self.ok()
         print(f"  [{'FAIL' if bad else 'PASS'}] 生成来源标记清理（问题 {bad}）")
 
+    # ---------- 10. 代码内不写死域名/端口（URL 统一方案） ----------
+    def check_no_hardcoded_host(self) -> None:
+        """源码中不允许写死域名/端口：生成链接应来自环境变量（APP_URL / VITE_PUBLIC_ORIGIN）。"""
+        bad = 0
+        targets = [
+            "admin/src", "frontend/src", "miniprogram/src",
+            "backend/app", "backend/modules", "backend/config",
+        ]
+        exts = (".php", ".vue", ".ts", ".js")
+        # 有正当理由的例外（运行时同源判断，不用于生成链接）
+        allow_files = {
+            "miniprogram/src/pages/webview/webview.vue",
+        }
+        patterns = [
+            (re.compile(r"window\.location\.origin"), "window.location.origin"),
+            (re.compile(r"https?://localhost(?::\d+)?"), "http(s)://localhost"),
+            (re.compile(r"https?://127\.0\.0\.1(?::\d+)?"), "http(s)://127.0.0.1"),
+            (re.compile(r":(?:5173|5174|8000)"), "写死的开发端口"),
+        ]
+        checked = 0
+        for t in targets:
+            base = self.root / t
+            if not base.is_dir():
+                continue
+            for f in base.rglob("*"):
+                if not f.is_file() or f.suffix not in exts:
+                    continue
+                if any(part in ("node_modules", "dist", "vendor") for part in f.parts):
+                    continue
+                rel = f.relative_to(self.root).as_posix()
+                if rel in allow_files:
+                    continue
+                try:
+                    lines = f.read_text(encoding="utf-8", errors="ignore").splitlines()
+                except OSError:
+                    continue
+                for idx, line in enumerate(lines, 1):
+                    stripped = line.strip()
+                    # 跳过整行注释（PHP / JS / TS / Vue 注释）
+                    if stripped.startswith(("*", "//", "/*", "<!--", "#")):
+                        continue
+                    for pat, label in patterns:
+                        if pat.search(line):
+                            checked += 1
+                            self.fail(f"{rel}:{idx} 代码内写死 {label}（应改为读取环境变量）")
+                            bad += 1
+        self.ok()
+        print(f"  [{'FAIL' if bad else 'PASS'}] 代码内不写死域名/端口（命中 {checked} 处）")
+
     # ---------- 运行 ----------
     def run(self) -> int:
         print(f"检查根目录: {self.root}")
@@ -391,6 +447,7 @@ class Checker:
         self.check_database_docs()
         self.check_stale_facts()
         self.check_no_ai_footer()
+        self.check_no_hardcoded_host()
         print("-" * 50)
         if self.failures:
             print(f"结果：{len(self.failures)} 项失败")

@@ -13,12 +13,12 @@ use app\library\FrontendDomain;
  * 供后台管理的"分享二维码"功能调用。
  *
  * URL 生成规则：
- * - 单页：{frontend_domain}/page/{slug}
- * - 内容：{frontend_domain}/content/{slug}
+ * - 单页：{frontend_domain}{FRONTEND_BASE_PATH}/page/{slug}
+ * - 内容：{frontend_domain}{FRONTEND_BASE_PATH}/content/{slug}
  * 其中 frontend_domain 解析委托 app\library\FrontendDomain：
  * 1. 模块 module.json 的 config.frontend_domain（非空）
  * 2. 全局配置 cms.frontend_domain（管理员在「系统配置」中设置）
- * 3. 请求头 Origin / Referer 推断（本地开发兜底）
+ * 3. 环境变量 APP_URL（backend/.env）
  * 4. 当前请求 host（最后兜底）
  *
  * 前台路由别名说明：
@@ -70,8 +70,8 @@ class ShareUrlController extends Base
         }
 
         $frontendDomain = FrontendDomain::resolve($type);
-        $sharePath = $type === 'page' ? '/page/' : '/content/';
-        $url = rtrim($frontendDomain, '/') . $sharePath . $slug;
+        // 前台 SPA 的 basePath（FRONTEND_BASE_PATH，默认 /app）由 FrontendDomain 统一拼接
+        $url = FrontendDomain::frontendUrl($type . '/' . $slug, $type);
 
         return $this->success([
             'url'              => $url,

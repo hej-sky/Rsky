@@ -21,6 +21,9 @@ export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const isProd = mode === 'production'
   const dropConsole = env.VITE_DROP_CONSOLE === 'true' || isProd
+  // 开发端口 / 代理目标都来自 .env（代码内不写死端口与域名）
+  const devPort = env.VITE_DEV_PORT ? Number(env.VITE_DEV_PORT) : undefined
+  const proxyTarget = env.VITE_PROXY_TARGET || ''
 
   return {
     plugins: [
@@ -71,13 +74,17 @@ export default defineConfig(({ command, mode }) => {
       chunkSizeWarningLimit: 1000
     },
     server: {
-      port: 5174,
-      proxy: {
-        '/api/v1': {
-          target: env.VITE_PROXY_TARGET || 'http://localhost:8000',
-          changeOrigin: true
-        }
-      }
+      port: devPort,
+      ...(proxyTarget
+        ? {
+            proxy: {
+              '/api/v1': {
+                target: proxyTarget,
+                changeOrigin: true
+              }
+            }
+          }
+        : {})
     },
     define: {
       __VITE_API_BASE_URL__: JSON.stringify(env.VITE_API_BASE_URL || '')

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="RskyCMS - 透明 · 深靛 SKY">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="RskyCMS - 透明 · 暗紫 SKY">
   <defs>
     <radialGradient id="bgGlow" cx="50%" cy="38%" r="70%">
       <stop offset="0%" stop-color="#000000" />
@@ -6,8 +6,8 @@
       <stop offset="100%" stop-color="#000000" />
     </radialGradient>
     <linearGradient id="rGrad" x1="0" y1="120" x2="0" y2="431" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#4F46E5" />
-      <stop offset="100%" stop-color="#818CF8" />
+      <stop offset="0%" stop-color="#5A4CD6" />
+      <stop offset="100%" stop-color="#C9A6FF" />
     </linearGradient>
   </defs>
   <!-- 透明背景：R + SKY，可叠加任意底色 -->
@@ -22,9 +22,10 @@
   <path fill="url(#rGrad)" d="M 250 294 L 302 252 L 407 385 L 349 431 Z" />
 
   <!-- 品牌署名 SKY：大号几何粗体，居中对齐竖杠中心，与 R 共同构成 Rsky -->
+  <!-- 暗紫变体：SKY 用更深紫（#4A38B8），浅色背景上仍保持可读 -->
   <text
     x="165" y="452"
-    fill="#4338CA"
+    fill="#4A38B8"
     font-family="'Arial Black', 'Arial Bold', Arial, sans-serif"
     font-size="84"
     font-weight="900"

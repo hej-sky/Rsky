@@ -184,6 +184,7 @@ import {
   buildWechatAuthUrl,
 } from './api'
 import type { WechatConfig, WechatLoginResult } from './types'
+import { publicUrl } from '@/utils/publicUrl'
 
 const activeTab = ref('config')
 
@@ -206,7 +207,8 @@ const loadConfig = async () => {
 onMounted(loadConfig)
 
 /* ---------- 场景2：触发授权 ---------- */
-const redirectUri = ref(window.location.origin + '/wechat/callback')
+// 回调地址来自环境变量（publicUrl 统一拼接），代码内不写死域名端口
+const redirectUri = ref(publicUrl('/wechat/callback'))
 const scope = ref<'snsapi_base' | 'snsapi_userinfo'>('snsapi_userinfo')
 const state = ref(Math.random().toString(36).slice(2))
 const loading2 = ref(false)
@@ -317,7 +319,7 @@ import { getWechatAuthorizeUrl } from '@/views/modules/wechat/demo/api'
 
 const startAuthorize = async () => {
   // 构造回调地址（通常是当前站点+wechat/callback路由）
-  const redirectUri = encodeURIComponent(\`\${window.location.origin}/wechat/callback\`)
+  const redirectUri = encodeURIComponent(publicUrl('/wechat/callback'))
 
   // 方式1：通过后端构造授权URL
   const res = await getWechatAuthorizeUrl(redirectUri, 'snsapi_userinfo', 'state')
@@ -426,7 +428,7 @@ onMounted(async () => {
 })
 
 const startAuthorize = async () => {
-  const redirectUri = encodeURIComponent(\`\${window.location.origin}/wechat/callback\`)
+  const redirectUri = encodeURIComponent(publicUrl('/wechat/callback'))
   const r = await getWechatAuthorizeUrl(redirectUri)
   window.location.href = r.data.url
 }

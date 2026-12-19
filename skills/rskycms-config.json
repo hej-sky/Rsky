@@ -2,7 +2,7 @@
   "name": "rskycms",
   "displayName": "RskyCMS 内容管理系统",
   "description": "RskyCMS 项目（ThinkPHP 8 + Vue 3 + Element Plus）的结构化配置信息，供工具自动读取使用",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "author": "RskyCMS Team",
   "tags": [
     "php",
@@ -656,5 +656,29 @@
     "governancePermissions": "permission 表 242–247（菜单）+ 251–275（按钮）",
     "orderPermissions": "permission 表 248–250（菜单）+ 276–282（按钮）",
     "note": "cms_rsky_cn.sql 已预置 module id=11 order（is_installed=0）与上述权限；安装 order 模块后生效"
+  },
+  "urlUnification": {
+    "principle": "业务代码只写路径，不写 host；域名/端口只来自环境变量（代码内不写死）",
+    "backendEnv": {
+      "APP_URL": "站点对外访问基址（分享/回调/扫码链接）；留空=当前请求 Host 兜底",
+      "FRONTEND_BASE_PATH": "前台 SPA 基础路径，默认 /app",
+      "CORS_ORIGINS": "留空时回退 APP_URL"
+    },
+    "frontendEnv": {
+      "VITE_PUBLIC_ORIGIN": "对外基址；留空：开发回退 VITE_PROXY_TARGET，生产同源相对路径",
+      "VITE_FRONTEND_BASE_PATH": "admin 专用，生成前台链接的前台基础路径（/app/）",
+      "VITE_DEV_PORT": "开发端口（admin 5173 / frontend 5174，由 vite.config 读取）",
+      "VITE_PROXY_TARGET": "开发代理目标"
+    },
+    "resolveOrder": [
+      "module.json config.frontend_domain",
+      "cms.frontend_domain（系统配置→前端访问）",
+      "env APP_URL",
+      "当前请求 Host"
+    ],
+    "helper": "admin/src/utils/publicUrl.ts 与 frontend/src/utils/publicUrl.ts 的 publicUrl(path) / appUrl(routePath, origin?)",
+    "backendHelper": "app\\library\\FrontendDomain::resolve() / basePath() / frontendUrl(path, moduleCode)",
+    "noHardcode": "禁止 window.location.origin 与字面 http://localhost（tool/tests/check-docs.py 校验，白名单 miniprogram/src/pages/webview/webview.vue）",
+    "doc": "docs/URL与域名统一方案-2026-12-20.md"
   }
 }

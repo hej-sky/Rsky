@@ -172,7 +172,7 @@ const router = createRouter({
  * 全局前置导航守卫
  * 实现路由跳转日志、权限控制和会员组验证
  */
-router.beforeEach(async (to, from, next) => {
+router.beforeEach(async (to, from) => {
   if (enableRouteLog) {
     console.group('[RouteGuard][beforeEach] 路由跳转')
     console.log('📍 来源:', {
@@ -186,12 +186,12 @@ router.beforeEach(async (to, from, next) => {
       fullPath: to.fullPath,
       meta: to.meta
     })
-    
+
     // 检查路由是否存在
     if (!to.matched.length) {
       console.warn('⚠️ 路由未匹配:', to.path)
     }
-    
+
     // 路由匹配详情
     console.log('🔍 匹配详情:')
     to.matched.forEach((record, index) => {
@@ -199,9 +199,17 @@ router.beforeEach(async (to, from, next) => {
     })
   }
 
-  // 执行权限守卫检查
-  await accessGuard(to, from, next)
-  
+  // 执行权限守卫检查（返回值风格：返回路由地址表示重定向，undefined 表示放行）
+  const redirect = await accessGuard(to, from)
+
+  if (redirect) {
+    if (enableRouteLog) {
+      console.log('↩️ 权限守卫重定向:', redirect)
+      console.groupEnd()
+    }
+    return redirect
+  }
+
   if (enableRouteLog) {
     console.log('✅ 路由守卫放行')
     console.groupEnd()

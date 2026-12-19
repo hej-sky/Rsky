@@ -372,6 +372,7 @@ INSERT INTO `config` VALUES (60, 'cms', 'qiniu_bucket', '', '七牛云 存储桶
 INSERT INTO `config` VALUES (61, 'cms', 'qiniu_region', 'z0', '七牛云 区域代号: z0=华东 / z1=华北 / z2=华南 / na0=北美 / as0=东南亚', 'select', 22, '2026-06-08 20:28:23', '2026-06-08 20:28:23');
 INSERT INTO `config` VALUES (62, 'cms', 'qiniu_cdn_domain', '', '七牛云 CDN 加速域名（必填，否则无法生成可访问 URL）', 'text', 23, '2026-06-08 20:28:23', '2026-06-08 20:28:23');
 INSERT INTO `config` VALUES (63, 'cms', 'qiniu_prefix', 'images/', '七牛云 路径前缀（默认 images/）', 'text', 24, '2026-06-08 20:28:23', '2026-06-08 20:28:23');
+INSERT INTO `config` VALUES (64, 'cms', 'frontend_domain', '', '全局前端域名（前台站点对外访问地址，不含末尾斜杠；留空 = 使用 backend/.env 的 APP_URL 或当前请求域名）', 'text', 25, '2026-12-20 01:30:00', '2026-12-20 01:30:00');
 
 -- ----------------------------
 -- Table structure for content

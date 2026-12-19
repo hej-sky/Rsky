@@ -124,6 +124,7 @@ python tool/tests/check-docs.py
 - **批量操作**：`ids` 必须为数组，逐项 `intval` 过滤正整数后才 `whereIn`
 - **子组件路由**：`views/modules/` 下非页面子组件（表单 / 弹窗 / 展示片段）必须登记到 `auto-routes.ts` 的 `excludeFiles`
 - **限流**：登录接口默认 10 次/60 秒；验证码 30 次/60 秒；微信回调 30 次/60 秒
+- **URL/域名不写死**：代码内禁止 `window.location.origin` 与字面 `http://localhost`；后端读 `APP_URL`（含 `FRONTEND_BASE_PATH`、`FrontendDomain::frontendUrl()`），前端用 `utils/publicUrl.ts` 的 `publicUrl()` / `appUrl()`（`VITE_PUBLIC_ORIGIN` / `VITE_FRONTEND_BASE_PATH` / `VITE_DEV_PORT`）
 
 ## 主题预设（8 套）
 

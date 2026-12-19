@@ -3,7 +3,10 @@
     <header class="header">
       <div class="header-content">
         <div class="header-left">
-          <h1 class="logo" @click="$router.push('/')">{{ siteName }}</h1>
+          <h1 class="logo" @click="$router.push('/')">
+            <BrandLogo class="logo-icon" :size="32" :alt="siteName" />
+            <span class="logo-text">{{ siteName }}</span>
+          </h1>
           <span class="mobile-toggle" @click="mobileOpen = !mobileOpen">
             <el-icon v-if="!mobileOpen"><Expand /></el-icon>
             <el-icon v-else><Close /></el-icon>
@@ -11,7 +14,7 @@
         </div>
         <nav class="nav" :class="{ 'nav-mobile-open': mobileOpen }">
           <router-link to="/" :class="{ active: $route.path === '/' }">首页</router-link>
-          <a href="/readme/" target="_blank" :class="{ active: $route.path === '/readme/' }">项目介绍</a>
+          <a :href="readmeUrl" target="_blank" rel="noopener">项目介绍</a>
           <template v-for="item in navList" :key="item?.catid || Math.random()">
             <el-dropdown v-if="item?.children && item.children.length && item.type !== 2" trigger="hover" class="nav-dropdown-wrap">
               <span class="nav-dropdown-link">
@@ -77,6 +80,8 @@ import { ArrowDown, Expand, Close, Collection } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import request from '@/utils/request'
 import NavSubMenu from '@/views/components/NavSubMenu.vue'
+import BrandLogo from '@/components/BrandLogo.vue'
+import { publicUrl } from '@/utils/publicUrl'
 
 const router = useRouter()
 const route = useRoute()
@@ -86,6 +91,10 @@ const navList = ref<any[]>([])
 const mobileOpen = ref(false)
 const siteName = ref('RskyCMS')
 const siteCopyright = ref('All rights reserved.')
+
+// 项目介绍（README 文档站）由后端 public/readme 提供：地址统一由 publicUrl 生成
+// （来源环境变量 VITE_PUBLIC_ORIGIN / 开发期 VITE_PROXY_TARGET），代码内不写死域名端口
+const readmeUrl = publicUrl('/readme/')
 
 const demoMenuItems = [
   { label: '广告模块', path: 'advert/advert-demo', icon: '📢' },
@@ -207,10 +216,17 @@ onMounted(() => {
 }
 
 .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 20px;
   font-weight: 700;
   cursor: pointer;
   margin: 0;
+}
+
+.logo-icon {
+  border-radius: 8px;
 }
 
 .mobile-toggle {

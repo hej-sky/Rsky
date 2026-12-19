@@ -101,14 +101,12 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { FormInstance, ElMessage } from 'element-plus'
 import request from '@/utils/request'
+import { publicUrl } from '@/utils/publicUrl'
 
 const formRef = ref<FormInstance>()
 
 // 支付回调地址(直接路由,不走 API 前缀)
-const notifyUrl = computed(() => {
-  const origin = typeof window !== 'undefined' ? window.location.origin : ''
-  return `${origin}/order/index/notify`
-})
+const notifyUrl = computed(() => publicUrl('/order/index/notify'))
 
 // 表单数据
 const form = reactive({
