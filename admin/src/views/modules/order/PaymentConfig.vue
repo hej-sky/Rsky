@@ -142,7 +142,7 @@ const handleSubmit = async () => {
   formRef.value.validate(async (valid) => {
     if (valid) {
       try {
-        await request.post('/orderproduct/savePayConfig', form)
+        await request.post('/orderpayment/savePayConfig', form)
         ElMessage.success('配置保存成功')
         Object.assign(originalForm, form)
       } catch (error) {
@@ -162,7 +162,7 @@ const handleReset = () => {
 // 加载配置
 const loadConfig = async () => {
   try {
-    const res = await request.get('/orderproduct/getPayConfig')
+    const res = await request.get('/orderpayment/getPayConfig')
     if (res.data) {
       Object.assign(form, res.data)
       Object.assign(originalForm, form)

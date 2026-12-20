@@ -10,6 +10,7 @@
   6. 综合渲染：分类 + 友链卡片
 -->
 <template>
+  <AppLayout>
   <div class="friendlink-demo">
     <h2>🔗 友情链接模块 Demo</h2>
     <p class="desc">展示如何调用友情链接插件的各种 API，代码可直接复用</p>
@@ -136,6 +137,7 @@
       </el-tab-pane>
     </el-tabs>
   </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
@@ -145,6 +147,7 @@
  * 演示友链模块所有 API 调用方式。
  * 重点演示：按分类自动分组渲染（业务中常用）。
  */
+import AppLayout from '@/components/AppLayout.vue'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Link } from '@element-plus/icons-vue'

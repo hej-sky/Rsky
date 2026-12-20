@@ -514,7 +514,7 @@ export default request;
             output: 'backend/public/h5/',
           },
           {
-            name: 'miniapp', subtitle: '微信小程序方案', icon: 'MobilePhone',
+            name: 'miniapp', subtitle: '微信小程序方案', icon: 'Cellphone',
             desc: '微信小程序方案，包含配置、页面、分享、用户、Webview 等完整能力，与后端 API 直连。',
             features: [
               '小程序配置管理（AppID、AppSecret）',
@@ -573,6 +573,10 @@ export default request;
       }
     });
     app.use(ElementPlus);
+    // 注册全部 Element Plus 图标组件（此前缺失，导致 <component :is="'Connection'"/> 等图标无法解析）
+    for (const [key, comp] of Object.entries(ElementPlusIconsVue)) {
+      app.component(key, comp);
+    }
     app.mount('#app');
   </script>
 </body>

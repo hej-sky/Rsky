@@ -3122,16 +3122,18 @@ function Show-LauncherGui {
         }
 
         if ($sameShape) {
-            # 就地更新变化的单元格，BeginUpdate/EndUpdate 合并重绘
-            $changed = $false
+            # 就地更新：只改真正变化的行，并对这些行单独 Invalidate。
+            # 自绘 ListBox 不会感知 pscustomobject 属性变化，EndUpdate 不触发重绘，
+            # 缺少 Invalidate 会导致状态数据已变但画面停留在旧值（2026-12-20 修复）。
+            $changedIdx = @()
             for ($i = 0; $i -lt $cfgNow.services.Count; $i++) {
-                if ($list.Items[$i].State -ne $desired[$i]) { $changed = $true; break }
+                if ($list.Items[$i].State -ne $desired[$i]) { $changedIdx += $i }
             }
-            if ($changed) {
-                $list.BeginUpdate()
-                try {
-                    for ($i = 0; $i -lt $cfgNow.services.Count; $i++) { $list.Items[$i].State = $desired[$i] }
-                } finally { $list.EndUpdate() }
+            if ($changedIdx.Count -gt 0) {
+                foreach ($i in $changedIdx) { $list.Items[$i].State = $desired[$i] }
+                foreach ($i in $changedIdx) {
+                    try { $list.Invalidate($list.GetItemRectangle($i)) } catch { $list.Invalidate() }
+                }
             }
         } else {
             # 服务配置变化才重建列表

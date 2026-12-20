@@ -10,6 +10,7 @@
   6. 综合展示：根据广告类型渲染不同的 UI
 -->
 <template>
+  <AppLayout>
   <div class="advert-demo">
     <h2>📢 广告模块 Demo</h2>
     <p class="desc">演示广告模块各种调用方式，所有代码可直接复制到业务组件中</p>
@@ -127,6 +128,7 @@
       </el-tab-pane>
     </el-tabs>
   </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
@@ -137,6 +139,7 @@
  * 点击"获取数据"按钮会触发对应接口，
  * 代码块展示的是核心实现，可直接复制使用。
  */
+import AppLayout from '@/components/AppLayout.vue'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Right } from '@element-plus/icons-vue'

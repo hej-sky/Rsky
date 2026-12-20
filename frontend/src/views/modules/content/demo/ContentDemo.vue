@@ -10,6 +10,7 @@
   6. 综合业务：列表 → 详情 → 权限
 -->
 <template>
+  <AppLayout>
   <div class="content-demo">
     <h2>📄 内容模块 Demo</h2>
     <p class="desc">内容模块是核心插件，演示列表、详情、权限、API输出规则等所有调用方式</p>
@@ -152,6 +153,7 @@
       </el-tab-pane>
     </el-tabs>
   </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
@@ -166,6 +168,7 @@
  * - 栏目的扁平/树形两种返回结构
  * - API 输出规则（后台配置SQL，前端按规则调用）
  */
+import AppLayout from '@/components/AppLayout.vue'
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import {

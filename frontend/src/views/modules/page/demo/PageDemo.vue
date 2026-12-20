@@ -8,6 +8,7 @@
   4. 完整业务：底部链接 + 单页详情路由
 -->
 <template>
+  <AppLayout>
   <div class="page-demo">
     <h2>📃 单页模块 Demo</h2>
     <p class="desc">演示"关于我们"、"联系方式"等单页的调用方式</p>
@@ -108,6 +109,7 @@
       </el-tab-pane>
     </el-tabs>
   </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
@@ -117,6 +119,7 @@
  * 演示单页模块所有 API 调用方式。
  * 重点演示：单页导航 + 详情页路由的完整业务流。
  */
+import AppLayout from '@/components/AppLayout.vue'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import {

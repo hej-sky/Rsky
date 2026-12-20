@@ -9,6 +9,7 @@
   5. 后台管理接口演示（菜单/用户/素材）
 -->
 <template>
+  <AppLayout>
   <div class="wechat-demo">
     <h2>💚 微信插件 Demo</h2>
     <p class="desc">演示微信授权登录、JSSDK、后台管理接口等调用方式</p>
@@ -164,6 +165,7 @@
       </el-tab-pane>
     </el-tabs>
   </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
@@ -173,6 +175,7 @@
  * 演示微信相关 API 的调用方式。
  * 重点演示：OAuth 授权流程、JSSDK 集成、登录页集成。
  */
+import AppLayout from '@/components/AppLayout.vue'
 import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ChatDotRound } from '@element-plus/icons-vue'
