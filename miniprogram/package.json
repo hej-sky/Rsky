@@ -2,6 +2,9 @@
   "name": "rsky-cms-miniapp",
   "version": "1.0.0",
   "description": "RskyCMS 微信小程序端（uni-app + Vue3 + uView Pro + 无界微前端）",
+  "engines": {
+    "node": "^22.22.2 || >=24.15.0"
+  },
   "scripts": {
     "dev:mp-weixin": "uni -p mp-weixin",
     "build:mp-weixin": "uni build -p mp-weixin",

@@ -434,6 +434,67 @@ class Checker:
         self.ok()
         print(f"  [{'FAIL' if bad else 'PASS'}] 代码内不写死域名/端口（命中 {checked} 处）")
 
+    # ---------- 11. Node 版本要求一致（.nvmrc 与 engines） ----------
+    def check_node_engine(self) -> None:
+        """仓库根 .nvmrc 与三个子项目 package.json 的 engines.node 必须声明且互相满足。"""
+        bad = 0
+        nvmrc = self.root / ".nvmrc"
+        if not nvmrc.is_file():
+            self.fail("缺少 .nvmrc（声明项目使用的 Node 版本）")
+            bad += 1
+            self.ok()
+            print(f"  [{'FAIL' if bad else 'PASS'}] Node 版本要求（问题 {bad}）")
+            return
+        version = nvmrc.read_text(encoding="utf-8").strip().lstrip("v")
+        try:
+            vtuple = tuple(int(x) for x in version.split(".")[:3])
+        except ValueError:
+            self.fail(f".nvmrc 版本号无法解析: {version!r}")
+            bad += 1
+            self.ok()
+            print(f"  [{'FAIL' if bad else 'PASS'}] Node 版本要求（问题 {bad}）")
+            return
+
+        def satisfies(ver, rng):
+            """极简 semver 范围判断：支持 ^x.y.z 与 >=x.y.z，按 || 分隔。"""
+            for clause in rng.split("||"):
+                clause = clause.strip()
+                if not clause:
+                    continue
+                if clause.startswith("^"):
+                    base = tuple(int(x) for x in clause[1:].split(".")[:3])
+                    if ver[0] == base[0] and ver >= base:
+                        return True
+                elif clause.startswith(">="):
+                    base = tuple(int(x) for x in clause[2:].split(".")[:3])
+                    if ver >= base:
+                        return True
+                else:
+                    if ver == tuple(int(x) for x in clause.split(".")[:3]):
+                        return True
+            return False
+
+        seen = set()
+        for rel in ("admin/package.json", "frontend/package.json", "miniprogram/package.json"):
+            f = self.root / rel
+            if not f.is_file():
+                continue
+            data = json.loads(f.read_text(encoding="utf-8"))
+            rng = (data.get("engines") or {}).get("node")
+            if not rng:
+                self.fail(f"{rel} 缺少 engines.node（Node 版本要求）")
+                bad += 1
+                continue
+            seen.add(rng)
+            if not satisfies(vtuple, rng):
+                self.fail(f"{rel} 的 engines.node={rng!r} 不包含 .nvmrc 的 {version}")
+                bad += 1
+        if len(seen) > 1:
+            self.fail(f"三个子项目的 engines.node 不一致: {sorted(seen)}")
+            bad += 1
+        self.ok()
+        print(f"  [{'FAIL' if bad else 'PASS'}] Node 版本要求（.nvmrc={version}，问题 {bad}）")
+
     # ---------- 运行 ----------
     def run(self) -> int:
         print(f"检查根目录: {self.root}")
@@ -448,6 +509,7 @@ class Checker:
         self.check_stale_facts()
         self.check_no_ai_footer()
         self.check_no_hardcoded_host()
+        self.check_node_engine()
         print("-" * 50)
         if self.failures:
             print(f"结果：{len(self.failures)} 项失败")

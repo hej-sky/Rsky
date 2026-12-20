@@ -86,8 +86,10 @@ RskyCMS/
 |------|---------|---------|
 | PHP | 8.0+ | 8.2+ |
 | MySQL | 5.7+ | 8.0+ |
-| Node.js | 20.19+ / 22.12+ | 22.12+ |
+| Node.js | 22.22.2+（或 24.15+） | 22.22.2+ |
 | NPM | 10+ | 10+ |
+
+> Node 版本要求来自测试依赖（jsdom 31 / nopt 10 的 `engines`）。仓库根目录有 `.nvmrc`（`22.22.2`），三个子项目 `package.json` 均声明了 `engines.node`；低于该版本 `npm install` 会出现 `EBADENGINE` 警告（仅警告，不影响安装）。
 | Composer | 2.0+ | 最新 |
 
 ### 1. 数据库配置

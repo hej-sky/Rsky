@@ -4,6 +4,15 @@
 
 ## 更新日志
 
+### v3.10.7 (2026-12-20)
+
+**Node 版本要求统一声明（消除 npm EBADENGINE 警告）：**
+
+- 根目录新增 `.nvmrc`（`22.22.2`）；`admin` / `frontend` / `miniprogram` 的 `package.json` 增加 `engines.node`: `^22.22.2 || >=24.15.0`（来源：测试依赖 jsdom 31 / nopt 10 / w3c-xmlserializer 6 / abbrev 5 的 engines 要求）
+- 环境要求文档同步：`README.md`、`DEPLOY.md`、`code-wiki/README.md`、`code-wiki/docs/09-部署与运行.md` 的 Node.js 行改为 `22.22.2+`（或 24.15+）
+- `tool/tests/check-docs.py` 新增「Node 版本要求」校验（`.nvmrc` 版本需满足三个 `package.json` 的 `engines.node`，且三者一致）；`tool/tests/README.md` 补充检查项说明
+- 同步 `npm update` 的锁文件变动：`frontend`（tinyexec 1.5.1→1.6.0、tldts 7.6.9→7.6.10）、`miniprogram`（webpack-sources 3.8.0→3.8.1）
+
 ### v3.10.6 (2026-12-20)
 
 **URL / 域名统一：所有域名、端口均改由环境变量配置（代码内不写死）**

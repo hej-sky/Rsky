@@ -17,6 +17,8 @@
 6. Skill frontmatter（`rskycms-skill.md`、`rskycms.skil`、`vue3-ts-dev-rules/SKILL.md`）存在必要字段
 7. 关键事实校对：菜单 ID / 模块清单与 `backend/modules/` 一致；文档中不再出现已废弃路径（如 `/wechat-config`、`/order/list` 跳转说明除外）
 8. 生成标记清理：文档中不得残留生成来源声明 / 元数据尾注（如生成来源、流水号等字段）
+9. 代码内不写死域名 / 端口：`window.location.origin`、`http(s)://localhost`、`127.0.0.1`、写死开发端口（应读 `APP_URL` / `VITE_PUBLIC_ORIGIN`）
+10. Node 版本要求：根目录 `.nvmrc` 存在且版本满足三个子项目 `package.json` 的 `engines.node`（且三者一致）
 
 **使用方法**:
 ```bash
