@@ -17,7 +17,7 @@ rsky-deploy-package/
 │   ├── sql/                  # 数据库初始化脚本（cms_rsky_cn.sql）
 │   └── vendor/               # PHP 依赖（已安装）
 └── deploy/                   # 部署辅助文件
-    ├── nginx-cms.rsky.cn.conf            # Nginx 配置模板
+    ├── nginx-cms.rsky.cn.conf            # Nginx 配置（宝塔版，与仓库 server.conf 相同）
     └── SERVER-SETUP.md                   # 本文件
 
 > `backend/.env` 已预置 cms.rsky.cn 生产参数（APP_DEBUG=false、APP_URL=https://cms.rsky.cn），
@@ -26,31 +26,33 @@ rsky-deploy-package/
 
 ## 上传后 5 步上线
 
+> 以下路径按服务器现有宝塔站点 `/www/wwwroot/cms.rsky.cn/` 编写（Nginx root 已指向其 `public/` 子目录）。
+
 ### 1. 放置代码
 
-把 `backend/` 上传到服务器，例如 `/www/wwwroot/rsky-cms/backend/`。
+把包内 `backend/` **的内容**复制到站点目录 `/www/wwwroot/cms.rsky.cn/`（最终 `public/index.php` 应位于 `/www/wwwroot/cms.rsky.cn/public/index.php`）：
 
 ```bash
-# 本地打包上传示例（或用宝塔/FTP 上传 zip 后解压）
+# 本地打包上传示例（或用宝塔面板上传 zip 后解压）
 scp rsky-deploy-package.zip root@<服务器IP>:/tmp/
-ssh root@<服务器IP> 'cd /www/wwwroot && unzip /tmp/rsky-deploy-package.zip'
+ssh root@<服务器IP> 'cd /tmp && unzip -o rsky-deploy-package.zip && cp -a rsky-deploy-package/backend/. /www/wwwroot/cms.rsky.cn/'
 ```
 
 ### 2. 建库导入
 
 ```bash
 mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS cms_rsky_cn DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER IF NOT EXISTS 'rsky_user'@'localhost' IDENTIFIED BY '<强密码>'; GRANT ALL ON cms_rsky_cn.* TO 'rsky_user'@'localhost'; FLUSH PRIVILEGES;"
-mysql -u rsky_user -p cms_rsky_cn < /www/wwwroot/rsky-cms/backend/sql/cms_rsky_cn.sql
+mysql -u rsky_user -p cms_rsky_cn < /www/wwwroot/cms.rsky.cn/sql/cms_rsky_cn.sql
 ```
 
 ### 3. 配置环境变量
 
-包内 `backend/.env` 已预置 cms.rsky.cn 生产参数，直接编辑即可：
+包内 `.env` 已随代码复制到 `/www/wwwroot/cms.rsky.cn/.env`，直接编辑即可：
 
 ```bash
-cd /www/wwwroot/rsky-cms/backend
+cd /www/wwwroot/cms.rsky.cn
 vim .env
-# 必改 3 项：
+# 必改 4 项：
 #   DB_USER / DB_PASS          → 你创建的数据库账号
 #   REDIS_PASSWORD             → Redis 密码（未设可留空）
 #   JWT_SECRET                 → php -r "echo bin2hex(random_bytes(32));"
@@ -59,17 +61,22 @@ vim .env
 ### 4. 权限与 Nginx
 
 ```bash
+cd /www/wwwroot/cms.rsky.cn
 chown -R www:www runtime/ public/uploads/     # www 按实际 PHP-FPM 用户
-cp ../deploy/nginx-cms.rsky.cn.conf /etc/nginx/conf.d/
-# 修改 conf 中的 root 与 fastcgi_pass 后：
-nginx -t && systemctl reload nginx
+```
+
+Nginx 用仓库/包内 `deploy/nginx-cms.rsky.cn.conf`（宝塔版，root 已是 `/www/wwwroot/cms.rsky.cn/public`）：
+
+- **宝塔面板**：站点设置 → 配置文件 → 用该 conf 全量替换保存（SSL 证书路径、HTTP/HTTPS 跳转等宝塔标记已保留）
+- 或命令行替换 `/www/server/panel/vhost/nginx/cms.rsky.cn.conf` 后：
+
+```bash
+nginx -t && nginx -s reload
 ```
 
 ### 5. HTTPS 证书
 
-```bash
-certbot --nginx -d cms.rsky.cn       # 需先完成 DNS A 记录解析
-```
+服务器已在宝塔配置证书（conf 中 `/www/server/panel/vhost/cert/cms.rsky.cn/`），**无需 certbot**；只需确认证书在有效期内，宝塔会自动续签（Let's Encrypt）。
 
 ## 上线验证（全部应为 200/JSON）
 

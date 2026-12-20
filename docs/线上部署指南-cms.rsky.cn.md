@@ -149,6 +149,30 @@ chown -R www:www runtime/ public/uploads/     # 用户名按实际 PHP-FPM 运�
 
 ### 步骤 7：Nginx 配置（cms.rsky.cn）
 
+**首选：直接使用仓库根目录的 `server.conf`（服务器宝塔版，已按实际站点调好）**，内容与部署包 `deploy/nginx-cms.rsky.cn.conf` 一致。要点：
+
+- `root /www/wwwroot/cms.rsky.cn/public` — 与宝塔站点目录一致，`backend/` 内容复制到 `/www/wwwroot/cms.rsky.cn/`
+- SSL/QUIC、HTTP→HTTPS 跳转、宝塔证书路径均已按服务器现状保留
+- `include enable-php-84.conf` — 服务器 PHP 8.4（包基于 8.2 开发测试，ThinkPHP 8 兼容；如有问题且面板装有 8.2 可改回 `enable-php-82.conf`）
+- `gzip_static on` — 直接使用前端产物自带的 `.gz` 预压缩文件
+- 上传目录 `^~ /uploads/` 内嵌 PHP 执行禁止（403）
+- API（`^/api/`）、原生视图（`^/web/`、`^/manage/`）→ `try_files ... /index.php?s=$uri&$query_string` 交给 ThinkPHP
+- SPA 回退：`/admin/`、`/app/` alias + `try_files ... /xxx/index.html`；`/readme/`、`/runtime/`、`/page/` 等静态目录 `=404`
+- 根路径 `/` → 302 `/app/`；未知路径 → `rewrite ^(.*)$ /index.php?s=$1 last`（微信回调 `/wechat/handle`、支付回调 `/order/index/notify` 均走此规则）
+- 静态资源指纹文件缓存 1 年；`.env/.git/.htaccess` 等敏感文件 404
+
+应用方式（二选一）：
+
+```bash
+# 宝塔面板：站点设置 → 配置文件 → 全量替换保存
+# 或命令行：
+cp server.conf /www/server/panel/vhost/nginx/cms.rsky.cn.conf
+nginx -t && nginx -s reload
+```
+
+<details>
+<summary>附：通用裸 Nginx 版配置（非宝塔环境参考）</summary>
+
 ```nginx
 # /etc/nginx/conf.d/cms.rsky.cn.conf
 server {
@@ -230,7 +254,11 @@ server {
 nginx -t && systemctl reload nginx
 ```
 
+</details>
+
 ### 步骤 8：HTTPS 证书
+
+> 服务器已通过宝塔配置证书（`/www/server/panel/vhost/cert/cms.rsky.cn/`），此步骤仅适用于非宝塔的裸环境。
 
 ```bash
 # Let's Encrypt 免费证书（自动续期）
