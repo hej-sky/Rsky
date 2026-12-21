@@ -922,3 +922,11 @@ body.layui-side-shrink .layui-side .layui-nav .layui-nav-item > a { padding: 0; 
 .layui-side .layui-nav.layui-nav-tree { width: 220px !important; }
 body.layui-side-shrink .layui-side .layui-side-scroll { width: 60px !important; }
 body.layui-side-shrink .layui-side .layui-nav.layui-nav-tree { width: 60px !important; }
+
+/* 顶栏导航选中项的底部指示线禁用：
+ * layui 2.13 会在 layui-this 的导航项底部画 3px 指示线（:after），
+ * 与正下方页签的激活线在 header 底缘叠在一起，视觉冲突 */
+.layui-header .layui-nav .layui-this:after { display: none !important; }
+
+/* 折叠态悬停气泡（layer.tips 挂 body 层）：统一主题配色 */
+.layui-tips-wrapper .layui-layer-tips { border-radius: 6px; }

@@ -278,7 +278,7 @@ layui.define(['element', 'layer'], function(exports) {
 
           if (hasChildren) {
             result += '<li class="layui-nav-item">';
-            result += '<a href="javascript:;">' + iconHtml + '<span>' + item.name + '</span></a>';
+            result += '<a href="javascript:;" data-name="' + item.name + '">' + iconHtml + '<span>' + item.name + '</span></a>';
             result += '<dl class="layui-nav-child">';
             item.children.forEach(function(child) {
               const childHasChildren = child.children && child.children.length > 0;
@@ -289,14 +289,14 @@ layui.define(['element', 'layer'], function(exports) {
                 child.children.forEach(function(grand) {
                   const path = grand.path || '#';
                   const file = PATH_FILE_MAP[path];
-                  result += '<dd><a href="javascript:;" data-path="' + path + '" data-url="' + (file || '') + '">' + grand.name + '</a></dd>';
+                  result += '<dd><a href="javascript:;" data-name="' + grand.name + '" data-path="' + path + '" data-url="' + (file || '') + '">' + grand.name + '</a></dd>';
                 });
                 result += '</dl>';
                 result += '</dd>';
               } else {
                 const path = child.path || '#';
                 const file = PATH_FILE_MAP[path];
-                result += '<dd><a href="javascript:;" data-path="' + path + '" data-url="' + (file || '') + '">' + child.name + '</a></dd>';
+                result += '<dd><a href="javascript:;" data-name="' + child.name + '" data-path="' + path + '" data-url="' + (file || '') + '">' + child.name + '</a></dd>';
               }
             });
             result += '</dl>';
@@ -304,7 +304,7 @@ layui.define(['element', 'layer'], function(exports) {
           } else {
             const path = item.path || '#';
             const file = PATH_FILE_MAP[path];
-            result += '<li class="layui-nav-item"><a href="javascript:;" data-path="' + path + '" data-url="' + (file || '') + '">' + iconHtml + '<span>' + item.name + '</span></a></li>';
+            result += '<li class="layui-nav-item"><a href="javascript:;" data-name="' + item.name + '" data-path="' + path + '" data-url="' + (file || '') + '">' + iconHtml + '<span>' + item.name + '</span></a></li>';
           }
         });
         return result;
@@ -615,6 +615,27 @@ layui.define(['element', 'layer'], function(exports) {
         $body.toggleClass('layui-side-shrink');
         const isShrink = $body.hasClass('layui-side-shrink');
         localStorage.setItem('admin_sidebar_shrink', isShrink ? 'true' : 'false');
+      });
+
+      /* 折叠态下悬停菜单：浮动气泡显示菜单名称
+       * layer.tips 挂在 body 层，不受侧栏 overflow 裁切；
+       * 原生事件直接绑在渲染后的每个菜单链接上（真实鼠标与自动化均可靠） */
+      document.querySelectorAll('#sideMenu a[data-name]').forEach(function(a) {
+        a.addEventListener('mouseenter', function() {
+          if (!document.body.classList.contains('layui-side-shrink') || this.__tipIdx) return;
+          this.__tipIdx = layer.tips(this.getAttribute('data-name'), this, {
+            tips: [2, '#262b38'], time: 0, maxWidth: 240
+          });
+        });
+        a.addEventListener('mouseleave', function() {
+          if (this.__tipIdx) { layer.close(this.__tipIdx); this.__tipIdx = null; }
+        });
+      });
+      $('#toggleSidebar').on('click', function() {
+        /* 折叠态切换时清理未关闭的气泡 */
+        $('#sideMenu a[data-name]').each(function() {
+          if (this.__tipIdx) { layer.close(this.__tipIdx); this.__tipIdx = null; }
+        });
       });
 
       /* 顶栏工具按钮 */
