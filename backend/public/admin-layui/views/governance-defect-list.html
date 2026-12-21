@@ -34,7 +34,7 @@
       table.render({
         elem: '#dataTable', url: RskyCMSAdmin.config.apiBaseURL + '/governance/defects/list', method: 'get',
         headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') },
-        parseData: function(res) { return { code: (res.code === 200 || res.code === 0) ? 0 : 1, msg: res.message || '', count: res.data.total || 0, data: res.data.list || res.data || [] }; },
+        parseData: function(res) { return { code: ((res.code === 200 || res.code === 0)) ? 0 : 1, msg: res.message || '', count: res.data.total || 0, data: res.data.list || res.data || [] }; },
         page: true,
         cols: [[
           {field: 'id', title: 'ID', width: 80}, {field: 'code', title: '缺陷编码', width: 150}, {field: 'title', title: '缺陷标题', minWidth: 200},

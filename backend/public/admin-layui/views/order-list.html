@@ -46,7 +46,7 @@
         method: 'get',
         headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') },
         parseData: function(res) {
-          return { code: (res.code === 200 || res.code === 0) ? 0 : 1, msg: res.message || '', count: res.data.total || 0, data: res.data.list || res.data || [] };
+          return { code: ((res.code === 200 || res.code === 0)) ? 0 : 1, msg: res.message || '', count: res.data.total || 0, data: res.data.list || res.data || [] };
         },
         page: true,
         cols: [[

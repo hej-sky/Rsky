@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信数据统计 - RskyCMS Admin</title>
+  <link rel="stylesheet" href="/static/libs/element-plus/index.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="layout-container"></div>
+  </div>
+  <script src="/static/libs/vue/3.5.34/vue.global.prod.js"></script>
+  <script src="/static/libs/element-plus/index.full.js"></script>
+  <script src="/static/libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/locale-zh.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    const { createApp, ref, onMounted } = Vue;
+    const { ElMessage } = ElementPlus;
+    const { store, request } = RskyCMSAdmin;
+
+    function initPage(contentContainer) {
+      createApp({
+        template: `
+          <div class="page-container">
+            <el-card style="margin-bottom: 15px;">
+              <el-date-picker v-model="dateRange" type="daterange" range-separator="至"
+                start-placeholder="开始日期" end-placeholder="结束日期"
+                format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 280px" />
+              <el-button type="primary" style="margin-left: 10px;" :loading="loading" @click="queryStats">
+                <el-icon><Search /></el-icon> 查询
+              </el-button>
+              <span style="margin-left: 12px; color: #909399; font-size: 13px;">微信统计接口限制：时间跨度不超过 7 天，结束日期不能超过昨天</span>
+            </el-card>
+            <el-card>
+              <el-tabs v-model="activeTab" @tab-change="queryStats">
+                <el-tab-pane label="用户增长" name="userSummary">
+                  <el-table :data="statsData" v-loading="loading" stripe>
+                    <el-table-column prop="ref_date" label="日期" min-width="160" />
+                    <el-table-column prop="new_user" label="新增关注" min-width="140" />
+                    <el-table-column prop="cancel_user" label="取消关注" min-width="140" />
+                    <el-table-column prop="net_increase" label="净增" min-width="120" />
+                  </el-table>
+                </el-tab-pane>
+                <el-tab-pane label="用户累积" name="userCumulate">
+                  <el-table :data="statsData" v-loading="loading" stripe>
+                    <el-table-column prop="ref_date" label="日期" min-width="200" />
+                    <el-table-column prop="cumulate_user" label="累积用户" min-width="200" />
+                  </el-table>
+                </el-tab-pane>
+                <el-tab-pane label="图文统计" name="articleSummary">
+                  <el-table :data="statsData" v-loading="loading" stripe>
+                    <el-table-column prop="title" label="文章标题" min-width="220" show-overflow-tooltip />
+                    <el-table-column label="发布时间" min-width="150">
+                      <template #default="{ row }">{{ formatPublishTime(row.publish_time) }}</template>
+                    </el-table-column>
+                    <el-table-column prop="read_count" label="阅读次数" min-width="100" />
+                    <el-table-column prop="read_user_count" label="阅读人数" min-width="100" />
+                    <el-table-column prop="share_count" label="分享次数" min-width="100" />
+                    <el-table-column prop="share_user_count" label="分享人数" min-width="100" />
+                    <el-table-column prop="favorite_count" label="收藏次数" min-width="100" />
+                    <el-table-column prop="comment_count" label="评论次数" min-width="100" />
+                  </el-table>
+                </el-tab-pane>
+                <el-tab-pane label="消息概况" name="upstreamMsg">
+                  <el-table :data="statsData" v-loading="loading" stripe>
+                    <el-table-column prop="ref_date" label="日期" min-width="180" />
+                    <el-table-column prop="message_count" label="消息人数" min-width="160" />
+                    <el-table-column prop="message_total" label="消息条数" min-width="160" />
+                  </el-table>
+                </el-tab-pane>
+                <el-tab-pane label="接口分析" name="interfaceSummary">
+                  <el-table :data="statsData" v-loading="loading" stripe>
+                    <el-table-column prop="ref_date" label="日期" min-width="140" />
+                    <el-table-column prop="callback_count" label="调用次数" min-width="120" />
+                    <el-table-column prop="fail_count" label="失败次数" min-width="120" />
+                    <el-table-column prop="total_time_cost" label="总耗时(ms)" min-width="130" />
+                    <el-table-column prop="max_time_cost" label="最大耗时(ms)" min-width="130" />
+                  </el-table>
+                </el-tab-pane>
+                <el-tab-pane label="分享统计" name="shareSummary">
+                  <el-table :data="statsData" v-loading="loading" stripe>
+                    <el-table-column prop="title" label="文章标题" min-width="220" show-overflow-tooltip />
+                    <el-table-column label="发布时间" min-width="150">
+                      <template #default="{ row }">{{ formatPublishTime(row.publish_time) }}</template>
+                    </el-table-column>
+                    <el-table-column prop="share_user_count" label="分享人数" min-width="100" />
+                    <el-table-column prop="share_count" label="分享次数" min-width="100" />
+                    <el-table-column prop="read_user_count" label="阅读人数" min-width="100" />
+                    <el-table-column prop="read_count" label="阅读次数" min-width="100" />
+                  </el-table>
+                </el-tab-pane>
+              </el-tabs>
+            </el-card>
+          </div>
+        `,
+        setup() {
+          const loading = ref(false);
+          const activeTab = ref('userSummary');
+          const statsData = ref([]);
+          const dateRange = ref(null);
+
+          const fmtDay = (d) => {
+            const pad = (n) => (n < 10 ? '0' + n : '' + n);
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+          };
+          const defaultDates = () => {
+            const end = new Date();
+            end.setDate(end.getDate() - 1);
+            const begin = new Date(end);
+            begin.setDate(begin.getDate() - 6);
+            return [fmtDay(begin), fmtDay(end)];
+          };
+
+          const formatPublishTime = (ts) => {
+            if (!ts) return '-';
+            const num = Number(ts);
+            if (Number.isNaN(num) || num <= 0) return '-';
+            const d = new Date(num * 1000);
+            const pad = (n) => (n < 10 ? '0' + n : '' + n);
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+          };
+
+          const apiMap = {
+            userSummary: '/wechat/stats/userSummary',
+            userCumulate: '/wechat/stats/userCumulate',
+            articleSummary: '/wechat/stats/articleSummary',
+            upstreamMsg: '/wechat/stats/upstreamMsg',
+            interfaceSummary: '/wechat/stats/interfaceSummary',
+            shareSummary: '/wechat/stats/shareSummary'
+          };
+
+          const queryStats = async () => {
+            const dates = dateRange.value || defaultDates();
+            const [begin_date, end_date] = dates;
+            const today = fmtDay(new Date());
+            const yesterday = fmtDay(new Date(Date.now() - 86400000));
+            if (end_date > yesterday) {
+              ElMessage.warning('微信统计数据的结束日期不能超过昨天');
+              return;
+            }
+            const days = Math.round((new Date(end_date) - new Date(begin_date)) / 86400000);
+            if (days > 7) {
+              ElMessage.warning('微信统计数据的时间范围不能超过7天');
+              return;
+            }
+            loading.value = true;
+            try {
+              const res = await request.get(apiMap[activeTab.value], { params: { begin_date, end_date } });
+              if ((res.code === 200 || res.code === 0)) {
+                statsData.value = res.data?.list || res.data || [];
+              } else {
+                ElMessage.error(res.message || '查询失败');
+                statsData.value = [];
+              }
+            } catch (e) {
+              const msg = (e && e.message) || '查询失败';
+              if (/quota|daily.*limit|reach.*max/i.test(msg)) {
+                ElMessage.warning('今日微信接口调用次数已达上限，请明天再试');
+              } else {
+                ElMessage.error(msg);
+              }
+              statsData.value = [];
+            } finally {
+              loading.value = false;
+            }
+          };
+
+          onMounted(() => {
+            dateRange.value = defaultDates();
+            queryStats();
+          });
+          return { loading, activeTab, statsData, dateRange, queryStats, formatPublishTime };
+        }
+      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
+    }
+
+    store.checkAuth();
+    store.fetchUserInfo();
+    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
+      initPage(contentContainer);
+    });
+  </script>
+</body>
+</html>

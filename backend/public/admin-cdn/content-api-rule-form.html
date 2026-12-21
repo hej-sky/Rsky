@@ -188,7 +188,7 @@
             if (!ruleId) return;
             try {
               const res = await request.get('/content/api-rules/detail/' + ruleId);
-              if (res.code === 0 && res.data) {
+              if ((res.code === 200 || res.code === 0) && res.data) {
                 const data = res.data;
                 /** 将JSON对象转为字符串以便在textarea中编辑 */
                 Object.assign(formData, {
@@ -228,7 +228,7 @@
               const res = await request.get('/content/api-rules/tableFields', {
                 params: { table_name: formData.table_name }
               });
-              if (res.code === 0 && res.data) {
+              if ((res.code === 200 || res.code === 0) && res.data) {
                 tableFields.value = res.data.fields || res.data || [];
               }
             } catch (e) {
@@ -313,7 +313,7 @@
                   /** 新增模式 */
                   res = await request.post('/content/api-rules/add', submitData);
                 }
-                if (res.code === 0) {
+                if ((res.code === 200 || res.code === 0)) {
                   ElMessage.success('保存成功');
                   /** 保存成功后跳转回列表页 */
                   window.location.href = 'content-api-rules.html';

@@ -167,7 +167,7 @@
                 keyword: searchForm.keyword
               };
               const res = await request.get('/codegen/list', { params });
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 tableData.value = res.data.list || [];
                 pagination.total = res.data.total || 0;
               }
@@ -202,7 +202,7 @@
             previewData.value = {};
             try {
               const res = await request.get('/codegen/preview/' + row.id);
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 previewData.value = res.data || {};
               } else {
                 ElMessage.error(res.message || '获取预览内容失败');
@@ -227,7 +227,7 @@
                 type: 'warning'
               });
               const res = await request.post('/codegen/generate/' + row.id);
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('代码生成成功');
                 loadData();
               } else {
@@ -251,7 +251,7 @@
                 type: 'warning'
               });
               const res = await request.post('/codegen/uninstall/' + row.id);
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('代码卸载成功');
                 loadData();
               } else {
@@ -275,7 +275,7 @@
                 type: 'warning'
               });
               const res = await request.post('/codegen/cleanup/' + row.id);
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('清理成功');
                 loadData();
               } else {
@@ -299,7 +299,7 @@
                 type: 'warning'
               });
               const res = await request.post('/codegen/delete/' + row.id);
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('删除成功');
                 loadData();
               } else {

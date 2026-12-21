@@ -14,9 +14,17 @@
         <form class="layui-form" lay-filter="searchForm">
           <div class="layui-form-item">
             <div class="layui-inline">
-              <label class="layui-form-label">标题</label>
+              <label class="layui-form-label">关键词</label>
               <div class="layui-input-inline" style="width: 200px;">
-                <input type="text" name="title" placeholder="请输入标题" autocomplete="off" class="layui-input">
+                <input type="text" name="keyword" placeholder="请输入标题关键词" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <label class="layui-form-label">分类</label>
+              <div class="layui-input-inline" style="width: 150px;">
+                <select name="catid" id="searchCatid">
+                  <option value="">全部</option>
+                </select>
               </div>
             </div>
             <div class="layui-inline">
@@ -75,9 +83,17 @@
         </div>
       </div>
       <div class="layui-form-item">
-        <label class="layui-form-label">分类ID<span style="color: red;">*</span></label>
+        <label class="layui-form-label">分类<span style="color: red;">*</span></label>
         <div class="layui-input-block">
-          <input type="number" name="category_id" lay-verify="required" placeholder="请输入分类ID" autocomplete="off" class="layui-input">
+          <select name="catid" id="formCatid" lay-verify="required">
+            <option value="">请选择分类</option>
+          </select>
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">摘要</label>
+        <div class="layui-input-block">
+          <textarea name="description" placeholder="请输入内容摘要" class="layui-textarea" style="height: 70px;"></textarea>
         </div>
       </div>
       <div class="layui-form-item">
@@ -126,7 +142,7 @@
         limits: [10, 20, 50, 100],
         parseData: function(res) {
           return {
-            code: res.code === 0 ? 0 : -1,
+            code: ((res.code === 200 || res.code === 0)) ? 0 : -1,
             msg: res.message || '',
             count: res.data?.total || 0,
             data: res.data?.list || []
@@ -136,12 +152,45 @@
           { type: 'checkbox', fixed: 'left' },
           { field: 'id', title: 'ID', width: 80, sort: true },
           { field: 'title', title: '标题', minWidth: 200 },
-          { field: 'category_id', title: '分类ID', width: 100 },
+          { field: 'catid', title: '分类', width: 130, templet: function(d) {
+            const cat = categoryMap[d.catid];
+            return cat ? cat.name : (d.catid || '--');
+          }},
           { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
-          { field: 'created_at', title: '创建时间', width: 180 },
+          { field: 'inputtime', title: '创建时间', width: 180, templet: function(d) {
+            if (!d.inputtime) return '--';
+            const t = new Date(d.inputtime * 1000);
+            const pad = function(n) { return n < 10 ? '0' + n : n; };
+            return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()) + ' ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) + ':' + pad(t.getSeconds());
+          }},
           { title: '操作', width: 150, fixed: 'right', toolbar: '#operateTpl' }
         ]]
       });
+
+      /**
+       * 分类映射表（id -> 分类对象）
+       * 页面初始化时加载，用于表格分类列显示与下拉选择
+       */
+      const categoryMap = {};
+      function loadCategories() {
+        request.get('/category/all').then(function(res) {
+          if ((res.code === 200 || res.code === 0)) {
+            const list = res.data || [];
+            const searchOptions = [];
+            const formOptions = [];
+            list.forEach(function(cat) {
+              categoryMap[cat.id] = cat;
+              searchOptions.push('<option value="' + cat.id + '">' + cat.name + '</option>');
+              formOptions.push('<option value="' + cat.id + '">' + cat.name + '</option>');
+            });
+            $('#searchCatid').append(searchOptions.join(''));
+            $('#formCatid').append(formOptions.join(''));
+            form.render('select');
+          }
+        }).catch(function() {
+          /* 分类加载失败不阻断页面，分类列回退显示 catid */
+        });
+      }
 
       let searchParams = {};
       form.on('submit(searchSubmit)', function(data) {
@@ -165,9 +214,13 @@
           }
           layer.confirm('确定要删除选中的 ' + data.length + ' 条数据吗？', { icon: 3, title: '提示' }, function(index) {
             const ids = data.map(function(item) { return item.id; });
-            request.post('/content/delete', { ids: ids }).then(function(res) {
-              layer.msg('删除成功', { icon: 1 });
-              tableIns.reload();
+            request.post('/content/batchDelete', { ids: ids }).then(function(res) {
+              if ((res.code === 200 || res.code === 0)) {
+                layer.msg('删除成功', { icon: 1 });
+                tableIns.reload();
+              } else {
+                layer.msg(res.message || '删除失败', { icon: 2 });
+              }
             }).catch(function(err) {
               layer.msg(err.message || '删除失败', { icon: 2 });
             });
@@ -182,9 +235,13 @@
           openForm('编辑内容', data);
         } else if (obj.event === 'del') {
           layer.confirm('确定要删除这条数据吗？', { icon: 3, title: '提示' }, function(index) {
-            request.post('/content/delete', { id: data.id }).then(function(res) {
-              layer.msg('删除成功', { icon: 1 });
-              obj.del();
+            request.post('/content/delete/' + data.id).then(function(res) {
+              if ((res.code === 200 || res.code === 0)) {
+                layer.msg('删除成功', { icon: 1 });
+                tableIns.reload();
+              } else {
+                layer.msg(res.message || '删除失败', { icon: 2 });
+              }
             }).catch(function(err) {
               layer.msg(err.message || '删除失败', { icon: 2 });
             });
@@ -206,8 +263,9 @@
               form.val('contentForm', {
                 id: data.id,
                 title: data.title,
-                category_id: data.category_id,
+                catid: data.catid,
                 status: data.status === 1 ? true : false,
+                description: data.description || '',
                 content: data.content
               });
             }
@@ -217,17 +275,28 @@
 
       form.on('submit(formSubmit)', function(data) {
         const field = data.field;
+        field.catid = parseInt(field.catid, 10) || 0;
         field.status = field.status === 'on' ? 1 : 0;
-        
-        request.post('/content/save', field).then(function(res) {
-          layer.msg('保存成功', { icon: 1 });
-          layer.close(formIndex);
-          tableIns.reload();
+
+        const req = field.id
+          ? request.post('/content/edit/' + field.id, field)
+          : request.post('/content/add', field);
+        req.then(function(res) {
+          if ((res.code === 200 || res.code === 0)) {
+            layer.msg('保存成功', { icon: 1 });
+            layer.close(formIndex);
+            tableIns.reload();
+          } else {
+            layer.msg(res.message || '保存失败', { icon: 2 });
+          }
         }).catch(function(err) {
           layer.msg(err.message || '保存失败', { icon: 2 });
         });
         return false;
       });
+
+      /* 页面初始化：加载分类数据（搜索下拉 + 表单下拉 + 分类列显示） */
+      loadCategories();
     });
   </script>
 </body>

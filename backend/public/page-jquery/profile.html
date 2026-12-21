@@ -74,7 +74,7 @@
     接口：
       - GET  /api/v1/user/info              获取当前用户信息
       - POST /api/v1/user/update            提交编辑（昵称、邮箱、手机、性别、生日）
-      - POST /api/v1/user/change-password   修改密码
+      - POST /api/v1/user/changePassword   修改密码
       - GET  /api/v1/user/groups            获取用户组（VIP 标识）
     说明：
       - 未登录时显示"请先登录"卡片
@@ -393,7 +393,7 @@
     });
 
     // 9. 修改密码
-    // 接口：POST /api/v1/user/change-password
+    // 接口：POST /api/v1/user/changePassword
     $('#savePwdBtn').on('click', function() {
       var $btn = $(this);
       var oldPwd = $('#oldPassword').val();
@@ -415,7 +415,7 @@
       }
 
       $btn.prop('disabled', true);
-      ajax.post('/user/change-password', {
+      ajax.post('/user/changePassword', {
         old_password: oldPwd,
         new_password: newPwd,
         confirm_password: confirmPwd

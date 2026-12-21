@@ -173,7 +173,7 @@
         /* 解析后端返回数据，适配layui表格格式 */
         parseData: function(res) {
           return {
-            code: res.code === 0 ? 0 : -1,
+            code: (res.code === 200 || res.code === 0) ? 0 : -1,
             msg: res.message || '',
             count: res.data?.total || 0,
             data: res.data?.list || []

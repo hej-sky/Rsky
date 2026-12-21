@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信草稿箱 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <!--
+    页面说明：微信草稿箱页面
+    功能描述：创建/查看/发布/删除公众号草稿素材（单图文）。
+             创建草稿时构建微信 articles 数组提交。
+    所属模块：微信管理 - 草稿箱
+  -->
+  <div class="page-container">
+
+    <!-- 草稿数据表格 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <table id="draftTable" lay-filter="draftTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工具栏模板 -->
+  <script type="text/html" id="draftToolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 创建草稿</button>
+      <button class="layui-btn layui-btn-sm layui-btn-primary" lay-event="refresh"><i class="layui-icon layui-icon-refresh"></i> 刷新列表</button>
+    </div>
+  </script>
+
+  <!-- 封面列模板 -->
+  <script type="text/html" id="thumbTpl">
+    {{# if(d.thumb_url){ }}
+      <img src="{{= d.thumb_url }}" style="width: 50px; height: 50px; border-radius: 4px; object-fit: cover;" referrerpolicy="no-referrer">
+    {{# } else { }}
+      -
+    {{# } }}
+  </script>
+
+  <!-- 操作列模板 -->
+  <script type="text/html" id="draftOperateTpl">
+    <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="view"><i class="layui-icon layui-icon-tips"></i> 查看</button>
+    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-warm" lay-event="publish"><i class="layui-icon layui-icon-upstage"></i> 发布</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  </script>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'layer'], function() {
+      const table = layui.table;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      const OK = function(res) { return res.code === 200 || res.code === 0; };
+      const PAGE_SIZE = 10;
+
+      /* 渲染草稿表格 */
+      const tableIns = table.render({
+        elem: '#draftTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/wechat/draft/list',
+        where: { offset: 0, count: PAGE_SIZE },
+        headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+        toolbar: '#draftToolbarTpl',
+        page: true,
+        limit: PAGE_SIZE,
+        parseData: function(res) {
+          return {
+            code: OK(res) ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
+        cols: [[
+          { field: 'id', title: 'ID', width: 80, align: 'center' },
+          { field: 'title', title: '标题', minWidth: 180 },
+          { field: 'author', title: '作者', width: 110 },
+          { field: 'digest', title: '摘要', minWidth: 160 },
+          { field: 'thumb_url', title: '封面', width: 90, align: 'center', templet: '#thumbTpl' },
+          { field: 'created_at', title: '创建时间', width: 165 },
+          { field: 'media_id', title: '微信media_id', width: 180 },
+          { title: '操作', width: 210, align: 'center', fixed: 'right', toolbar: '#draftOperateTpl' }
+        ]]
+      });
+
+      /* 分页切换时重新计算 offset */
+      table.on('page(draftTable)', function(obj) {
+        tableIns.reload({ where: { offset: (obj.curr - 1) * PAGE_SIZE, count: PAGE_SIZE }, page: { curr: obj.curr } });
+      });
+
+      /* 工具栏事件 */
+      table.on('toolbar(draftTable)', function(obj) {
+        if (obj.event === 'add') {
+          openDraftForm(null);
+        } else if (obj.event === 'refresh') {
+          tableIns.reload();
+        }
+      });
+
+      /* 行操作事件 */
+      table.on('tool(draftTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'view') {
+          layer.open({
+            type: 1,
+            title: '草稿详情',
+            area: ['680px', '520px'],
+            content: '<div style="padding: 16px;">'
+              + '<table class="layui-table" style="margin: 0;">'
+              + '<tr><td style="width: 110px;">ID</td><td>' + (data.id || '') + '</td><td style="width: 110px;">作者</td><td>' + (data.author || '-') + '</td></tr>'
+              + '<tr><td>标题</td><td colspan="3">' + (data.title || '') + '</td></tr>'
+              + '<tr><td>摘要</td><td colspan="3">' + (data.digest || '-') + '</td></tr>'
+              + '<tr><td>media_id</td><td colspan="3" style="word-break: break-all;">' + (data.media_id || '-') + '</td></tr>'
+              + '</table>'
+              + '<div style="margin-top: 10px; font-weight: 600;">正文：</div>'
+              + '<div style="max-height: 240px; overflow: auto; border: 1px solid #eee; border-radius: 4px; padding: 10px;">' + (data.content || '-') + '</div>'
+              + '</div>'
+          });
+        } else if (obj.event === 'edit') {
+          openDraftForm(data);
+        } else if (obj.event === 'publish') {
+          layer.confirm('确定要发布草稿 "' + data.title + '" 吗？发布后将在公众号文章中展示。', { icon: 3, title: '确认发布' }, function(index) {
+            request.post('/wechat/publish/publish', { media_id: data.media_id }).then(function(res) {
+              if (OK(res)) {
+                layer.msg('发布成功', { icon: 1 });
+                tableIns.reload();
+              } else {
+                layer.msg(res.message || '发布失败', { icon: 2 });
+              }
+            }).catch(function(err) {
+              layer.msg(err.message || '发布失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        } else if (obj.event === 'del') {
+          layer.confirm('确定要删除草稿 "' + data.title + '" 吗？', { icon: 3, title: '确认删除' }, function(index) {
+            request.post('/wechat/draft/delete', { media_id: data.media_id }).then(function(res) {
+              if (OK(res)) {
+                layer.msg('删除成功', { icon: 1 });
+                tableIns.reload();
+              } else {
+                layer.msg(res.message || '删除失败', { icon: 2 });
+              }
+            }).catch(function(err) {
+              layer.msg(err.message || '删除失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        }
+      });
+
+      /* 创建/编辑草稿弹窗（单图文） */
+      function openDraftForm(data) {
+        const isEdit = !!data;
+        const v = data || {};
+        const html = '<form class="layui-form" lay-filter="draftForm" style="padding: 16px 20px 0 20px;">'
+          + '<div class="layui-form-item layui-form-text"><label class="layui-form-label">标题</label><div class="layui-input-block">'
+          + '<input type="text" name="title" maxlength="64" placeholder="请输入标题" autocomplete="off" class="layui-input" value="' + (v.title || '') + '"></div></div>'
+          + '<div class="layui-form-item"><label class="layui-form-label">作者</label><div class="layui-input-block">'
+          + '<input type="text" name="author" maxlength="16" placeholder="请输入作者" autocomplete="off" class="layui-input" value="' + (v.author || '') + '"></div></div>'
+          + '<div class="layui-form-item"><label class="layui-form-label">封面media_id</label><div class="layui-input-block">'
+          + '<input type="text" name="thumb_media_id" placeholder="请输入封面素材media_id" autocomplete="off" class="layui-input" value="' + (v.thumb_media_id || '') + '"></div></div>'
+          + '<div class="layui-form-item layui-form-text"><label class="layui-form-label">摘要</label><div class="layui-input-block">'
+          + '<textarea name="digest" placeholder="请输入摘要（选填，不填则自动从正文提取）" class="layui-textarea" style="height: 70px;">' + (v.digest || '') + '</textarea></div></div>'
+          + '<div class="layui-form-item layui-form-text"><label class="layui-form-label">正文内容</label><div class="layui-input-block">'
+          + '<textarea name="content" placeholder="请输入正文内容（支持HTML）" class="layui-textarea" style="height: 160px;">' + (v.content || '') + '</textarea></div></div>'
+          + '<div class="layui-form-item"><label class="layui-form-label">原文链接</label><div class="layui-input-block">'
+          + '<input type="text" name="content_source_url" placeholder="请输入原文链接（选填）" autocomplete="off" class="layui-input" value="' + (v.content_source_url || '') + '"></div></div>'
+          + '</form>';
+        layer.open({
+          type: 1,
+          title: isEdit ? '编辑草稿（将创建新草稿）' : '创建草稿',
+          area: ['680px', '600px'],
+          content: html,
+          btn: ['确定', '取消'],
+          yes: function(index) {
+            const f = {};
+            $('form[lay-filter="draftForm"]').serializeArray().forEach(function(item) { f[item.name] = item.value; });
+            if (!f.title || !f.thumb_media_id || !f.content) {
+              layer.msg('标题、封面media_id、正文内容为必填', { icon: 0 });
+              return;
+            }
+            const articles = [{
+              title: f.title,
+              author: f.author,
+              thumb_media_id: f.thumb_media_id,
+              digest: f.digest,
+              content: f.content,
+              content_source_url: f.content_source_url,
+              show_cover: 1,
+              need_open_comment: 0,
+              only_fans_can_comment: 0
+            }];
+            request.post('/wechat/draft/create', { articles: articles }).then(function(res) {
+              if (OK(res)) {
+                layer.msg(isEdit ? '已创建新草稿' : '创建成功', { icon: 1 });
+                layer.close(index);
+                tableIns.reload();
+              } else {
+                layer.msg(res.message || '创建失败', { icon: 2 });
+              }
+            }).catch(function(err) {
+              layer.msg(err.message || '创建失败', { icon: 2 });
+            });
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

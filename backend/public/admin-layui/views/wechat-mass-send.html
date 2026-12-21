@@ -406,7 +406,7 @@
           if (xhr.status === 200) {
             try {
               const res = JSON.parse(xhr.responseText);
-              if ((res.code === 0 || res.code === 200) && res.data && res.data.media_id) {
+              if (((res.code === 200 || res.code === 0)) && res.data && res.data.media_id) {
                 $('#mediaIdInput').val(res.data.media_id);
                 callback(res.data.media_id);
               } else {

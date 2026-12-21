@@ -120,7 +120,7 @@
             try {
               const params = { page: pagination.page, pageSize: pagination.pageSize, ...searchForm };
               const res = await request.get('/config/list', { params });
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 tableData.value = res.data.list || [];
                 pagination.total = res.data.total || 0;
               }
@@ -152,8 +152,17 @@
             await formRef.value.validate(async (valid) => {
               if (!valid) return;
               try {
-                const res = await request.post('/config/save', { ...formData });
-                if (res.code === 0) {
+                /* 后端 /config/save 接收批量形态：{ group, configs: [{key, value, ...}] }，按 group + key 定位 */
+                const res = await request.post('/config/save', {
+                  group: formData.group,
+                  configs: [{
+                    key: formData.key,
+                    value: formData.value,
+                    description: formData.description || '',
+                    type: 'text'
+                  }]
+                });
+                if ((res.code === 200 || res.code === 0)) {
                   ElMessage.success('保存成功');
                   dialogVisible.value = false;
                   loadData();

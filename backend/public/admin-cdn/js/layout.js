@@ -10,10 +10,14 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   '/config/list': 'config-list.html',
   '/module/list': 'module-list.html',
   '/page/list': 'page-list.html',
+  '/module/page/list': 'page-list.html',      /* 菜单路径别名 */
   '/category/list': 'category-list.html',
   '/nav/list': 'nav-list.html',
   '/content/list': 'content-list.html',
+  '/module/content/list': 'content-list.html', /* 菜单路径别名 */
   '/user/list': 'user-list.html',
+  '/system/user': 'user-list.html',           /* 菜单路径别名 */
+  '/operation-log/list': 'operation-log.html', /* 操作日志 */
   '/module/advert/position/list': 'advert-position-list.html',
   '/module/advert/list': 'advert-list.html',
   '/module/advert/config': 'advert-config.html',
@@ -38,6 +42,13 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   '/module/wechat/messages': 'wechat-message-list.html',
   '/module/wechat/scenes': 'wechat-scene-list.html',
   '/module/wechat/material': 'wechat-material-list.html',
+  '/module/wechat/tags': 'wechat-tags.html',       /* 微信标签管理 */
+  '/module/wechat/stats': 'wechat-stats.html',     /* 微信数据统计 */
+  '/module/wechat/drafts': 'wechat-drafts.html',   /* 微信草稿箱 */
+  '/module/wechat/publishes': 'wechat-publishes.html', /* 微信发布记录 */
+  '/module/wechat/template': 'wechat-template.html',   /* 微信模板消息 */
+  '/module/wechat/custom': 'wechat-custom.html',       /* 微信客服消息 */
+  '/module/wechat/helper': 'wechat-helper.html',       /* 微信助手 */
   // --- 新增模块页面映射 ---
   '/module/content/config': 'content-config.html',               // 内容模块配置
   '/module/content/category/list': 'content-category-list.html', // 内容分类管理
@@ -58,6 +69,7 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   // --- 小程序模块 ---
   '/module/miniapp/config': 'miniapp-config.html',                 // 小程序配置
   '/module/miniapp/page/list': 'miniapp-page-list.html',           // 小程序页面管理
+  '/module/miniapp/pages': 'miniapp-page-list.html',               // 菜单路径别名
   // --- 治理模块 ---
   '/module/governance/standard/list': 'governance-standard-list.html',     // 规范标准管理
   '/module/governance/defect/list': 'governance-defect-list.html',         // 缺陷清单管理

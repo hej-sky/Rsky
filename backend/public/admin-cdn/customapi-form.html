@@ -220,7 +220,7 @@
           const loadTableList = async () => {
             try {
               const res = await request.get('/custom-api-rule/getTableList');
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 tableList.value = res.data || [];
               }
             } catch (e) {
@@ -240,7 +240,7 @@
             }
             try {
               const res = await request.get('/custom-api-rule/getTableFields', { params: { table_name: tableName } });
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 tableFields.value = res.data || [];
               } else {
                 tableFields.value = [];
@@ -278,7 +278,7 @@
                 sql_template: formData.sql_template,
                 table_name: formData.table_name
               });
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 testResult.data = res.data || [];
                 testResult.error = '';
               } else {
@@ -302,7 +302,7 @@
             if (!editId) return;
             try {
               const res = await request.get('/custom-api-rule/detail/' + editId);
-              if (res.code === 0 && res.data) {
+              if ((res.code === 200 || res.code === 0) && res.data) {
                 Object.assign(formData, {
                   name: res.data.name || '',
                   rule_key: res.data.rule_key || '',
@@ -346,7 +346,7 @@
                   // 新增模式：调用新增接口
                   res = await request.post('/custom-api-rule/add', { ...formData });
                 }
-                if (res.code === 0) {
+                if ((res.code === 200 || res.code === 0)) {
                   ElMessage.success(isEdit.value ? '修改成功' : '创建成功');
                   setTimeout(() => { window.location.href = 'customapi-list.html'; }, 500);
                 } else {

@@ -46,8 +46,11 @@
               </div>
               <el-table :data="tableData" v-loading="loading" border stripe>
                 <el-table-column prop="id" label="ID" width="80" />
-                <el-table-column prop="scene_id" label="场景ID" min-width="150" />
-                <el-table-column prop="qr_url" label="二维码地址" min-width="250" show-overflow-tooltip />
+                <el-table-column prop="name" label="场景名称" min-width="150" />
+                <el-table-column prop="scene_id" label="场景ID" width="120" />
+                <el-table-column prop="qr_code" label="二维码地址" min-width="250" show-overflow-tooltip />
+                <el-table-column prop="scan_count" label="扫码次数" width="100" />
+                <el-table-column prop="create_time" label="创建时间" width="180" />
                 <el-table-column label="操作" width="180" fixed="right">
                   <template #default="{ row }">
                     <el-button type="primary" size="small" @click="handleEdit(row)">编辑</el-button>
@@ -73,8 +76,14 @@
             </el-card>
             <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px" @closed="resetForm">
               <el-form :model="formData" :rules="rules" ref="formRef" label-width="100px">
+                <el-form-item label="场景名称" prop="name">
+                  <el-input v-model="formData.name" placeholder="请输入场景名称" />
+                </el-form-item>
                 <el-form-item label="场景ID" prop="scene_id">
                   <el-input v-model="formData.scene_id" placeholder="请输入场景ID" />
+                </el-form-item>
+                <el-form-item label="场景描述" prop="description">
+                  <el-input v-model="formData.description" type="textarea" :rows="2" placeholder="请输入场景描述" />
                 </el-form-item>
               </el-form>
               <template #footer>
@@ -92,17 +101,18 @@
           const dialogVisible = ref(false);
           const dialogTitle = ref('新增场景');
           const formRef = ref(null);
-          const formData = reactive({ id: '', scene_id: '', qr_url: '' });
+          const formData = reactive({ id: '', name: '', scene_id: '', description: '' });
           const rules = {
+            name: [{ required: true, message: '请输入场景名称', trigger: 'blur' }],
             scene_id: [{ required: true, message: '请输入场景ID', trigger: 'blur' }]
           };
 
           const loadData = async () => {
             loading.value = true;
             try {
-              const params = { page: pagination.page, pageSize: pagination.pageSize, ...searchForm };
-              const res = await request.get('/wechat/scenes', { params });
-              if (res.code === 0) {
+              const params = { page: pagination.page, limit: pagination.pageSize };
+              const res = await request.get('/wechat/scene/list', { params });
+              if ((res.code === 200 || res.code === 0)) {
                 tableData.value = res.data.list || [];
                 pagination.total = res.data.total || 0;
               }
@@ -115,7 +125,7 @@
 
           const handleAdd = () => {
             dialogTitle.value = '新增场景';
-            Object.assign(formData, { id: '', scene_id: '', qr_url: '' });
+            Object.assign(formData, { id: '', name: '', scene_id: '', description: '' });
             dialogVisible.value = true;
           };
 
@@ -134,8 +144,8 @@
             await formRef.value.validate(async (valid) => {
               if (!valid) return;
               try {
-                const res = await request.post('/wechat/scene/save', { ...formData });
-                if (res.code === 0) {
+                const res = formData.id ? await request.post('/wechat/scene/edit/' + formData.id, { ...formData }) : await request.post('/wechat/scene/add', { ...formData });
+                if ((res.code === 200 || res.code === 0)) {
                   ElMessage.success('保存成功');
                   dialogVisible.value = false;
                   loadData();
@@ -150,8 +160,8 @@
 
           const handleDelete = async (row) => {
             try {
-              const res = await request.post('/wechat/scene/delete', { id: row.id });
-              if (res.code === 0) {
+              const res = await request.post('/wechat/scene/delete/' + row.id);
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('删除成功');
                 loadData();
               } else {

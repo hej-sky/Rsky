@@ -130,7 +130,7 @@
             if (!editId) return;
             try {
               const res = await request.get('/codegen/detail/' + editId);
-              if (res.code === 0 && res.data) {
+              if ((res.code === 200 || res.code === 0) && res.data) {
                 Object.assign(formData, {
                   name_zh: res.data.name_zh || '',
                   name_en: res.data.name_en || '',
@@ -166,7 +166,7 @@
                   // 新增模式：调用新增接口
                   res = await request.post('/codegen/add', { ...formData });
                 }
-                if (res.code === 0) {
+                if ((res.code === 200 || res.code === 0)) {
                   ElMessage.success(isEdit.value ? '修改成功' : '创建成功');
                   // 延迟跳转回列表页
                   setTimeout(() => { window.location.href = 'codegen-list.html'; }, 500);

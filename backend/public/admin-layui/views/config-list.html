@@ -110,10 +110,9 @@
     {{# } }}
   </script>
 
-  <!-- 操作列模板 -->
+  <!-- 操作列模板（后端未提供配置项删除接口，仅保留编辑） -->
   <script type="text/html" id="operateTpl">
     <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
-    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
   </script>
 
   <!-- 新增/编辑配置项表单模板 -->
@@ -282,10 +281,10 @@
         page: true,
         limit: 10,
         limits: [10, 20, 50, 100],
-        /* 解析后端返回数据，适配Layui表格格式 */
+        /* 解析后端返回数据，适配Layui表格格式（后端成功码为 200） */
         parseData: function(res) {
           return {
-            code: res.code === 0 ? 0 : -1,
+            code: ((res.code === 200 || res.code === 0)) ? 0 : -1,
             msg: res.message || '',
             count: res.data?.total || 0,
             data: res.data?.list || []
@@ -326,17 +325,6 @@
         if (obj.event === 'edit') {
           isEdit = true;
           openForm('编辑配置项', data);
-        } else if (obj.event === 'del') {
-          /* 删除配置项 */
-          layer.confirm('确定要删除配置项【' + data.name + '】吗？此操作不可恢复！', { icon: 3, title: '提示' }, function(index) {
-            request.post('/config/save', { id: data.id, _method: 'DELETE' }).then(function(res) {
-              layer.msg('删除成功', { icon: 1 });
-              tableIns.reload();
-            }).catch(function(err) {
-              layer.msg(err.message || '删除失败', { icon: 2 });
-            });
-            layer.close(index);
-          });
         }
       });
 
@@ -452,15 +440,29 @@
         }
         /* 其他类型的值已自动绑定 */
 
-        /* 编辑模式下不允许修改key */
-        if (isEdit) {
-          delete field.key;
-        }
+        /* 编辑模式下 UI 层禁止修改 key（输入框只读），
+         * 但提交数据必须保留 key：后端按 group + key 定位配置项 */
 
-        request.post('/config/save', field).then(function(res) {
-          layer.msg('保存成功', { icon: 1 });
-          layer.close(formIndex);
-          tableIns.reload();
+        /* 后端 /config/save 接收批量形态：{ group, configs: [{key, value, ...}] } */
+        const payload = {
+          group: field.group,
+          configs: [{
+            key: field.key,
+            value: field.value,
+            description: field.description || '',
+            type: field.type || 'input',
+            sort: 0
+          }]
+        };
+
+        request.post('/config/save', payload).then(function(res) {
+          if ((res.code === 200 || res.code === 0)) {
+            layer.msg('保存成功', { icon: 1 });
+            layer.close(formIndex);
+            tableIns.reload();
+          } else {
+            layer.msg(res.message || '保存失败', { icon: 2 });
+          }
         }).catch(function(err) {
           layer.msg(err.message || '保存失败', { icon: 2 });
         });

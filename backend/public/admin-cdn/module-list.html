@@ -20,7 +20,7 @@
   <script src="js/request.js"></script>
   <script src="js/layout.js"></script>
   <script>
-    const { createApp, ref, reactive, onMounted } = Vue;
+    const { createApp, ref, reactive, computed, onMounted } = Vue;
     const { ElMessage, ElMessageBox } = ElementPlus;
     const { store, request } = RskyCMSAdmin;
 
@@ -38,42 +38,44 @@
                     <el-button type="primary" @click="loadData">
                       <el-icon><Search /></el-icon> 查询
                     </el-button>
+                    <el-button type="success" @click="handleSync">
+                      <el-icon><Refresh /></el-icon> 同步模块
+                    </el-button>
                   </el-form-item>
                 </el-form>
               </div>
-              <el-table :data="tableData" v-loading="loading" border stripe>
-                <el-table-column prop="id" label="ID" width="80" />
-                <el-table-column prop="name" label="模块名称" min-width="150" />
-                <el-table-column prop="version" label="版本" width="120" />
-                <el-table-column prop="status" label="状态" width="100">
+              <el-table :data="filteredList" v-loading="loading" border stripe>
+                <el-table-column prop="id" label="ID" width="70" />
+                <el-table-column prop="name" label="模块名称" min-width="140" />
+                <el-table-column prop="code" label="模块标识" width="120" />
+                <el-table-column prop="version" label="版本" width="90" />
+                <el-table-column prop="description" label="描述" min-width="220" show-overflow-tooltip />
+                <el-table-column label="安装状态" width="110">
                   <template #default="{ row }">
-                    <el-tag :type="row.status === 1 ? 'success' : 'info'">
-                      {{ row.status === 1 ? '启用' : '禁用' }}
+                    <el-tag :type="Number(row.is_installed) === 1 ? 'success' : 'info'">
+                      {{ Number(row.is_installed) === 1 ? '已安装' : '未安装' }}
                     </el-tag>
                   </template>
                 </el-table-column>
-                <el-table-column label="操作" width="180" fixed="right">
+                <el-table-column prop="install_time" label="安装时间" width="180" />
+                <el-table-column label="操作" width="170" fixed="right">
                   <template #default="{ row }">
-                    <el-switch
-                      v-model="row.status"
-                      :active-value="1"
-                      :inactive-value="0"
-                      @change="handleStatusChange(row)"
-                    />
+                    <el-button
+                      v-if="Number(row.is_installed) !== 1"
+                      type="primary"
+                      size="small"
+                      @click="handleInstall(row)"
+                    >安装</el-button>
+                    <el-button
+                      v-else
+                      type="danger"
+                      size="small"
+                      :disabled="Number(row.is_system) === 1"
+                      @click="handleUninstall(row)"
+                    >卸载</el-button>
                   </template>
                 </el-table-column>
               </el-table>
-              <div class="pagination-container">
-                <el-pagination
-                  v-model:current-page="pagination.page"
-                  v-model:page-size="pagination.pageSize"
-                  :page-sizes="[10, 20, 50, 100]"
-                  :total="pagination.total"
-                  layout="total, sizes, prev, pager, next, jumper"
-                  @size-change="loadData"
-                  @current-change="loadData"
-                />
-              </div>
             </el-card>
           </div>
         `,
@@ -81,16 +83,21 @@
           const loading = ref(false);
           const tableData = ref([]);
           const searchForm = reactive({ name: '' });
-          const pagination = reactive({ page: 1, pageSize: 10, total: 0 });
+
+          const filteredList = computed(() => {
+            const kw = searchForm.name.trim().toLowerCase();
+            if (!kw) return tableData.value;
+            return tableData.value.filter((m) =>
+              (m.name || '').toLowerCase().includes(kw) || (m.code || '').toLowerCase().includes(kw)
+            );
+          });
 
           const loadData = async () => {
             loading.value = true;
             try {
-              const params = { page: pagination.page, pageSize: pagination.pageSize, ...searchForm };
-              const res = await request.get('/module/list', { params });
-              if (res.code === 0) {
-                tableData.value = res.data.list || [];
-                pagination.total = res.data.total || 0;
+              const res = await request.get('/module/list');
+              if ((res.code === 200 || res.code === 0)) {
+                tableData.value = Array.isArray(res.data) ? res.data : (res.data.list || []);
               }
             } catch (e) {
               ElMessage.error('加载数据失败');
@@ -99,23 +106,49 @@
             }
           };
 
-          const handleStatusChange = async (row) => {
+          const handleInstall = async (row) => {
             try {
-              const res = await request.post('/module/status', { id: row.id, status: row.status });
-              if (res.code === 0) {
-                ElMessage.success('状态更新成功');
-              } else {
-                ElMessage.error(res.message || '状态更新失败');
+              const res = await request.post('/module/install/' + row.code);
+              if ((res.code === 200 || res.code === 0)) {
+                ElMessage.success('安装成功');
                 loadData();
               }
             } catch (e) {
-              ElMessage.error('状态更新失败');
-              loadData();
+              ElMessage.error('安装失败');
+            }
+          };
+
+          const handleUninstall = async (row) => {
+            try {
+              await ElMessageBox.confirm('确定要卸载模块「' + row.name + '」吗？', '卸载确认', {
+                confirmButtonText: '确定',
+                cancelButtonText: '取消',
+                type: 'warning'
+              });
+              const res = await request.post('/module/uninstall/' + row.code);
+              if ((res.code === 200 || res.code === 0)) {
+                ElMessage.success('卸载成功');
+                loadData();
+              }
+            } catch (e) {
+              if (e !== 'cancel' && e !== 'close') ElMessage.error('卸载失败');
+            }
+          };
+
+          const handleSync = async () => {
+            try {
+              const res = await request.post('/module/sync');
+              if ((res.code === 200 || res.code === 0)) {
+                ElMessage.success('同步成功');
+                loadData();
+              }
+            } catch (e) {
+              ElMessage.error('同步失败');
             }
           };
 
           onMounted(() => { loadData(); });
-          return { loading, tableData, searchForm, pagination, loadData, handleStatusChange };
+          return { loading, tableData, searchForm, filteredList, loadData, handleInstall, handleUninstall, handleSync };
         }
       }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
     }

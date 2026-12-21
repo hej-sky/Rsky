@@ -20,8 +20,8 @@
   <script src="js/request.js"></script>
   <script src="js/layout.js"></script>
   <script>
-    const { createApp, ref, reactive, onMounted } = Vue;
-    const { ElMessage, ElMessageBox } = ElementPlus;
+    const { createApp, ref, onMounted } = Vue;
+    const { ElMessage } = ElementPlus;
     const { store, request } = RskyCMSAdmin;
 
     function initPage(contentContainer) {
@@ -31,29 +31,35 @@
             <el-card>
               <template #header>
                 <div class="card-header">
-                  <span>微信接口诊断</span>
+                  <span>微信诊断</span>
                   <el-button type="primary" @click="runDiagnose" :loading="loading">
                     <el-icon><Refresh /></el-icon> 运行诊断
                   </el-button>
                 </div>
               </template>
-              <div v-if="results.length > 0">
-                <el-timeline>
-                  <el-timeline-item
-                    v-for="(item, index) in results"
-                    :key="index"
-                    :type="item.status === 'success' ? 'success' : item.status === 'warning' ? 'warning' : 'danger'"
-                    :timestamp="item.time"
-                  >
-                    <el-card>
-                      <h4>{{ item.name }}</h4>
-                      <p>{{ item.message }}</p>
-                      <div v-if="item.detail" class="detail-info">
-                        <pre>{{ item.detail }}</pre>
-                      </div>
-                    </el-card>
-                  </el-timeline-item>
-                </el-timeline>
+              <div v-if="ran">
+                <el-alert
+                  :type="allOk ? 'success' : 'warning'"
+                  :closable="false"
+                  show-icon
+                  :title="allOk ? '数据表检查通过' : '部分数据表缺失'"
+                  :description="'当前数据库：' + database"
+                  style="margin-bottom: 16px;"
+                />
+                <el-table :data="tables" border stripe>
+                  <el-table-column prop="table" label="数据表" min-width="200" />
+                  <el-table-column label="是否存在" width="120">
+                    <template #default="{ row }">
+                      <el-tag :type="row.exists ? 'success' : 'danger'">
+                        {{ row.exists ? '存在' : '缺失' }}
+                      </el-tag>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="count" label="记录数" width="120" />
+                  <el-table-column prop="error" label="错误信息" min-width="200" show-overflow-tooltip>
+                    <template #default="{ row }">{{ row.error || '-' }}</template>
+                  </el-table-column>
+                </el-table>
               </div>
               <el-empty v-else description="点击运行诊断按钮开始检测" />
             </el-card>
@@ -61,15 +67,27 @@
         `,
         setup() {
           const loading = ref(false);
-          const results = ref([]);
+          const ran = ref(false);
+          const database = ref('');
+          const tables = ref([]);
+          const allOk = ref(true);
 
           const runDiagnose = async () => {
             loading.value = true;
-            results.value = [];
             try {
-              const res = await request.get('/wechat/diagnose');
-              if (res.code === 0) {
-                results.value = res.data || [];
+              const res = await request.get('/wechat/check-database');
+              if ((res.code === 200 || res.code === 0)) {
+                const data = res.data || {};
+                database.value = data.database || '';
+                const raw = data.tables || {};
+                tables.value = Object.keys(raw).map((k) => ({
+                  table: k,
+                  exists: !!raw[k].exists,
+                  count: raw[k].count || 0,
+                  error: raw[k].error || ''
+                }));
+                allOk.value = tables.value.every((t) => t.exists);
+                ran.value = true;
               } else {
                 ElMessage.error(res.message || '诊断失败');
               }
@@ -80,8 +98,8 @@
             }
           };
 
-          onMounted(() => {});
-          return { loading, results, runDiagnose };
+          onMounted(() => { runDiagnose(); });
+          return { loading, ran, database, tables, allOk, runDiagnose };
         }
       }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
     }

@@ -68,7 +68,7 @@
           const loadProfile = async () => {
             try {
               const res = await request.get('/auth/info');
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 Object.assign(formData, res.data || {});
               }
             } catch (e) {
@@ -82,7 +82,7 @@
               if (!valid) return;
               try {
                 const res = await request.post('/auth/update', { ...formData });
-                if (res.code === 0) {
+                if ((res.code === 200 || res.code === 0)) {
                   ElMessage.success('保存成功');
                 } else {
                   ElMessage.error(res.message || '保存失败');

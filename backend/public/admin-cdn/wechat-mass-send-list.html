@@ -44,6 +44,7 @@
               <el-table :data="tableData" v-loading="loading" border stripe>
                 <el-table-column prop="id" label="ID" width="80" />
                 <el-table-column prop="title" label="标题" min-width="200" />
+                <el-table-column prop="msg_type_text" label="类型" width="100" />
                 <el-table-column prop="status" label="状态" width="120">
                   <template #default="{ row }">
                     <el-tag :type="row.status === 1 ? 'success' : row.status === 0 ? 'warning' : 'info'">
@@ -51,7 +52,7 @@
                     </el-tag>
                   </template>
                 </el-table-column>
-                <el-table-column prop="created_at" label="创建时间" width="180" />
+                <el-table-column prop="create_time" label="创建时间" width="180" />
               </el-table>
               <div class="pagination-container">
                 <el-pagination
@@ -76,9 +77,9 @@
           const loadData = async () => {
             loading.value = true;
             try {
-              const params = { page: pagination.page, pageSize: pagination.pageSize, ...searchForm };
-              const res = await request.get('/wechat/mass-send/list', { params });
-              if (res.code === 0) {
+              const params = { page: pagination.page, limit: pagination.pageSize };
+              const res = await request.get('/masssend/list', { params });
+              if ((res.code === 200 || res.code === 0)) {
                 tableData.value = res.data.list || [];
                 pagination.total = res.data.total || 0;
               }

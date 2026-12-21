@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信发布记录 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <!--
+    页面说明：微信发布记录页面
+    功能描述：发布草稿到公众号、查看发布记录列表与发布状态、删除已发布文章。
+    所属模块：微信管理 - 发布记录
+  -->
+  <div class="page-container">
+
+    <!-- 发布记录表格 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <table id="publishTable" lay-filter="publishTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工具栏模板 -->
+  <script type="text/html" id="publishToolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="publish"><i class="layui-icon layui-icon-upstage"></i> 发布草稿</button>
+      <button class="layui-btn layui-btn-sm layui-btn-primary" lay-event="refresh"><i class="layui-icon layui-icon-refresh"></i> 刷新列表</button>
+    </div>
+  </script>
+
+  <!-- 状态列模板 -->
+  <script type="text/html" id="publishStatusTpl">
+    {{# if(d.status === 1){ }}
+      <span class="layui-badge layui-bg-green">已发布</span>
+    {{# } else if(d.status === 2){ }}
+      <span class="layui-badge layui-bg-red">发布失败</span>
+    {{# } else { }}
+      <span class="layui-badge layui-bg-gray">待发布</span>
+    {{# } }}
+  </script>
+
+  <!-- 操作列模板 -->
+  <script type="text/html" id="publishOperateTpl">
+    <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="status"><i class="layui-icon layui-icon-tips"></i> 查看状态</button>
+    {{# if(d.article_id){ }}
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+    {{# } }}
+  </script>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'layer'], function() {
+      const table = layui.table;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      const OK = function(res) { return res.code === 200 || res.code === 0; };
+      let currentPage = 1;
+      const PAGE_SIZE = 10;
+
+      /* 渲染发布记录表格 */
+      const tableIns = table.render({
+        elem: '#publishTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/wechat/publish/list',
+        where: { offset: 0, count: PAGE_SIZE },
+        headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+        toolbar: '#publishToolbarTpl',
+        page: true,
+        limit: PAGE_SIZE,
+        parseData: function(res) {
+          return {
+            code: OK(res) ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
+        cols: [[
+          { field: 'id', title: 'ID', width: 80 },
+          { field: 'title', title: '标题', minWidth: 150 },
+          { field: 'draft_id', title: '草稿ID', width: 100 },
+          { field: 'article_id', title: '文章ID', width: 130 },
+          { field: 'media_id', title: '素材ID', width: 130 },
+          { field: 'status', title: '状态', width: 100, align: 'center', templet: '#publishStatusTpl' },
+          { field: 'publish_time', title: '发布时间', width: 165 },
+          { field: 'create_time', title: '创建时间', width: 165 },
+          { title: '操作', width: 180, align: 'center', fixed: 'right', toolbar: '#publishOperateTpl' }
+        ]]
+      });
+
+      /* 分页切换时重新计算 offset */
+      table.on('page(publishTable)', function(obj) {
+        currentPage = obj.curr;
+        tableIns.reload({ where: { offset: (obj.curr - 1) * PAGE_SIZE, count: PAGE_SIZE }, page: { curr: obj.curr } });
+      });
+
+      /* 工具栏事件 */
+      table.on('toolbar(publishTable)', function(obj) {
+        if (obj.event === 'publish') {
+          openPublishDialog();
+        } else if (obj.event === 'refresh') {
+          tableIns.reload({ where: { offset: (currentPage - 1) * PAGE_SIZE, count: PAGE_SIZE } });
+        }
+      });
+
+      /* 行操作事件 */
+      table.on('tool(publishTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'status') {
+          request.get('/wechat/publish/status', { params: { publish_id: data.id } }).then(function(res) {
+            if (OK(res)) {
+              const d = res.data || {};
+              layer.open({
+                type: 1,
+                title: '发布状态',
+                area: ['460px', '340px'],
+                content: '<div style="padding: 16px;"><table class="layui-table" style="margin: 0;">'
+                  + '<tr><td style="width: 110px;">文章ID</td><td>' + (d.article_id || '-') + '</td></tr>'
+                  + '<tr><td>发布状态</td><td>' + (d.status || '-') + '</td></tr>'
+                  + '<tr><td>发布时间</td><td>' + (d.publish_time || '-') + '</td></tr>'
+                  + '<tr><td>详细信息</td><td>' + (d.detail || '-') + '</td></tr>'
+                  + '</table></div>'
+              });
+            } else {
+              layer.msg(res.message || '查询失败', { icon: 2 });
+            }
+          }).catch(function(err) {
+            layer.msg(err.message || '查询失败', { icon: 2 });
+          });
+        } else if (obj.event === 'del') {
+          if (!data.article_id) {
+            layer.msg('该记录缺少 article_id，无法删除', { icon: 0 });
+            return;
+          }
+          layer.confirm('确定要删除这篇已发布文章吗？', { icon: 3, title: '提示' }, function(index) {
+            request.post('/wechat/publish/delete', { article_id: data.article_id }).then(function(res) {
+              if (OK(res)) {
+                layer.msg('删除成功', { icon: 1 });
+                tableIns.reload();
+              } else {
+                layer.msg(res.message || '删除失败', { icon: 2 });
+              }
+            }).catch(function(err) {
+              layer.msg(err.message || '删除失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        }
+      });
+
+      /* 发布草稿弹窗 */
+      function openPublishDialog() {
+        const html = '<form class="layui-form" lay-filter="publishForm" style="padding: 20px 20px 0 20px;">'
+          + '<div class="layui-form-item"><label class="layui-form-label">草稿ID</label><div class="layui-input-block">'
+          + '<input type="number" name="draft_id" placeholder="请输入本地草稿ID" autocomplete="off" class="layui-input"></div></div>'
+          + '<div class="layui-form-item"><label class="layui-form-label">或MediaID</label><div class="layui-input-block">'
+          + '<input type="text" name="media_id" placeholder="或直接输入微信media_id" autocomplete="off" class="layui-input"></div></div>'
+          + '<div style="padding: 0 20px; color: #999; font-size: 13px;">草稿ID 与 MediaID 至少填一项；填草稿ID 时后端会自动换算 media_id。</div>'
+          + '</form>';
+        layer.open({
+          type: 1,
+          title: '发布草稿',
+          area: ['480px', '300px'],
+          content: html,
+          btn: ['确认发布', '取消'],
+          yes: function(index) {
+            const draftId = parseInt($('form[lay-filter="publishForm"] input[name="draft_id"]').val(), 10);
+            const mediaId = $('form[lay-filter="publishForm"] input[name="media_id"]').val();
+            if (!draftId && !mediaId) {
+              layer.msg('草稿ID 与 MediaID 至少填一项', { icon: 0 });
+              return;
+            }
+            const payload = {};
+            if (draftId) payload.draft_id = draftId;
+            if (mediaId) payload.media_id = mediaId;
+            request.post('/wechat/publish/publish', payload).then(function(res) {
+              if (OK(res)) {
+                layer.msg('发布成功', { icon: 1 });
+                layer.close(index);
+                tableIns.reload();
+              } else {
+                layer.msg(res.message || '发布失败', { icon: 2 });
+              }
+            }).catch(function(err) {
+              layer.msg(err.message || '发布失败', { icon: 2 });
+            });
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

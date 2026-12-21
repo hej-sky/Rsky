@@ -71,8 +71,8 @@
               if (!valid) return;
               submitting.value = true;
               try {
-                const res = await request.post('/wechat/mass-send/save', { ...formData });
-                if (res.code === 0) {
+                const res = formData.id ? await request.post('/masssend/edit/' + formData.id, { ...formData }) : await request.post('/masssend/add', { ...formData });
+                if ((res.code === 200 || res.code === 0)) {
                   ElMessage.success('群发任务已提交');
                   window.location.href = 'wechat-mass-send-list.html';
                 } else {

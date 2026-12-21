@@ -130,7 +130,7 @@
             try {
               const params = { page: pagination.page, pageSize: pagination.pageSize, ...searchForm };
               const res = await request.get('/friendlink/list', { params });
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 tableData.value = res.data.list || [];
                 pagination.total = res.data.total || 0;
               }
@@ -162,8 +162,8 @@
             await formRef.value.validate(async (valid) => {
               if (!valid) return;
               try {
-                const res = await request.post('/friendlink/save', { ...formData });
-                if (res.code === 0) {
+                const res = formData.id ? await request.post('/friendlink/edit/' + formData.id, { ...formData }) : await request.post('/friendlink/add', { ...formData });
+                if ((res.code === 200 || res.code === 0)) {
                   ElMessage.success('保存成功');
                   dialogVisible.value = false;
                   loadData();
@@ -178,8 +178,8 @@
 
           const handleDelete = async (row) => {
             try {
-              const res = await request.post('/friendlink/delete', { id: row.id });
-              if (res.code === 0) {
+              const res = await request.post('/friendlink/delete/' + row.id);
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('删除成功');
                 loadData();
               } else {

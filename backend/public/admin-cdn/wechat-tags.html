@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信标签管理 - RskyCMS Admin</title>
+  <link rel="stylesheet" href="/static/libs/element-plus/index.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="layout-container"></div>
+  </div>
+  <script src="/static/libs/vue/3.5.34/vue.global.prod.js"></script>
+  <script src="/static/libs/element-plus/index.full.js"></script>
+  <script src="/static/libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/locale-zh.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    const { createApp, ref, reactive, onMounted } = Vue;
+    const { ElMessage, ElMessageBox } = ElementPlus;
+    const { store, request } = RskyCMSAdmin;
+
+    function initPage(contentContainer) {
+      createApp({
+        template: `
+          <div class="page-container">
+            <el-card>
+              <div class="search-bar" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <div>
+                  <span style="font-size: 16px; font-weight: 600;">标签管理</span>
+                  <span style="font-size: 12px; color: #909399; margin-left: 10px;">管理微信公众号粉丝标签</span>
+                </div>
+                <div>
+                  <el-button type="primary" :loading="syncing" @click="handleSync"><el-icon><Refresh /></el-icon> 同步标签</el-button>
+                  <el-button type="success" @click="handleCreate"><el-icon><Plus /></el-icon> 创建标签</el-button>
+                  <el-button type="warning" @click="openScanDialog()"><el-icon><Finished /></el-icon> 扫码打标</el-button>
+                </div>
+              </div>
+              <el-table :data="tableData" v-loading="loading" border stripe>
+                <el-table-column prop="id" label="ID" width="80" align="center" />
+                <el-table-column prop="tag_id" label="标签ID（微信）" width="140" align="center" />
+                <el-table-column prop="name" label="标签名称" min-width="160" />
+                <el-table-column prop="count" label="粉丝数量" width="120" align="center" />
+                <el-table-column prop="created_at" label="创建时间" width="170" />
+                <el-table-column prop="updated_at" label="更新时间" width="170" />
+                <el-table-column label="操作" width="220" align="center" fixed="right">
+                  <template #default="{ row }">
+                    <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+                    <el-button type="warning" size="small" link @click="handleViewUsers(row)">查看粉丝</el-button>
+                    <el-button type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+              <div class="pagination-container">
+                <el-pagination
+                  v-model:current-page="queryForm.page"
+                  v-model:page-size="queryForm.limit"
+                  :page-sizes="[10, 20, 50]"
+                  :total="total"
+                  layout="total, sizes, prev, pager, next, jumper"
+                  @size-change="loadData"
+                  @current-change="loadData"
+                />
+              </div>
+            </el-card>
+
+            <el-dialog v-model="tagDialogVisible" :title="isEdit ? '编辑标签' : '创建标签'" width="460px" destroy-on-close>
+              <el-form ref="tagFormRef" :model="tagForm" :rules="tagRules" label-width="80px">
+                <el-form-item label="标签名称" prop="name">
+                  <el-input v-model="tagForm.name" placeholder="请输入标签名称" maxlength="30" show-word-limit clearable />
+                </el-form-item>
+              </el-form>
+              <template #footer>
+                <el-button @click="tagDialogVisible = false">取消</el-button>
+                <el-button type="primary" :loading="tagSubmitting" @click="submitTagForm">确定</el-button>
+              </template>
+            </el-dialog>
+
+            <el-dialog v-model="usersDialogVisible" title="标签粉丝列表" width="680px" destroy-on-close>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding: 8px 12px; background: #f5f7fa; border-radius: 4px;">
+                <span>标签：<strong>{{ currentTag ? currentTag.name : '' }}</strong></span>
+                <span style="color: #909399; font-size: 13px;">共 {{ usersTotal }} 位粉丝</span>
+              </div>
+              <el-table :data="tagUsersData" stripe max-height="380">
+                <el-table-column label="OpenID" min-width="320" show-overflow-tooltip>
+                  <template #default="{ row }">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                      <span>{{ row }}</span>
+                      <el-button type="primary" size="small" link @click="handleCopyOpenid(row)">复制</el-button>
+                    </div>
+                  </template>
+                </el-table-column>
+              </el-table>
+              <div style="display: flex; justify-content: center; margin-top: 14px;" v-if="usersTotal > 100">
+                <el-button :disabled="!nextOpenid" @click="loadTagUsers()">加载更多（微信分页）</el-button>
+              </div>
+              <template #footer>
+                <el-button @click="usersDialogVisible = false">关闭</el-button>
+              </template>
+            </el-dialog>
+
+            <el-dialog v-model="scanDialogVisible" title="粉丝打标 / 去标" width="520px" destroy-on-close>
+              <el-form :model="scanForm" label-width="90px">
+                <el-form-item label="OpenID">
+                  <el-input v-model="scanForm.openid" placeholder="请输入用户openid" clearable />
+                </el-form-item>
+                <el-form-item label="选择标签">
+                  <el-select v-model="scanForm.tag_id" placeholder="请选择标签" style="width: 100%">
+                    <el-option v-for="tag in tableData" :key="tag.id" :label="tag.name" :value="tag.tag_id" />
+                  </el-select>
+                </el-form-item>
+              </el-form>
+              <template #footer>
+                <el-button @click="scanDialogVisible = false">取消</el-button>
+                <el-button type="warning" :loading="scanSubmitting" @click="handleUntagUser">去标</el-button>
+                <el-button type="primary" :loading="scanSubmitting" @click="handleTagUser">打标</el-button>
+              </template>
+            </el-dialog>
+          </div>
+        `,
+        setup() {
+          const loading = ref(false);
+          const syncing = ref(false);
+          const tableData = ref([]);
+          const total = ref(0);
+          const queryForm = reactive({ page: 1, limit: 10 });
+          const tagDialogVisible = ref(false);
+          const isEdit = ref(false);
+          const tagSubmitting = ref(false);
+          const tagFormRef = ref(null);
+          const tagForm = reactive({ id: null, name: '' });
+          const tagRules = { name: [{ required: true, message: '请输入标签名称', trigger: 'blur' }] };
+          const usersDialogVisible = ref(false);
+          const currentTag = ref(null);
+          const tagUsersData = ref([]);
+          const usersTotal = ref(0);
+          const nextOpenid = ref('');
+          const scanDialogVisible = ref(false);
+          const scanSubmitting = ref(false);
+          const scanForm = reactive({ openid: '', tag_id: null });
+
+          const loadData = async () => {
+            loading.value = true;
+            try {
+              const res = await request.get('/wechat/tag/list', { params: { ...queryForm } });
+              if ((res.code === 200 || res.code === 0)) {
+                tableData.value = res.data.list || res.data || [];
+                total.value = res.data.total || tableData.value.length || 0;
+              }
+            } catch (e) {
+              ElMessage.error('加载标签失败');
+            } finally {
+              loading.value = false;
+            }
+          };
+
+          const handleSync = async () => {
+            syncing.value = true;
+            try {
+              const res = await request.post('/wechat/tag/sync');
+              if ((res.code === 200 || res.code === 0)) {
+                ElMessage.success(res.message || '同步成功');
+                loadData();
+              } else {
+                ElMessage.error(res.message || '同步失败');
+              }
+            } catch (e) {
+              ElMessage.error((e && e.message) || '同步失败');
+            } finally {
+              syncing.value = false;
+            }
+          };
+
+          const handleCreate = () => {
+            isEdit.value = false;
+            tagForm.id = null;
+            tagForm.name = '';
+            tagDialogVisible.value = true;
+          };
+
+          const handleEdit = (row) => {
+            isEdit.value = true;
+            tagForm.id = row.id;
+            tagForm.name = row.name;
+            tagDialogVisible.value = true;
+          };
+
+          const submitTagForm = async () => {
+            if (!tagForm.name || !tagForm.name.trim()) {
+              ElMessage.warning('请输入标签名称');
+              return;
+            }
+            tagSubmitting.value = true;
+            try {
+              const res = isEdit.value
+                ? await request.post('/wechat/tag/update', { id: tagForm.id, name: tagForm.name })
+                : await request.post('/wechat/tag/create', { name: tagForm.name });
+              if ((res.code === 200 || res.code === 0)) {
+                ElMessage.success(isEdit.value ? '更新成功' : '创建成功');
+                tagDialogVisible.value = false;
+                loadData();
+              } else {
+                ElMessage.error(res.message || '保存失败');
+              }
+            } catch (e) {
+              ElMessage.error((e && e.message) || '保存失败');
+            } finally {
+              tagSubmitting.value = false;
+            }
+          };
+
+          const handleDelete = async (row) => {
+            try {
+              await ElMessageBox.confirm('确定要删除标签 "' + row.name + '" 吗？', '确认删除', { type: 'warning' });
+            } catch (e) { return; }
+            try {
+              const res = await request.post('/wechat/tag/delete', { id: row.id });
+              if ((res.code === 200 || res.code === 0)) {
+                ElMessage.success('删除成功');
+                loadData();
+              } else {
+                ElMessage.error(res.message || '删除失败');
+              }
+            } catch (e) {
+              ElMessage.error((e && e.message) || '删除失败');
+            }
+          };
+
+          const handleViewUsers = (row) => {
+            currentTag.value = row;
+            nextOpenid.value = '';
+            usersTotal.value = 0;
+            usersDialogVisible.value = true;
+            loadTagUsers(true);
+          };
+
+          const loadTagUsers = async (reset) => {
+            if (!currentTag.value) return;
+            if (reset) { nextOpenid.value = ''; }
+            try {
+              const params = { tag_id: currentTag.value.tag_id };
+              if (!reset && nextOpenid.value) params.next_openid = nextOpenid.value;
+              const res = await request.get('/wechat/tag/getUserByTag', { params });
+              if ((res.code === 200 || res.code === 0)) {
+                const data = res.data || {};
+                const list = data.openid_list || [];
+                tagUsersData.value = reset ? list : tagUsersData.value.concat(list);
+                usersTotal.value = data.total || tagUsersData.value.length;
+                nextOpenid.value = data.next_openid || '';
+              }
+            } catch (e) {
+              ElMessage.error('加载粉丝失败');
+            }
+          };
+
+          const handleCopyOpenid = async (openid) => {
+            try {
+              await navigator.clipboard.writeText(openid);
+              ElMessage.success('已复制到剪贴板');
+            } catch (e) {
+              const textarea = document.createElement('textarea');
+              textarea.value = openid;
+              textarea.style.position = 'fixed';
+              textarea.style.opacity = '0';
+              document.body.appendChild(textarea);
+              textarea.select();
+              document.execCommand('copy');
+              document.body.removeChild(textarea);
+              ElMessage.success('已复制到剪贴板');
+            }
+          };
+
+          const openScanDialog = (row) => {
+            scanForm.openid = '';
+            scanForm.tag_id = row ? row.tag_id : null;
+            scanDialogVisible.value = true;
+          };
+
+          const handleTagUser = async () => {
+            if (!scanForm.openid || !scanForm.tag_id) {
+              ElMessage.warning('请填写openid并选择标签');
+              return;
+            }
+            scanSubmitting.value = true;
+            try {
+              const res = await request.post('/wechat/tag/tagUser', { openid: scanForm.openid, tag_id: scanForm.tag_id });
+              if ((res.code === 200 || res.code === 0)) {
+                ElMessage.success('打标成功');
+                scanDialogVisible.value = false;
+                loadData();
+              } else {
+                ElMessage.error(res.message || '打标失败');
+              }
+            } catch (e) {
+              ElMessage.error((e && e.message) || '打标失败');
+            } finally {
+              scanSubmitting.value = false;
+            }
+          };
+
+          const handleUntagUser = async () => {
+            if (!scanForm.openid || !scanForm.tag_id) {
+              ElMessage.warning('请填写openid并选择标签');
+              return;
+            }
+            scanSubmitting.value = true;
+            try {
+              const res = await request.post('/wechat/tag/untagUser', { openid: scanForm.openid, tag_id: scanForm.tag_id });
+              if ((res.code === 200 || res.code === 0)) {
+                ElMessage.success('去标成功');
+                scanDialogVisible.value = false;
+                loadData();
+              } else {
+                ElMessage.error(res.message || '去标失败');
+              }
+            } catch (e) {
+              ElMessage.error((e && e.message) || '去标失败');
+            } finally {
+              scanSubmitting.value = false;
+            }
+          };
+
+          onMounted(() => { loadData(); });
+          return { loading, syncing, tableData, total, queryForm, tagDialogVisible, isEdit, tagSubmitting, tagFormRef, tagForm, tagRules, usersDialogVisible, currentTag, tagUsersData, usersTotal, nextOpenid, scanDialogVisible, scanSubmitting, scanForm, loadData, handleSync, handleCreate, handleEdit, submitTagForm, handleDelete, handleViewUsers, loadTagUsers, handleCopyOpenid, openScanDialog, handleTagUser, handleUntagUser };
+        }
+      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
+    }
+
+    store.checkAuth();
+    store.fetchUserInfo();
+    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
+      initPage(contentContainer);
+    });
+  </script>
+</body>
+</html>

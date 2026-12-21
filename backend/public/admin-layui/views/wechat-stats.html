@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信数据统计 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <!--
+    页面说明：微信数据统计页面
+    功能描述：通过微信数据统计接口查看用户增长、用户累积、图文统计、消息概况、接口分析、
+             分享统计六类数据。微信限制时间跨度不超过7天、结束日期不能超过昨天。
+    所属模块：微信管理 - 数据统计
+  -->
+  <div class="page-container">
+
+    <!-- 日期查询区域 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="statsForm">
+          <div class="layui-form-item" style="margin-bottom: 0;">
+            <div class="layui-inline">
+              <label class="layui-form-label">开始日期</label>
+              <div class="layui-input-inline" style="width: 140px;">
+                <input type="text" name="begin_date" id="beginDateInput" placeholder="开始日期" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <label class="layui-form-label">结束日期</label>
+              <div class="layui-input-inline" style="width: 140px;">
+                <input type="text" name="end_date" id="endDateInput" placeholder="结束日期" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn" lay-submit lay-filter="statsSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
+            </div>
+            <div class="layui-inline" style="color: #909399; font-size: 13px;">微信限制：跨度不超过 7 天，结束日期不能超过昨天</div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 统计Tab与数据表格 -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-body">
+        <div class="layui-tab layui-brief" lay-filter="statsTab">
+          <ul class="layui-tab-title">
+            <li class="layui-this" data-tab="userSummary">用户增长</li>
+            <li data-tab="userCumulate">用户累积</li>
+            <li data-tab="articleSummary">图文统计</li>
+            <li data-tab="upstreamMsg">消息概况</li>
+            <li data-tab="interfaceSummary">接口分析</li>
+            <li data-tab="shareSummary">分享统计</li>
+          </ul>
+          <div class="layui-tab-content">
+            <div class="layui-tab-item layui-show">
+              <table id="statsTable" lay-filter="statsTable"></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer', 'laydate', 'element'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const laydate = layui.laydate;
+      const element = layui.element;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /* 日期选择器，默认最近 7 天（结束为昨天） */
+      const pad = function(n) { return n < 10 ? '0' + n : '' + n; };
+      const fmtDay = function(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+      const yesterday = new Date(Date.now() - 86400000);
+      const weekAgo = new Date(Date.now() - 7 * 86400000);
+      laydate.render({ elem: '#beginDateInput', value: fmtDay(weekAgo) });
+      laydate.render({ elem: '#endDateInput', value: fmtDay(yesterday) });
+
+      /* 各Tab的接口与列配置 */
+      const TAB_CONFIG = {
+        userSummary: {
+          api: '/wechat/stats/userSummary',
+          cols: [
+            { field: 'ref_date', title: '日期', minWidth: 150 },
+            { field: 'new_user', title: '新增关注', minWidth: 130 },
+            { field: 'cancel_user', title: '取消关注', minWidth: 130 },
+            { field: 'net_increase', title: '净增', minWidth: 110 }
+          ]
+        },
+        userCumulate: {
+          api: '/wechat/stats/userCumulate',
+          cols: [
+            { field: 'ref_date', title: '日期', minWidth: 180 },
+            { field: 'cumulate_user', title: '累积用户', minWidth: 180 }
+          ]
+        },
+        articleSummary: {
+          api: '/wechat/stats/articleSummary',
+          cols: [
+            { field: 'title', title: '文章标题', minWidth: 200 },
+            { field: 'publish_time', title: '发布时间', minWidth: 150, templet: function(d) { return formatPublishTime(d.publish_time); } },
+            { field: 'read_count', title: '阅读次数', minWidth: 90 },
+            { field: 'read_user_count', title: '阅读人数', minWidth: 90 },
+            { field: 'share_count', title: '分享次数', minWidth: 90 },
+            { field: 'share_user_count', title: '分享人数', minWidth: 90 },
+            { field: 'favorite_count', title: '收藏次数', minWidth: 90 },
+            { field: 'comment_count', title: '评论次数', minWidth: 90 }
+          ]
+        },
+        upstreamMsg: {
+          api: '/wechat/stats/upstreamMsg',
+          cols: [
+            { field: 'ref_date', title: '日期', minWidth: 170 },
+            { field: 'message_count', title: '消息人数', minWidth: 150 },
+            { field: 'message_total', title: '消息条数', minWidth: 150 }
+          ]
+        },
+        interfaceSummary: {
+          api: '/wechat/stats/interfaceSummary',
+          cols: [
+            { field: 'ref_date', title: '日期', minWidth: 140 },
+            { field: 'callback_count', title: '调用次数', minWidth: 110 },
+            { field: 'fail_count', title: '失败次数', minWidth: 110 },
+            { field: 'total_time_cost', title: '总耗时(ms)', minWidth: 120 },
+            { field: 'max_time_cost', title: '最大耗时(ms)', minWidth: 120 }
+          ]
+        },
+        shareSummary: {
+          api: '/wechat/stats/shareSummary',
+          cols: [
+            { field: 'title', title: '文章标题', minWidth: 200 },
+            { field: 'publish_time', title: '发布时间', minWidth: 150, templet: function(d) { return formatPublishTime(d.publish_time); } },
+            { field: 'share_user_count', title: '分享人数', minWidth: 90 },
+            { field: 'share_count', title: '分享次数', minWidth: 90 },
+            { field: 'read_user_count', title: '阅读人数', minWidth: 90 },
+            { field: 'read_count', title: '阅读次数', minWidth: 90 }
+          ]
+        }
+      };
+
+      /* 微信返回的是秒级时间戳 */
+      function formatPublishTime(ts) {
+        if (!ts) return '-';
+        const num = Number(ts);
+        if (isNaN(num) || num <= 0) return '-';
+        const d = new Date(num * 1000);
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      }
+
+      let currentTab = 'userSummary';
+      let currentParams = {};
+
+      /* 渲染表格（Tab切换时重建列配置） */
+      function renderTable() {
+        const conf = TAB_CONFIG[currentTab];
+        table.render({
+          elem: '#statsTable',
+          url: RskyCMSAdmin.config.apiBaseURL + conf.api,
+          where: currentParams,
+          headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+          toolbar: false,
+          page: false,
+          parseData: function(res) {
+            if ((res.code === 200 || res.code === 0)) {
+              return { code: 0, msg: '', count: 0, data: res.data?.list || res.data || [] };
+            }
+            return { code: -1, msg: res.message || '查询失败', count: 0, data: [] };
+          },
+          cols: [conf.cols],
+          text: { none: '暂无数据' }
+        });
+      }
+
+      /* 查询提交 */
+      form.on('submit(statsSubmit)', function(data) {
+        const begin = data.field.begin_date;
+        const end = data.field.end_date;
+        const today = fmtDay(new Date());
+        const yesterdayStr = fmtDay(new Date(Date.now() - 86400000));
+        if (end > yesterdayStr) {
+          layer.msg('微信统计数据的结束日期不能超过昨天', { icon: 0 });
+          return false;
+        }
+        const days = Math.round((new Date(end) - new Date(begin)) / 86400000);
+        if (days > 7) {
+          layer.msg('微信统计数据的时间范围不能超过7天', { icon: 0 });
+          return false;
+        }
+        currentParams = { begin_date: begin, end_date: end };
+        renderTable();
+        return false;
+      });
+
+      /* Tab切换 */
+      element.on('tab(statsTab)', function(data) {
+        currentTab = $(this).attr('data-tab');
+        renderTable();
+      });
+
+      /* 初始化查询 */
+      currentParams = { begin_date: fmtDay(weekAgo), end_date: fmtDay(yesterday) };
+      renderTable();
+    });
+  </script>
+</body>
+</html>

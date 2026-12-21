@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信助手 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <!--
+    页面说明：微信助手工具页
+    功能描述：微信API健康检查、清除API配额、获取微信服务器IP白名单、长链接转短链接。
+    所属模块：微信管理 - 微信助手
+  -->
+  <div class="page-container">
+    <div style="display: flex; flex-wrap: wrap; gap: 15px;">
+
+      <!-- 功能1：健康检查 -->
+      <div class="layui-card" style="flex: 1; min-width: 320px;">
+        <div class="layui-card-header">健康检查<span style="font-size: 12px; color: #999; margin-left: 8px;">检测微信API各项服务状态</span></div>
+        <div class="layui-card-body">
+          <div id="healthResult" style="display: none;"></div>
+          <div id="healthEmpty" style="padding: 20px; text-align: center; color: #999;">点击下方按钮执行检查</div>
+          <div style="margin-top: 12px;">
+            <button type="button" class="layui-btn layui-btn-normal" id="healthBtn"><i class="layui-icon layui-icon-console"></i> 执行检查</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 功能2：清除API配额 -->
+      <div class="layui-card" style="flex: 1; min-width: 320px;">
+        <div class="layui-card-header">清除API配额<span style="font-size: 12px; color: #999; margin-left: 8px;">清除公众号的API调用次数限制</span></div>
+        <div class="layui-card-body">
+          <div style="background: #fff7e6; border: 1px solid #ffe0b2; border-radius: 4px; padding: 10px; color: #b8860b; font-size: 13px;">
+            注意：清除配额后，公众号的API调用次数将重新计算。每个自然月可清除一次，请谨慎操作。
+          </div>
+          <div style="margin-top: 12px;">
+            <button type="button" class="layui-btn layui-btn-warm" id="clearQuotaBtn"><i class="layui-icon layui-icon-delete"></i> 清除配额</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 功能3：获取服务器IP -->
+      <div class="layui-card" style="flex: 1; min-width: 320px;">
+        <div class="layui-card-header">获取服务器IP<span style="font-size: 12px; color: #999; margin-left: 8px;">用于配置防火墙白名单</span></div>
+        <div class="layui-card-body">
+          <div id="ipListArea" style="display: none;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+              <button type="button" class="layui-btn layui-btn-sm" id="copyAllIpBtn"><i class="layui-icon layui-icon-file"></i> 一键复制所有IP</button>
+              <span id="ipCount" style="color: #999; font-size: 13px;"></span>
+            </div>
+            <div id="ipTags" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+          </div>
+          <div id="ipEmpty" style="padding: 20px; text-align: center; color: #999;">点击下方按钮获取IP列表</div>
+          <div style="margin-top: 12px;">
+            <button type="button" class="layui-btn" id="getIpBtn"><i class="layui-icon layui-icon-list"></i> 获取IP列表</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 功能4：长链接转短链接 -->
+      <div class="layui-card" style="flex: 1; min-width: 320px;">
+        <div class="layui-card-header">长链接转短链接<span style="font-size: 12px; color: #999; margin-left: 8px;">将长URL转换为微信短链接</span></div>
+        <div class="layui-card-body">
+          <textarea id="longUrlInput" placeholder="请输入需要转换的长链接，以 http:// 或 https:// 开头" class="layui-textarea" style="height: 90px;"></textarea>
+          <div id="shortUrlArea" style="display: none; margin-top: 12px;">
+            <div style="font-weight: 600; margin-bottom: 6px;">转换结果</div>
+            <div style="display: flex; gap: 8px;">
+              <input type="text" id="shortUrlOutput" readonly class="layui-input" style="background: #f8f8f8;">
+              <button type="button" class="layui-btn layui-btn-sm" id="copyShortUrlBtn">复制</button>
+            </div>
+          </div>
+          <div style="margin-top: 12px;">
+            <button type="button" class="layui-btn layui-btn-normal" id="shortUrlBtn"><i class="layui-icon layui-icon-link"></i> 转换</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['layer'], function() {
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      const OK = function(res) { return res.code === 200 || res.code === 0; };
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function() {
+            layer.msg('已复制到剪贴板', { icon: 1 });
+          }).catch(function() {
+            fallbackCopy(text);
+          });
+        } else {
+          fallbackCopy(text);
+        }
+      }
+      function fallbackCopy(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        layer.msg('已复制到剪贴板', { icon: 1 });
+      }
+
+      /* 健康检查 */
+      $('#healthBtn').on('click', function() {
+        const btn = $(this);
+        btn.attr('disabled', true).text('检查中...');
+        request.get('/wechat/helper/checkHealth').then(function(res) {
+          btn.attr('disabled', false).html('<i class="layui-icon layui-icon-console"></i> 执行检查');
+          if (OK(res)) {
+            const data = res.data || {};
+            const checks = data.checks || {};
+            const success = data.status === 'healthy';
+            const configOk = checks.config?.status === 'ok';
+            const tokenOk = checks.access_token?.status === 'ok';
+            const quotaOk = checks.quota?.status === 'ok';
+            const tag = function(ok, okText, badText, cls) {
+              return '<span class="layui-badge ' + cls + '">' + (ok ? okText : badText) + '</span>';
+            };
+            $('#healthEmpty').hide();
+            $('#healthResult').show().html(
+              '<div style="text-align: center; font-size: 16px; margin-bottom: 10px;">' + (success ? '<span class="layui-badge layui-bg-green">健康状态正常</span>' : '<span class="layui-badge layui-bg-red">检测到异常</span>') + '</div>'
+              + '<table class="layui-table" style="margin: 0;">'
+              + '<tr><td style="width: 130px;">配置状态</td><td>' + tag(configOk, '已配置', '未配置', configOk ? 'layui-bg-green' : 'layui-bg-red') + '</td></tr>'
+              + '<tr><td>access_token</td><td>' + tag(tokenOk, '有效', '无效/过期', tokenOk ? 'layui-bg-green' : 'layui-bg-orange') + '</td></tr>'
+              + '<tr><td>API配额</td><td>' + tag(quotaOk, '充足', '已达上限', quotaOk ? 'layui-bg-green' : 'layui-bg-orange') + '</td></tr>'
+              + '</table>'
+            );
+            layer.msg(success ? '微信API健康检查通过' : '微信API存在异常，请检查配置', { icon: success ? 1 : 0 });
+          } else {
+            btn.attr('disabled', false).html('<i class="layui-icon layui-icon-console"></i> 执行检查');
+            layer.msg(res.message || '健康检查失败', { icon: 2 });
+          }
+        }).catch(function(err) {
+          btn.attr('disabled', false).html('<i class="layui-icon layui-icon-console"></i> 执行检查');
+          layer.msg(err.message || '健康检查失败', { icon: 2 });
+        });
+      });
+
+      /* 清除配额 */
+      $('#clearQuotaBtn').on('click', function() {
+        layer.confirm('确定要清除公众号的API调用配额吗？清除后本月无法再次清除。', { icon: 3, title: '确认清除配额' }, function(index) {
+          layer.close(index);
+          const loadIndex = layer.load(1, { shade: [0.3, '#000'] });
+          request.post('/wechat/helper/clearQuota').then(function(res) {
+            layer.close(loadIndex);
+            if (OK(res)) {
+              layer.msg(res.message || '配额已清除', { icon: 1 });
+            } else {
+              layer.msg(res.message || '清除配额失败', { icon: 2 });
+            }
+          }).catch(function(err) {
+            layer.close(loadIndex);
+            layer.msg(err.message || '清除配额失败', { icon: 2 });
+          });
+        });
+      });
+
+      /* 获取服务器IP */
+      let ipList = [];
+      $('#getIpBtn').on('click', function() {
+        const btn = $(this);
+        btn.attr('disabled', true).text('获取中...');
+        request.get('/wechat/helper/callbackIp').then(function(res) {
+          btn.attr('disabled', false).html('<i class="layui-icon layui-icon-list"></i> 获取IP列表');
+          if (OK(res)) {
+            ipList = res.data?.ip_list || [];
+            if (ipList.length > 0) {
+              $('#ipEmpty').hide();
+              $('#ipListArea').show();
+              $('#ipCount').text('共 ' + ipList.length + ' 个IP');
+              const tagsHtml = ipList.map(function(ip) {
+                return '<span class="layui-badge layui-bg-blue" style="cursor: pointer;" title="点击复制" data-ip="' + ip + '">' + ip + '</span>';
+              }).join('');
+              $('#ipTags').html(tagsHtml);
+              $('#ipTags .layui-badge').on('click', function() { copyText($(this).attr('data-ip')); });
+              layer.msg('获取到 ' + ipList.length + ' 个服务器IP', { icon: 1 });
+            } else {
+              layer.msg('未获取到IP列表', { icon: 0 });
+            }
+          } else {
+            layer.msg(res.message || '获取IP列表失败', { icon: 2 });
+          }
+        }).catch(function(err) {
+          btn.attr('disabled', false).html('<i class="layui-icon layui-icon-list"></i> 获取IP列表');
+          layer.msg(err.message || '获取IP列表失败', { icon: 2 });
+        });
+      });
+      $('#copyAllIpBtn').on('click', function() { copyText(ipList.join('\n')); });
+
+      /* 短链接转换 */
+      $('#shortUrlBtn').on('click', function() {
+        const url = ($('#longUrlInput').val() || '').trim();
+        if (!/^https?:\/\//i.test(url)) {
+          layer.msg('请输入以 http:// 或 https:// 开头的链接', { icon: 0 });
+          return;
+        }
+        const btn = $(this);
+        btn.attr('disabled', true).text('转换中...');
+        request.post('/wechat/helper/createShortUrl', { long_url: url }).then(function(res) {
+          btn.attr('disabled', false).html('<i class="layui-icon layui-icon-link"></i> 转换');
+          if (OK(res)) {
+            const shortUrl = res.data?.short_url || res.data?.url || '';
+            if (shortUrl) {
+              $('#shortUrlArea').show();
+              $('#shortUrlOutput').val(shortUrl);
+              layer.msg('转换成功', { icon: 1 });
+            } else {
+              layer.msg('未返回短链接', { icon: 0 });
+            }
+          } else {
+            layer.msg(res.message || '转换失败', { icon: 2 });
+          }
+        }).catch(function(err) {
+          btn.attr('disabled', false).html('<i class="layui-icon layui-icon-link"></i> 转换');
+          layer.msg(err.message || '转换失败', { icon: 2 });
+        });
+      });
+      $('#copyShortUrlBtn').on('click', function() { copyText($('#shortUrlOutput').val()); });
+    });
+  </script>
+</body>
+</html>

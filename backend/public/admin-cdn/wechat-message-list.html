@@ -31,8 +31,8 @@
             <el-card>
               <div class="search-bar">
                 <el-form :inline="true" :model="searchForm">
-                  <el-form-item label="OpenID">
-                    <el-input v-model="searchForm.openid" placeholder="请输入OpenID" clearable />
+                  <el-form-item label="关键词">
+                    <el-input v-model="searchForm.keyword" placeholder="请输入消息内容关键词" clearable />
                   </el-form-item>
                   <el-form-item label="类型">
                     <el-select v-model="searchForm.type" placeholder="请选择类型" clearable>
@@ -57,7 +57,7 @@
                     <el-tag>{{ row.type }}</el-tag>
                   </template>
                 </el-table-column>
-                <el-table-column prop="created_at" label="创建时间" width="180" />
+                <el-table-column prop="create_time" label="创建时间" width="180" />
               </el-table>
               <div class="pagination-container">
                 <el-pagination
@@ -76,15 +76,15 @@
         setup() {
           const loading = ref(false);
           const tableData = ref([]);
-          const searchForm = reactive({ openid: '', type: '' });
+          const searchForm = reactive({ keyword: '', type: '' });
           const pagination = reactive({ page: 1, pageSize: 10, total: 0 });
 
           const loadData = async () => {
             loading.value = true;
             try {
-              const params = { page: pagination.page, pageSize: pagination.pageSize, ...searchForm };
-              const res = await request.get('/wechat/messages', { params });
-              if (res.code === 0) {
+              const params = { page: pagination.page, limit: pagination.pageSize, type: searchForm.type, keyword: searchForm.keyword };
+              const res = await request.get('/wechat/message/list', { params });
+              if ((res.code === 200 || res.code === 0)) {
                 tableData.value = res.data.list || [];
                 pagination.total = res.data.total || 0;
               }

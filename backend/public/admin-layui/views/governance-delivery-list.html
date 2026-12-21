@@ -30,7 +30,7 @@
       table.render({
         elem: '#dataTable', url: RskyCMSAdmin.config.apiBaseURL + '/governance/delivery/reports', method: 'get',
         headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') },
-        parseData: function(res) { return { code: (res.code === 200 || res.code === 0) ? 0 : 1, msg: res.message || '', count: res.data.total || 0, data: res.data.list || res.data || [] }; },
+        parseData: function(res) { return { code: ((res.code === 200 || res.code === 0)) ? 0 : 1, msg: res.message || '', count: res.data.total || 0, data: res.data.list || res.data || [] }; },
         page: true,
         cols: [[
           {field: 'id', title: 'ID', width: 80}, {field: 'version', title: '版本号', width: 120},

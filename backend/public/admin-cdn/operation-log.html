@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>操作日志 - RskyCMS Admin</title>
+  <link rel="stylesheet" href="/static/libs/element-plus/index.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="layout-container"></div>
+  </div>
+  <script src="/static/libs/vue/3.5.34/vue.global.prod.js"></script>
+  <script src="/static/libs/element-plus/index.full.js"></script>
+  <script src="/static/libs/element-plus-icons/index.iife.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/locale-zh.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    const { createApp, ref, reactive, onMounted } = Vue;
+    const { ElMessage, ElMessageBox } = ElementPlus;
+    const { store, request } = RskyCMSAdmin;
+
+    function initPage(contentContainer) {
+      createApp({
+        template: `
+          <div class="page-container">
+            <el-card>
+              <div class="stats-area" style="display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap;">
+                <div class="stat-card" style="flex: 1; min-width: 120px; padding: 15px; border-radius: 6px; background: #f5f7fa;">
+                  <div class="stat-label" style="font-size: 13px; color: #909399;">总日志数</div>
+                  <div class="stat-value" style="font-size: 22px; font-weight: 600; margin-top: 5px;">{{ stats.total || 0 }}</div>
+                </div>
+                <div class="stat-card" style="flex: 1; min-width: 120px; padding: 15px; border-radius: 6px; background: #f5f7fa;">
+                  <div class="stat-label" style="font-size: 13px; color: #909399;">今日操作</div>
+                  <div class="stat-value" style="font-size: 22px; font-weight: 600; margin-top: 5px;">{{ stats.today || 0 }}</div>
+                </div>
+                <div class="stat-card" style="flex: 1; min-width: 120px; padding: 15px; border-radius: 6px; background: #f5f7fa;">
+                  <div class="stat-label" style="font-size: 13px; color: #909399;">昨日操作</div>
+                  <div class="stat-value" style="font-size: 22px; font-weight: 600; margin-top: 5px;">{{ stats.yesterday || 0 }}</div>
+                </div>
+                <div class="stat-card" style="flex: 1; min-width: 120px; padding: 15px; border-radius: 6px; background: #f0f9eb;">
+                  <div class="stat-label" style="font-size: 13px; color: #909399;">成功操作</div>
+                  <div class="stat-value" style="font-size: 22px; font-weight: 600; margin-top: 5px; color: #67c23a;">{{ stats.success || 0 }}</div>
+                </div>
+                <div class="stat-card" style="flex: 1; min-width: 120px; padding: 15px; border-radius: 6px; background: #fef0f0;">
+                  <div class="stat-label" style="font-size: 13px; color: #909399;">失败操作</div>
+                  <div class="stat-value" style="font-size: 22px; font-weight: 600; margin-top: 5px; color: #f56c6c;">{{ stats.failed || 0 }}</div>
+                </div>
+              </div>
+
+              <div class="search-bar">
+                <el-form :inline="true" :model="queryForm">
+                  <el-form-item label="操作人">
+                    <el-input v-model="queryForm.admin_name" placeholder="搜索操作人" clearable style="width: 150px" />
+                  </el-form-item>
+                  <el-form-item label="操作类型">
+                    <el-select v-model="queryForm.operation_type" placeholder="全部" clearable style="width: 130px">
+                      <el-option v-for="(label, key) in operationTypes" :key="key" :label="label" :value="key" />
+                    </el-select>
+                  </el-form-item>
+                  <el-form-item label="模块">
+                    <el-select v-model="queryForm.module" placeholder="全部" clearable style="width: 130px">
+                      <el-option v-for="m in modules" :key="m" :label="m" :value="m" />
+                    </el-select>
+                  </el-form-item>
+                  <el-form-item label="状态">
+                    <el-select v-model="queryForm.status" placeholder="全部" clearable style="width: 110px">
+                      <el-option label="成功" :value="1" />
+                      <el-option label="失败" :value="0" />
+                    </el-select>
+                  </el-form-item>
+                  <el-form-item label="操作时间">
+                    <el-date-picker v-model="dateRange" type="daterange" range-separator="至"
+                      start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" style="width: 240px" />
+                  </el-form-item>
+                  <el-form-item>
+                    <el-button type="primary" @click="loadData"><el-icon><Search /></el-icon> 搜索</el-button>
+                    <el-button @click="resetQuery"><el-icon><Refresh /></el-icon> 重置</el-button>
+                    <el-button type="danger" @click="handleClean"><el-icon><Delete /></el-icon> 清理日志</el-button>
+                  </el-form-item>
+                </el-form>
+              </div>
+
+              <el-table :data="tableData" v-loading="loading" border stripe>
+                <el-table-column prop="id" label="ID" width="80" align="center" />
+                <el-table-column prop="admin_name" label="操作人" width="120" />
+                <el-table-column prop="operation_type_text" label="操作类型" width="100" align="center">
+                  <template #default="{ row }">
+                    <el-tag :type="getTypeTag(row.operation_type)" size="small">{{ row.operation_type_text }}</el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="module" label="模块" width="120" />
+                <el-table-column prop="action" label="动作" width="120" />
+                <el-table-column prop="request_url" label="请求URL" min-width="160" show-overflow-tooltip />
+                <el-table-column prop="ip" label="IP地址" width="120" />
+                <el-table-column prop="status_text" label="状态" width="80" align="center">
+                  <template #default="{ row }">
+                    <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">{{ row.status_text }}</el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column prop="create_time" label="操作时间" width="170" />
+                <el-table-column label="操作" width="90" align="center" fixed="right">
+                  <template #default="{ row }">
+                    <el-button type="primary" size="small" @click="handleDetail(row)">详情</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+              <div class="pagination-container">
+                <el-pagination
+                  v-model:current-page="queryForm.page"
+                  v-model:page-size="queryForm.limit"
+                  :page-sizes="[10, 20, 50, 100]"
+                  :total="total"
+                  layout="total, sizes, prev, pager, next, jumper"
+                  @size-change="loadData"
+                  @current-change="loadData"
+                />
+              </div>
+            </el-card>
+
+            <el-dialog v-model="detailVisible" title="日志详情" width="640px">
+              <el-descriptions :column="2" border v-if="detailRow">
+                <el-descriptions-item label="ID">{{ detailRow.id }}</el-descriptions-item>
+                <el-descriptions-item label="操作人">{{ detailRow.admin_name }}</el-descriptions-item>
+                <el-descriptions-item label="操作类型">{{ detailRow.operation_type_text }}</el-descriptions-item>
+                <el-descriptions-item label="状态">
+                  <el-tag :type="detailRow.status === 1 ? 'success' : 'danger'" size="small">{{ detailRow.status_text }}</el-tag>
+                </el-descriptions-item>
+                <el-descriptions-item label="模块">{{ detailRow.module }}</el-descriptions-item>
+                <el-descriptions-item label="动作">{{ detailRow.action }}</el-descriptions-item>
+                <el-descriptions-item label="请求URL" :span="2">{{ detailRow.request_url }}</el-descriptions-item>
+                <el-descriptions-item label="请求方式">{{ detailRow.request_method }}</el-descriptions-item>
+                <el-descriptions-item label="IP地址">{{ detailRow.ip }}</el-descriptions-item>
+                <el-descriptions-item label="操作时间" :span="2">{{ detailRow.create_time }}</el-descriptions-item>
+                <el-descriptions-item label="请求参数" :span="2">
+                  <pre style="white-space: pre-wrap; word-break: break-all; margin: 0; max-height: 220px; overflow: auto; font-size: 12px;">{{ formatParams(detailRow.request_params) }}</pre>
+                </el-descriptions-item>
+                <el-descriptions-item label="失败原因" :span="2" v-if="detailRow.error_message">{{ detailRow.error_message }}</el-descriptions-item>
+              </el-descriptions>
+              <template #footer>
+                <el-button @click="detailVisible = false">关闭</el-button>
+              </template>
+            </el-dialog>
+
+            <el-dialog v-model="cleanVisible" title="清理日志" width="420px">
+              <el-form :model="cleanForm" label-width="100px">
+                <el-form-item label="清理范围">
+                  <el-input-number v-model="cleanForm.days" :min="1" :max="365" />
+                  <span style="margin-left: 8px;">天前的日志</span>
+                </el-form-item>
+              </el-form>
+              <div style="color: #f56c6c; font-size: 13px;">此操作不可恢复，请谨慎操作！</div>
+              <template #footer>
+                <el-button @click="cleanVisible = false">取消</el-button>
+                <el-button type="danger" :loading="cleanLoading" @click="submitClean">确定清理</el-button>
+              </template>
+            </el-dialog>
+          </div>
+        `,
+        setup() {
+          const loading = ref(false);
+          const tableData = ref([]);
+          const total = ref(0);
+          const stats = ref({});
+          const operationTypes = ref({});
+          const modules = ref([]);
+          const dateRange = ref(null);
+          const queryForm = reactive({ page: 1, limit: 10, admin_name: '', operation_type: '', module: '', status: null, start_time: '', end_time: '' });
+          const detailVisible = ref(false);
+          const detailRow = ref(null);
+          const cleanVisible = ref(false);
+          const cleanLoading = ref(false);
+          const cleanForm = reactive({ days: 30 });
+
+          const loadData = async () => {
+            loading.value = true;
+            try {
+              if (dateRange.value) {
+                queryForm.start_time = dateRange.value[0];
+                queryForm.end_time = dateRange.value[1];
+              } else {
+                queryForm.start_time = '';
+                queryForm.end_time = '';
+              }
+              const res = await request.get('/operation-log/list', { params: { ...queryForm } });
+              if ((res.code === 200 || res.code === 0)) {
+                tableData.value = res.data.list || [];
+                total.value = res.data.total || 0;
+              }
+            } catch (e) {
+              ElMessage.error('加载日志失败');
+            } finally {
+              loading.value = false;
+            }
+          };
+
+          const loadStats = async () => {
+            try {
+              const res = await request.get('/operation-log/stats');
+              if ((res.code === 200 || res.code === 0)) stats.value = res.data || {};
+            } catch (e) { /* 统计加载失败不阻断页面 */ }
+          };
+
+          const loadOperationTypes = async () => {
+            try {
+              const res = await request.get('/operation-log/operationTypes');
+              if ((res.code === 200 || res.code === 0)) operationTypes.value = res.data || {};
+            } catch (e) { /* 忽略 */ }
+          };
+
+          const loadModules = async () => {
+            try {
+              const res = await request.get('/operation-log/modules');
+              if ((res.code === 200 || res.code === 0)) modules.value = res.data || [];
+            } catch (e) { /* 忽略 */ }
+          };
+
+          const resetQuery = () => {
+            queryForm.page = 1;
+            queryForm.admin_name = '';
+            queryForm.operation_type = '';
+            queryForm.module = '';
+            queryForm.status = null;
+            dateRange.value = null;
+            queryForm.start_time = '';
+            queryForm.end_time = '';
+            loadData();
+          };
+
+          const handleDetail = async (row) => {
+            try {
+              const res = await request.get('/operation-log/detail/' + row.id);
+              if ((res.code === 200 || res.code === 0)) {
+                detailRow.value = res.data;
+                detailVisible.value = true;
+              }
+            } catch (e) {
+              ElMessage.error('加载详情失败');
+            }
+          };
+
+          const handleClean = () => {
+            cleanForm.days = 30;
+            cleanVisible.value = true;
+          };
+
+          const submitClean = async () => {
+            cleanLoading.value = true;
+            try {
+              const res = await request.post('/operation-log/clean', { days: cleanForm.days });
+              if ((res.code === 200 || res.code === 0)) {
+                ElMessage.success(res.message || '清理成功');
+                cleanVisible.value = false;
+                loadData();
+                loadStats();
+              } else {
+                ElMessage.error(res.message || '清理失败');
+              }
+            } catch (e) {
+              ElMessage.error('清理失败');
+            } finally {
+              cleanLoading.value = false;
+            }
+          };
+
+          const formatParams = (p) => {
+            if (!p) return '无';
+            if (typeof p === 'string') {
+              try { return JSON.stringify(JSON.parse(p), null, 2); } catch (e) { return p; }
+            }
+            return JSON.stringify(p, null, 2);
+          };
+
+          const getTypeTag = (type) => {
+            const map = { login: 'primary', logout: 'info', create: 'success', update: 'warning', delete: 'danger' };
+            return map[type] || 'info';
+          };
+
+          onMounted(() => { loadData(); loadStats(); loadOperationTypes(); loadModules(); });
+          return { loading, tableData, total, stats, operationTypes, modules, dateRange, queryForm, detailVisible, detailRow, cleanVisible, cleanLoading, cleanForm, loadData, resetQuery, handleDetail, handleClean, submitClean, formatParams, getTypeTag };
+        }
+      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
+    }
+
+    store.checkAuth();
+    store.fetchUserInfo();
+    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
+      initPage(contentContainer);
+    });
+  </script>
+</body>
+</html>

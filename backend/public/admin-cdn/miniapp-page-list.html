@@ -95,7 +95,7 @@
             try {
               const params = { page: pagination.page, pageSize: pagination.pageSize, ...searchForm };
               const res = await request.get('/miniapppage/list', { params });
-              if (res.code === 200 || res.code === 0) { tableData.value = res.data.list || res.data || []; pagination.total = res.data.total || 0; }
+              if ((res.code === 200 || res.code === 0)) { tableData.value = res.data.list || res.data || []; pagination.total = res.data.total || 0; }
             } catch (e) { ElMessage.error('加载数据失败'); } finally { loading.value = false; }
           };
 
@@ -103,7 +103,7 @@
           const handleEdit = async (row) => {
             try {
               const res = await request.get('/miniapppage/detail/' + row.id);
-              if (res.code === 200 || res.code === 0) { dialogTitle.value = '编辑页面'; Object.assign(formData, res.data); dialogVisible.value = true; }
+              if ((res.code === 200 || res.code === 0)) { dialogTitle.value = '编辑页面'; Object.assign(formData, res.data); dialogVisible.value = true; }
             } catch (e) { ElMessage.error('加载详情失败'); }
           };
           const resetForm = () => { if (formRef.value) formRef.value.resetFields(); };
@@ -114,7 +114,7 @@
               if (!valid) return;
               try {
                 const res = formData.id ? await request.post('/miniapppage/edit/' + formData.id, { ...formData }) : await request.post('/miniapppage/add', { ...formData });
-                if (res.code === 200 || res.code === 0) { ElMessage.success('保存成功'); dialogVisible.value = false; loadData(); }
+                if ((res.code === 200 || res.code === 0)) { ElMessage.success('保存成功'); dialogVisible.value = false; loadData(); }
                 else { ElMessage.error(res.message || '保存失败'); }
               } catch (e) { ElMessage.error('保存失败'); }
             });
@@ -123,7 +123,7 @@
           const handleDelete = async (row) => {
             try {
               const res = await request.post('/miniapppage/delete/' + row.id);
-              if (res.code === 200 || res.code === 0) { ElMessage.success('删除成功'); loadData(); }
+              if ((res.code === 200 || res.code === 0)) { ElMessage.success('删除成功'); loadData(); }
               else { ElMessage.error(res.message || '删除失败'); }
             } catch (e) { ElMessage.error('删除失败'); }
           };
@@ -131,7 +131,7 @@
           const handleToggleStatus = async (row) => {
             try {
               const res = await request.post('/miniapppage/updateStatus/' + row.id, { status: row.status === 1 ? 0 : 1 });
-              if (res.code === 200 || res.code === 0) { ElMessage.success('操作成功'); loadData(); }
+              if ((res.code === 200 || res.code === 0)) { ElMessage.success('操作成功'); loadData(); }
               else { ElMessage.error(res.message || '操作失败'); }
             } catch (e) { ElMessage.error('操作失败'); }
           };

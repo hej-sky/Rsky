@@ -179,7 +179,7 @@
         /* 解析后端返回数据，适配 layui table 格式 */
         parseData: function(res) {
           return {
-            code: res.code === 0 ? 0 : -1,
+            code: (res.code === 200 || res.code === 0) ? 0 : -1,
             msg: res.message || '',
             count: res.data?.total || 0,
             data: res.data?.list || []
@@ -290,7 +290,7 @@
                 if (xhr.status === 200) {
                   try {
                     const res = JSON.parse(xhr.responseText);
-                    if (res.code === 0 || res.code === 200) {
+                    if ((res.code === 200 || res.code === 0)) {
                       layer.msg('上传成功', { icon: 1 });
                       layer.close(uploadIndex);
                       tableIns.reload();

@@ -233,7 +233,7 @@
                 status: searchForm.status
               };
               const res = await request.get('/user-group/list', { params });
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 tableData.value = res.data.list || [];
                 pagination.total = res.data.total || 0;
               }
@@ -305,7 +305,7 @@
                   // 新增模式
                   res = await request.post('/user-group/add', { ...formData });
                 }
-                if (res.code === 0) {
+                if ((res.code === 200 || res.code === 0)) {
                   ElMessage.success(formData.id ? '修改成功' : '新增成功');
                   dialogVisible.value = false;
                   loadData();
@@ -328,7 +328,7 @@
           const handleStatusChange = async (row) => {
             try {
               const res = await request.post('/user-group/update-status/' + row.id, { status: row.status });
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('状态更新成功');
               } else {
                 ElMessage.error(res.message || '状态更新失败');
@@ -348,7 +348,7 @@
           const handleSortChange = async (row) => {
             try {
               const res = await request.post('/user-group/update-sort/' + row.id, { sort: row.sort });
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('排序更新成功');
               } else {
                 ElMessage.error(res.message || '排序更新失败');
@@ -373,7 +373,7 @@
                 type: 'warning'
               });
               const res = await request.post('/user-group/delete/' + row.id);
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('删除成功');
                 loadData();
               } else {
@@ -400,7 +400,7 @@
                 type: 'warning'
               });
               const res = await request.post('/user-group/batch-delete', { ids: selectedIds.value });
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('批量删除成功');
                 selectedIds.value = [];
                 loadData();

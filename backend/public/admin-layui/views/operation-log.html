@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>操作日志 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <!--
+    页面说明：后台操作日志页面
+    功能描述：记录后台管理人员的所有操作，支持按操作人/操作类型/模块/状态/时间范围筛选，
+             查看日志详情（请求参数、失败原因），并支持按天数清理历史日志。
+    所属模块：系统管理 - 操作日志
+  -->
+  <div class="page-container">
+
+    <!-- 统计卡片区域 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <div id="statsArea" style="display: flex; gap: 15px; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 120px; padding: 14px; border-radius: 6px; background: #f5f7fa;">
+            <div style="font-size: 13px; color: #909399;">总日志数</div>
+            <div id="statTotal" style="font-size: 22px; font-weight: 600; margin-top: 5px;">0</div>
+          </div>
+          <div style="flex: 1; min-width: 120px; padding: 14px; border-radius: 6px; background: #f5f7fa;">
+            <div style="font-size: 13px; color: #909399;">今日操作</div>
+            <div id="statToday" style="font-size: 22px; font-weight: 600; margin-top: 5px;">0</div>
+          </div>
+          <div style="flex: 1; min-width: 120px; padding: 14px; border-radius: 6px; background: #f5f7fa;">
+            <div style="font-size: 13px; color: #909399;">昨日操作</div>
+            <div id="statYesterday" style="font-size: 22px; font-weight: 600; margin-top: 5px;">0</div>
+          </div>
+          <div style="flex: 1; min-width: 120px; padding: 14px; border-radius: 6px; background: #f0f9eb;">
+            <div style="font-size: 13px; color: #909399;">成功操作</div>
+            <div id="statSuccess" style="font-size: 22px; font-weight: 600; margin-top: 5px; color: #67c23a;">0</div>
+          </div>
+          <div style="flex: 1; min-width: 120px; padding: 14px; border-radius: 6px; background: #fef0f0;">
+            <div style="font-size: 13px; color: #909399;">失败操作</div>
+            <div id="statFailed" style="font-size: 22px; font-weight: 600; margin-top: 5px; color: #f56c6c;">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 搜索栏区域 -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="searchForm">
+          <div class="layui-form-item" style="margin-bottom: 0;">
+            <div class="layui-inline">
+              <label class="layui-form-label">操作人</label>
+              <div class="layui-input-inline" style="width: 140px;">
+                <input type="text" name="admin_name" placeholder="搜索操作人" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <label class="layui-form-label">操作类型</label>
+              <div class="layui-input-inline" style="width: 130px;">
+                <select name="operation_type" id="operationTypeSelect" lay-filter="operationTypeSelect">
+                  <option value="">全部</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-inline">
+              <label class="layui-form-label">模块</label>
+              <div class="layui-input-inline" style="width: 130px;">
+                <select name="module" id="moduleSelect" lay-filter="moduleSelect">
+                  <option value="">全部</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-inline">
+              <label class="layui-form-label">状态</label>
+              <div class="layui-input-inline" style="width: 110px;">
+                <select name="status" lay-filter="statusSelect">
+                  <option value="">全部</option>
+                  <option value="1">成功</option>
+                  <option value="0">失败</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-inline">
+              <label class="layui-form-label">开始日期</label>
+              <div class="layui-input-inline" style="width: 130px;">
+                <input type="text" name="start_time" id="startTimeInput" placeholder="开始日期" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <label class="layui-form-label">结束日期</label>
+              <div class="layui-input-inline" style="width: 130px;">
+                <input type="text" name="end_time" id="endTimeInput" placeholder="结束日期" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
+              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+              <button type="button" class="layui-btn layui-btn-danger" id="cleanBtn"><i class="layui-icon layui-icon-delete"></i> 清理日志</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 日志数据表格 -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-body">
+        <table id="logTable" lay-filter="logTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 操作类型列模板 -->
+  <script type="text/html" id="operationTypeTpl">
+    {{# if(d.operation_type === 'delete'){ }}
+      <span class="layui-badge layui-bg-red">{{= d.operation_type_text || '删除' }}</span>
+    {{# } else if(d.operation_type === 'create'){ }}
+      <span class="layui-badge layui-bg-green">{{= d.operation_type_text || '新增' }}</span>
+    {{# } else if(d.operation_type === 'update'){ }}
+      <span class="layui-badge layui-bg-orange">{{= d.operation_type_text || '更新' }}</span>
+    {{# } else { }}
+      <span class="layui-badge layui-bg-blue">{{= d.operation_type_text || d.operation_type }}</span>
+    {{# } }}
+  </script>
+
+  <!-- 状态列模板 -->
+  <script type="text/html" id="statusTpl">
+    {{# if(d.status === 1){ }}
+      <span class="layui-badge layui-bg-green">{{= d.status_text || '成功' }}</span>
+    {{# } else { }}
+      <span class="layui-badge layui-bg-red">{{= d.status_text || '失败' }}</span>
+    {{# } }}
+  </script>
+
+  <!-- 操作列模板 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="detail"><i class="layui-icon layui-icon-tips"></i> 详情</button>
+  </script>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer', 'laydate'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const laydate = layui.laydate;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      /* 日期选择器 */
+      laydate.render({ elem: '#startTimeInput', type: 'date' });
+      laydate.render({ elem: '#endTimeInput', type: 'date' });
+
+      /* 渲染日志表格（后端成功码为 200，parseData 转换为 layui 的 0） */
+      const tableIns = table.render({
+        elem: '#logTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/operation-log/list',
+        headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+        toolbar: false,
+        page: true,
+        limit: 10,
+        limits: [10, 20, 50, 100],
+        parseData: function(res) {
+          return {
+            code: (res.code === 200 || res.code === 0) ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
+        cols: [[
+          { field: 'id', title: 'ID', width: 80, sort: true },
+          { field: 'admin_name', title: '操作人', width: 110 },
+          { field: 'operation_type_text', title: '操作类型', width: 100, align: 'center', templet: '#operationTypeTpl' },
+          { field: 'module', title: '模块', width: 110 },
+          { field: 'action', title: '动作', width: 110 },
+          { field: 'request_url', title: '请求URL', minWidth: 200 },
+          { field: 'ip', title: 'IP地址', width: 130 },
+          { field: 'status_text', title: '状态', width: 80, align: 'center', templet: '#statusTpl' },
+          { field: 'create_time', title: '操作时间', width: 165 },
+          { title: '操作', width: 80, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
+        ]]
+      });
+
+      /* 加载统计信息 */
+      function loadStats() {
+        request.get('/operation-log/stats').then(function(res) {
+          if (res.code === 200 || res.code === 0) {
+            const s = res.data || {};
+            $('#statTotal').text(s.total || 0);
+            $('#statToday').text(s.today || 0);
+            $('#statYesterday').text(s.yesterday || 0);
+            $('#statSuccess').text(s.success || 0);
+            $('#statFailed').text(s.failed || 0);
+          }
+        }).catch(function() { /* 统计加载失败不阻断页面 */ });
+      }
+
+      /* 加载操作类型下拉 */
+      function loadOperationTypes() {
+        request.get('/operation-log/operationTypes').then(function(res) {
+          if (res.code === 200 || res.code === 0) {
+            const types = res.data || {};
+            let html = '<option value="">全部</option>';
+            Object.keys(types).forEach(function(key) {
+              html += '<option value="' + key + '">' + types[key] + '</option>';
+            });
+            $('#operationTypeSelect').html(html);
+            form.render('select');
+          }
+        }).catch(function() { /* 忽略 */ });
+      }
+
+      /* 加载模块下拉 */
+      function loadModules() {
+        request.get('/operation-log/modules').then(function(res) {
+          if (res.code === 200 || res.code === 0) {
+            const list = res.data || [];
+            let html = '<option value="">全部</option>';
+            list.forEach(function(m) {
+              html += '<option value="' + m + '">' + m + '</option>';
+            });
+            $('#moduleSelect').html(html);
+            form.render('select');
+          }
+        }).catch(function() { /* 忽略 */ });
+      }
+
+      /* 搜索提交 */
+      form.on('submit(searchSubmit)', function(data) {
+        tableIns.reload({ page: { curr: 1 }, where: data.field });
+        return false;
+      });
+
+      /* 查看详情 */
+      table.on('tool(logTable)', function(obj) {
+        if (obj.event === 'detail') {
+          request.get('/operation-log/detail/' + obj.data.id).then(function(res) {
+            if (res.code === 200 || res.code === 0) {
+              const d = res.data || {};
+              let paramsHtml = '无';
+              if (d.request_params) {
+                try {
+                  const p = typeof d.request_params === 'string' ? JSON.parse(d.request_params) : d.request_params;
+                  paramsHtml = '<pre style="white-space: pre-wrap; word-break: break-all; margin: 0; max-height: 200px; overflow: auto; font-size: 12px;">' + JSON.stringify(p, null, 2) + '</pre>';
+                } catch (e) {
+                  paramsHtml = '<pre style="white-space: pre-wrap; margin: 0; font-size: 12px;">' + d.request_params + '</pre>';
+                }
+              }
+              layer.open({
+                type: 1,
+                title: '日志详情',
+                area: ['620px', '520px'],
+                content: '<div style="padding: 16px;">'
+                  + '<table class="layui-table" style="margin: 0;">'
+                  + '<tr><td style="width: 100px;">ID</td><td>' + (d.id || '') + '</td><td style="width: 100px;">操作人</td><td>' + (d.admin_name || '') + '</td></tr>'
+                  + '<tr><td>操作类型</td><td>' + (d.operation_type_text || '') + '</td><td>状态</td><td>' + (d.status_text || '') + '</td></tr>'
+                  + '<tr><td>模块</td><td>' + (d.module || '') + '</td><td>动作</td><td>' + (d.action || '') + '</td></tr>'
+                  + '<tr><td>请求URL</td><td colspan="3">' + (d.request_url || '') + '</td></tr>'
+                  + '<tr><td>请求方式</td><td>' + (d.request_method || '') + '</td><td>IP地址</td><td>' + (d.ip || '') + '</td></tr>'
+                  + '<tr><td>操作时间</td><td colspan="3">' + (d.create_time || '') + '</td></tr>'
+                  + (d.error_message ? '<tr><td>失败原因</td><td colspan="3" style="color: #f56c6c;">' + d.error_message + '</td></tr>' : '')
+                  + '</table>'
+                  + '<div style="margin-top: 10px; font-weight: 600;">请求参数：</div>'
+                  + '<div style="background: #f8f8f8; border-radius: 4px; padding: 10px;">' + paramsHtml + '</div>'
+                  + '</div>'
+              });
+            } else {
+              layer.msg(res.message || '获取详情失败', { icon: 2 });
+            }
+          }).catch(function(err) {
+            layer.msg(err.message || '获取详情失败', { icon: 2 });
+          });
+        }
+      });
+
+      /* 清理日志 */
+      $('#cleanBtn').on('click', function() {
+        layer.prompt({ title: '输入要清理多少天前的日志（1-365）', value: '30', formType: 0 }, function(days, idx) {
+          const d = parseInt(days, 10);
+          if (!d || d < 1 || d > 365) {
+            layer.msg('请输入 1-365 之间的天数', { icon: 2 });
+            return;
+          }
+          layer.close(idx);
+          layer.confirm('确定要清理 ' + d + ' 天前的日志吗？此操作不可恢复！', { icon: 3, title: '确认清理' }, function(index2) {
+            request.post('/operation-log/clean', { days: d }).then(function(res) {
+              if (res.code === 200 || res.code === 0) {
+                layer.msg(res.message || '清理成功', { icon: 1 });
+                tableIns.reload();
+                loadStats();
+              } else {
+                layer.msg(res.message || '清理失败', { icon: 2 });
+              }
+            }).catch(function(err) {
+              layer.msg(err.message || '清理失败', { icon: 2 });
+            });
+            layer.close(index2);
+          });
+        });
+      });
+
+      /* 初始化 */
+      loadStats();
+      loadOperationTypes();
+      loadModules();
+    });
+  </script>
+</body>
+</html>

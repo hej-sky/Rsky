@@ -128,7 +128,7 @@
             try {
               const params = { page: pagination.page, pageSize: pagination.pageSize, ...searchForm };
               const res = await request.get('/wechat/material/list', { params });
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 tableData.value = res.data.list || [];
                 pagination.total = res.data.total || 0;
               }
@@ -151,7 +151,7 @@
               uploading.value = true;
               try {
                 const res = await request.post('/wechat/material/upload', { ...uploadData });
-                if (res.code === 0) {
+                if ((res.code === 200 || res.code === 0)) {
                   ElMessage.success('上传成功');
                   dialogVisible.value = false;
                   loadData();
@@ -168,8 +168,8 @@
 
           const handleDelete = async (row) => {
             try {
-              const res = await request.post('/wechat/material/delete', { id: row.id });
-              if (res.code === 0) {
+              const res = await request.post('/wechat/material/delete/' + row.id);
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('删除成功');
                 loadData();
               } else {

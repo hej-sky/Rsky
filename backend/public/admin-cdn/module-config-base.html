@@ -191,7 +191,7 @@
             loading.value = true;
             try {
               const res = await request.get('/module/config/' + moduleCode);
-              if (res.code === 0 && res.data) {
+              if ((res.code === 200 || res.code === 0) && res.data) {
                 const fields = res.data.fields || res.data || [];
                 configFields.value = fields;
                 // 根据配置项列表初始化表单数据
@@ -229,7 +229,7 @@
             submitLoading.value = true;
             try {
               const res = await request.post('/module/config/' + moduleCode, { ...formData });
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('保存成功');
               } else {
                 ElMessage.error(res.message || '保存失败');

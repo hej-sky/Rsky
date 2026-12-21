@@ -357,7 +357,7 @@
             try {
               const params = { page: pagination.page, limit: pagination.pageSize, keyword: searchForm.keyword, status: searchForm.status };
               const res = await request.get('/user/list', { params });
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 tableData.value = res.data.list || [];
                 pagination.total = res.data.total || 0;
               }
@@ -383,7 +383,7 @@
               if (!valid) return;
               try {
                 const res = await request.post('/user/add', { ...addForm });
-                if (res.code === 0) {
+                if ((res.code === 200 || res.code === 0)) {
                   ElMessage.success('添加成功');
                   addDialogVisible.value = false;
                   loadData();
@@ -400,7 +400,7 @@
             isEditing.value = false;
             try {
               const res = await request.get('/user/detail/' + row.id);
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 const d = res.data;
                 Object.assign(editForm, {
                   id: d.id, username: d.username || '', nickname: d.nickname || '', realname: d.realname || '',
@@ -434,7 +434,7 @@
             editLoading.value = true;
             try {
               const res = await request.post('/user/edit/' + editForm.id, { ...editForm });
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('保存成功');
                 isEditing.value = false;
                 loadData();
@@ -466,7 +466,7 @@
               changePasswordLoading.value = true;
               try {
                 const res = await request.post('/user/changePassword/' + currentUser.value.id, { new_password: passwordForm.new_password });
-                if (res.code === 0) {
+                if ((res.code === 200 || res.code === 0)) {
                   ElMessage.success('密码修改成功');
                   changePasswordVisible.value = false;
                 } else {
@@ -484,7 +484,7 @@
             try {
               await ElMessageBox.confirm('确定要删除吗？', '提示', { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' });
               const res = await request.post('/user/delete/' + row.id);
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('删除成功');
                 loadData();
               } else {

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信客服消息 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <!--
+    页面说明：微信客服消息页面
+    功能描述：向粉丝发送客服消息（文本/图片/语音/视频/图文五种类型），
+             并查看发送会话记录（支持 OpenID/消息类型/关键词筛选）。
+    所属模块：微信管理 - 客服消息
+  -->
+  <div class="page-container">
+
+    <!-- 发送客服消息 -->
+    <div class="layui-card">
+      <div class="layui-card-header">发送客服消息</div>
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="sendForm" style="max-width: 640px;">
+          <div class="layui-form-item"><label class="layui-form-label">粉丝OpenID</label><div class="layui-input-block">
+            <input type="text" name="openid" placeholder="请输入粉丝openid" autocomplete="off" class="layui-input"></div></div>
+          <div class="layui-form-item"><label class="layui-form-label">消息类型</label><div class="layui-input-block">
+            <select name="msg_type" id="msgTypeSelect" lay-filter="msgTypeSelect">
+              <option value="text">文本消息</option>
+              <option value="image">图片消息</option>
+              <option value="voice">语音消息</option>
+              <option value="video">视频消息</option>
+              <option value="news">图文消息</option>
+            </select></div></div>
+          <div class="layui-form-item layui-form-text" id="contentItem"><label class="layui-form-label">消息内容</label><div class="layui-input-block">
+            <textarea name="content" placeholder="请输入消息内容" class="layui-textarea" style="height: 100px;"></textarea></div></div>
+          <div class="layui-form-item" id="mediaItem" style="display: none;"><label class="layui-form-label">素材media_id</label><div class="layui-input-block">
+            <input type="text" name="media_id" placeholder="请输入素材的media_id" autocomplete="off" class="layui-input"></div></div>
+          <div id="newsArticles" style="display: none;"></div>
+          <div class="layui-form-item" id="addNewsItem" style="display: none;"><div class="layui-input-block">
+            <button type="button" class="layui-btn layui-btn-primary layui-btn-sm" id="addNewsBtn"><i class="layui-icon layui-icon-add-1"></i> 添加图文</button></div></div>
+          <div class="layui-form-item"><div class="layui-input-block">
+            <button type="button" class="layui-btn layui-btn-normal" id="sendMsgBtn"><i class="layui-icon layui-icon-send"></i> 发送消息</button>
+            <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button></div></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 会话记录 -->
+    <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-header">会话记录</div>
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="msgSearchForm">
+          <div class="layui-form-item" style="margin-bottom: 10px;">
+            <div class="layui-inline">
+              <input type="text" name="openid" placeholder="搜索OpenID" autocomplete="off" class="layui-input" style="width: 180px;">
+            </div>
+            <div class="layui-inline">
+              <select name="msg_type" lay-filter="searchMsgTypeSelect" style="width: 120px;">
+                <option value="">全部类型</option>
+                <option value="text">文本</option>
+                <option value="image">图片</option>
+                <option value="voice">语音</option>
+                <option value="video">视频</option>
+                <option value="news">图文</option>
+              </select>
+            </div>
+            <div class="layui-inline">
+              <input type="text" name="keyword" placeholder="关键词搜索" autocomplete="off" class="layui-input" style="width: 160px;">
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn layui-btn-sm" lay-submit lay-filter="msgSearchSubmit"><i class="layui-icon layui-icon-search"></i> 搜索</button>
+              <button type="reset" class="layui-btn layui-btn-sm layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+            </div>
+          </div>
+        </form>
+        <table id="msgTable" lay-filter="msgTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 消息类型列模板 -->
+  <script type="text/html" id="msgTypeTpl">
+    {{# var names = { text: '文本', image: '图片', voice: '语音', video: '视频', news: '图文' }; }}
+    <span class="layui-badge layui-bg-blue">{{= names[d.msg_type] || d.msg_type }}</span>
+  </script>
+
+  <!-- 记录状态列模板 -->
+  <script type="text/html" id="msgStatusTpl">
+    {{# if(d.status === 1){ }}
+      <span class="layui-badge layui-bg-green">已发送</span>
+    {{# } else { }}
+      <span class="layui-badge layui-bg-red">发送失败</span>
+    {{# } }}
+  </script>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      const OK = function(res) { return res.code === 200 || res.code === 0; };
+
+      /* 会话记录表格 */
+      let msgSearchParams = {};
+      const msgIns = table.render({
+        elem: '#msgTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/wechat/custom/messages',
+        where: { page: 1, limit: 10 },
+        headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+        toolbar: false,
+        page: true,
+        limit: 10,
+        limits: [10, 20, 50],
+        parseData: function(res) {
+          return {
+            code: OK(res) ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || res.data || []
+          };
+        },
+        cols: [[
+          { field: 'id', title: 'ID', width: 80, align: 'center' },
+          { field: 'openid', title: 'OpenID', minWidth: 180 },
+          { field: 'msg_type', title: '消息类型', width: 100, align: 'center', templet: '#msgTypeTpl' },
+          { field: 'content', title: '消息内容', minWidth: 260 },
+          { field: 'status', title: '状态', width: 100, align: 'center', templet: '#msgStatusTpl' },
+          { field: 'create_time', title: '发送时间', width: 165 }
+        ]]
+      });
+
+      /* 会话记录搜索 */
+      form.on('submit(msgSearchSubmit)', function(data) {
+        msgSearchParams = data.field;
+        msgIns.reload({ where: Object.assign({ page: 1, limit: 10 }, msgSearchParams), page: { curr: 1 } });
+        return false;
+      });
+
+      /* 消息类型切换：显示对应输入控件 */
+      form.on('select(msgTypeSelect)', function(data) {
+        const t = data.value;
+        $('#contentItem').toggle(t === 'text');
+        $('#mediaItem').toggle(['image', 'voice', 'video'].includes(t));
+        $('#newsArticles').toggle(t === 'news');
+        $('#addNewsItem').toggle(t === 'news');
+      });
+
+      /* 图文消息条目管理 */
+      function addNewsArticle() {
+        const idx = $('#newsArticles > .news-item').length + 1;
+        const html = '<div class="news-item" style="border: 1px solid #eee; border-radius: 4px; padding: 10px 10px 0 10px; margin-bottom: 10px;">'
+          + '<div style="font-size: 13px; color: #666; margin-bottom: 8px;">图文 ' + idx + ' <button type="button" class="layui-btn layui-btn-xs layui-btn-danger news-remove" style="margin-left: 8px;">删除</button></div>'
+          + '<div class="layui-form-item"><label class="layui-form-label">标题</label><div class="layui-input-block">'
+          + '<input type="text" class="news-title layui-input" placeholder="请输入标题" autocomplete="off"></div></div>'
+          + '<div class="layui-form-item"><label class="layui-form-label">描述</label><div class="layui-input-block">'
+          + '<input type="text" class="news-desc layui-input" placeholder="请输入描述" autocomplete="off"></div></div>'
+          + '<div class="layui-form-item"><label class="layui-form-label">图片URL</label><div class="layui-input-block">'
+          + '<input type="text" class="news-pic layui-input" placeholder="请输入图片URL" autocomplete="off"></div></div>'
+          + '<div class="layui-form-item"><label class="layui-form-label">链接</label><div class="layui-input-block">'
+          + '<input type="text" class="news-url layui-input" placeholder="请输入跳转链接" autocomplete="off"></div></div>'
+          + '</div>';
+        $('#newsArticles').append(html);
+        $('.news-remove').off('click').on('click', function() {
+          $(this).closest('.news-item').remove();
+          $('#newsArticles > .news-item').each(function(i) {
+            $(this).find('div:first-child').contents().first()[0].textContent = '图文 ' + (i + 1) + ' ';
+          });
+        });
+      }
+      $('#addNewsBtn').on('click', addNewsArticle);
+      addNewsArticle(); /* 默认一条图文 */
+
+      /* 发送消息 */
+      $('#sendMsgBtn').on('click', function() {
+        const openid = $('form[lay-filter="sendForm"] input[name="openid"]').val();
+        const msgType = $('form[lay-filter="sendForm"] select[name="msg_type"]').val();
+        if (!openid) {
+          layer.msg('请输入粉丝openid', { icon: 0 });
+          return;
+        }
+        let req;
+        if (msgType === 'news') {
+          const articles = [];
+          $('#newsArticles > .news-item').each(function() {
+            const title = $(this).find('.news-title').val();
+            if (!title) return;
+            articles.push({
+              title: title,
+              description: $(this).find('.news-desc').val(),
+              picurl: $(this).find('.news-pic').val(),
+              url: $(this).find('.news-url').val()
+            });
+          });
+          if (articles.length === 0) {
+            layer.msg('图文消息至少需要一条带标题的图文', { icon: 0 });
+            return;
+          }
+          req = request.post('/wechat/custom/sendNews', { openid: openid, articles: articles });
+        } else {
+          const content = $('form[lay-filter="sendForm"] textarea[name="content"]').val();
+          const mediaId = $('form[lay-filter="sendForm"] input[name="media_id"]').val();
+          if (msgType === 'text' && !content) {
+            layer.msg('请输入消息内容', { icon: 0 });
+            return;
+          }
+          if (['image', 'voice', 'video'].includes(msgType) && !mediaId) {
+            layer.msg('请输入素材media_id', { icon: 0 });
+            return;
+          }
+          req = request.post('/wechat/custom/send', { openid: openid, msg_type: msgType, content: content, media_id: mediaId });
+        }
+        const loadIndex = layer.load(1, { shade: [0.3, '#000'] });
+        req.then(function(res) {
+          layer.close(loadIndex);
+          if (OK(res)) {
+            layer.msg(res.message || '发送成功', { icon: 1 });
+            msgIns.reload();
+          } else {
+            layer.msg(res.message || '发送失败', { icon: 2 });
+          }
+        }).catch(function(err) {
+          layer.close(loadIndex);
+          layer.msg(err.message || '发送失败', { icon: 2 });
+        });
+      });
+    });
+  </script>
+</body>
+</html>

@@ -105,7 +105,7 @@
             try {
               const params = { page: pagination.page, pageSize: pagination.pageSize, ...searchForm };
               const res = await request.get('/order/list', { params });
-              if (res.code === 200 || res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 tableData.value = res.data.list || res.data || [];
                 pagination.total = res.data.total || 0;
               }
@@ -115,14 +115,14 @@
           const loadStats = async () => {
             try {
               const res = await request.get('/order/statistics');
-              if (res.code === 200 || res.code === 0) { Object.assign(stats, res.data || {}); }
+              if ((res.code === 200 || res.code === 0)) { Object.assign(stats, res.data || {}); }
             } catch (e) {}
           };
 
           const handleDetail = async (row) => {
             try {
               const res = await request.get('/order/detail/' + row.id);
-              if (res.code === 200 || res.code === 0) { Object.assign(detailData, res.data); detailVisible.value = true; }
+              if ((res.code === 200 || res.code === 0)) { Object.assign(detailData, res.data); detailVisible.value = true; }
             } catch (e) { ElMessage.error('加载详情失败'); }
           };
 
@@ -130,7 +130,7 @@
             ElMessageBox.confirm('确定要退款吗？', '提示', { type: 'warning' }).then(async () => {
               try {
                 const res = await request.post('/order/refund/' + row.id);
-                if (res.code === 200 || res.code === 0) { ElMessage.success('退款成功'); loadData(); loadStats(); }
+                if ((res.code === 200 || res.code === 0)) { ElMessage.success('退款成功'); loadData(); loadStats(); }
                 else { ElMessage.error(res.message || '退款失败'); }
               } catch (e) { ElMessage.error('退款失败'); }
             }).catch(() => {});
@@ -140,7 +140,7 @@
             ElMessageBox.confirm('确定要取消此订单吗？', '提示', { type: 'warning' }).then(async () => {
               try {
                 const res = await request.post('/order/cancel/' + row.id);
-                if (res.code === 200 || res.code === 0) { ElMessage.success('取消成功'); loadData(); loadStats(); }
+                if ((res.code === 200 || res.code === 0)) { ElMessage.success('取消成功'); loadData(); loadStats(); }
                 else { ElMessage.error(res.message || '取消失败'); }
               } catch (e) { ElMessage.error('取消失败'); }
             }).catch(() => {});

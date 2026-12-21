@@ -105,7 +105,7 @@
             try {
               const params = { page: pagination.page, pageSize: pagination.pageSize, ...searchForm };
               const res = await request.get('/orderproduct/list', { params });
-              if (res.code === 200 || res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 tableData.value = res.data.list || res.data || [];
                 pagination.total = res.data.total || 0;
               }
@@ -122,7 +122,7 @@
               if (!valid) return;
               try {
                 const res = formData.id ? await request.put('/orderproduct/edit/' + formData.id, { ...formData }) : await request.post('/orderproduct/add', { ...formData });
-                if (res.code === 200 || res.code === 0) { ElMessage.success('保存成功'); dialogVisible.value = false; loadData(); }
+                if ((res.code === 200 || res.code === 0)) { ElMessage.success('保存成功'); dialogVisible.value = false; loadData(); }
                 else { ElMessage.error(res.message || '保存失败'); }
               } catch (e) { ElMessage.error('保存失败'); }
             });
@@ -131,7 +131,7 @@
           const handleDelete = async (row) => {
             try {
               const res = await request.post('/orderproduct/delete/' + row.id);
-              if (res.code === 200 || res.code === 0) { ElMessage.success('删除成功'); loadData(); }
+              if ((res.code === 200 || res.code === 0)) { ElMessage.success('删除成功'); loadData(); }
               else { ElMessage.error(res.message || '删除失败'); }
             } catch (e) { ElMessage.error('删除失败'); }
           };
@@ -139,7 +139,7 @@
           const handleToggleStatus = async (row) => {
             try {
               const res = await request.post('/orderproduct/updateStatus/' + row.id, { status: row.status === 1 ? 0 : 1 });
-              if (res.code === 200 || res.code === 0) { ElMessage.success('操作成功'); loadData(); }
+              if ((res.code === 200 || res.code === 0)) { ElMessage.success('操作成功'); loadData(); }
               else { ElMessage.error(res.message || '操作失败'); }
             } catch (e) { ElMessage.error('操作失败'); }
           };

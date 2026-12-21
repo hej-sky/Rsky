@@ -362,12 +362,12 @@
           if (passwordFormRef.value) passwordFormRef.value.clearValidate();
         }
 
-        // 提交修改密码（POST /user/change-password）
+        // 提交修改密码（POST /user/changePassword）
         function handleChangePassword() {
           passwordFormRef.value.validate(function (valid) {
             if (!valid) return;
             passwordLoading.value = true;
-            RskyCMS.api.post('/user/change-password', {
+            RskyCMS.api.post('/user/changePassword', {
               old_password: passwordForm.old_password,
               new_password: passwordForm.new_password
             })

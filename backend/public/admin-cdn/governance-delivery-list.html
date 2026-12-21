@@ -86,7 +86,7 @@
             try {
               const params = { page: pagination.page, pageSize: pagination.pageSize };
               const res = await request.get('/governance/delivery/reports', { params });
-              if (res.code === 200 || res.code === 0) { tableData.value = res.data.list || res.data || []; pagination.total = res.data.total || 0; }
+              if ((res.code === 200 || res.code === 0)) { tableData.value = res.data.list || res.data || []; pagination.total = res.data.total || 0; }
             } catch (e) { ElMessage.error('加载数据失败'); } finally { loading.value = false; }
           };
 
@@ -94,7 +94,7 @@
             ElMessageBox.confirm('确定要执行质量门禁检查吗？', '提示', { type: 'warning' }).then(async () => {
               try {
                 const res = await request.post('/governance/delivery/gate');
-                if (res.code === 200 || res.code === 0) { ElMessage.success('门禁检查完成'); loadData(); }
+                if ((res.code === 200 || res.code === 0)) { ElMessage.success('门禁检查完成'); loadData(); }
                 else { ElMessage.error(res.message || '执行失败'); }
               } catch (e) { ElMessage.error('执行失败'); }
             }).catch(() => {});
@@ -103,14 +103,14 @@
           const handleDetail = async (row) => {
             try {
               const res = await request.get('/governance/delivery/reports/' + row.id);
-              if (res.code === 200 || res.code === 0) { Object.assign(detailData, res.data); detailVisible.value = true; }
+              if ((res.code === 200 || res.code === 0)) { Object.assign(detailData, res.data); detailVisible.value = true; }
             } catch (e) { ElMessage.error('加载详情失败'); }
           };
 
           const handleDelete = async (row) => {
             try {
               const res = await request.post('/governance/delivery/reports/delete/' + row.id);
-              if (res.code === 200 || res.code === 0) { ElMessage.success('删除成功'); loadData(); }
+              if ((res.code === 200 || res.code === 0)) { ElMessage.success('删除成功'); loadData(); }
               else { ElMessage.error(res.message || '删除失败'); }
             } catch (e) { ElMessage.error('删除失败'); }
           };

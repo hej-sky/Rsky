@@ -194,7 +194,7 @@
               if (displayMode.value === 'tree') {
                 /** 树形模式：获取树形结构数据 */
                 const res = await request.get('/category/tree', { params: { keyword: searchForm.keyword } });
-                if (res.code === 0) {
+                if ((res.code === 200 || res.code === 0)) {
                   tableData.value = res.data || [];
                 }
               } else {
@@ -205,7 +205,7 @@
                   keyword: searchForm.keyword
                 };
                 const res = await request.get('/category/list', { params });
-                if (res.code === 0) {
+                if ((res.code === 200 || res.code === 0)) {
                   tableData.value = res.data.list || [];
                   pagination.total = res.data.total || 0;
                 }
@@ -224,7 +224,7 @@
           const loadCategoryOptions = async () => {
             try {
               const res = await request.get('/category/all');
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 categoryTreeOptions.value = res.data || [];
               }
             } catch (e) {
@@ -279,7 +279,7 @@
                   /** 新增模式：调用 /category/add */
                   res = await request.post('/category/add', { ...formData });
                 }
-                if (res.code === 0) {
+                if ((res.code === 200 || res.code === 0)) {
                   ElMessage.success('保存成功');
                   dialogVisible.value = false;
                   loadData();
@@ -302,7 +302,7 @@
           const handleDelete = async (row) => {
             try {
               const res = await request.post('/category/delete/' + row.id);
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('删除成功');
                 loadData();
               } else {

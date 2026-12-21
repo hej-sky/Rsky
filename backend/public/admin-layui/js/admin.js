@@ -9,10 +9,14 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   '/config/list': 'views/config-list.html',
   '/module/list': 'views/module-list.html',
   '/page/list': 'views/page-list.html',
+  '/module/page/list': 'views/page-list.html',   // 菜单路径别名
   '/category/list': 'views/category-list.html',
   '/nav/list': 'views/nav-list.html',
   '/content/list': 'views/content-list.html',
+  '/module/content/list': 'views/content-list.html', // 菜单路径别名
   '/user/list': 'views/user-list.html',
+  '/system/user': 'views/user-list.html',       // 菜单路径别名
+  '/operation-log/list': 'views/operation-log.html', // 操作日志
   '/module/advert/position/list': 'views/advert-position-list.html',
   '/module/advert/list': 'views/advert-list.html',
   '/module/advert/config': 'views/advert-config.html',
@@ -37,6 +41,13 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   '/module/wechat/messages': 'views/wechat-message-list.html',
   '/module/wechat/scenes': 'views/wechat-scene-list.html',
   '/module/wechat/material': 'views/wechat-material-list.html',
+  '/module/wechat/tags': 'views/wechat-tags.html',       // 微信标签管理
+  '/module/wechat/stats': 'views/wechat-stats.html',     // 微信数据统计
+  '/module/wechat/drafts': 'views/wechat-drafts.html',   // 微信草稿箱
+  '/module/wechat/publishes': 'views/wechat-publishes.html', // 微信发布记录
+  '/module/wechat/template': 'views/wechat-template.html',   // 微信模板消息
+  '/module/wechat/custom': 'views/wechat-custom.html',       // 微信客服消息
+  '/module/wechat/helper': 'views/wechat-helper.html',       // 微信助手
   // --- 新增模块页面映射 ---
   '/module/content/config': 'views/content-config.html',               // 内容模块配置
   '/module/content/category/list': 'views/content-category-list.html', // 内容分类管理
@@ -56,6 +67,7 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   // --- 小程序模块 ---
   '/module/miniapp/config': 'views/miniapp-config.html',
   '/module/miniapp/page/list': 'views/miniapp-page-list.html',
+  '/module/miniapp/pages': 'views/miniapp-page-list.html',  // 菜单路径别名
   // --- 治理模块 ---
   '/module/governance/standard/list': 'views/governance-standard-list.html',
   '/module/governance/defect/list': 'views/governance-defect-list.html',
@@ -97,6 +109,14 @@ RskyCMSAdmin.BREADCRUMB_MAP = {
   'views/wechat-message-list.html': ['模块', '微信管理', '微信消息'],
   'views/wechat-scene-list.html': ['模块', '微信管理', '场景二维码'],
   'views/wechat-material-list.html': ['模块', '微信管理', '素材管理'],
+  'views/wechat-tags.html': ['模块', '微信管理', '标签管理'],
+  'views/wechat-stats.html': ['模块', '微信管理', '数据统计'],
+  'views/wechat-drafts.html': ['模块', '微信管理', '草稿箱'],
+  'views/wechat-publishes.html': ['模块', '微信管理', '发布记录'],
+  'views/wechat-template.html': ['模块', '微信管理', '模板消息'],
+  'views/wechat-custom.html': ['模块', '微信管理', '客服消息'],
+  'views/wechat-helper.html': ['模块', '微信管理', '微信助手'],
+  'views/operation-log.html': ['系统管理', '操作日志'],
   'views/friendlink-config.html': ['模块', '友情链接', '模块配置'],
   'views/guestbook-config.html': ['模块', '留言管理', '模块配置'],
   'views/advert-config.html': ['模块', '广告', '模块配置'],

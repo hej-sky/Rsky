@@ -112,7 +112,7 @@
             try {
               const params = { page: pagination.page, pageSize: pagination.pageSize, ...searchForm };
               const res = await request.get('/governance/defects/list', { params });
-              if (res.code === 200 || res.code === 0) { tableData.value = res.data.list || res.data || []; pagination.total = res.data.total || 0; }
+              if ((res.code === 200 || res.code === 0)) { tableData.value = res.data.list || res.data || []; pagination.total = res.data.total || 0; }
             } catch (e) { ElMessage.error('加载数据失败'); } finally { loading.value = false; }
           };
 
@@ -126,7 +126,7 @@
               if (!valid) return;
               try {
                 const res = formData.id ? await request.post('/governance/defects/edit/' + formData.id, { ...formData }) : await request.post('/governance/defects/add', { ...formData });
-                if (res.code === 200 || res.code === 0) { ElMessage.success('保存成功'); dialogVisible.value = false; loadData(); }
+                if ((res.code === 200 || res.code === 0)) { ElMessage.success('保存成功'); dialogVisible.value = false; loadData(); }
                 else { ElMessage.error(res.message || '保存失败'); }
               } catch (e) { ElMessage.error('保存失败'); }
             });
@@ -135,7 +135,7 @@
           const handleDelete = async (row) => {
             try {
               const res = await request.post('/governance/defects/delete/' + row.id);
-              if (res.code === 200 || res.code === 0) { ElMessage.success('删除成功'); loadData(); }
+              if ((res.code === 200 || res.code === 0)) { ElMessage.success('删除成功'); loadData(); }
               else { ElMessage.error(res.message || '删除失败'); }
             } catch (e) { ElMessage.error('删除失败'); }
           };
@@ -143,7 +143,7 @@
           const handleVerify = async (row) => {
             try {
               const res = await request.post('/governance/defects/' + row.id + '/verify');
-              if (res.code === 200 || res.code === 0) { ElMessage.success('验证成功'); loadData(); }
+              if ((res.code === 200 || res.code === 0)) { ElMessage.success('验证成功'); loadData(); }
               else { ElMessage.error(res.message || '验证失败'); }
             } catch (e) { ElMessage.error('验证失败'); }
           };

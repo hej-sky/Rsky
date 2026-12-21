@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信模板消息 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <!--
+    页面说明：微信模板消息页面
+    功能描述：管理模板配置（增删改查）、查看发送记录、向粉丝发送模板消息（JSON 数据）。
+    所属模块：微信管理 - 模板消息
+  -->
+  <div class="page-container">
+
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <div class="layui-tab layui-brief" lay-filter="templateTab">
+          <ul class="layui-tab-title">
+            <li class="layui-this">模板列表</li>
+            <li>发送记录</li>
+            <li>发送模板</li>
+          </ul>
+          <div class="layui-tab-content">
+            <!-- Tab1：模板列表 -->
+            <div class="layui-tab-item layui-show">
+              <table id="templateTable" lay-filter="templateTable"></table>
+            </div>
+            <!-- Tab2：发送记录 -->
+            <div class="layui-tab-item">
+              <form class="layui-form" lay-filter="logSearchForm">
+                <div class="layui-form-item" style="margin-bottom: 10px;">
+                  <div class="layui-inline">
+                    <input type="text" name="openid" placeholder="搜索OpenID" autocomplete="off" class="layui-input" style="width: 180px;">
+                  </div>
+                  <div class="layui-inline">
+                    <input type="text" name="template_id" placeholder="搜索模板ID" autocomplete="off" class="layui-input" style="width: 180px;">
+                  </div>
+                  <div class="layui-inline">
+                    <button class="layui-btn layui-btn-sm" lay-submit lay-filter="logSearchSubmit"><i class="layui-icon layui-icon-search"></i> 搜索</button>
+                    <button type="reset" class="layui-btn layui-btn-sm layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+                  </div>
+                </div>
+              </form>
+              <table id="logTable" lay-filter="logTable"></table>
+            </div>
+            <!-- Tab3：发送模板 -->
+            <div class="layui-tab-item">
+              <form class="layui-form" lay-filter="sendForm" style="max-width: 640px;">
+                <div class="layui-form-item"><label class="layui-form-label">粉丝OpenID</label><div class="layui-input-block">
+                  <input type="text" name="openid" placeholder="请输入粉丝openid" autocomplete="off" class="layui-input"></div></div>
+                <div class="layui-form-item"><label class="layui-form-label">模板ID</label><div class="layui-input-block">
+                  <select name="template_id" id="sendTemplateSelect" lay-filter="sendTemplateSelect"><option value="">请选择模板</option></select></div></div>
+                <div class="layui-form-item layui-form-text"><label class="layui-form-label">模板数据</label><div class="layui-input-block">
+                  <textarea name="data_json" placeholder='请输入JSON格式数据，如：{"keyword1":{"value":"测试"},"keyword2":{"value":"进行中"}}' class="layui-textarea" style="height: 130px;"></textarea>
+                  <div style="font-size: 12px; color: #999; margin-top: 4px;">JSON格式：每个字段的value为必填，color可选</div></div></div>
+                <div class="layui-form-item"><label class="layui-form-label">跳转链接</label><div class="layui-input-block">
+                  <input type="text" name="url" placeholder="请输入跳转链接（可选）" autocomplete="off" class="layui-input"></div></div>
+                <div class="layui-form-item"><div class="layui-input-block">
+                  <button type="button" class="layui-btn layui-btn-normal" id="sendTplBtn"><i class="layui-icon layui-icon-send"></i> 发送</button>
+                  <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button></div></div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 模板工具栏模板 -->
+  <script type="text/html" id="tplToolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 添加模板</button>
+      <button class="layui-btn layui-btn-sm layui-btn-primary" lay-event="refresh"><i class="layui-icon layui-icon-refresh"></i> 刷新列表</button>
+    </div>
+  </script>
+
+  <!-- 模板状态列模板 -->
+  <script type="text/html" id="tplStatusTpl">
+    {{# if(d.status === 1){ }}
+      <span class="layui-badge layui-bg-green">启用</span>
+    {{# } else { }}
+      <span class="layui-badge layui-bg-gray">禁用</span>
+    {{# } }}
+  </script>
+
+  <!-- 模板操作列模板 -->
+  <script type="text/html" id="tplOperateTpl">
+    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="use"><i class="layui-icon layui-icon-about"></i> 使用</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  </script>
+
+  <!-- 发送记录状态列模板 -->
+  <script type="text/html" id="logStatusTpl">
+    {{# if(d.status === 1){ }}
+      <span class="layui-badge layui-bg-green">成功</span>
+    {{# } else { }}
+      <span class="layui-badge layui-bg-red">失败</span>
+    {{# } }}
+  </script>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer', 'element'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const element = layui.element;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      const OK = function(res) { return res.code === 200 || res.code === 0; };
+
+      /* 模板列表表格 */
+      const templateIns = table.render({
+        elem: '#templateTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/wechat/template/list',
+        where: { page: 1, limit: 20 },
+        headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+        toolbar: '#tplToolbarTpl',
+        page: true,
+        limit: 20,
+        parseData: function(res) {
+          return {
+            code: OK(res) ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || res.data || []
+          };
+        },
+        cols: [[
+          { field: 'id', title: 'ID', width: 80, align: 'center' },
+          { field: 'template_id', title: '模板ID', minWidth: 190 },
+          { field: 'title', title: '标题', minWidth: 150 },
+          { field: 'status', title: '状态', width: 90, align: 'center', templet: '#tplStatusTpl' },
+          { field: 'create_time', title: '创建时间', width: 165 },
+          { title: '操作', width: 180, align: 'center', fixed: 'right', toolbar: '#tplOperateTpl' }
+        ]]
+      });
+
+      /* 发送记录表格 */
+      let logSearchParams = {};
+      const logIns = table.render({
+        elem: '#logTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/wechat/template/sendLog',
+        where: { page: 1, limit: 10 },
+        headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+        toolbar: false,
+        page: true,
+        limit: 10,
+        parseData: function(res) {
+          return {
+            code: OK(res) ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || res.data || []
+          };
+        },
+        cols: [[
+          { field: 'id', title: 'ID', width: 80, align: 'center' },
+          { field: 'openid', title: 'OpenID', minWidth: 180 },
+          { field: 'template_id', title: '模板ID', minWidth: 180 },
+          { field: 'url', title: '跳转链接', minWidth: 170 },
+          { field: 'status', title: '状态', width: 90, align: 'center', templet: '#logStatusTpl' },
+          { field: 'send_time', title: '发送时间', width: 165 }
+        ]]
+      });
+
+      /* 模板工具栏 */
+      table.on('toolbar(templateTable)', function(obj) {
+        if (obj.event === 'add') {
+          openTemplateForm(null);
+        } else if (obj.event === 'refresh') {
+          templateIns.reload();
+        }
+      });
+
+      /* 模板行操作 */
+      table.on('tool(templateTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'edit') {
+          openTemplateForm(data);
+        } else if (obj.event === 'use') {
+          /* 切到发送Tab并选中该模板 */
+          element.tabChange('templateTab', 2);
+          setTimeout(function() {
+            $('select[name="template_id"]').val(data.template_id);
+            form.render('select');
+          }, 200);
+        } else if (obj.event === 'del') {
+          layer.confirm('确定要删除模板 "' + data.title + '" 吗？', { icon: 3, title: '确认删除' }, function(index) {
+            request.post('/wechat/template/delete', { id: data.id }).then(function(res) {
+              if (OK(res)) {
+                layer.msg('删除成功', { icon: 1 });
+                templateIns.reload();
+              } else {
+                layer.msg(res.message || '删除失败', { icon: 2 });
+              }
+            }).catch(function(err) {
+              layer.msg(err.message || '删除失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        }
+      });
+
+      /* 发送记录搜索 */
+      form.on('submit(logSearchSubmit)', function(data) {
+        logSearchParams = data.field;
+        logIns.reload({ where: Object.assign({ page: 1, limit: 10 }, logSearchParams), page: { curr: 1 } });
+        return false;
+      });
+
+      /* 添加/编辑模板弹窗 */
+      function openTemplateForm(data) {
+        const isEdit = !!data;
+        const v = data || {};
+        const html = '<form class="layui-form" lay-filter="tplForm" style="padding: 16px 20px 0 20px;">'
+          + '<div class="layui-form-item"><label class="layui-form-label">模板ID</label><div class="layui-input-block">'
+          + '<input type="text" name="template_id" placeholder="请输入微信模板ID" autocomplete="off" class="layui-input" value="' + (v.template_id || '') + '"></div></div>'
+          + '<div class="layui-form-item"><label class="layui-form-label">标题</label><div class="layui-input-block">'
+          + '<input type="text" name="title" placeholder="请输入模板标题" autocomplete="off" class="layui-input" value="' + (v.title || '') + '"></div></div>'
+          + '<div class="layui-form-item layui-form-text"><label class="layui-form-label">内容</label><div class="layui-input-block">'
+          + '<textarea name="content" placeholder="请输入模板内容说明" class="layui-textarea" style="height: 90px;">' + (v.content || '') + '</textarea></div></div>'
+          + '<div class="layui-form-item layui-form-text"><label class="layui-form-label">示例</label><div class="layui-input-block">'
+          + '<textarea name="example" placeholder="请输入使用示例" class="layui-textarea" style="height: 70px;">' + (v.example || '') + '</textarea></div></div>'
+          + '</form>';
+        layer.open({
+          type: 1,
+          title: isEdit ? '编辑模板' : '添加模板',
+          area: ['560px', '480px'],
+          content: html,
+          btn: ['确定', '取消'],
+          yes: function(index) {
+            const f = {};
+            $('form[lay-filter="tplForm"]').serializeArray().forEach(function(item) { f[item.name] = item.value; });
+            if (!f.template_id || !f.title) {
+              layer.msg('模板ID与标题为必填', { icon: 0 });
+              return;
+            }
+            const req = isEdit
+              ? request.post('/wechat/template/edit', Object.assign({ id: data.id, status: data.status }, f))
+              : request.post('/wechat/template/add', f);
+            req.then(function(res) {
+              if (OK(res)) {
+                layer.msg(isEdit ? '更新成功' : '添加成功', { icon: 1 });
+                layer.close(index);
+                templateIns.reload();
+              } else {
+                layer.msg(res.message || '保存失败', { icon: 2 });
+              }
+            }).catch(function(err) {
+              layer.msg(err.message || '保存失败', { icon: 2 });
+            });
+          }
+        });
+      }
+
+      /* 发送模板消息 */
+      function loadSendTemplateOptions() {
+        request.get('/wechat/template/list', { params: { page: 1, limit: 100 } }).then(function(res) {
+          if (OK(res)) {
+            const list = res.data?.list || res.data || [];
+            let html = '<option value="">请选择模板</option>';
+            list.forEach(function(t) {
+              html += '<option value="' + t.template_id + '">' + t.title + ' (' + t.template_id + ')</option>';
+            });
+            $('#sendTemplateSelect').html(html);
+            form.render('select');
+          }
+        }).catch(function() { /* 忽略 */ });
+      }
+
+      $('#sendTplBtn').on('click', function() {
+        const fields = {};
+        $('form[lay-filter="sendForm"]').serializeArray().forEach(function(item) { fields[item.name] = item.value; });
+        if (!fields.openid || !fields.template_id || !fields.data_json) {
+          layer.msg('OpenID、模板ID、模板数据为必填', { icon: 0 });
+          return;
+        }
+        let data;
+        try {
+          data = JSON.parse(fields.data_json);
+        } catch (e) {
+          layer.msg('模板数据必须是合法的 JSON', { icon: 2 });
+          return;
+        }
+        const payload = { openid: fields.openid, template_id: fields.template_id, data: data };
+        if (fields.url) payload.url = fields.url;
+        const loadIndex = layer.load(1, { shade: [0.3, '#000'] });
+        request.post('/wechat/template/send', payload).then(function(res) {
+          layer.close(loadIndex);
+          if (OK(res)) {
+            layer.msg('发送成功', { icon: 1 });
+            logIns.reload();
+          } else {
+            layer.msg(res.message || '发送失败', { icon: 2 });
+          }
+        }).catch(function(err) {
+          layer.close(loadIndex);
+          layer.msg(err.message || '发送失败', { icon: 2 });
+        });
+      });
+
+      /* 初始化发送模板下拉 */
+      loadSendTemplateOptions();
+    });
+  </script>
+</body>
+</html>

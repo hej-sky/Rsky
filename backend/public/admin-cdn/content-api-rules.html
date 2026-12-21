@@ -145,7 +145,7 @@
                 status: searchForm.status
               };
               const res = await request.get('/content/api-rules', { params });
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 tableData.value = res.data.list || [];
                 pagination.total = res.data.total || 0;
               }
@@ -181,7 +181,7 @@
           const handleToggleStatus = async (row) => {
             try {
               const res = await request.post('/content/api-rules/toggleStatus/' + row.id);
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('状态切换成功');
                 loadData();
               } else {
@@ -205,7 +205,7 @@
                 { type: 'warning' }
               );
               const res = await request.post('/content/api-rules/copy/' + row.id);
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('复制成功');
                 loadData();
               } else {
@@ -227,7 +227,7 @@
           const handleDelete = async (row) => {
             try {
               const res = await request.post('/content/api-rules/delete/' + row.id);
-              if (res.code === 0) {
+              if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('删除成功');
                 loadData();
               } else {

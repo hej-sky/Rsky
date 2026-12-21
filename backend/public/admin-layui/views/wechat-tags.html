@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>微信标签管理 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <!--
+    页面说明：微信粉丝标签管理页面
+    功能描述：同步/创建/编辑/删除公众号粉丝标签，查看标签下的粉丝列表（微信分页），
+             支持输入 openid 对粉丝打标或去标。
+    所属模块：微信管理 - 标签管理
+  -->
+  <div class="page-container">
+
+    <!-- 标签数据表格 -->
+    <div class="layui-card">
+      <div class="layui-card-body">
+        <table id="tagTable" lay-filter="tagTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工具栏模板 -->
+  <script type="text/html" id="tagToolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm layui-btn-normal" lay-event="sync"><i class="layui-icon layui-icon-refresh"></i> 同步标签</button>
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 创建标签</button>
+      <button class="layui-btn layui-btn-sm layui-btn-warm" lay-event="scan"><i class="layui-icon layui-icon-friends"></i> 扫码打标</button>
+    </div>
+  </script>
+
+  <!-- 操作列模板 -->
+  <script type="text/html" id="tagOperateTpl">
+    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-warm" lay-event="users"><i class="layui-icon layui-icon-friends"></i> 粉丝</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  </script>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      const OK = function(res) { return res.code === 200 || res.code === 0; };
+
+      /* 渲染标签表格 */
+      const tableIns = table.render({
+        elem: '#tagTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/wechat/tag/list',
+        headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+        toolbar: '#tagToolbarTpl',
+        page: true,
+        limit: 10,
+        limits: [10, 20, 50],
+        parseData: function(res) {
+          return {
+            code: OK(res) ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || (res.data && res.data.length) || 0,
+            data: res.data?.list || res.data || []
+          };
+        },
+        cols: [[
+          { field: 'id', title: 'ID', width: 80, sort: true },
+          { field: 'tag_id', title: '标签ID（微信）', width: 140, align: 'center' },
+          { field: 'name', title: '标签名称', minWidth: 160 },
+          { field: 'count', title: '粉丝数量', width: 120, align: 'center' },
+          { field: 'created_at', title: '创建时间', width: 165 },
+          { field: 'updated_at', title: '更新时间', width: 165 },
+          { title: '操作', width: 190, align: 'center', fixed: 'right', toolbar: '#tagOperateTpl' }
+        ]]
+      });
+
+      /* 工具栏事件 */
+      table.on('toolbar(tagTable)', function(obj) {
+        if (obj.event === 'sync') {
+          const loadIndex = layer.load(1, { shade: [0.3, '#000'] });
+          request.post('/wechat/tag/sync').then(function(res) {
+            layer.close(loadIndex);
+            if (OK(res)) {
+              layer.msg(res.message || '同步成功', { icon: 1 });
+              tableIns.reload();
+            } else {
+              layer.msg(res.message || '同步失败', { icon: 2 });
+            }
+          }).catch(function(err) {
+            layer.close(loadIndex);
+            layer.msg(err.message || '同步失败', { icon: 2 });
+          });
+        } else if (obj.event === 'add') {
+          openTagForm(null);
+        } else if (obj.event === 'scan') {
+          openScanDialog(null);
+        }
+      });
+
+      /* 行操作事件 */
+      table.on('tool(tagTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'edit') {
+          openTagForm(data);
+        } else if (obj.event === 'users') {
+          openUsersDialog(data);
+        } else if (obj.event === 'del') {
+          layer.confirm('确定要删除标签 "' + data.name + '" 吗？', { icon: 3, title: '确认删除' }, function(index) {
+            request.post('/wechat/tag/delete', { id: data.id }).then(function(res) {
+              if (OK(res)) {
+                layer.msg('删除成功', { icon: 1 });
+                tableIns.reload();
+              } else {
+                layer.msg(res.message || '删除失败', { icon: 2 });
+              }
+            }).catch(function(err) {
+              layer.msg(err.message || '删除失败', { icon: 2 });
+            });
+            layer.close(index);
+          });
+        }
+      });
+
+      /* 创建/编辑标签弹窗 */
+      function openTagForm(data) {
+        const isEdit = !!data;
+        layer.open({
+          type: 1,
+          title: isEdit ? '编辑标签' : '创建标签',
+          area: ['460px', '260px'],
+          content: '<form class="layui-form" lay-filter="tagForm" style="padding: 20px 20px 0 20px;">'
+            + '<div class="layui-form-item"><label class="layui-form-label">标签名称</label><div class="layui-input-block">'
+            + '<input type="text" name="name" maxlength="30" placeholder="请输入标签名称" autocomplete="off" class="layui-input" value="' + (isEdit ? data.name : '') + '"></div></div>'
+            + '</form>',
+          btn: ['确定', '取消'],
+          yes: function(index) {
+            const name = $('form[lay-filter="tagForm"] input[name="name"]').val();
+            if (!name || !name.trim()) {
+              layer.msg('请输入标签名称', { icon: 0 });
+              return;
+            }
+            const req = isEdit
+              ? request.post('/wechat/tag/update', { id: data.id, name: name })
+              : request.post('/wechat/tag/create', { name: name });
+            req.then(function(res) {
+              if (OK(res)) {
+                layer.msg(isEdit ? '更新成功' : '创建成功', { icon: 1 });
+                layer.close(index);
+                tableIns.reload();
+              } else {
+                layer.msg(res.message || '保存失败', { icon: 2 });
+              }
+            }).catch(function(err) {
+              layer.msg(err.message || '保存失败', { icon: 2 });
+            });
+          }
+        });
+      }
+
+      /* 查看标签粉丝弹窗（微信分页用 next_openid） */
+      function openUsersDialog(tag) {
+        let nextOpenid = '';
+        const html = '<div style="padding: 16px;">'
+          + '<div style="display: flex; justify-content: space-between; margin-bottom: 10px;">'
+          + '<span>标签：<strong>' + tag.name + '</strong></span><span id="usersCount" style="color: #999;">加载中...</span></div>'
+          + '<div id="usersList" style="max-height: 320px; overflow: auto; border: 1px solid #eee; border-radius: 4px;"></div>'
+          + '<div style="text-align: center; margin-top: 10px;"><button class="layui-btn layui-btn-sm" id="loadMoreBtn" style="display: none;">加载更多（微信分页）</button></div>'
+          + '</div>';
+        layer.open({ type: 1, title: '标签粉丝列表', area: ['620px', '480px'], content: html });
+
+        function loadUsers(reset) {
+          if (reset) nextOpenid = '';
+          const params = { tag_id: tag.tag_id };
+          if (!reset && nextOpenid) params.next_openid = nextOpenid;
+          request.get('/wechat/tag/getUserByTag', { params: params }).then(function(res) {
+            if (OK(res)) {
+              const d = res.data || {};
+              const list = d.openid_list || [];
+              const total = d.total || 0;
+              nextOpenid = d.next_openid || '';
+              $('#usersCount').text('共 ' + total + ' 位粉丝');
+              const box = $('#usersList');
+              if (reset) box.empty();
+              list.forEach(function(openid) {
+                box.append('<div style="padding: 6px 10px; border-bottom: 1px solid #f0f0f0; font-size: 13px; word-break: break-all;">' + openid + '</div>');
+              });
+              if (!list.length && reset) box.html('<div style="padding: 20px; text-align: center; color: #999;">暂无粉丝</div>');
+              $('#loadMoreBtn').toggle(!!nextOpenid);
+            } else {
+              layer.msg(res.message || '加载粉丝失败', { icon: 2 });
+            }
+          }).catch(function(err) {
+            layer.msg(err.message || '加载粉丝失败', { icon: 2 });
+          });
+        }
+
+        $('#loadMoreBtn').on('click', function() { loadUsers(false); });
+        loadUsers(true);
+      }
+
+      /* 扫码打标/去标弹窗 */
+      function openScanDialog(tag) {
+        /* 获取最新标签列表用于下拉 */
+        request.get('/wechat/tag/list', { params: { page: 1, limit: 100 } }).then(function(res) {
+          const tags = OK(res) ? (res.data?.list || res.data || []) : [];
+          let options = '<option value="">请选择标签</option>';
+          tags.forEach(function(t) {
+            const selected = tag && t.tag_id === tag.tag_id ? ' selected' : '';
+            options += '<option value="' + t.tag_id + '"' + selected + '>' + t.name + '</option>';
+          });
+          const html = '<form class="layui-form" lay-filter="scanForm" style="padding: 20px 20px 0 20px;">'
+            + '<div class="layui-form-item"><label class="layui-form-label">OpenID</label><div class="layui-input-block">'
+            + '<input type="text" name="openid" placeholder="请输入用户openid" autocomplete="off" class="layui-input"></div></div>'
+            + '<div class="layui-form-item"><label class="layui-form-label">选择标签</label><div class="layui-input-block">'
+            + '<select name="tag_id" lay-filter="scanTagSelect">' + options + '</select></div></div>'
+            + '</form>';
+          layer.open({
+            type: 1,
+            title: '粉丝打标 / 去标',
+            area: ['480px', '300px'],
+            content: html,
+            btn: ['打标', '去标', '取消'],
+            yes: function(index) { submitScan(index, '/wechat/tag/tagUser', '打标成功'); },
+            btn2: function(index) { submitScan(index, '/wechat/tag/untagUser', '去标成功'); return false; },
+            btn3: function(index) { layer.close(index); }
+          });
+          form.render('select');
+        });
+
+        function submitScan(index, api, successMsg) {
+          const openid = $('form[lay-filter="scanForm"] input[name="openid"]').val();
+          const tagId = $('form[lay-filter="scanForm"] select[name="tag_id"]').val();
+          if (!openid || !tagId) {
+            layer.msg('请填写openid并选择标签', { icon: 0 });
+            return;
+          }
+          request.post(api, { openid: openid, tag_id: parseInt(tagId, 10) }).then(function(res) {
+            if (OK(res)) {
+              layer.msg(successMsg, { icon: 1 });
+              layer.close(index);
+              tableIns.reload();
+            } else {
+              layer.msg(res.message || '操作失败', { icon: 2 });
+            }
+          }).catch(function(err) {
+            layer.msg(err.message || '操作失败', { icon: 2 });
+          });
+        }
+      }
+    });
+  </script>
+</body>
+</html>
