@@ -137,7 +137,8 @@ class AdminController extends BaseController
         } else {
             $page = PageModel::where('slug', $slug)->find();
         }
-        if (!$page) {
+        // 已禁用单页不对前台暴露（与前台列表只返 status=1 保持一致）
+        if (!$page || (int)$page->status !== 1) {
             throw new \think\exception\HttpException(404, $this->notFoundMessage);
         }
 
@@ -186,8 +187,10 @@ class AdminController extends BaseController
     public function listWithAccess()
     {
         $keyword = request()->get('keyword', '');
-        $page = (int)request()->get('page', 1);
+        $page = max(1, (int)request()->get('page', 1));
         $limit = (int)request()->get('limit', 10);
+        // 分页上限：防止 limit 传超大值一次性拉全表
+        $limit = min(max($limit, 1), 100);
 
         $userId = $this->getUserId();
 
@@ -195,7 +198,9 @@ class AdminController extends BaseController
 
         // 按关键词搜索标题和页面目录
         if ($keyword) {
-            $query->whereLike('title|pagedir', "%{$keyword}%");
+            // 转义 LIKE 通配符，防止用户输入的 % 和 _ 被当作通配符
+            $escapedKeyword = \app\library\QueryHelper::escapeLike((string)$keyword);
+            $query->whereLike('title|pagedir', "%{$escapedKeyword}%");
         }
 
         $total = $query->count();

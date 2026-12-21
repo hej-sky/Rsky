@@ -118,7 +118,8 @@ class MiniappApi
             curl_close($ch);
 
             if ($response === false || $httpCode !== 200) {
-                Log::error('MiniappApi: httpGet 请求失败 - url=' . $url . ', httpCode=' . $httpCode);
+                // 安全：日志不记录完整 URL（query 中含 appsecret / js_code 等凭据）
+                Log::error('MiniappApi: httpGet 请求失败 - path=' . parse_url($url, PHP_URL_PATH) . ', httpCode=' . $httpCode);
                 return null;
             }
 

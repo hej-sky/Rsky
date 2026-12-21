@@ -60,7 +60,8 @@ class AdminController extends BaseController
     {
         $data = $this->listQuery($this->modelName, [
             ['field' => 'catid'],
-            ['field' => 'keyword', 'type' => 'keyword', 'search_fields' => 'title|subtitle'],
+            // 修正：content 表无 subtitle 列，关键词只搜 title（原 title|subtitle 会报 Unknown column）
+            ['field' => 'keyword', 'type' => 'keyword', 'search_fields' => 'title'],
             ['field' => 'status'],
             ['field' => 'flag', 'type' => 'like'],
         ], [['listorder', 'asc'], ['id', 'desc']], ['category']);
@@ -81,13 +82,19 @@ class AdminController extends BaseController
     {
         $categoryId = request()->get('catid', 0);
         $keyword = request()->get('keyword', '');
-        $page = (int)request()->get('page', 1);
+        $page = max(1, (int)request()->get('page', 1));
         $limit = (int)request()->get('limit', 10);
+        $limit = min(max($limit, 1), 100);
         $userId = $this->getUserId();
 
         $query = ContentModel::where('status', 1);
-        if ($categoryId > 0) $query->where('category_id', $categoryId);
-        if ($keyword) $query->whereLike('title|subtitle', "%{$keyword}%");
+        // 修正：content 表栏目列为 catid（原写 category_id 列不存在，按 catid 筛选时 SQL 直接报错）
+        if ($categoryId > 0) $query->where('catid', $categoryId);
+        if ($keyword) {
+            // 修正：只搜 title（表无 subtitle），并转义 LIKE 通配符
+            $escapedKeyword = \app\library\QueryHelper::escapeLike((string)$keyword);
+            $query->where('title', 'like', '%' . $escapedKeyword . '%');
+        }
 
         $total = $query->count();
         $contents = $query->order('listorder', 'asc')->order('id', 'desc')->page($page, $limit)->select();
@@ -171,7 +178,10 @@ class AdminController extends BaseController
     public function add()
     {
         // 白名单过滤，仅允许以下字段写入
-        $data = request()->only(['title', 'subtitle', 'catid', 'thumb', 'description', 'content', 'seo_title', 'seo_keywords', 'seo_description', 'flag', 'status', 'listorder', 'author', 'source']);
+        // 修正（2026-12-21）：原白名单里的 subtitle / seo_keywords / seo_description / author / source
+        // 在 content 表并不存在（被框架默默丢弃）；而后台表单实际会提交的 keywords / color /
+        // copyfrom / url 却没在白名单里，导致这些字段永远存不进去。现按表实际列校正。
+        $data = request()->only(['title', 'catid', 'thumb', 'description', 'content', 'seo_title', 'keywords', 'color', 'copyfrom', 'url', 'flag', 'status', 'listorder']);
         if (empty($data['title'])) return $this->error('标题不能为空');
         $data['catid'] = $data['catid'] ?? 0;
         $data['status'] = $data['status'] ?? 1;
@@ -197,7 +207,7 @@ class AdminController extends BaseController
     {
         $content = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
         // 白名单过滤，仅允许以下字段更新
-        $data = request()->only(['title', 'subtitle', 'catid', 'thumb', 'description', 'content', 'seo_title', 'seo_keywords', 'seo_description', 'flag', 'status', 'listorder', 'author', 'source']);
+        $data = request()->only(['title', 'catid', 'thumb', 'description', 'content', 'seo_title', 'keywords', 'color', 'copyfrom', 'url', 'flag', 'status', 'listorder']);
         // flag为数组时转为逗号分隔字符串，兼容前端多选组件
         if (isset($data['flag']) && is_array($data['flag'])) $data['flag'] = implode(',', $data['flag']);
         $data['updatetime'] = time();

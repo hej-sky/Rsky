@@ -171,7 +171,21 @@ class CustomApiRuleController extends BaseController
         $data = $rule->toArray();
         unset($data['id']);
         $data['name'] = $data['name'] . '（副本）';
-        $data['rule_key'] = $data['rule_key'] . '-copy';
+
+        // 修复（2026-12-21）：原实现固定拼 '-copy'，重复复制同一规则会撞 rule_key 唯一索引报错；
+        // 这里循环递增后缀直到找到未占用的 rule_key。
+        $baseKey = $data['rule_key'];
+        $newKey = $baseKey . '-copy';
+        $seq = 2;
+        while (CustomApiRuleModel::where('rule_key', $newKey)->find()) {
+            $newKey = $baseKey . '-copy' . $seq;
+            $seq++;
+            if ($seq > 100) {
+                $newKey = $baseKey . '-copy' . uniqid();
+                break;
+            }
+        }
+        $data['rule_key'] = $newKey;
         $data['status'] = 0;
 
         $newRule = CustomApiRuleModel::create($data);

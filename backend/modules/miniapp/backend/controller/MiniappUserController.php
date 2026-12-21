@@ -165,6 +165,13 @@ class MiniappUserController extends BaseController
         }
 
         // 生成 JWT token（30天有效期）
+        // 安全：JWT_SECRET 缺失/过短时拒绝签发（与 IndexController::login 保持一致）
+        $jwtSecret = env('JWT_SECRET', '');
+        if ($jwtSecret === '' || strlen($jwtSecret) < 16) {
+            Log::error('JWT_SECRET 未配置或长度不足，拒绝签发小程序 token');
+            return $this->error('服务安全配置未完成，请联系管理员');
+        }
+
         $token = $this->generateToken($user->id, $openid);
 
         $userArr = $user->toArray();
@@ -221,7 +228,11 @@ class MiniappUserController extends BaseController
      */
     protected function generateToken(int $userId, string $openid): string
     {
-        $jwtSecret = env('JWT_SECRET', 'rsky-cms-default-secret');
+        // 安全：移除弱默认密钥回退（rsky-cms-default-secret 可预测，能伪造任意用户 token）
+        $jwtSecret = env('JWT_SECRET', '');
+        if ($jwtSecret === '' || strlen($jwtSecret) < 16) {
+            throw new \RuntimeException('JWT_SECRET 未配置或长度不足（至少16位）');
+        }
         $payload = [
             'user_id' => $userId,
             'openid'  => $openid,
@@ -244,7 +255,11 @@ class MiniappUserController extends BaseController
         if (empty($token)) return 0;
 
         try {
-            $jwtSecret = env('JWT_SECRET', 'rsky-cms-default-secret');
+            $jwtSecret = env('JWT_SECRET', '');
+            // 安全：与签发端保持一致，密钥缺失/过短时视为无效 token（不再使用弱默认密钥）
+            if ($jwtSecret === '' || strlen($jwtSecret) < 16) {
+                return 0;
+            }
             $decoded = JWT::decode($token, new Key($jwtSecret, 'HS256'));
             return (int)($decoded->user_id ?? 0);
         } catch (\Exception $e) {

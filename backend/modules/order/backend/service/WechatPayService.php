@@ -184,8 +184,9 @@ class WechatPayService
         unset($data['sign']);
         $calculatedSign = self::generateSign($data, $config['mch_key']);
 
-        if (strtoupper($sign) !== strtoupper($calculatedSign)) {
-            Log::error('[WechatPayService] 回调签名验证失败: 收到=' . $sign . ', 计算=' . $calculatedSign);
+        // 安全：用 hash_equals 防时序攻击；日志不输出（收到的/计算出的）签名值
+        if (!hash_equals(strtoupper($calculatedSign), strtoupper($sign))) {
+            Log::error('[WechatPayService] 回调签名验证失败：签名不匹配');
             return ['code' => 400, 'data' => [], 'message' => '签名验证失败'];
         }
 
@@ -407,7 +408,8 @@ class WechatPayService
         $chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
         $str = '';
         for ($i = 0; $i < $length; $i++) {
-            $str .= $chars[mt_rand(0, strlen($chars) - 1)];
+            // 安全：使用密码学随机数而非 mt_rand
+            $str .= $chars[random_int(0, strlen($chars) - 1)];
         }
         return $str;
     }
@@ -443,9 +445,10 @@ class WechatPayService
         if (empty($xml)) {
             return [];
         }
-        // PHP 8.0+ libxml_disable_entity_loader 已废弃，使用 LIBXML_NOENT 替代
+        // 安全：不再使用 LIBXML_NOENT —— 它会启用实体替换，XML 由外部（微信回调）传入时应避免 XXE 风险；
+        // 同时不加载外部 DTD，只用 LIBXML_NOCDATA 去除 CDATA 包装。
         $previous = libxml_use_internal_errors(true);
-        $result = simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NOCDATA | LIBXML_NOENT);
+        $result = simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NOCDATA);
         libxml_use_internal_errors($previous);
         if ($result === false) {
             return [];

@@ -81,10 +81,14 @@ class ApiOutputController extends BaseController
 
         // 获取分页参数
         $page = max(1, (int) request()->param('page', 1));
-        $limit = (int) request()->param('limit', 10);
+        // 默认每页条数取规则配置的 page_size（未配置时 10）
+        $limit = (int) request()->param('limit', $rule['page_size'] ?? 10);
 
         // 限制每页最大条数，防止恶意请求大量数据
         $maxPageSize = (int) ($rule['max_page_size'] ?? 100);
+        if ($maxPageSize <= 0) {
+            $maxPageSize = 100;
+        }
         if ($limit <= 0) {
             $limit = 10;
         }
@@ -93,7 +97,10 @@ class ApiOutputController extends BaseController
         }
 
         // 如果启用缓存，尝试从缓存获取数据
-        $cacheEnabled = !empty($rule['cache_enabled']);
+        // 修正（2026-12-21）：表字段为 enable_cache / order_rule，原代码读的是
+        // cache_enabled / sort_rules（不存在）——导致缓存永远不生效、排序规则永远不应用。
+        // 保留旧键名兼容万一的旧数据。
+        $cacheEnabled = !empty($rule['enable_cache'] ?? $rule['cache_enabled'] ?? false);
         $cacheTtl = (int) ($rule['cache_ttl'] ?? 3600);
         if ($cacheEnabled) {
             // 构建缓存key，包含规则标识和请求参数
@@ -109,7 +116,7 @@ class ApiOutputController extends BaseController
         $query = $this->buildQuery($model, $filterConditions);
 
         // 应用排序规则
-        $sortRules = $rule['sort_rules'] ?? '';
+        $sortRules = $rule['order_rule'] ?? ($rule['sort_rules'] ?? '');
         if (!empty($sortRules)) {
             $query = $this->applySortRules($query, $sortRules);
         }
@@ -640,7 +647,9 @@ class ApiOutputController extends BaseController
      * 应用排序规则
      *
      * 解析排序规则字符串并应用到查询中。
-     * 排序规则格式：field1:asc,field2:desc
+     * 兼容两种写法（可逗号分隔多个）：
+     * - field:asc / field:desc（如 title:asc,id:desc）
+     * - field asc / field desc（表字段默认值 id DESC 的风格）
      *
      * @param object $query 查询构建器实例
      * @param string $sortRules 排序规则字符串
@@ -656,8 +665,8 @@ class ApiOutputController extends BaseController
                 continue;
             }
 
-            // 按冒号分割字段名和排序方向
-            $parts = explode(':', $sortPart, 2);
+            // 支持 field:asc 与 field asc 两种分隔方式
+            $parts = preg_split('/[:\s]+/', $sortPart, 2);
             $field = trim($parts[0]);
             $direction = isset($parts[1]) ? strtolower(trim($parts[1])) : 'asc';
 

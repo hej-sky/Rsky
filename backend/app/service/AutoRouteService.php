@@ -39,7 +39,8 @@ class AutoRouteService
      * 路由缓存键名
      */
     // v2: 2026-12-19 安全加固后提升版本号，避免生产环境旧缓存（含未鉴权写路由）继续生效
-    const ROUTE_CACHE_KEY = 'auto_routes_cache_v2';
+    // v3: 2026-12-21 修复自动路由路径重复前缀 + 前台自动路由白名单后提升版本号
+    const ROUTE_CACHE_KEY = 'auto_routes_cache_v3';
 
     /**
      * 路由缓存有效期（秒），默认 24 小时
@@ -52,7 +53,7 @@ class AutoRouteService
      */
     const HTTP_METHOD_RULES = [
         'GET' => ['list', 'all', 'detail', 'get', 'show', 'info', 'view', 'tree', 'count', 'export'],
-        'POST' => ['add', 'save', 'create', 'check', 'approve', 'reject', 'submit', 'import', 'sync'],
+        'POST' => ['add', 'save', 'create', 'check', 'approve', 'reject', 'submit', 'import', 'sync', 'login'],
         'PUT' => ['edit', 'update', 'modify'],
         'DELETE' => ['delete', 'remove', 'destroy', 'batchdelete'],
     ];
@@ -85,6 +86,21 @@ class AutoRouteService
      * 需要跳过的内置方法
      */
     const SKIP_METHODS = ['__construct', '__destruct', '__call', 'initialize', 'middleware'];
+
+    /**
+     * 前台公开组（api/v1，无鉴权）允许自动暴露的控制器白名单
+     *
+     * 前台作用域没有 Auth/CSRF/PermissionCheck 保护，自动路由只允许白名单内的
+     * 「前台公开控制器」（控制器类名，区分大小写）注册到公开组；
+     * 管理端控制器（如 *UserController、*ConfigController）即使只有 GET 方法（list/detail）
+     * 也绝不允许进入公开组，否则会匿名泄露用户列表等数据。
+     * 新增前台公开控制器时在此登记。
+     */
+    const FRONTEND_PUBLIC_CONTROLLERS = [
+        'IndexController',
+        'MiniappShareController',
+        'MiniappWebviewController',
+    ];
 
     /**
      * 注册带缓存的自动路由（生产环境推荐使用）
@@ -216,6 +232,12 @@ class AutoRouteService
             return [];
         }
 
+        // 前台公开组(无鉴权)只放行白名单内的公开控制器，管理端控制器一律不自动暴露
+        if ($scope === 'frontend' && !self::isFrontendPublicController($className)) {
+            trace("[AutoRoute] 跳过非公开控制器(前台组): {$className}", 'info');
+            return [];
+        }
+
         $registeredRoutes = [];
 
         try {
@@ -273,8 +295,11 @@ class AutoRouteService
         // 生成路由路径
         $routePath = self::methodNameToRoutePath($methodName);
         
-        // 生成完整路径
-        $fullPath = $prefix . '/' . strtolower($controllerName) . '/' . $routePath;
+        // 自动路由是在 Route::group($prefix) 内调用的，分组会自动加上 $prefix；
+        // 这里再拼 $prefix 会得到 api/v1/api/v1/... 的重复前缀，路由全部无法命中。
+        // 因此注册到分组内的路径必须是相对路径，完整路径只用于日志/展示。
+        $relativePath = strtolower($controllerName) . '/' . $routePath;
+        $fullPath = $prefix . '/' . $relativePath;
 
         // 生成路由字符串
         $routeString = "{$className}/{$methodName}";
@@ -291,8 +316,8 @@ class AutoRouteService
         // 判断是否需要模块检查
         $needModuleCheck = self::needModuleCheck($className, $scope);
         
-        // 注册路由
-        $route = Route::rule($fullPath, $routeString, $httpMethod);
+        // 注册路由（分组内使用相对路径）
+        $route = Route::rule($relativePath, $routeString, $httpMethod);
         
         // 应用中间件
         if ($needModuleCheck) {
@@ -302,7 +327,8 @@ class AutoRouteService
         trace("[AutoRoute] 注册路由: {$httpMethod} {$fullPath} -> {$routeString}", 'info');
 
         return [
-            'path' => $fullPath,
+            'path' => $relativePath,
+            'full_path' => $fullPath,
             'route' => $routeString,
             'method' => $httpMethod,
             'middleware' => $needModuleCheck ? ['module_check'] : [],
@@ -310,6 +336,17 @@ class AutoRouteService
             'controller' => $controllerName,
             'action' => $methodName
         ];
+    }
+
+    /**
+     * 判断控制器是否允许注册到前台公开组（白名单）
+     *
+     * @param string $className 控制器完整类名
+     * @return bool
+     */
+    protected static function isFrontendPublicController(string $className): bool
+    {
+        return in_array(class_basename($className), self::FRONTEND_PUBLIC_CONTROLLERS, true);
     }
 
     /**
@@ -410,16 +447,25 @@ class AutoRouteService
 
     /**
      * 文件路径转换为类名
-     * 
+     *
+     * 说明（现状）：模块控制器的类名按 `app\modules\{模块}\controller\{控制器}` 解析，
+     * 即只有采用该命名空间的模块（目前为 miniapp，composer psr-4 已映射）会被自动扫描注册；
+     * 其余模块控制器使用 `app\modules\{模块}\backend\controller\{控制器}` 命名空间，
+     * 它们的接口统一由 route/app.php 中的手动路由注册，不会进入自动路由（避免一次性
+     * 新增大量未评估权限的后台路由）。若要把某个模块纳入自动路由，需先在 composer.json
+     * 补充 `app\modules\{模块}\controller\` 映射，并评估其公开接口暴露面。
+     *
      * @param string $filePath 文件路径
      * @return string 完整类名
      */
     protected static function fileToClassName(string $filePath): string
     {
-        // 统一路径分隔符，解决 Windows 下 glob 返回正斜杠而 DIRECTORY_SEPARATOR 为反斜杠的问题
+        // 统一路径分隔符，解决 Windows 下 glob 返回正斜杠而 DIRECTORY_SEPARATOR 为反斜杠的问题；
+        // root_path() 在 CLI 与 HTTP（php -S）环境下分隔符可能不一致，也要统一，
+        // 否则 str_starts_with 匹配失败，类名会拼成 app\D:\...\modules\... 而不存在。
         $filePath = str_replace('/', DIRECTORY_SEPARATOR, pathinfo($filePath, PATHINFO_DIRNAME) . DIRECTORY_SEPARATOR . pathinfo($filePath, PATHINFO_FILENAME));
         
-        $modulesRoot = root_path() . 'modules' . DIRECTORY_SEPARATOR;
+        $modulesRoot = str_replace('/', DIRECTORY_SEPARATOR, root_path()) . 'modules' . DIRECTORY_SEPARATOR;
         if (str_starts_with($filePath, $modulesRoot)) {
             $relativePath = str_replace($modulesRoot, '', $filePath);
             $parts = explode(DIRECTORY_SEPARATOR, $relativePath);
@@ -430,7 +476,7 @@ class AutoRouteService
             }
         }
         
-        $appPath = root_path() . 'app' . DIRECTORY_SEPARATOR;
+        $appPath = str_replace('/', DIRECTORY_SEPARATOR, root_path()) . 'app' . DIRECTORY_SEPARATOR;
         $relativePath = str_replace($appPath, '', $filePath);
         $namespace = str_replace(DIRECTORY_SEPARATOR, '\\', $relativePath);
         
@@ -505,6 +551,11 @@ class AutoRouteService
                         continue;
                     }
 
+                    // 与 registerControllerRoutes 保持一致：前台组只列白名单内的公开控制器
+                    if ($currentScope === 'frontend' && !self::isFrontendPublicController($className)) {
+                        continue;
+                    }
+
                     try {
                         $reflection = new ReflectionClass($className);
                         $methods = $reflection->getMethods(ReflectionMethod::IS_PUBLIC);
@@ -517,7 +568,7 @@ class AutoRouteService
 
                             $httpMethod = self::inferHttpMethod($method->getName());
                             $routePath = self::methodNameToRoutePath($method->getName());
-                            $fullPath = $prefix . '/' . strtolower($controllerName) . '/' . $routePath;
+                            $relativePath = strtolower($controllerName) . '/' . $routePath;
 
                             // 与 registerMethodRoute 保持一致：公开组不列出被拦截的敏感方法
                             if ($currentScope === 'frontend' && self::isSensitivePublicMethod($method->getName(), $httpMethod, $className)) {
@@ -530,7 +581,8 @@ class AutoRouteService
                                 'controller' => $controllerName,
                                 'action' => $method->getName(),
                                 'method' => $httpMethod,
-                                'path' => $fullPath,
+                                'path' => $relativePath,
+                                'full_path' => $prefix . '/' . $relativePath,
                                 'route' => "{$className}/{$method->getName()}"
                             ];
                         }

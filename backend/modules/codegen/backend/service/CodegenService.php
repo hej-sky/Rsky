@@ -240,16 +240,20 @@ class CodegenService
             Log::warning('清理模块目录失败：' . json_encode($cleanupResult['failed']));
         }
 
-        Db::name('module')->where('code', $nameEn)->delete();
-
-        $moduleModel = Db::name('module')->where('code', $nameEn)->find();
-        if ($moduleModel) {
-            $menu = Db::name('menu')->where('parent_id', 0)->where('name', $moduleModel['name'])->find();
+        // 清理后台菜单：
+        // 修复（2026-12-21）：原实现先 delete module 记录、再按 code 去查 module 记录，
+        // 永远查不到 → 菜单清理从不执行，卸载后菜单残留。改为先查记录（或回退到 name_zh）再删。
+        $moduleRecord = Db::name('module')->where('code', $nameEn)->find();
+        $menuName = $moduleRecord['name'] ?? ($codegen->name_zh ?? '');
+        if ($menuName !== '') {
+            $menu = Db::name('menu')->where('parent_id', 0)->where('name', $menuName)->find();
             if ($menu) {
                 Db::name('menu')->where('parent_id', $menu['id'])->delete();
                 Db::name('menu')->where('id', $menu['id'])->delete();
             }
         }
+
+        Db::name('module')->where('code', $nameEn)->delete();
 
         CodegenInjection::where('generator_id', $id)->delete();
 

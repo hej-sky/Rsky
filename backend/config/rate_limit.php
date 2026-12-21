@@ -61,6 +61,20 @@ return [
         'window' => (int) env('RATE_LIMIT_TEMPLATE_SEND_WINDOW', 60),
     ],
 
+    // 前台公开写接口限流（无需登录的 POST，防监刷）
+    'guestbook_submit' => [
+        'limit'  => (int) env('RATE_LIMIT_GUESTBOOK_SUBMIT_LIMIT', 10),
+        'window' => (int) env('RATE_LIMIT_GUESTBOOK_SUBMIT_WINDOW', 60),
+    ],
+    'advert_click' => [
+        'limit'  => (int) env('RATE_LIMIT_ADVERT_CLICK_LIMIT', 60),
+        'window' => (int) env('RATE_LIMIT_ADVERT_CLICK_WINDOW', 60),
+    ],
+    'order_create' => [
+        'limit'  => (int) env('RATE_LIMIT_ORDER_CREATE_LIMIT', 10),
+        'window' => (int) env('RATE_LIMIT_ORDER_CREATE_WINDOW', 60),
+    ],
+
     // Cache 故障降级策略：true=放行(fail-open)，false=拒绝(fail-closed)
     'fail_open' => (bool) env('RATE_LIMIT_FAIL_OPEN', true),
 ];

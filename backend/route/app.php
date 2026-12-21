@@ -304,19 +304,21 @@ Route::group($frontendPrefix, function () {
     Route::get('content/:slug/check-access', '\\app\\modules\\content\\backend\\controller\\AdminController/checkAccess');
 
     // 【content】- API输出接口(前台公开接口，根据规则配置输出数据)
+    // 规则标识允许字母、数字、中划线（与后台校验 ^[a-zA-Z0-9\-]+$ 一致），
+    // 需显式指定 pattern，否则默认 [\w\.]+ 匹配不到带中划线的 rule_key（会 404）。
     Route::get('content/output/:rule_key', function ($ruleKey) {
         return checkModule('content', '\\app\\modules\\content\\backend\\controller\\ApiOutputController', 'output', $ruleKey);
-    });
+    })->pattern(['rule_key' => '[A-Za-z0-9\-]+']);
     Route::get('content/output/:rule_key/:id', function ($ruleKey, $id) {
         return checkModule('content', '\\app\\modules\\content\\backend\\controller\\ApiOutputController', 'output', $ruleKey);
-    });
+    })->pattern(['rule_key' => '[A-Za-z0-9\-]+']);
 
     // ==========================================================================
     // 【customapi】- 万能API接口(前台公开接口，根据自定义SQL输出数据)
     // ==========================================================================
     Route::get('custom-api/:rule_key', function ($ruleKey) {
         return checkModule('customapi', '\\app\\modules\\customapi\\backend\\controller\\CustomApiController', 'output', $ruleKey);
-    });
+    })->pattern(['rule_key' => '[A-Za-z0-9\-]+']);
 
     // ==========================================================================
     // 【page】- 单页模块(前台)
@@ -372,7 +374,9 @@ Route::group($frontendPrefix, function () {
     });
     Route::post('advert/click/:id', function ($id) {
         return checkModule('advert', '\\app\\modules\\advert\\backend\\controller\\AdvertController', 'click', $id);
-    });
+    })->middleware(\app\middleware\RateLimit::class,
+        (string)Config::get('rate_limit.advert_click.limit', 60),
+        (string)Config::get('rate_limit.advert_click.window', 60));
 
     // ==========================================================================
     // 【friendlink】- 友情链接模块(前台)
@@ -398,7 +402,12 @@ Route::group($frontendPrefix, function () {
     // 【guestbook】- 留言模块(前台)
     // ==========================================================================
     Route::get('guestbook/getConfig', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController/getConfig');
-    Route::post('guestbook/add', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController/add')->middleware('module_check');
+    Route::post('guestbook/add', '\\app\\modules\\guestbook\\backend\\controller\\GuestbookController/add')
+        ->middleware('module_check')
+        // 公开写接口限流（防灌水/监刷）
+        ->middleware(\app\middleware\RateLimit::class,
+            (string)Config::get('rate_limit.guestbook_submit.limit', 10),
+            (string)Config::get('rate_limit.guestbook_submit.window', 60));
     Route::get('guestbook/frontList', function () {
         $module = \app\model\Module::where('code', 'guestbook')->find();
         
@@ -445,7 +454,10 @@ Route::group($frontendPrefix, function () {
     // ==========================================================================
     // 【order】- 订单系统模块(前台)
     // ==========================================================================
-    Route::get('order/getConfig', '\\app\\modules\\order\\backend\\controller\\PaymentController/getConfig');
+    // 说明(2026-12-21)：移除了公开组的 order/getConfig。
+    // PaymentController::getConfig() 会回传 modules/order/module.json 全量内容（含 mch_id、
+    // mch_key、cert_path、key_path 等支付配置字段），不应在无鉴权的 api/v1 组暴露；
+    // 后台配置读取走 api/admin/v1/order/getConfig（鉴权组内），前台无任何调用。
     Route::get('orderindex/products', function () {
         return checkModule('order', '\\app\\modules\\order\\backend\\controller\\IndexController', 'productList');
     });
@@ -454,7 +466,9 @@ Route::group($frontendPrefix, function () {
     });
     Route::post('orderindex/create', function () {
         return checkModule('order', '\\app\\modules\\order\\backend\\controller\\IndexController', 'createOrder');
-    });
+    })->middleware(\app\middleware\RateLimit::class,
+        (string)Config::get('rate_limit.order_create.limit', 10),
+        (string)Config::get('rate_limit.order_create.window', 60));
     Route::post('orderindex/pay/:id', function ($id) {
         return checkModule('order', '\\app\\modules\\order\\backend\\controller\\IndexController', 'payOrder', $id);
     });

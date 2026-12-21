@@ -35,6 +35,16 @@ class CustomApiController extends BaseController
     protected static string $rateLimitPrefix = 'custom_api_rate:';
 
     /**
+     * 模块配置缓存（进程内）
+     *
+     * 同一请求内 validateRuleKey / output 等多次调用 getConfig 时，
+     * 避免重复磁盘 IO 与 include；PHP-FPM 下静态属性随请求结束释放，无跨请求污染。
+     *
+     * @var array|null
+     */
+    protected static ?array $cachedConfig = null;
+
+    /**
      * 读取并校验模块配置文件
      *
      * 配置文件位于 modules/customapi/config.php，
@@ -46,6 +56,10 @@ class CustomApiController extends BaseController
      */
     protected function getConfig(): array
     {
+        if (self::$cachedConfig !== null) {
+            return self::$cachedConfig;
+        }
+
         $configFile = __DIR__ . '/../../config.php';
 
         if (!file_exists($configFile)) {
@@ -58,7 +72,7 @@ class CustomApiController extends BaseController
             throw new \RuntimeException('CustomApi 配置文件格式错误或为空：' . $configFile);
         }
 
-        return $config;
+        return self::$cachedConfig = $config;
     }
 
     /**

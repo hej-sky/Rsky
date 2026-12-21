@@ -83,6 +83,59 @@ class ApiOutputRuleController extends BaseController
     }
 
     /**
+     * 从请求中归一化规则字段（add/edit 共用）
+     *
+     * 修复（2026-12-21）：后台规则表单曾提交 field_config / filter_config / order_by /
+     * detail_field_config / use_detail_fields 等字段，而控制器 only() 列表只认
+     * output_fields / filter_conditions / order_rule / detail_fields——
+     * 导致字段配置、查询条件、排序规则、详情字段全部被默默丢弃。
+     * 现同时兼容两套名称，并校验 field_mode。
+     *
+     * @param array $allowed 允许入库的字段白名单
+     * @return array 归一化后的数据
+     */
+    protected function buildRuleData(array $allowed): array
+    {
+        $data = request()->only($allowed);
+
+        // 兼容旧表单字段别名：别名值存在且主名未提交时补充
+        $aliasMap = [
+            'field_config'        => 'output_fields',
+            'filter_config'       => 'filter_conditions',
+            'order_by'            => 'order_rule',
+            'detail_field_config' => 'detail_fields',
+        ];
+        foreach ($aliasMap as $alias => $target) {
+            if (!array_key_exists($target, $data) || $data[$target] === null) {
+                $aliasVal = request()->post($alias);
+                if ($aliasVal !== null) {
+                    $data[$target] = $aliasVal;
+                }
+            }
+        }
+
+        // 字段选择模式只允许 whitelist / blacklist
+        if (isset($data['field_mode']) && !in_array($data['field_mode'], ['whitelist', 'blacklist'], true)) {
+            $data['field_mode'] = 'whitelist';
+        }
+
+        // “独立详情字段”开关关闭时清空 detail_fields（详情接口回退到 output_fields）
+        $useDetailFields = request()->post('use_detail_fields');
+        if ($useDetailFields !== null && !(int) $useDetailFields) {
+            $data['detail_fields'] = '';
+        }
+
+        // 配置字段为数组时 JSON 编码存储
+        foreach (['output_fields', 'detail_fields', 'filter_conditions'] as $jsonField) {
+            if (isset($data[$jsonField]) && is_array($data[$jsonField])) {
+                $data[$jsonField] = json_encode($data[$jsonField], JSON_UNESCAPED_UNICODE);
+            }
+        }
+
+        return $data;
+    }
+
+    /**
      * 创建规则
      * 接收规则参数并创建新规则，验证rule_key唯一性和格式
      * 创建成功后清除相关缓存
@@ -92,10 +145,11 @@ class ApiOutputRuleController extends BaseController
     public function add()
     {
         // 接收所有允许的字段参数
-        $data = request()->only([
+        $data = $this->buildRuleData([
             'name',
             'rule_key',
             'table_name',
+            'field_mode',
             'output_fields',
             'detail_fields',
             'filter_conditions',
@@ -132,19 +186,7 @@ class ApiOutputRuleController extends BaseController
         }
 
         // output_fields如果是数组则JSON编码存储
-        if (isset($data['output_fields']) && is_array($data['output_fields'])) {
-            $data['output_fields'] = json_encode($data['output_fields'], JSON_UNESCAPED_UNICODE);
-        }
-
-        // detail_fields如果是数组则JSON编码存储
-        if (isset($data['detail_fields']) && is_array($data['detail_fields'])) {
-            $data['detail_fields'] = json_encode($data['detail_fields'], JSON_UNESCAPED_UNICODE);
-        }
-
-        // filter_conditions如果是数组则JSON编码存储
-        if (isset($data['filter_conditions']) && is_array($data['filter_conditions'])) {
-            $data['filter_conditions'] = json_encode($data['filter_conditions'], JSON_UNESCAPED_UNICODE);
-        }
+        // （已在 buildRuleData() 中统一处理）
 
         // 创建规则记录
         $rule = ApiOutputRuleModel::create($data);
@@ -169,10 +211,11 @@ class ApiOutputRuleController extends BaseController
         $rule = $this->findModelOrFail(ApiOutputRuleModel::class, $id, $this->notFoundMessage);
 
         // 接收所有允许更新的字段参数（均为可选）
-        $data = request()->only([
+        $data = $this->buildRuleData([
             'name',
             'rule_key',
             'table_name',
+            'field_mode',
             'output_fields',
             'detail_fields',
             'filter_conditions',
@@ -189,21 +232,6 @@ class ApiOutputRuleController extends BaseController
 
         // 不允许修改rule_key，保持唯一性
         unset($data['rule_key']);
-
-        // output_fields如果是数组则JSON编码存储
-        if (isset($data['output_fields']) && is_array($data['output_fields'])) {
-            $data['output_fields'] = json_encode($data['output_fields'], JSON_UNESCAPED_UNICODE);
-        }
-
-        // detail_fields如果是数组则JSON编码存储
-        if (isset($data['detail_fields']) && is_array($data['detail_fields'])) {
-            $data['detail_fields'] = json_encode($data['detail_fields'], JSON_UNESCAPED_UNICODE);
-        }
-
-        // filter_conditions如果是数组则JSON编码存储
-        if (isset($data['filter_conditions']) && is_array($data['filter_conditions'])) {
-            $data['filter_conditions'] = json_encode($data['filter_conditions'], JSON_UNESCAPED_UNICODE);
-        }
 
         // 保存更新数据
         $rule->save($data);
@@ -281,11 +309,22 @@ class ApiOutputRuleController extends BaseController
         // 移除主键ID，让数据库自动生成新ID
         unset($data['id']);
 
-        // 新规则名称加"（副本）"后缀
+        // 新规则名称加“（副本）”后缀
         $data['name'] = $data['name'] . '（副本）';
 
-        // 新规则rule_key加"-copy"后缀
-        $data['rule_key'] = $data['rule_key'] . '-copy';
+        // 修复（2026-12-21）：原实现固定拼 '-copy'，重复复制同一规则会撞 rule_key 唯一索引报错
+        $baseKey = $data['rule_key'];
+        $newKey = $baseKey . '-copy';
+        $seq = 2;
+        while (ApiOutputRuleModel::where('rule_key', $newKey)->find()) {
+            $newKey = $baseKey . '-copy' . $seq;
+            $seq++;
+            if ($seq > 100) {
+                $newKey = $baseKey . '-copy' . uniqid();
+                break;
+            }
+        }
+        $data['rule_key'] = $newKey;
 
         // 新规则状态默认设为0（禁用）
         $data['status'] = 0;

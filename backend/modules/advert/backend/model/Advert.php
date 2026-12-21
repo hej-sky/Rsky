@@ -182,23 +182,24 @@ class Advert extends Model
 
     /**
      * 增加点击次数
-     * 
+     *
+     * 使用原子自增（UPDATE ... SET clicks = clicks + 1），
+     * 避免并发点击时「读-改-写」丢计数。
+     *
      * @return bool
      */
     public function incrementClicks()
     {
-        $this->clicks = $this->clicks + 1;
-        return $this->save();
+        return self::where('id', $this->id)->inc('clicks')->update() > 0;
     }
 
     /**
      * 增加点击次数（简写）
-     * 
+     *
      * @return void
      */
     public function incrementClick()
     {
-        $this->clicks += 1;
-        $this->save();
+        self::where('id', $this->id)->inc('clicks')->update();
     }
 }

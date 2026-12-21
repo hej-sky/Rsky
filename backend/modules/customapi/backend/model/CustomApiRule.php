@@ -263,7 +263,11 @@ class CustomApiRule extends Model
         try {
             $results = Db::query($sql, $bindings);
 
-            if (count($results) > $maxRows) {
+            // 修复（2026-12-21）：先取行数再截断（原实现截断后才算 total/truncated，
+            // 导致 total 永远只报 maxRows、恰好 maxRows 行时也误报 truncated）。
+            $fetched = count($results);
+            $truncated = $fetched > $maxRows;
+            if ($truncated) {
                 $results = array_slice($results, 0, $maxRows);
             }
 
@@ -271,7 +275,7 @@ class CustomApiRule extends Model
                 'success' => true,
                 'data' => $results,
                 'total' => count($results),
-                'truncated' => count($results) >= $maxRows,
+                'truncated' => $truncated,
             ];
         } catch (\Exception $e) {
             return [

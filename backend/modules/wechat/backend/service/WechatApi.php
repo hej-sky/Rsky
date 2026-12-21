@@ -162,6 +162,23 @@ class WechatApi
     }
 
     /**
+     * 脱敏 URL：去掉查询串（access_token 等凭据在 query 中），只保留协议/主机/路径
+     *
+     * 用于日志输出，避免 access_token 落入日志文件。
+     *
+     * @param string $url 完整请求 URL
+     * @return string 脱敏后的 URL
+     */
+    protected function maskUrl(string $url): string
+    {
+        $parts = parse_url($url);
+        if ($parts === false) {
+            return '(invalid-url)';
+        }
+        return ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? '') . ($parts['path'] ?? '');
+    }
+
+    /**
      * HTTP GET请求
      */
     public function httpGet(string $url): ?array
@@ -181,7 +198,7 @@ class WechatApi
             curl_close($ch);
 
             if ($response === false || $httpCode !== 200) {
-                Log::error('httpGet请求失败: url=' . $url . ', httpCode=' . $httpCode);
+                Log::error('httpGet请求失败: url=' . $this->maskUrl($url) . ', httpCode=' . $httpCode);
                 return null;
             }
 
@@ -220,7 +237,7 @@ class WechatApi
             curl_close($ch);
 
             if ($response === false || $httpCode !== 200) {
-                Log::error('httpPost请求失败: url=' . $url . ', httpCode=' . $httpCode);
+                Log::error('httpPost请求失败: url=' . $this->maskUrl($url) . ', httpCode=' . $httpCode);
                 return null;
             }
 
@@ -259,7 +276,7 @@ class WechatApi
             curl_close($ch);
 
             if ($response === false || $httpCode !== 200) {
-                Log::error('httpUpload请求失败: url=' . $url . ', httpCode=' . $httpCode);
+                Log::error('httpUpload请求失败: url=' . $this->maskUrl($url) . ', httpCode=' . $httpCode);
                 return null;
             }
 

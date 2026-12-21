@@ -78,7 +78,8 @@ class IndexController extends BaseController
             // slug查询
             $page = PageModel::where('slug', $id)->find();
         }
-        if (!$page) {
+        if (!$page || (int)$page->status !== 1) {
+            // 草稿/禁用单页不对前台公开（原实现只查存在性）
             return $this->error($this->notFoundMessage);
         }
         return $this->success($page);

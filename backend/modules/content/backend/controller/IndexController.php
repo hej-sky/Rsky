@@ -50,14 +50,16 @@ class IndexController extends BaseController
     public function list()
     {
         $this->checkModuleInstalled();
-        $page = (int)request()->get('page', 1);
+        $page = max(1, (int)request()->get('page', 1));
         $limit = (int)request()->get('limit', 10);
+        // 分页上限：防止 limit 传入超大值一次性拉全表
+        $limit = min(max($limit, 1), 100);
         $catid = request()->get('catid', '');
         $keyword = request()->get('keyword', '');
-        $status = request()->get('status', 1);
         $flag = request()->get('flag', '');
 
-        $query = ContentModel::where('status', $status)->order('listorder', 'asc')->order('id', 'desc');
+        // 前台仅允许看已发布内容：忽略请求的 status 参数（原实现直接把 status 交给查询，匿名可列草稿）
+        $query = ContentModel::where('status', 1)->order('listorder', 'asc')->order('id', 'desc');
 
         if ($catid !== '') {
             $query->where('catid', $catid);
@@ -105,7 +107,8 @@ class IndexController extends BaseController
             // slug查询，预加载栏目关联
             $content = ContentModel::with('category')->where('slug', $id)->find();
         }
-        if (!$content) {
+        if (!$content || (int)$content->status !== 1) {
+            // 草稿/下架内容不对前台公开（原实现只查存在性，匿名可凭 ID/slug 读草稿）
             return $this->error($this->notFoundMessage);
         }
         return $this->success($content);

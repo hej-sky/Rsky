@@ -94,8 +94,10 @@ class GuestbookController extends \app\BaseController
      * 提交留言（前台API使用）
      *
      * 使用白名单方式（request()->only()）接收字段，仅允许
-     * name、title、bookmsg、contact 四个字段写入，
+     * name、title、bookmsg、email、mobile 五个字段写入，
      * 防止客户端传入 ischeck、isread 等非预期字段。
+     * （注：2026-12-21 修正：原白名单里的 contact 在 guestbook 表不存在，
+     *   而前台表单实际提交的 email、mobile 列存在却被过滤掉，导致邮箱/电话始终无法存入）
      *
      * 为什么使用白名单过滤而非 request()->post()：
      * 1. 安全性：白名单明确限定可写入的字段，客户端无法通过
@@ -108,8 +110,8 @@ class GuestbookController extends \app\BaseController
      */
     public function add()
     {
-        // 白名单过滤，仅允许以下字段由客户端提交
-        $data = request()->only(['name', 'title', 'bookmsg', 'contact']);
+        // 白名单过滤，仅允许以下字段由客户端提交（与 guestbook 表实际存在的列、前台表单字段一致）
+        $data = request()->only(['name', 'title', 'bookmsg', 'email', 'mobile']);
         if (empty($data['bookmsg'])) {
             return $this->error('留言内容不能为空');
         }
@@ -162,7 +164,8 @@ class GuestbookController extends \app\BaseController
     public function check($id)
     {
         $guestbook = $this->findModelOrFail($this->modelName, $id, $this->notFoundMessage);
-        $ischeck = request()->post('ischeck', 1);
+        // 审核状态统一为 0/1 整型，防止传入字符串/数组造成异常值
+        $ischeck = (int) request()->post('ischeck', 1) ? 1 : 0;
         $guestbook->ischeck = $ischeck;
         $guestbook->save();
         return $this->success(null, $ischeck ? '审核通过' : '取消审核');
@@ -196,7 +199,7 @@ class GuestbookController extends \app\BaseController
     public function batchSetStatus()
     {
         $ids = request()->post('ids', []);
-        $ischeck = request()->post('ischeck', 0);
+        $ischeck = (int) request()->post('ischeck', 0) ? 1 : 0;
         if (empty($ids)) {
             return $this->error('请选择要操作的留言');
         }

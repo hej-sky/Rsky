@@ -3,7 +3,7 @@
 namespace app\modules\content\model;
 
 use think\Model;
-use think\facade\Schema;
+use think\facade\Db;
 
 class ApiOutputRule extends Model
 {
@@ -212,7 +212,11 @@ class ApiOutputRule extends Model
 
     /**
      * 获取指定数据表的字段列表
-     * 使用ThinkPHP的Schema facade获取表结构信息
+     *
+     * 修复（2026-12-21）：原实现调用 think\facade\Schema::getFields()，
+     * 但 ThinkPHP 8 / think-orm 3+ 没有 Schema 这个 facade，调用直接报
+     * “Class think\facade\Schema not found”（后台规则表单「获取表字段」500）。
+     * 现改用连接级 Db::getTableFields()。
      *
      * @param string $tableName 数据表名（不含前缀）
      * @return array 字段名列表
@@ -220,8 +224,13 @@ class ApiOutputRule extends Model
     public static function getTableFields(string $tableName): array
     {
         try {
-            // 使用Schema获取数据表的所有字段
-            $fields = Schema::getFields($tableName);
+            // 安全：表名必须为合法标识符，避免注入到元数据查询
+            if ($tableName === '' || !preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $tableName)) {
+                return [];
+            }
+
+            // 使用当前连接的表字段查询（数据库前缀由连接配置自动处理）
+            $fields = Db::getTableFields($tableName);
 
             // 过滤掉敏感字段后返回
             $result = [];
@@ -233,7 +242,7 @@ class ApiOutputRule extends Model
             }
 
             return $result;
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             // 获取失败时返回空数组
             return [];
         }

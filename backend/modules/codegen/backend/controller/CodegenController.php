@@ -112,6 +112,11 @@ class CodegenController extends \app\BaseController
             return $this->error('模块标识只允许英文、数字、下划线，且以英文开头');
         }
 
+        // 表名会被拼入 DDL，提前校验格式
+        if (!preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/', (string) $data['table_name'])) {
+            return $this->error('表名只能包含英文字母、数字、下划线，且以字母开头');
+        }
+
         // 唯一性校验，防止冲突
         $existingName = Codegen::where('name_en', $data['name_en'])->find();
         if ($existingName) {
@@ -160,6 +165,27 @@ class CodegenController extends \app\BaseController
         $data = request()->post();
         $fields = $data['fields'] ?? [];
         unset($data['fields']);
+
+        // 安全（2026-12-21）：name_en 决定生成目录、类名，也会被拼进清理目录的路径；
+        // 原 edit() 完全不校验，可把 name_en 改成 ../.. 之类制造目录越界删除。
+        // 这里按 add() 同样规则校验格式与唯一性，已生成状态不允许修改。
+        if (isset($data['name_en'])) {
+            if (!preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/', (string) $data['name_en'])) {
+                return $this->error('模块标识只允许英文、数字、下划线，且以英文开头');
+            }
+            $dup = Codegen::where('name_en', $data['name_en'])->where('id', '<>', $id)->find();
+            if ($dup) {
+                return $this->error('模块标识已存在');
+            }
+            if ($data['name_en'] !== $codegen->name_en && (int) $codegen->status === 1) {
+                return $this->error('该配置已生成，不能修改模块标识，请先执行卸载操作');
+            }
+        }
+
+        // 安全：table_name 会被拼入 DDL，提前校验格式（SqlGenerator 生成时还会再校验一次）
+        if (isset($data['table_name']) && !preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/', (string) $data['table_name'])) {
+            return $this->error('表名只能包含英文字母、数字、下划线，且以字母开头');
+        }
 
         $codegen->save($data);
 

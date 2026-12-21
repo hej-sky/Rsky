@@ -412,6 +412,17 @@ class BackupService
      */
     public function cleanupModule(string $moduleCode): array
     {
+        // 安全（2026-12-21）：moduleCode 会拼进下面要递归删除的三个目录路径，
+        // 必须是合法标识符，防止 path traversal（如 ../xxx）误删其他目录。
+        if (!preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/', $moduleCode)) {
+            return [
+                'success' => false,
+                'deleted' => [],
+                'failed' => [],
+                'message' => '模块标识不合法，已拒绝清理',
+            ];
+        }
+
         $moduleDir = root_path() . 'modules' . DIRECTORY_SEPARATOR . $moduleCode;
         $adminDir = root_path() . '..' . DIRECTORY_SEPARATOR . 'admin' . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'views' . DIRECTORY_SEPARATOR . 'modules' . DIRECTORY_SEPARATOR . $moduleCode . DIRECTORY_SEPARATOR;
         $frontendDir = root_path() . '..' . DIRECTORY_SEPARATOR . 'frontend' . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'views' . DIRECTORY_SEPARATOR . 'modules' . DIRECTORY_SEPARATOR . $moduleCode . DIRECTORY_SEPARATOR;

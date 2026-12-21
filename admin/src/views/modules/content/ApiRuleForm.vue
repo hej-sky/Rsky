@@ -63,19 +63,19 @@
       <!-- 字段配置编辑器 -->
       <el-form-item label="字段配置">
         <FieldConfigEditor
-          v-model="form.field_config"
+          v-model="form.output_fields"
           :table-name="form.table_name"
         />
       </el-form-item>
 
       <!-- 查询条件配置编辑器 -->
       <el-form-item label="查询条件配置">
-        <FilterConfigEditor v-model="form.filter_config" />
+        <FilterConfigEditor v-model="form.filter_conditions" />
       </el-form-item>
 
       <!-- 排序规则 -->
-      <el-form-item label="排序规则" prop="order_by">
-        <el-input v-model="form.order_by" placeholder="默认：id DESC" />
+      <el-form-item label="排序规则" prop="order_rule">
+        <el-input v-model="form.order_rule" placeholder="默认：id DESC" />
       </el-form-item>
 
       <!-- 默认每页数量 -->
@@ -105,7 +105,7 @@
       <!-- 独立详情字段编辑器（条件显示） -->
       <el-form-item v-if="form.use_detail_fields === 1" label="详情字段配置">
         <FieldConfigEditor
-          v-model="form.detail_field_config"
+          v-model="form.detail_fields"
           :table-name="form.table_name"
         />
       </el-form-item>
@@ -179,14 +179,14 @@ const form = reactive({
   table_name: 'content',
   description: '',
   field_mode: 'whitelist',
-  field_config: '',
-  filter_config: '',
-  order_by: 'id DESC',
+  output_fields: '',
+  filter_conditions: '',
+  order_rule: 'id DESC',
   page_size: 10,
   max_page_size: 100,
   allow_detail: 1,
   use_detail_fields: 0,
-  detail_field_config: '',
+  detail_fields: '',
   enable_cache: 0,
   cache_ttl: 300,
   sort: 0,
@@ -208,14 +208,14 @@ const resetForm = () => {
     table_name: 'content',
     description: '',
     field_mode: 'whitelist',
-    field_config: '',
-    filter_config: '',
-    order_by: 'id DESC',
+    output_fields: '',
+    filter_conditions: '',
+    order_rule: 'id DESC',
     page_size: 10,
     max_page_size: 100,
     allow_detail: 1,
     use_detail_fields: 0,
-    detail_field_config: '',
+    detail_fields: '',
     enable_cache: 0,
     cache_ttl: 300,
     sort: 0,
@@ -236,14 +236,14 @@ const loadDetail = async (id: number) => {
         table_name: data.table_name || 'content',
         description: data.description || '',
         field_mode: data.field_mode || 'whitelist',
-        field_config: data.field_config || '',
-        filter_config: data.filter_config || '',
-        order_by: data.order_by || 'id DESC',
+        output_fields: data.output_fields || '',
+        filter_conditions: data.filter_conditions || '',
+        order_rule: data.order_rule || 'id DESC',
         page_size: data.page_size || 10,
         max_page_size: data.max_page_size || 100,
         allow_detail: data.allow_detail ?? 1,
-        use_detail_fields: data.use_detail_fields ?? 0,
-        detail_field_config: data.detail_field_config || '',
+        use_detail_fields: data.detail_fields ? 1 : 0,
+        detail_fields: data.detail_fields || '',
         enable_cache: data.enable_cache ?? 0,
         cache_ttl: data.cache_ttl ?? 300,
         sort: data.sort ?? 0,
