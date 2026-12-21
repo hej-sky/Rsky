@@ -98,3 +98,7 @@ tool/dev-launcher/logs/
 
 # PHPUnit 结果缓存（测试运行产物，不入库）
 .phpunit.result.cache
+deploy-package/
+
+# 本地运行日志与临时备份补丁（不入库）
+logs/

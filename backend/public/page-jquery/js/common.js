@@ -160,7 +160,7 @@ window.RskyCMS = window.RskyCMS || {};
     buildHeaderHtml: function(container, siteName, activeNav, loggedIn, navTree) {
       var html = '<div class="header-content">';
       html += '<div class="header-left">';
-      html += '<h1 class="logo" onclick="location.href=\'index.html\'">' + siteName + '</h1>';
+      html += '<h1 class="logo" onclick="location.href=\'index.html\'"><img src="/logo.svg" alt="logo" class="logo-img" />' + siteName + '</h1>';
       html += '<span class="mobile-toggle" id="mobileMenuToggle">☰</span>';
       html += '</div>';
       html += '<nav class="nav" id="mainNav">';

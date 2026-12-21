@@ -126,8 +126,8 @@ CREATE TABLE `api_custom_rules`  (
 -- ----------------------------
 -- Records of api_custom_rules
 -- ----------------------------
-INSERT INTO `api_custom_rules` VALUES (1, 'demo', 'rskydemo', 'SELECT value FROM content WHERE id= {{id|1}} ORDER BY id DESC', 0, 300, 1000, 1, 1, '测试接口', '2026-06-02 21:30:19', '2026-06-02 21:30:19');
-INSERT INTO `api_custom_rules` VALUES (2, 'demo（副本）', 'rskydemo-copy', 'SELECT value FROM content WHERE id= {{id|1}} ORDER BY id DESC', 0, 300, 1000, 0, 1, '测试接口', '2026-06-02 21:30:19', '2026-06-02 21:30:19');
+INSERT INTO `api_custom_rules` VALUES (1, 'demo', 'rskydemo', 'SELECT title FROM content WHERE id= {{id|1}} ORDER BY id DESC', 0, 300, 1000, 1, 1, '测试接口', '2026-06-02 21:30:19', '2026-06-02 21:30:19');
+INSERT INTO `api_custom_rules` VALUES (2, 'demo（副本）', 'rskydemo-copy', 'SELECT title FROM content WHERE id= {{id|1}} ORDER BY id DESC', 0, 300, 1000, 0, 1, '测试接口', '2026-06-02 21:30:19', '2026-06-02 21:30:19');
 
 -- ----------------------------
 -- Table structure for api_output_rules

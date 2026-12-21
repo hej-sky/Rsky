@@ -7,12 +7,13 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 .rsky-header-content { max-width: 1200px; margin: 0 auto; padding: 0 20px; min-height: 64px; display: flex; justify-content: space-between; align-items: center; }
 .rsky-header-left { display: flex; align-items: center; gap: 12px; }
 .rsky-mobile-toggle { display: none; color: #fff; cursor: pointer; font-size: 22px; padding: 4px; }
-.rsky-logo { font-size: 24px; font-weight: 700; cursor: pointer; letter-spacing: 1px; color: #fff; text-decoration: none; }
+.rsky-logo { display: inline-flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 700; cursor: pointer; letter-spacing: 1px; color: #fff; text-decoration: none; }
+.rsky-logo-img { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
 .rsky-nav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .rsky-nav-mobile-open { display: flex !important; }
 .rsky-nav-right { display: flex; align-items: center; gap: 4px; margin-left: auto; }
-.rsky-nav a, .rsky-nav span, .rsky-nav-dropdown-link { color: rgba(255,255,255,0.85); text-decoration: none; padding: 8px 14px; border-radius: 6px; font-size: 15px; transition: all 0.2s ease; cursor: pointer; white-space: nowrap; }
-.rsky-nav a:hover, .rsky-nav span:hover, .rsky-nav-dropdown-link:hover { color: #fff; background: rgba(255,255,255,0.15); }
+.rsky-nav a, .rsky-nav .rsky-nav-link, .rsky-nav .rsky-nav-dropdown-link { color: rgba(255,255,255,0.85); text-decoration: none; padding: 8px 14px; border-radius: 6px; font-size: 15px; transition: all 0.2s ease; cursor: pointer; white-space: nowrap; }
+.rsky-nav a:hover, .rsky-nav .rsky-nav-link:hover, .rsky-nav .rsky-nav-dropdown-link:hover { color: #fff; background: rgba(255,255,255,0.15); }
 .rsky-nav-active { color: #fff !important; background: rgba(255,255,255,0.2) !important; font-weight: 500; }
 .rsky-nav-dropdown-link { display: flex; align-items: center; gap: 4px; }
 .rsky-dropdown-link { color: #333; text-decoration: none; display: inline-block; width: 100%; padding: 4px 0; }
@@ -148,7 +149,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
   .rsky-nav { display: none; flex-direction: column; align-items: stretch; padding: 8px 0; gap: 2px; }
   .rsky-nav-mobile-open { display: flex !important; }
   .rsky-nav-right { margin-left: 0; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.15); flex-wrap: wrap; }
-  .rsky-nav a, .rsky-nav span, .rsky-nav-dropdown-link { padding: 10px 12px; border-radius: 8px; font-size: 16px; }
+  .rsky-nav a, .rsky-nav .rsky-nav-link, .rsky-nav .rsky-nav-dropdown-link { padding: 10px 12px; border-radius: 8px; font-size: 16px; }
   .rsky-feedback-list { grid-template-columns: 1fr; }
   .rsky-content-item { flex-direction: column; }
   .rsky-item-thumb { width: 100%; height: 180px; }

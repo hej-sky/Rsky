@@ -103,11 +103,10 @@ Route::any('site/news/detail', '\\app\\index\\controller\\View@newsDetail');
 // 新闻列表
 Route::any('site/news/list', '\\app\\index\\controller\\View@newsList');
 
-// 团队介绍（尝试用不同路径名）
-Route::any('site/about/our-team', function () {
-    $controller = new \app\index\controller\View(app());
-    return $controller->aboutTeam();
-});
+// 团队介绍（控制器内导航与模板表单均指向 site/about/team）
+Route::any('site/about/team', '\\app\\index\\controller\\View@aboutTeam');
+// 兼容旧别名
+Route::any('site/about/our-team', '\\app\\index\\controller\\View@aboutTeam');
 
 // 关于我们（用 $ 确保精确匹配，避免拦截 site/about/members）
 Route::any('site/about$', '\\app\\index\\controller\\View@aboutIndex');

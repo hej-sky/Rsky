@@ -77,7 +77,7 @@ RskyCMS.layout = (function () {
 <header class="rsky-header">\
   <div class="rsky-header-content">\
     <div class="rsky-header-left">\
-      <a href="index.html" class="rsky-logo">{{ siteName }}</a>\
+      <a href="index.html" class="rsky-logo"><img src="/logo.svg" alt="logo" class="rsky-logo-img" />{{ siteName }}</a>\
       <span class="rsky-mobile-toggle" @click="mobileOpen = !mobileOpen">\
         <el-icon v-if="!mobileOpen"><expand /></el-icon>\
         <el-icon v-else><close /></el-icon>\

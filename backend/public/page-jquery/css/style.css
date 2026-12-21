@@ -52,11 +52,21 @@ a {
 
 .logo {
   margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-size: 24px;
   font-weight: 700;
   cursor: pointer;
   letter-spacing: 1px;
   color: #fff;
+}
+.logo-img {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
 }
 
 .nav {

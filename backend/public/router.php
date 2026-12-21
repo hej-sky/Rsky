@@ -29,7 +29,14 @@ $requestUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
 // /site/* 路径必须走 ThinkPHP 路由（模板需要控制器渲染）
 if (strpos($requestUri, '/site') === 0) {
+    // PHP 内置服务器会在存在物理文件时把 SCRIPT_NAME 解析为该文件、剩余部分放入 PATH_INFO。
+    // 例如 /site/about/team 命中 about/index.html 后：SCRIPT_NAME=/site/about/index.html、PATH_INFO=/team，
+    // 导致 ThinkPHP 算出的 pathinfo 变成 site/about/index.html/team 而 404。
+    // 这里统一重置为入口脚本，让 ThinkPHP 直接从 REQUEST_URI 解析真实路径。
+    $_SERVER["SCRIPT_NAME"] = '/index.php';
     $_SERVER["SCRIPT_FILENAME"] = __DIR__ . '/index.php';
+    unset($_SERVER["PATH_INFO"]);
+    $_SERVER["PATH_INFO"] = '';
     require __DIR__ . "/index.php";
     return;
 }
