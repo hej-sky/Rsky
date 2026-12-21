@@ -503,3 +503,55 @@ body::-webkit-scrollbar-thumb:hover { background: #b8bcc8; }
 /* 空状态提示 */
 .rsky-empty { text-align: center; padding: 48px 20px; color: #909399; }
 .rsky-empty .layui-icon { font-size: 44px; color: #d0d3dc; display: block; margin-bottom: 12px; }
+
+/* ==========================================================================
+ * layui 2.13.9 升级适配：默认主色(#16baaa 青绿)统一为主题紫
+ * 2.13 未被旧覆盖段覆盖到的组件在此补齐；
+ * 语义工具类（.layui-bg-green/.layui-font-green 状态徽章等）保留不动
+ * ========================================================================== */
+
+/* 顶部 logo 文字：layui-layout-admin .layui-logo 默认青绿，优先级压过 .admin-logo */
+.layui-layout-admin .layui-logo { color: #fff; }
+
+/* 左侧树形菜单：选中项的青绿背景块改为透明，文字高亮由 a 的主题渐变呈现 */
+.layui-side .layui-nav-tree .layui-this,
+.layui-side .layui-nav-tree .layui-this > a,
+.layui-side .layui-nav-tree .layui-this > a:hover,
+.layui-side .layui-nav-tree .layui-nav-child dd.layui-this,
+.layui-side .layui-nav-tree .layui-nav-child dd.layui-this a { background-color: transparent; }
+
+/* 树形菜单左侧指示条 */
+.layui-side .layui-nav-tree .layui-nav-bar { background: linear-gradient(180deg, #667eea, #764ba2); }
+
+/* 顶部导航/横排导航激活下划线 */
+.layui-nav .layui-this::after,
+.layui-nav-bar { background-color: #667eea; }
+
+/* tab 页签（brief 模式）激活文字 */
+.layui-tab-brief > .layui-tab-title .layui-this { color: #667eea; }
+
+/* 2.13 新版 tabs 组件：激活/hover 文字与下划线 */
+.layui-tabs-header .layui-this,
+.layui-tabs-header li:hover { color: #667eea; }
+.layui-tabs-header .layui-this::after { background-color: #667eea; }
+
+/* 上传拖拽区图标与悬停边框 */
+.layui-upload-drag .layui-icon { color: #667eea; }
+.layui-upload-drag[lay-over] { border-color: #667eea; }
+
+/* 滑杆数字输入按钮 */
+.layui-slider-input-btn i:hover { color: #667eea; }
+
+/* 分页输入框聚焦边框 */
+.layui-laypage input:focus,
+.layui-laypage select:focus { border-color: #667eea; }
+
+/* 日期选择器 molv 主题头/选中态 */
+.laydate-theme-molv .layui-laydate-header { background-color: #667eea; }
+.laydate-theme-molv .layui-this,
+.laydate-theme-molv .layui-this > div { background-color: #667eea; }
+.layui-laydate-linkage.laydate-theme-grid .laydate-selected,
+.layui-laydate-linkage.laydate-theme-grid .laydate-selected:hover { color: #667eea; }
+
+/* tab 页签激活下划线条（2.13 为 ::after 的 border-bottom）：统一为主题紫 */
+.layui-tab-title .layui-this::after { border-bottom: 2px solid #667eea !important; }
