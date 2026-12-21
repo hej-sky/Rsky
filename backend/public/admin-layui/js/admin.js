@@ -178,15 +178,103 @@ layui.define(['element', 'layer'], function(exports) {
       const $menu = $('#sideMenu');
       let html = '';
 
+      /* Element Plus 图标名 → layui 字体图标映射
+       * 菜单数据里的 icon 存的是 Vue 版(admin)使用的 Element Plus 图标名，
+       * layui 版无法直接渲染，需映射为 layui-icon-*；未命中的用通用图标兜底 */
+      const EP_ICON_MAP = {
+        House: 'layui-icon-home',
+        HomeFilled: 'layui-icon-home',
+        Setting: 'layui-icon-set',
+        SetUp: 'layui-icon-set',
+        Tools: 'layui-icon-set',
+        User: 'layui-icon-user',
+        UserFilled: 'layui-icon-username',
+        Avatar: 'layui-icon-username',
+        Grid: 'layui-icon-app',
+        Menu: 'layui-icon-align-left',
+        Navigation: 'layui-icon-location',
+        Location: 'layui-icon-location',
+        Guide: 'layui-icon-location',
+        Document: 'layui-icon-file',
+        Files: 'layui-icon-file',
+        Folder: 'layui-icon-template-1',
+        FolderOpened: 'layui-icon-template-1',
+        Collection: 'layui-icon-template-1',
+        Notebook: 'layui-icon-read',
+        Picture: 'layui-icon-picture',
+        PictureFilled: 'layui-icon-picture',
+        Camera: 'layui-icon-camera',
+        ChatDotRound: 'layui-icon-dialogue',
+        ChatDotSquare: 'layui-icon-dialogue',
+        ChatLineRound: 'layui-icon-dialogue',
+        Message: 'layui-icon-email',
+        Bell: 'layui-icon-notice',
+        Star: 'layui-icon-rate',
+        StarFilled: 'layui-icon-rate-solid',
+        Link: 'layui-icon-link',
+        Connection: 'layui-icon-link',
+        Share: 'layui-icon-share',
+        Goods: 'layui-icon-gift',
+        ShoppingCart: 'layui-icon-cart-simple',
+        ShoppingBag: 'layui-icon-cart',
+        Money: 'layui-icon-rmb',
+        Wallet: 'layui-icon-rmb',
+        CreditCard: 'layui-icon-rmb',
+        DataAnalysis: 'layui-icon-chart',
+        TrendCharts: 'layui-icon-chart',
+        PieChart: 'layui-icon-chart',
+        Histogram: 'layui-icon-chart',
+        Monitor: 'layui-icon-console',
+        Cpu: 'layui-icon-console',
+        Smartphone: 'layui-icon-cellphone',
+        Iphone: 'layui-icon-cellphone',
+        Mobile: 'layui-icon-cellphone',
+        Brush: 'layui-icon-face-smile',
+        Decoration: 'layui-icon-face-smile',
+        Flag: 'layui-icon-flag',
+        Tag: 'layui-icon-tag',
+        PriceTag: 'layui-icon-tag',
+        Timer: 'layui-icon-time',
+        Clock: 'layui-icon-time',
+        Calendar: 'layui-icon-date',
+        Key: 'layui-icon-password',
+        Lock: 'layui-icon-password',
+        Search: 'layui-icon-search',
+        Edit: 'layui-icon-edit',
+        Delete: 'layui-icon-delete',
+        Plus: 'layui-icon-add-1',
+        Refresh: 'layui-icon-refresh',
+        Download: 'layui-icon-download',
+        Upload: 'layui-icon-upload-drag',
+        Cloudy: 'layui-icon-cloud',
+        Sunny: 'layui-icon-light',
+        Moon: 'layui-icon-moon',
+        View: 'layui-icon-eye',
+        Component: 'layui-icon-component',
+        Box: 'layui-icon-component',
+        Suitcase: 'layui-icon-template-1',
+        OfficeBuilding: 'layui-icon-template-1',
+        School: 'layui-icon-template-1',
+        List: 'layui-icon-list',
+        Tickets: 'layui-icon-list',
+        Sort: 'layui-icon-sort',
+        Filter: 'layui-icon-component',
+        AlarmClock: 'layui-icon-notice',
+        WarnTriangleFilled: 'layui-icon-tips',
+        QuestionFilled: 'layui-icon-help'
+      };
+      const resolveIcon = function(iconClass) {
+        if (!iconClass) return 'layui-icon-file';
+        if (iconClass.indexOf('layui-icon') === 0) return iconClass;
+        return EP_ICON_MAP[iconClass] || 'layui-icon-app';
+      };
+
       function buildMenu(items, level) {
         let result = '';
         items.forEach(function(item) {
           const hasChildren = item.children && item.children.length > 0;
-          const iconClass = item.icon || 'layui-icon-file';
-          const isIconFont = iconClass.indexOf('layui-icon') === 0;
-          const iconHtml = isIconFont 
-            ? '<i class="layui-icon ' + iconClass + '"></i>' 
-            : '<i class="' + iconClass + '"></i>';
+          const iconClass = resolveIcon(item.icon);
+          const iconHtml = '<i class="layui-icon ' + iconClass + '"></i>';
 
           if (hasChildren) {
             result += '<li class="layui-nav-item">';
@@ -298,12 +386,14 @@ layui.define(['element', 'layer'], function(exports) {
      */
     syncMenuActive(id) {
       const $menu = $('#sideMenu');
+      /* 全部重置：选中态 + 展开态（手风琴收缩，避免残留“已选中”视觉） */
       $menu.find('.layui-this').removeClass('layui-this');
+      $menu.find('.layui-nav-itemed').removeClass('layui-nav-itemed');
       if (!id || id === 'dashboard') return;
       const $link = $menu.find('a[data-path="' + id + '"]').first();
       if (!$link.length) return;
       $link.closest('dd, li').addClass('layui-this');
-      /* 展开祖先菜单组 */
+      /* 仅展开当前页所在组 */
       $link.parents('li.layui-nav-item, dd.layui-nav-item').addClass('layui-nav-itemed');
     },
 

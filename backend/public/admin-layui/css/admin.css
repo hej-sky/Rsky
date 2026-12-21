@@ -448,12 +448,13 @@
 .layui-side .layui-nav .layui-nav-child dd a { margin: 2px 8px; border-radius: 6px; }
 .layui-side .layui-nav .layui-nav-item a { height: 44px; line-height: 44px; }
 .layui-side .layui-nav .layui-nav-child dd a { height: 40px; line-height: 40px; }
-.layui-side .layui-nav .layui-this a,
-.layui-side .layui-nav .layui-nav-itemed > a {
+.layui-side .layui-nav .layui-this a {
   background: var(--rs-gradient) !important;
   color: #fff !important;
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
 }
+/* 展开的父级菜单只做轻提示，不用选中态紫渐变（避免误认为当前页） */
+.layui-side .layui-nav .layui-nav-itemed > a { color: #fff !important; }
 .layui-side .layui-nav-bar, .layui-side .layui-nav-more { display: none; }
 
 /* ---------- 搜索栏 / 容器 ---------- */
@@ -893,3 +894,31 @@ html.admin-dark #adminSearchInput { background: #1e222b; border-color: rgba(255,
 
 /* 顶栏工具按钮不使用 layui 默认的下滑指示条（对齐 Vue 版：hover 用背景色反馈） */
 .layui-layout-admin .layui-header .layui-nav-bar { display: none; }
+
+/* ==========================================================================
+ * 布局尺寸统一与折叠态完整适配
+ * layui 2.13 默认宽度 200px，项目侧栏为 220px；折叠时需整组联动（logo/按钮区/内容区）
+ * ========================================================================== */
+
+/* 正常态：统一 220px（logo、侧栏、顶栏左侧起点、内容区左缘） */
+.layui-layout-admin .layui-side { width: 220px !important; }
+.layui-layout-admin .layui-logo { width: 220px !important; }
+.layui-header .layui-layout-left { left: 220px !important; }
+
+/* 折叠态：整组联动到 60px */
+body.layui-side-shrink .layui-layout-admin .layui-side { width: 60px !important; }
+body.layui-side-shrink .layui-layout-admin .layui-logo { width: 60px !important; }
+body.layui-side-shrink .layui-header .layui-layout-left { left: 60px !important; }
+body.layui-side-shrink .layui-body { left: 60px !important; }
+
+/* 折叠态 logo：只留图标居中 */
+body.layui-side-shrink .layui-layout-admin .layui-logo .logo-text { display: none; }
+body.layui-side-shrink .layui-layout-admin .layui-logo .logo-icon { width: 30px; height: 30px; margin-right: 0; }
+
+/* 折叠态一级菜单：图标居中（文字已隐藏） */
+body.layui-side-shrink .layui-side .layui-nav .layui-nav-item > a { padding: 0; text-align: center; }
+
+/* 菜单树内部层与侧栏宽度同步（layui 2.13 写死 side-scroll 220 / nav-tree 200） */
+.layui-side .layui-nav.layui-nav-tree { width: 220px !important; }
+body.layui-side-shrink .layui-side .layui-side-scroll { width: 60px !important; }
+body.layui-side-shrink .layui-side .layui-nav.layui-nav-tree { width: 60px !important; }
