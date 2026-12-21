@@ -1,26 +1,86 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>标签模块配置 - RskyCMS</title>
+  <title>标签管理模块配置 - RskyCMS</title>
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
 </head>
 <body>
+  <!--
+    页面说明：标签管理模块配置页
+    功能描述：编辑模块基础信息（名称/描述/作者/图标/排序）与前台覆盖项（前端域名/详情页路径）。
+    数据对接（与 Vue 版一致）：
+      - GET  /tag/getConfig  → 读取 module.json：模块信息取 data 顶层，配置覆盖项取 data.config
+      - POST /tag/saveConfig → 提交 { name, description, author, icon, sort, frontend_domain, detail_path }
+    覆盖项说明：前端域名留空时走「系统配置 → 前端访问」的全局 frontend_domain。
+  -->
   <div class="page-container">
     <div class="layui-card">
-      <div class="layui-card-header">标签模块配置</div>
+      <div class="layui-card-header">标签管理模块配置</div>
       <div class="layui-card-body">
-        <!-- 配置表单：字段由后端接口动态返回，根据类型渲染不同控件 -->
-        <form class="layui-form" lay-filter="configForm" style="padding: 20px; max-width: 700px;">
-          <!-- 动态配置项将在此处渲染 -->
-          <div id="configFields"></div>
+        <div id="loadingTip" style="padding: 40px 0; text-align: center; color: #909399;">
+          <i class="layui-icon layui-icon-loading layui-anim layui-anim-rotate layui-anim-loop" style="font-size: 30px;"></i>
+          <p style="margin-top: 10px;">正在加载配置...</p>
+        </div>
+
+        <form class="layui-form" lay-filter="configForm" style="display:none; padding: 20px; max-width: 720px;">
+          <!-- 模块信息 -->
+          <div class="layui-form-item">
+            <label class="layui-form-label">模块名称</label>
+            <div class="layui-input-block">
+              <input type="text" name="name" value="" autocomplete="off" class="layui-input" lay-verify="required">
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">模块描述</label>
+            <div class="layui-input-block">
+              <textarea name="description" placeholder="模块功能描述" class="layui-textarea"></textarea>
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">作者</label>
+            <div class="layui-input-block">
+              <input type="text" name="author" value="" autocomplete="off" class="layui-input">
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">图标</label>
+            <div class="layui-input-block">
+              <input type="text" name="icon" value="" placeholder="Element Plus 图标名，如 Document" autocomplete="off" class="layui-input">
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">排序</label>
+            <div class="layui-input-block">
+              <input type="number" name="sort" value="0" autocomplete="off" class="layui-input" style="max-width: 200px;">
+            </div>
+          </div>
+
+          <!-- 前台覆盖项 -->
+          <div class="layui-form-item" style="margin-top: 24px;">
+            <label class="layui-form-label" style="font-weight: bold; padding-left: 0; width: 100%;">前台访问覆盖项</label>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">前端域名</label>
+            <div class="layui-input-block">
+              <input type="text" name="frontend_domain" value="" placeholder="留空使用全局配置，如 https://cms.example.com" autocomplete="off" class="layui-input">
+              <div class="layui-form-mid layui-word-aux" style="margin-left: 10px;">留空时使用「系统配置 → 前端访问」中的全局域名</div>
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">详情页路径</label>
+            <div class="layui-input-block">
+              <input type="text" name="detail_path" value="" placeholder="详情页 URL 前缀，如 /page/show/" autocomplete="off" class="layui-input">
+            </div>
+          </div>
+
           <div class="layui-form-item" style="margin-top: 30px;">
             <div class="layui-input-block">
               <button class="layui-btn" lay-submit lay-filter="configSubmit"><i class="layui-icon layui-icon-ok"></i> 保存配置</button>
-              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+              <button type="button" class="layui-btn layui-btn-primary" id="resetBtn"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
             </div>
           </div>
         </form>
@@ -39,105 +99,60 @@
       const $ = layui.$;
       const { request } = RskyCMSAdmin;
 
-      /**
-       * 保存原始配置数据，用于重置表单时恢复
-       * @type {object}
-       */
-      let originalConfig = {};
+      /* 服务器上的原始配置，用于重置 */
+      let original = null;
 
-      /**
-       * 加载标签模块配置
-       * 接口：GET /tag/getConfig
-       * 返回格式示例：{ code: 0, data: [ { key, label, type, value, options } ] }
-       * type 类型：boolean(开关), number(数字输入), string(文本输入), select(下拉选择)
-       */
+      function applyForm(data) {
+        const f = form.val('configForm', {
+          name: (data.name || '标签管理'),
+          description: (data.description || ''),
+          author: (data.author || ''),
+          icon: (data.icon || ''),
+          sort: (data.sort || 0),
+          frontend_domain: (data.config && data.config.frontend_domain) || '',
+          detail_path: (data.config && data.config.detail_path) || ''
+        });
+        form.render(null, 'configForm');
+      }
+
       function loadConfig() {
         request.get('/tag/getConfig').then(function(res) {
-          const fields = res.data || [];
-          originalConfig = {};
-          const container = $('#configFields');
-          container.empty();
-
-          fields.forEach(function(field) {
-            /* 缓存原始值 */
-            originalConfig[field.key] = field.value;
-
-            let html = '<div class="layui-form-item">';
-            html += '<label class="layui-form-label">' + field.label + '</label>';
-            html += '<div class="layui-input-block">';
-
-            /* 根据字段类型渲染不同的表单控件 */
-            switch (field.type) {
-              case 'boolean':
-                /* 布尔类型：渲染为开关控件 */
-                html += '<input type="checkbox" name="' + field.key + '" lay-skin="switch" lay-text="是|否" value="1"' + (field.value ? ' checked' : '') + '>';
-                break;
-              case 'number':
-                /* 数字类型：渲染为数字输入框 */
-                html += '<input type="number" name="' + field.key + '" value="' + (field.value !== undefined ? field.value : '') + '" placeholder="请输入' + field.label + '" autocomplete="off" class="layui-input">';
-                break;
-              case 'select':
-                /* 下拉选择类型：渲染为 select 控件 */
-                html += '<select name="' + field.key + '">';
-                if (field.options && Array.isArray(field.options)) {
-                  field.options.forEach(function(opt) {
-                    const optValue = typeof opt === 'object' ? opt.value : opt;
-                    const optLabel = typeof opt === 'object' ? opt.label : opt;
-                    html += '<option value="' + optValue + '"' + (field.value == optValue ? ' selected' : '') + '>' + optLabel + '</option>';
-                  });
-                }
-                html += '</select>';
-                break;
-              case 'string':
-              default:
-                /* 字符串类型（默认）：渲染为文本输入框 */
-                html += '<input type="text" name="' + field.key + '" value="' + (field.value !== undefined ? field.value : '') + '" placeholder="请输入' + field.label + '" autocomplete="off" class="layui-input">';
-                break;
-            }
-
-            /* 如果有描述说明，显示在控件下方 */
-            if (field.description) {
-              html += '<div class="layui-form-mid layui-word-aux" style="margin-left: 0; padding-top: 5px;">' + field.description + '</div>';
-            }
-
-            html += '</div></div>';
-            container.append(html);
-          });
-
-          /* 重新渲染表单控件（select、switch 等） */
-          form.render(null, 'configForm');
+          original = res.data || {};
+          applyForm(original);
+          document.getElementById('loadingTip').style.display = 'none';
+          document.querySelector('form[lay-filter="configForm"]').style.display = 'block';
         }).catch(function(err) {
-          layer.msg(err.message || '加载配置失败', { icon: 2 });
+          document.getElementById('loadingTip').innerHTML =
+            '<i class="layui-icon layui-icon-close" style="font-size: 30px; color: #F56C6C;"></i>' +
+            '<p style="margin-top: 10px; color: #F56C6C;">加载配置失败：' + (err.message || '未知错误') + '</p>';
         });
       }
 
-      /**
-       * 保存标签模块配置
-       * 接口：POST /tag/saveConfig
-       * 将表单数据收集后提交到后端
-       */
+      /* 保存：提交模块信息 + 覆盖项（后端写回 module.json） */
       form.on('submit(configSubmit)', function(data) {
         const field = data.field;
-
-        /* 遍历原始配置，处理 switch 控件的值转换 */
-        Object.keys(originalConfig).forEach(function(key) {
-          if (typeof originalConfig[key] === 'boolean') {
-            /* switch 控件：选中时值为 "on"，未选中时字段不存在 */
-            field[key] = field[key] === 'on' ? true : false;
-          }
-        });
-
+        field.sort = parseInt(field.sort, 10) || 0;
         request.post('/tag/saveConfig', field).then(function(res) {
-          layer.msg('配置保存成功', { icon: 1 });
-          /* 保存后重新加载配置，确保页面数据与后端一致 */
-          loadConfig();
+          if (res.code === 200 || res.code === 0) {
+            layer.msg('配置保存成功', { icon: 1 });
+            original = JSON.parse(JSON.stringify(field));
+            original.config = { frontend_domain: field.frontend_domain, detail_path: field.detail_path };
+          } else {
+            layer.msg(res.message || '保存失败', { icon: 2 });
+          }
         }).catch(function(err) {
           layer.msg(err.message || '保存失败', { icon: 2 });
         });
         return false;
       });
 
-      /* 页面加载时获取配置数据 */
+      /* 重置：按服务器数据恢复表单 */
+      document.getElementById('resetBtn').addEventListener('click', function() {
+        if (original) applyForm(original);
+        form.render(null, 'configForm');
+        layer.msg('已恢复为服务器配置', { icon: 1, time: 800 });
+      });
+
       loadConfig();
     });
   </script>
