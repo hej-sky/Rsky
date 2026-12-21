@@ -27,7 +27,7 @@ class NavController extends BaseController
             $query->where('display', $status);
         }
 
-        $data = $this->paginate($query, $page, $limit);
+        $data = $this->paginateQuery($query, (int) $page, (int) $limit);
         return $this->success($data);
     }
 

@@ -46,9 +46,9 @@
     </div>
   </script>
 
-  <!-- 状态列模板：根据 status 字段显示不同颜色的徽章 -->
+  <!-- 状态列模板：根据 display 字段显示不同颜色的徽章 -->
   <script type="text/html" id="statusTpl">
-    {{# if(d.status === 1){ }}
+    {{# if(d.display === 1){ }}
       <span class="layui-badge layui-bg-green">启用</span>
     {{# } else { }}
       <span class="layui-badge">禁用</span>
@@ -71,15 +71,15 @@
       <div class="layui-form-item">
         <label class="layui-form-label">栏目名称<span style="color: red;">*</span></label>
         <div class="layui-input-block">
-          <input type="text" name="name" lay-verify="required" placeholder="请输入栏目名称" autocomplete="off" class="layui-input">
+          <input type="text" name="catname" lay-verify="required" placeholder="请输入栏目名称" autocomplete="off" class="layui-input">
         </div>
       </div>
 
-      <!-- 栏目路径：必填项，前台访问的URL路径，如 /about、/products -->
+      <!-- 链接：栏目对应的前台访问URL路径，如 /about、/products -->
       <div class="layui-form-item">
-        <label class="layui-form-label">栏目路径<span style="color: red;">*</span></label>
+        <label class="layui-form-label">链接<span style="color: red;">*</span></label>
         <div class="layui-input-block">
-          <input type="text" name="path" lay-verify="required" placeholder="请输入栏目路径，如 /about" autocomplete="off" class="layui-input">
+          <input type="text" name="pclink" lay-verify="required" placeholder="请输入链接，如 /about" autocomplete="off" class="layui-input">
         </div>
       </div>
 
@@ -87,7 +87,7 @@
       <div class="layui-form-item">
         <label class="layui-form-label">上级栏目</label>
         <div class="layui-input-block">
-          <select name="parent_id" lay-filter="parentIdSelect">
+          <select name="parentid" lay-filter="parentIdSelect">
             <option value="0">无（顶级栏目）</option>
           </select>
         </div>
@@ -97,7 +97,7 @@
       <div class="layui-form-item">
         <label class="layui-form-label">排序</label>
         <div class="layui-input-block">
-          <input type="number" name="sort" value="0" placeholder="数值越小越靠前" autocomplete="off" class="layui-input">
+          <input type="number" name="listorder" value="0" placeholder="数值越小越靠前" autocomplete="off" class="layui-input">
         </div>
       </div>
 
@@ -105,7 +105,7 @@
       <div class="layui-form-item">
         <label class="layui-form-label">状态</label>
         <div class="layui-input-block">
-          <input type="checkbox" name="status" lay-skin="switch" lay-text="启用|禁用" value="1" checked>
+          <input type="checkbox" name="display" lay-skin="switch" lay-text="启用|禁用" value="1" checked>
         </div>
       </div>
 
@@ -166,17 +166,17 @@
         },
         cols: [[
           { type: 'checkbox', fixed: 'left' },
-          { field: 'id', title: 'ID', width: 80, sort: true },
-          { field: 'name', title: '栏目名称', minWidth: 160 },
-          { field: 'path', title: '栏目路径', width: 180 },
-          { field: 'parent_id', title: '上级栏目', width: 120, templet: function(d) {
-            /* 根据 parent_id 查找上级栏目名称，0 表示顶级栏目 */
-            if (d.parent_id === 0 || !d.parent_id) return '<span style="color:#909399;">顶级栏目</span>';
-            const parent = navAllList.find(function(item) { return item.id === d.parent_id; });
-            return parent ? parent.name : d.parent_id;
+          { field: 'catid', title: 'ID', width: 80, sort: true },
+          { field: 'catname', title: '栏目名称', minWidth: 160 },
+          { field: 'pclink', title: '链接', width: 180 },
+          { field: 'parentid', title: '上级栏目', width: 120, templet: function(d) {
+            /* 根据 parentid 查找上级栏目名称，0 表示顶级栏目 */
+            if (d.parentid === 0 || !d.parentid) return '<span style="color:#909399;">顶级栏目</span>';
+            const parent = navAllList.find(function(item) { return item.catid === d.parentid; });
+            return parent ? parent.catname : d.parentid;
           }},
-          { field: 'sort', title: '排序', width: 100, sort: true },
-          { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
+          { field: 'listorder', title: '排序', width: 100, sort: true },
+          { field: 'display', title: '状态', width: 100, templet: '#statusTpl' },
           { title: '操作', width: 150, fixed: 'right', toolbar: '#operateTpl' }
         ]]
       });
@@ -226,13 +226,13 @@
         if (obj.event === 'edit') {
           openForm('编辑栏目', data);
         } else if (obj.event === 'del') {
-          layer.confirm('确定要删除栏目「' + data.name + '」吗？删除后不可恢复。', { icon: 3, title: '提示' }, function(index) {
+          layer.confirm('确定要删除栏目「' + data.catname + '」吗？删除后不可恢复。', { icon: 3, title: '提示' }, function(index) {
             /**
              * 删除栏目
              * API接口：POST /nav/delete/:id
              * 路径参数：id（栏目ID）
              */
-            request.post('/nav/delete/' + data.id).then(function(res) {
+            request.post('/nav/delete/' + data.catid).then(function(res) {
               layer.msg('删除成功', { icon: 1 });
               obj.del();
               /* 重新加载全部栏目数据，保持下拉选项同步 */
@@ -266,25 +266,25 @@
             form.render(null, 'navForm');
 
             /* 动态填充上级栏目下拉选项 */
-            const $select = layero.find('select[name="parent_id"]');
+            const $select = layero.find('select[name="parentid"]');
             /* 清除旧选项，保留默认的"无"选项 */
             $select.find('option:not(:first)').remove();
             /* 遍历全部栏目数据，生成下拉选项 */
             navAllList.forEach(function(item) {
               /* 编辑时排除自身，避免将栏目设为自己的子栏目 */
-              if (data && item.id === data.id) return;
-              $select.append('<option value="' + item.id + '">' + item.name + '</option>');
+              if (data && item.catid === data.catid) return;
+              $select.append('<option value="' + item.catid + '">' + item.catname + '</option>');
             });
 
             /* 编辑模式：回填表单数据 */
             if (data) {
               form.val('navForm', {
-                id: data.id,
-                name: data.name,
-                path: data.path,
-                parent_id: data.parent_id || 0,
-                sort: data.sort,
-                status: data.status === 1 ? true : false
+                id: data.catid,
+                catname: data.catname,
+                pclink: data.pclink,
+                parentid: data.parentid || 0,
+                listorder: data.listorder,
+                display: data.display === 1 ? true : false
               });
             }
 
@@ -299,16 +299,16 @@
        * 根据是否存在 id 判断是新增还是编辑操作
        * 新增 API：POST /nav/add
        * 编辑 API：POST /nav/edit/:id
-       * 提交字段：name, path, parent_id, sort, status
+       * 提交字段：catname, pclink, parentid, listorder, display
        */
       form.on('submit(formSubmit)', function(data) {
         const field = data.field;
         /* switch 组件：on 转为 1，否则为 0 */
-        field.status = field.status === 'on' ? 1 : 0;
-        /* parent_id 转为数字类型 */
-        field.parent_id = parseInt(field.parent_id) || 0;
-        /* sort 转为数字类型 */
-        field.sort = parseInt(field.sort) || 0;
+        field.display = field.display === 'on' ? 1 : 0;
+        /* parentid 转为数字类型 */
+        field.parentid = parseInt(field.parentid) || 0;
+        /* listorder 转为数字类型 */
+        field.listorder = parseInt(field.listorder) || 0;
 
         if (field.id) {
           /* 编辑模式：调用编辑接口 */
