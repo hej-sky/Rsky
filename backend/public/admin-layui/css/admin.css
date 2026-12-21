@@ -638,3 +638,258 @@ body::-webkit-scrollbar-thumb:hover { background: #b8bcc8; }
 /* ---------- H. 面包屑与搜索区 ---------- */
 .layui-breadcrumb a { color: #667eea; }
 .layui-form-item .layui-form-label { color: #606266; }
+
+/* ==========================================================================
+ * 顶栏工具组 + 面包屑（对齐 Vue 版 /admin/ 后台功能）
+ * ========================================================================== */
+
+/* 顶栏右侧工具按钮：紧凑图标按钮，hover 浅紫底 */
+.layui-layout-admin .layui-header .layui-layout-right .layui-nav-item > a {
+  padding: 0 10px;
+  color: #4b5261;
+}
+.layui-layout-admin .layui-header .layui-nav .layui-nav-item a .layui-icon { font-size: 16px; vertical-align: middle; }
+.layui-layout-admin .layui-header .layui-layout-right .layui-nav-item > a:hover { background: rgba(102, 126, 234, 0.08); }
+.hide-on-narrow { display: inline; }
+@media (max-width: 1200px) {
+  .hide-on-narrow { display: none; }
+}
+
+/* 面包屑（图二样式：首页 / 系统管理 / 当前页） */
+.admin-breadcrumb-item { cursor: default; }
+.admin-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 6px;
+  font-size: 14px;
+  color: #6b7280;
+  background: transparent !important;
+  cursor: default;
+}
+.admin-breadcrumb a { color: #4b5261; }
+.admin-breadcrumb a:hover { color: #667eea; }
+.admin-breadcrumb .admin-bc-sep { color: #c0c4cc; padding: 0 2px; }
+.admin-breadcrumb cite { color: #667eea; font-style: normal; font-weight: 500; }
+
+/* 面包屑容器不需要 nav 项的 padding/hover */
+.layui-layout-admin .layui-header .layui-nav .admin-breadcrumb-item > a,
+.layui-layout-admin .layui-header .layui-nav .admin-breadcrumb-item { padding: 0; }
+.layui-layout-admin .layui-header .layui-nav .admin-breadcrumb-item:hover { background: transparent; }
+
+/* ---------- 页签栏“更多”管理下拉 ---------- */
+.admin-tab-extra {
+  position: absolute;
+  right: 12px;
+  top: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  z-index: 20;
+}
+.admin-tab-extra > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #6b7280;
+  cursor: pointer;
+  user-select: none;
+}
+.admin-tab-extra > a:hover { color: #667eea; background: rgba(102, 126, 234, 0.08); }
+.admin-tab-extra .layui-icon-down { font-size: 12px; }
+
+.admin-tab-more-menu {
+  position: absolute;
+  right: 0;
+  top: 34px;
+  min-width: 150px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0, 21, 41, 0.16);
+  border: 1px solid #eceef2;
+  padding: 6px;
+  z-index: 9999;
+}
+.admin-tab-more-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #4b5261;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.admin-tab-more-item:hover { background: rgba(102, 126, 234, 0.08); color: #667eea; }
+.admin-tab-more-item .layui-icon { font-size: 14px; color: #909399; }
+.admin-tab-more-item:hover .layui-icon { color: #667eea; }
+
+/* 首页页签常驻：隐藏其关闭按钮（与“更多→关闭全部”配合，始终保留仪表盘） */
+.layui-tab-title > li[lay-id="dashboard"] .layui-tab-close { display: none; }
+
+/* ---------- 偏好设置弹层 ---------- */
+.admin-settings-panel { padding: 18px 22px; }
+.admin-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  font-size: 14px;
+  color: #4b5261;
+}
+.admin-settings-tip { margin-top: 10px; font-size: 12px; color: #9ca3af; }
+
+/* ---------- 菜单搜索弹层 ---------- */
+.admin-search-panel { padding: 14px; }
+.admin-search-list {
+  margin-top: 10px;
+  max-height: 380px;
+  overflow-y: auto;
+}
+.admin-search-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  font-size: 13px;
+  color: #4b5261;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.admin-search-item:hover { background: rgba(102, 126, 234, 0.08); color: #667eea; }
+.admin-search-item .layui-icon { font-size: 12px; color: #c0c4cc; }
+.admin-search-empty { padding: 28px 0; text-align: center; color: #9ca3af; font-size: 13px; }
+
+/* ==========================================================================
+ * 暗色模式
+ * 框架：html.admin-dark / body.admin-dark
+ * iframe 内容页：[data-theme="dark"]（由页面头部内联脚本按 localStorage 自动应用）
+ * ========================================================================== */
+
+/* ---------- 框架暗色 ---------- */
+html.admin-dark .layui-header,
+body.admin-dark .layui-header {
+  background: #1f2430;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+html.admin-dark .layui-layout-admin .layui-header .layui-nav .layui-nav-item a,
+html.admin-dark .admin-breadcrumb a,
+html.admin-dark .admin-breadcrumb { color: #aeb4c2; }
+html.admin-dark .layui-layout-admin .layui-header .layui-nav .layui-nav-item a:hover { background: rgba(255, 255, 255, 0.06); }
+html.admin-dark .layui-layout-admin .layui-header .layui-nav .layui-nav-child {
+  background: #262b38;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+html.admin-dark .layui-layout-admin .layui-header .layui-nav .layui-nav-child dd a { color: #cfd3dc; }
+html.admin-dark .layui-layout-admin .layui-header .layui-nav .layui-nav-child dd a:hover { background: rgba(102, 126, 234, 0.15); color: #8fa0ff; }
+html.admin-dark .admin-breadcrumb cite { color: #8fa0ff; }
+html.admin-dark .admin-breadcrumb .admin-bc-sep { color: #4a5060; }
+html.admin-dark .layui-body { background: #14161c; }
+html.admin-dark .layui-tab-title { background: transparent; border-bottom-color: rgba(255, 255, 255, 0.08); }
+html.admin-dark .layui-tab-title > li { color: #9ca3af; }
+html.admin-dark .layui-tab-title > li.layui-this { color: #e5e7eb; background: rgba(102, 126, 234, 0.14); }
+html.admin-dark .layui-tab-title > li .layui-tab-close:hover { background: rgba(255, 255, 255, 0.1); color: #ff5722; }
+html.admin-dark .admin-tab-extra > a { color: #9ca3af; }
+html.admin-dark .admin-tab-extra > a:hover { color: #8fa0ff; background: rgba(102, 126, 234, 0.15); }
+html.admin-dark .admin-tab-more-menu { background: #262b38; border-color: rgba(255, 255, 255, 0.08); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); }
+html.admin-dark .admin-tab-more-item { color: #cfd3dc; }
+html.admin-dark .admin-tab-more-item:hover { background: rgba(102, 126, 234, 0.15); color: #8fa0ff; }
+html.admin-dark .admin-tab-more-item .layui-icon { color: #6b7280; }
+html.admin-dark .admin-settings-panel { color: #cfd3dc; }
+html.admin-dark .admin-settings-row { color: #cfd3dc; border-bottom: 1px solid rgba(255,255,255,.06); }
+html.admin-dark .admin-settings-tip { color: #6b7280; }
+html.admin-dark .layui-layer { background: #262b38 !important; color: #cfd3dc !important; }
+html.admin-dark .layui-layer-title { background: #1f2430 !important; color: #e5e7eb !important; border-bottom-color: rgba(255,255,255,.08) !important; }
+html.admin-dark .layui-layer-btn a { background: #333a48; color: #cfd3dc; border-color: transparent; }
+html.admin-dark .layui-layer-btn .layui-layer-btn0 { background: #667eea !important; color: #fff; }
+html.admin-dark .admin-search-panel { background: transparent; }
+html.admin-dark .admin-search-item { color: #cfd3dc; }
+html.admin-dark .admin-search-item:hover { background: rgba(102, 126, 234, 0.15); color: #8fa0ff; }
+html.admin-dark .admin-search-empty { color: #6b7280; }
+html.admin-dark #adminSearchInput { background: #1e222b; border-color: rgba(255,255,255,.1); color: #e5e7eb; }
+
+/* ---------- iframe 内容页暗色（[data-theme="dark"]） ---------- */
+[data-theme="dark"] body,
+[data-theme="dark"] .page-container { background: #14161c; color: #cfd3dc; }
+[data-theme="dark"] .layui-card {
+  background: #1e222b;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  color: #cfd3dc;
+}
+[data-theme="dark"] .layui-card-header { color: #e5e7eb; border-bottom-color: rgba(255, 255, 255, 0.08); }
+[data-theme="dark"] .layui-table-view,
+[data-theme="dark"] .layui-table { background: #1e222b; color: #cfd3dc; }
+[data-theme="dark"] .layui-table thead tr,
+[data-theme="dark"] .layui-table th,
+[data-theme="dark"] .layui-table-header,
+[data-theme="dark"] .layui-table-view .layui-table-header,
+[data-theme="dark"] .layui-table-box .layui-table-header { background: #232733; color: #aeb4c2; }
+[data-theme="dark"] .layui-table tbody tr:hover,
+[data-theme="dark"] .layui-table-hover,
+[data-theme="dark"] .layui-table-view .layui-table-body .layui-none,
+[data-theme="dark"] .layui-table tr { background: transparent; color: #cfd3dc; }
+[data-theme="dark"] .layui-table tbody tr:hover
+
+[data-theme="dark"] .layui-table tbody tr:hover > td { background: rgba(102, 126, 234, 0.10); }
+[data-theme="dark"] .layui-table td,
+[data-theme="dark"] .layui-table th { border-color: rgba(255, 255, 255, 0.07); }
+[data-theme="dark"] .layui-table-page,
+[data-theme="dark"] .layui-table-view .layui-table-page { background: #1e222b; border-color: rgba(255, 255, 255, 0.07); }
+[data-theme="dark"] .layui-laypage a,
+[data-theme="dark"] .layui-laypage button,
+[data-theme="dark"] .layui-laypage span { color: #aeb4c2; background: #232733 !important; border-color: rgba(255, 255, 255, 0.08); }
+[data-theme="dark"] .layui-input,
+[data-theme="dark"] .layui-select,
+[data-theme="dark"] .layui-textarea {
+  background: #232733;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e5e7eb;
+}
+[data-theme="dark"] .layui-input::placeholder,
+[data-theme="dark"] .layui-textarea::placeholder { color: #6b7280; }
+[data-theme="dark"] .layui-form-select dl,
+[data-theme="dark"] .layui-anim.layui-anim-upbit {
+  background: #262b38;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+[data-theme="dark"] .layui-form-select dl dd { color: #cfd3dc; }
+[data-theme="dark"] .layui-form-select dl dd:hover { background: rgba(102, 126, 234, 0.15); color: #8fa0ff; }
+[data-theme="dark"] .layui-form-select dl dd.layui-this { background: rgba(102, 126, 234, 0.25); color: #fff; }
+[data-theme="dark"] .layui-btn-primary { background: #232733; border-color: rgba(255, 255, 255, 0.12); color: #cfd3dc; }
+[data-theme="dark"] .layui-btn-primary:hover { border-color: #667eea; color: #8fa0ff; }
+[data-theme="dark"] .layui-form-label,
+[data-theme="dark"] .layui-form-mid,
+[data-theme="dark"] .layui-quote,
+[data-theme="dark"] .layui-badge-rim { color: #aeb4c2; }
+[data-theme="dark"] .layui-tab-title { border-bottom-color: rgba(255, 255, 255, 0.08); }
+[data-theme="dark"] .layui-tab-title > li { color: #9ca3af; }
+[data-theme="dark"] .layui-tab-title > li.layui-this { color: #8fa0ff; }
+[data-theme="dark"] .layui-layer { background: #262b38 !important; color: #cfd3dc !important; }
+[data-theme="dark"] .layui-layer-title { background: #1f2430 !important; color: #e5e7eb !important; border-bottom-color: rgba(255, 255, 255, 0.08) !important; }
+[data-theme="dark"] .layui-layer-content { color: #cfd3dc; }
+[data-theme="dark"] .layui-layer-btn a { background: #333a48; color: #cfd3dc; border-color: transparent; }
+[data-theme="dark"] .layui-layer-btn .layui-layer-btn0 { background: #667eea !important; color: #fff; }
+[data-theme="dark"] .layui-form-checked > div,
+[data-theme="dark"] .layui-form-checked[lay-skin=primary] > i { background-color: #667eea !important; border-color: #667eea !important; }
+[data-theme="dark"] .layui-form-onswitch { background-color: #667eea !important; border-color: #667eea !important; }
+[data-theme="dark"] .layui-laydate,
+[data-theme="dark"] .layui-laydate-content { background: #262b38; color: #cfd3dc; }
+[data-theme="dark"] .layui-laydate-content td,
+[data-theme="dark"] .layui-laydate-content th,
+[data-theme="dark"] .laydate-day-prev,
+[data-theme="dark"] .laydate-day-next { color: #6b7280; }
+[data-theme="dark"] .layui-laydate-header,
+[data-theme="dark"] .laydate-footer { background: #1f2430; color: #cfd3dc; }
+[data-theme="dark"] .layui-laydate td.layui-this,
+[data-theme="dark"] .layui-laydate .laydate-btns-primary { background: #667eea !important; color: #fff !important; }
+[data-theme="dark"] .rsky-empty { color: #6b7280; }
+[data-theme="dark"] .rsky-empty .layui-icon { color: #4a5060; }
+
+/* 顶栏工具按钮不使用 layui 默认的下滑指示条（对齐 Vue 版：hover 用背景色反馈） */
+.layui-layout-admin .layui-header .layui-nav-bar { display: none; }

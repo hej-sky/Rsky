@@ -239,48 +239,231 @@ layui.define(['element', 'layer'], function(exports) {
       if (exists) {
         element.tabChange('adminTab', id);
         this.activeTabId = id;
+        this.syncMenuActive(id);
+        this.renderBreadcrumb(id);
         return;
       }
 
       this.tabs.push({ id: id, title: title, url: url });
       element.tabAdd('adminTab', {
         title: title,
-        content: '<iframe src="' + url + '" frameborder="0" class="admin-iframe"></iframe>',
+        content: '<iframe src="' + url + '" frameborder="0" class="admin-iframe" data-tab-id="' + id + '"></iframe>',
         id: id
       });
       element.tabChange('adminTab', id);
       this.activeTabId = id;
+      this.syncMenuActive(id);
+      this.renderBreadcrumb(id);
     },
 
+    /**
+     * 关闭页签（统一入口）
+     * 首页（dashboard）为常驻页签不可关闭；关闭后自动同步侧边栏选中态与面包屑，
+     * 全部关闭后回到首页仪表盘。
+     */
     closeTab(id) {
-      const index = this.tabs.findIndex(function(tab) {
-        return tab.id === id;
-      });
-      if (index > -1) {
-        this.tabs.splice(index, 1);
+      if (id === 'dashboard') {
+        layer.msg('首页页签不可关闭', { icon: 0 });
+        return;
       }
       element.tabDelete('adminTab', id);
     },
 
-    refreshTab(id) {
-      const iframe = $('#adminTabContent').find('iframe[data-tab-id="' + id + '"]');
+    /** 关闭除指定页签外的所有页签 */
+    closeOthers(id) {
+      const others = this.tabs.filter(function(tab) { return tab.id !== id && tab.id !== 'dashboard'; });
+      others.forEach(function(tab) { element.tabDelete('adminTab', tab.id); });
+      element.tabChange('adminTab', id);
+      this.activeTabId = id;
+      this.syncMenuActive(id);
+      this.renderBreadcrumb(id);
+      layer.msg('已关闭其他 ' + others.length + ' 个页签', { icon: 1 });
+    },
+
+    /** 关闭全部页签并回到首页仪表盘 */
+    closeAll() {
+      const closable = this.tabs.filter(function(tab) { return tab.id !== 'dashboard'; });
+      closable.forEach(function(tab) { element.tabDelete('adminTab', tab.id); });
+      element.tabChange('adminTab', 'dashboard');
+      this.activeTabId = 'dashboard';
+      this.syncMenuActive('dashboard');
+      this.renderBreadcrumb('dashboard');
+      layer.msg('已关闭全部页签', { icon: 1 });
+    },
+
+    /**
+     * 同步侧边栏选中态
+     * 移除全部 layui-this，给当前 tab 对应的菜单项（a[data-path]）加上，
+     * 并展开其父级菜单组（layui-nav-itemed）。
+     */
+    syncMenuActive(id) {
+      const $menu = $('#sideMenu');
+      $menu.find('.layui-this').removeClass('layui-this');
+      if (!id || id === 'dashboard') return;
+      const $link = $menu.find('a[data-path="' + id + '"]').first();
+      if (!$link.length) return;
+      $link.closest('dd, li').addClass('layui-this');
+      /* 展开祖先菜单组 */
+      $link.parents('li.layui-nav-item, dd.layui-nav-item').addClass('layui-nav-itemed');
+    },
+
+    /**
+     * 渲染顶部面包屑
+     * tab id（菜单 path）→ 页面文件 → BREADCRUMB_MAP 面包屑数组
+     */
+    renderBreadcrumb(id) {
+      const $bc = $('#breadcrumb');
+      if (!$bc.length) return;
+      if (!id || id === 'dashboard') {
+        $bc.html('<a href="javascript:;" data-goto="/dashboard">首页</a>');
+        return;
+      }
+      const file = PATH_FILE_MAP[id];
+      const trail = (file && BREADCRUMB_MAP[file]) || [this.currentTabTitle(id) || '页面'];
+      let html = '<a href="javascript:;" data-goto="/dashboard">首页</a>';
+      trail.forEach(function(item, index) {
+        html += '<span class="admin-bc-sep">/</span>';
+        if (index === trail.length - 1) {
+          html += '<cite>' + item + '</cite>';
+        } else {
+          html += '<span>' + item + '</span>';
+        }
+      });
+      $bc.html(html);
+    },
+
+    currentTabTitle(id) {
+      const tab = this.tabs.find(function(t) { return t.id === id; });
+      return tab ? tab.title : '';
+    },
+
+    /** 刷新当前激活页签的 iframe */
+    refreshActiveTab() {
+      const iframe = $('#adminTabContent .layui-tab-item.layui-show iframe');
       if (iframe.length) {
-        iframe[0].contentWindow.location.reload();
+        try { iframe[0].contentWindow.location.reload(); } catch (e) { /* 忽略跨域 */ }
+        layer.msg('已刷新', { icon: 1, time: 800 });
       }
     },
 
-    updateBreadcrumb(path) {
-      const breadcrumb = BREADCRUMB_MAP[path] || ['首页'];
-      let html = '<a href="javascript:;" onclick="layui.admin.openTab(\'首页\', \'views/dashboard.html\', \'dashboard\')">首页</a>';
-      breadcrumb.forEach(function(item, index) {
-        html += '<span lay-separator>/</span>';
-        if (index === breadcrumb.length - 1) {
-          html += '<span><cite>' + item + '</cite></span>';
-        } else {
-          html += '<a href="javascript:;">' + item + '</a>';
+    /** 收集菜单树的所有叶子节点（用于菜单搜索） */
+    collectMenuLeaves() {
+      const out = [];
+      const walk = (items) => (items || []).forEach(function(item) {
+        if (item.children && item.children.length) {
+          walk(item.children);
+        } else if (item.path) {
+          out.push({ name: item.name, path: item.path });
         }
       });
-      $('#breadcrumb').html(html);
+      walk(this.menuList);
+      return out;
+    },
+
+    /** 全局菜单搜索弹层 */
+    openSearch() {
+      const self = this;
+      const leaves = this.collectMenuLeaves();
+      layer.open({
+        type: 1,
+        title: '搜索菜单',
+        area: ['440px', '540px'],
+        offset: '100px',
+        content: '<div class="admin-search-panel">'
+          + '<input type="text" id="adminSearchInput" class="layui-input" placeholder="输入菜单名称，如：用户管理" autocomplete="off">'
+          + '<div id="adminSearchList" class="admin-search-list"></div>'
+          + '</div>',
+        success: function(layero) {
+          const $input = layero.find('#adminSearchInput');
+          const $list = layero.find('#adminSearchList');
+          const render = function(kw) {
+            const q = (kw || '').trim().toLowerCase();
+            const hits = leaves.filter(function(l) { return !q || l.name.toLowerCase().indexOf(q) > -1; });
+            if (!hits.length) {
+              $list.html('<div class="admin-search-empty">无匹配菜单</div>');
+              return;
+            }
+            $list.html(hits.slice(0, 60).map(function(h) {
+              const file = PATH_FILE_MAP[h.path] || '';
+              return '<div class="admin-search-item" data-path="' + h.path + '" data-url="' + file + '" data-name="' + h.name + '">'
+                + '<i class="layui-icon layui-icon-right"></i>' + h.name + '</div>';
+            }).join(''));
+          };
+          render('');
+          $input.on('input', function() { render(this.value); });
+          $list.on('click', '.admin-search-item', function() {
+            const url = $(this).data('url');
+            if (url) {
+              self.openTab($(this).data('name'), url, $(this).data('path'));
+              layer.closeAll();
+            }
+          });
+          setTimeout(function() { $input.focus(); }, 100);
+        }
+      });
+    },
+
+    /** 全屏切换 */
+    toggleFullscreen() {
+      const doc = document.documentElement;
+      if (document.fullscreenElement) {
+        document.exitFullscreen && document.exitFullscreen();
+      } else {
+        (doc.requestFullscreen || doc.webkitRequestFullscreen || function() {}).call(doc);
+      }
+    },
+
+    /**
+     * 暗色模式
+     * 框架用 html.admin-dark 类，iframe 内容页用 data-theme 属性（
+     * 各 views 页面头部内联脚本会在加载时读取 localStorage 自动应用）。
+     */
+    applyDark(on, silent) {
+      document.documentElement.classList.toggle('admin-dark', !!on);
+      document.body && document.body.classList.toggle('admin-dark', !!on);
+      localStorage.setItem('admin_dark', on ? '1' : '0');
+      /* 同步已打开的 iframe */
+      $('#adminTabContent iframe').each(function() {
+        try { this.contentDocument.documentElement.setAttribute('data-theme', on ? 'dark' : 'light'); } catch (e) { /* 同源才可操作 */ }
+      });
+      /* 按钮图标切换：月亮↔太阳 */
+      const $icon = $('#darkToggle').find('.layui-icon');
+      $icon.attr('class', on ? 'layui-icon layui-icon-light' : 'layui-icon layui-icon-moon');
+      $('#darkToggle').attr('title', on ? '切换浅色模式' : '切换暗色模式');
+      if (!silent) {
+        layer.msg(on ? '已切换到暗色模式' : '已切换到浅色模式', { icon: 1, time: 800 });
+      }
+    },
+
+    /** 偏好设置弹层（对应 Vue 版 SettingsDrawer 的简化实现） */
+    openSettings() {
+      const self = this;
+      const isDark = localStorage.getItem('admin_dark') === '1';
+      layer.open({
+        type: 1,
+        title: '偏好设置',
+        area: ['380px', 'auto'],
+        content: '<div class="admin-settings-panel">'
+          + '<div class="admin-settings-row"><span>暗色模式</span>'
+          + '<input type="checkbox" id="settingsDarkSwitch" lay-skin="switch" lay-filter="settingsDark"'
+          + (isDark ? ' checked' : '') + '></div>'
+          + '<div class="admin-settings-row"><span>折叠侧边栏</span>'
+          + '<input type="checkbox" id="settingsShrinkSwitch" lay-skin="switch" lay-filter="settingsShrink"'
+          + ($('body').hasClass('layui-side-shrink') ? ' checked' : '') + '></div>'
+          + '<div class="admin-settings-tip">设置自动保存到本地，刷新后仍生效。</div>'
+          + '</div>',
+        success: function(layero) {
+          const form = layui.form;
+          form.render('checkbox', null);
+          form.on('switch(settingsDark)', function(data) {
+            self.applyDark(data.elem.checked);
+          });
+          form.on('switch(settingsShrink)', function(data) {
+            $('body').toggleClass('layui-side-shrink', data.elem.checked);
+            localStorage.setItem('admin_sidebar_shrink', data.elem.checked ? 'true' : 'false');
+          });
+        }
+      });
     },
 
     init() {
@@ -297,19 +480,44 @@ layui.define(['element', 'layer'], function(exports) {
       });
 
       element.on('tabDelete(adminTab)', function(data) {
-        const id = self.tabs[data.index] ? self.tabs[data.index].id : null;
-        if (id) {
-          const index = self.tabs.findIndex(function(tab) {
-            return tab.id === id;
+        /* layui 删除页签后同步本地数组；dashboard 被异常删除时兜底恢复 */
+        setTimeout(function() {
+          const $titles = $('#adminTabContent').siblings('.layui-tab-title').find('li');
+          const aliveIds = [];
+          $titles.each(function() {
+            const lid = $(this).attr('lay-id');
+            if (lid) aliveIds.push(lid);
           });
-          if (index > -1) {
-            self.tabs.splice(index, 1);
+          self.tabs = self.tabs.filter(function(tab) { return aliveIds.indexOf(tab.id) > -1; });
+
+          /* dashboard 被删除（异常场景）→ 立即恢复 */
+          if (aliveIds.indexOf('dashboard') === -1) {
+            element.tabAdd('adminTab', {
+              title: '首页',
+              content: '<iframe src="views/dashboard.html" frameborder="0" class="admin-iframe" data-tab-id="dashboard"></iframe>',
+              id: 'dashboard'
+            });
+            self.tabs.push({ id: 'dashboard', title: '首页', url: 'views/dashboard.html' });
+            element.tabChange('adminTab', 'dashboard');
           }
-        }
+
+          /* 同步激活页签（layui 删除后自动切到相邻页签）→ 更新菜单选中态与面包屑 */
+          const $active = $titles.filter('.layui-this').first();
+          let activeId = $active.attr('lay-id');
+          if (!activeId || aliveIds.indexOf(activeId) === -1) {
+            activeId = self.tabs.length ? self.tabs[self.tabs.length - 1].id : 'dashboard';
+          }
+          self.activeTabId = activeId;
+          self.syncMenuActive(activeId);
+          self.renderBreadcrumb(activeId);
+        }, 60);
       });
 
       element.on('tab(adminTab)', function(data) {
-        self.activeTabId = $(this).attr('lay-id');
+        const id = $(this).attr('lay-id');
+        self.activeTabId = id;
+        self.syncMenuActive(id);
+        self.renderBreadcrumb(id);
       });
 
       $('#toggleSidebar').on('click', function() {
@@ -317,6 +525,39 @@ layui.define(['element', 'layer'], function(exports) {
         $body.toggleClass('layui-side-shrink');
         const isShrink = $body.hasClass('layui-side-shrink');
         localStorage.setItem('admin_sidebar_shrink', isShrink ? 'true' : 'false');
+      });
+
+      /* 顶栏工具按钮 */
+      $('#searchBtn').on('click', function() { self.openSearch(); });
+      $('#fullscreenBtn').on('click', function() { self.toggleFullscreen(); });
+      $('#darkToggle').on('click', function() {
+        self.applyDark(localStorage.getItem('admin_dark') !== '1');
+      });
+      $('#settingsBtn').on('click', function() { self.openSettings(); });
+      $('#refreshTabBtn').on('click', function() { self.refreshActiveTab(); });
+
+      /* 面包屑：点击“首页”回到仪表盘 */
+      $('#breadcrumb').on('click', 'a[data-goto="/dashboard"]', function() {
+        self.openTab('首页', 'views/dashboard.html', 'dashboard');
+      });
+
+      /* 页签“更多”下拉 */
+      $('#tabMoreBtn').on('click', function(e) {
+        e.stopPropagation();
+        $('#tabMoreMenu').toggle();
+      });
+      $(document).on('click', function() { $('#tabMoreMenu').hide(); });
+      $('#tabMoreMenu').on('click', function(e) { e.stopPropagation(); });
+      $('#tabMoreMenu').on('click', '.admin-tab-more-item', function() {
+        const action = $(this).data('action');
+        $('#tabMoreMenu').hide();
+        if (action === 'closeCurrent') {
+          self.closeTab(self.activeTabId);
+        } else if (action === 'closeOthers') {
+          self.closeOthers(self.activeTabId || 'dashboard');
+        } else if (action === 'closeAll') {
+          self.closeAll();
+        }
       });
 
       $('#clearCache').on('click', function() {
@@ -342,6 +583,10 @@ layui.define(['element', 'layer'], function(exports) {
       $('#profileBtn').on('click', function() {
         self.openTab('个人资料', 'views/admin-profile.html', '/admin/profile');
       });
+
+      /* 初始状态：同步首页选中态与面包屑 */
+      self.syncMenuActive('dashboard');
+      self.renderBreadcrumb('dashboard');
 
       const isShrink = localStorage.getItem('admin_sidebar_shrink') === 'true';
       if (isShrink) {
