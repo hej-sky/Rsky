@@ -9,6 +9,7 @@
   5. 后台管理接口演示（菜单/用户/素材）
 -->
 <template>
+  <AppLayout>
   <div class="wechat-demo">
     <h2>💚 微信插件 Demo</h2>
     <p class="desc">演示微信授权登录、JSSDK、后台管理接口等调用方式</p>
@@ -23,9 +24,11 @@
         <div v-if="config" class="result">
           <h4>微信配置：</h4>
           <el-descriptions :column="2" border size="small">
-            <el-descriptions-item label="AppID">{{ config.appid || '未配置' }}</el-descriptions-item>
+            <el-descriptions-item label="AppID">
+              {{ config.appid_configured ? '已配置（公开接口不返回明文）' : '未配置' }}
+            </el-descriptions-item>
             <el-descriptions-item label="AppSecret">
-              {{ config.appsecret ? '******（已配置）' : '未配置' }}
+              由后端安全管理，公开接口不返回
             </el-descriptions-item>
             <el-descriptions-item label="服务启用">
               <el-tag :type="config.service_enabled ? 'success' : 'danger'">
@@ -162,6 +165,7 @@
       </el-tab-pane>
     </el-tabs>
   </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
@@ -171,6 +175,7 @@
  * 演示微信相关 API 的调用方式。
  * 重点演示：OAuth 授权流程、JSSDK 集成、登录页集成。
  */
+import AppLayout from '@/components/AppLayout.vue'
 import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ChatDotRound } from '@element-plus/icons-vue'
@@ -182,6 +187,7 @@ import {
   buildWechatAuthUrl,
 } from './api'
 import type { WechatConfig, WechatLoginResult } from './types'
+import { publicUrl } from '@/utils/publicUrl'
 
 const activeTab = ref('config')
 
@@ -204,7 +210,8 @@ const loadConfig = async () => {
 onMounted(loadConfig)
 
 /* ---------- 场景2：触发授权 ---------- */
-const redirectUri = ref(window.location.origin + '/wechat/callback')
+// 回调地址来自环境变量（publicUrl 统一拼接），代码内不写死域名端口
+const redirectUri = ref(publicUrl('/wechat/callback'))
 const scope = ref<'snsapi_base' | 'snsapi_userinfo'>('snsapi_userinfo')
 const state = ref(Math.random().toString(36).slice(2))
 const loading2 = ref(false)
@@ -315,7 +322,7 @@ import { getWechatAuthorizeUrl } from '@/views/modules/wechat/demo/api'
 
 const startAuthorize = async () => {
   // 构造回调地址（通常是当前站点+wechat/callback路由）
-  const redirectUri = encodeURIComponent(\`\${window.location.origin}/wechat/callback\`)
+  const redirectUri = encodeURIComponent(publicUrl('/wechat/callback'))
 
   // 方式1：通过后端构造授权URL
   const res = await getWechatAuthorizeUrl(redirectUri, 'snsapi_userinfo', 'state')
@@ -424,7 +431,7 @@ onMounted(async () => {
 })
 
 const startAuthorize = async () => {
-  const redirectUri = encodeURIComponent(\`\${window.location.origin}/wechat/callback\`)
+  const redirectUri = encodeURIComponent(publicUrl('/wechat/callback'))
   const r = await getWechatAuthorizeUrl(redirectUri)
   window.location.href = r.data.url
 }

@@ -523,3 +523,29 @@ html.dark .el-table {
     transition-duration: 0.001ms !important;
   }
 }
+/* ==========================================================================
+   12. 偏好设置联动：关闭页面动效（在偏好设置抽屉中切换）
+   ========================================================================== */
+html.rs-no-animation .layout-container *,
+html.rs-no-animation .layout-container *::before,
+html.rs-no-animation .layout-container *::after {
+  transition-duration: 0.001ms !important;
+  animation-duration: 0.001ms !important;
+}
+
+/* 横向/折叠菜单弹出层：随主题适配（避免透明背景导致文字不可读） */
+.el-menu--popup {
+  background: var(--rs-card-bg, #fff) !important;
+}
+.el-menu--popup .el-menu-item,
+.el-menu--popup .el-sub-menu__title {
+  color: var(--rs-text-regular, #4b5563);
+}
+.el-menu--popup .el-menu-item:hover,
+.el-menu--popup .el-sub-menu__title:hover {
+  background: var(--rs-primary-light, rgba(102, 126, 234, 0.1)) !important;
+}
+.el-menu--popup .el-menu-item.is-active {
+  color: var(--rs-primary, #667eea) !important;
+  background: var(--rs-primary-light, rgba(102, 126, 234, 0.1)) !important;
+}

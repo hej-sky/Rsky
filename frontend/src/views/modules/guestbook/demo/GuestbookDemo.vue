@@ -9,6 +9,7 @@
   5. 错误处理：模块未安装/重复提交
 -->
 <template>
+  <AppLayout>
   <div class="guestbook-demo">
     <h2>💬 留言模块 Demo</h2>
     <p class="desc">展示留言提交、列表、详情等完整业务流程</p>
@@ -133,6 +134,7 @@
       </el-tab-pane>
     </el-tabs>
   </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
@@ -142,6 +144,7 @@
  * 演示留言模块所有 API 调用方式。
  * 重点演示：表单提交（含校验）、列表分页、详情查询、完整业务流程。
  */
+import AppLayout from '@/components/AppLayout.vue'
 import { ref, reactive } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import {

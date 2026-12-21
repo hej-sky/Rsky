@@ -12,7 +12,7 @@
  * - 访问会员中心等受保护页面
  */
 
-import type { RouteLocationNormalized, NavigationGuardNext } from 'vue-router'
+import type { RouteLocationNormalized, RouteLocationRaw } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import request from '@/utils/request'
 import { ElMessage } from 'element-plus'
@@ -123,18 +123,18 @@ async function checkPageAccess(pageId: string | number, userId?: number): Promis
 
 /**
  * 路由权限守卫函数
- * 
- * 用于Vue Router的beforeEach守卫
- * 
+ *
+ * 用于Vue Router的beforeEach守卫（返回值风格，Vue Router 4 已弃用 next 回调）：
+ * 返回 undefined/true 表示放行；返回路由地址对象表示重定向。
+ *
  * @param to 目标路由
  * @param from 来源路由
- * @param next 导航控制函数
+ * @returns 放行返回 undefined，需要重定向时返回 RouteLocationRaw
  */
 export async function accessGuard(
   to: RouteLocationNormalized,
-  _from: RouteLocationNormalized,
-  next: NavigationGuardNext
-): Promise<void> {
+  _from: RouteLocationNormalized
+): Promise<RouteLocationRaw | undefined> {
   const userStore = useUserStore()
   const userId = userStore.isLoggedIn ? (userStore.userInfo?.id || 0) : 0
 
@@ -207,11 +207,10 @@ export async function accessGuard(
   // ==========================================
   if (to.meta.requiresAuth && !userStore.isLoggedIn) {
     ElMessage.warning('请先登录')
-    next({
+    return {
       path: '/login',
       query: { redirect: to.fullPath }
-    })
-    return
+    }
   }
 
   // ==========================================
@@ -220,11 +219,10 @@ export async function accessGuard(
   if (to.meta.requiresMembership) {
     if (!userStore.isLoggedIn) {
       ElMessage.warning('需要登录后才能访问此页面')
-      next({
+      return {
         path: '/login',
         query: { redirect: to.fullPath }
-      })
-      return
+      }
     }
     
     // 加载会员组信息（如果尚未加载）
@@ -240,11 +238,10 @@ export async function accessGuard(
       const hasLevel = currentLevel >= Number(requiredLevel)
       if (!hasLevel) {
         ElMessage.warning(`需要会员等级 >= ${requiredLevel} 才能访问此页面`)
-        next({
+        return {
           path: '/profile/membership',
           query: { redirect: to.fullPath }
-        })
-        return
+        }
       }
     }
     
@@ -255,17 +252,15 @@ export async function accessGuard(
       const hasRequiredGroup = userGroups.some(g => requiredGroups.includes(g.id))
       if (!hasRequiredGroup) {
         ElMessage.warning('您所属的会员组无权访问此页面')
-        next({
+        return {
           path: '/profile/membership',
           query: { redirect: to.fullPath }
-        })
-        return
+        }
       }
     }
   }
 
-  // 所有检查通过，放行
-  next()
+  // 所有检查通过，放行（返回 undefined 即继续导航）
 }
 
 /**

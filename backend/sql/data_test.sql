@@ -288,7 +288,7 @@ CREATE TABLE `config`  (
 INSERT INTO `config` VALUES (1, 'cms', 'site_name', 'RskyCMS', '网站名称', 'text', 1, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
 INSERT INTO `config` VALUES (2, 'cms', 'site_logo', '', '网站Logo', 'text', 2, '2026-05-26 20:08:28', '2026-05-26 20:08:28');
 INSERT INTO `config` VALUES (3, 'cms', 'site_keywords', 'RskyCMS', '网站关键词', 'text', 3, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
-INSERT INTO `config` VALUES (4, 'cms', 'site_description', 'RskyCMS内容管理系统，全部由AI生成，历时一个月，使用ThinkPHP+Vue(及Vue相关组件)+原生JS+CDN引入（Vue、Jquery）开发', '网站描述', 'text', 4, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
+INSERT INTO `config` VALUES (4, 'cms', 'site_description', 'RskyCMS内容管理系统，使用ThinkPHP+Vue(及Vue相关组件)+原生JS+CDN引入（Vue、Jquery）开发', '网站描述', 'text', 4, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
 INSERT INTO `config` VALUES (5, 'cms', 'site_copyright', 'Rsky', '版权信息', 'text', 5, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
 INSERT INTO `config` VALUES (6, 'cms', 'admin_email', 'hejmail@qq.com', '管理员邮箱', 'text', 6, '2026-05-26 20:08:28', '2026-06-02 21:52:22');
 INSERT INTO `config` VALUES (7, 'cms', 'icp', '京ICP备10039013号-1', 'ICP备案号', 'text', 7, '2026-05-26 20:08:28', '2026-06-02 21:52:22');

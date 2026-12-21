@@ -20,7 +20,7 @@
 | 微信插件测试脚本 | `wechat-tests/` | 微信公众号插件的多种测试脚本（消息处理、自动回复、API接口） |
 | PHPUnit单元测试（微信插件） | `backend/tests/` | 微信公众号插件的 PHPUnit 单元测试 + Mock 数据 |
 | 测试数据 | `test-data/` | 各模块测试用的JSON数据文件，方便测试环境复用 |
-| 全量检查脚本 | `tests/` | 项目全量检查脚本，用于代码变更后系统性检查 |
+| 全量检查脚本 | `tests/` | 项目全量检查 `full-check.ps1` + 文档 / Skill 一致性校验 `check-docs.py`，用于代码变更后系统性检查 |
 | SQL格式转换工具 | `sql-converter/` | MySQL 5.7 导出的 SQL 转换为 MySQL 5.5.62 兼容格式 |
 | Postman接口测试 | `api-tests/` | Postman API 接口测试集合文件 |
 | 批量复制工具 | 根目录 `batch_copy.bat` | 批量复制目录，自动排除指定文件夹并创建时间戳目录，目标目录不存在时自动创建 |

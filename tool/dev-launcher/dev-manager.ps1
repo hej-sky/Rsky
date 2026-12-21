@@ -115,7 +115,10 @@ function Set-CustomTitleBar($form, [string]$titleText) {
 # ---------- 路径 + 项目档案（project-config.json，通用化核心） ----------
 # 目录定位：PS2EXE 编译后 $MyInvocation 失效，编译环境使用其内置的 $ScriptRoot 变量。
 # exe/脚本可放在 dev-launcher 目录或项目根目录：按所在目录能否找到标志文件自动定位。
-$launcherMarkers = @('project-config.json', 'dev-config.json', 'sites-config.json', 'dev-manager.ps1')
+# 修复(2026-12-18)：dev-config.json 是运行时生成的个人配置，历史版本可能散落在项目根目录，
+#   若把它当定位标志，根目录 exe 会被误判为 launcher 目录，读不到 tool/dev-launcher/project-config.json，
+#   导致 pathHeal 为空、跳过 PATH 自愈，预检误报「未找到 php」。故定位标志只认 launcher 自带的项目档案文件。
+$launcherMarkers = @('project-config.json', 'sites-config.json', 'dev-manager.ps1')
 $scriptDirCandidate = if ($ScriptRoot) { $ScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
 $ScriptDir = $scriptDirCandidate
 if (@($launcherMarkers | Where-Object { Test-Path (Join-Path $scriptDirCandidate $_) }).Count -eq 0) {
@@ -124,6 +127,11 @@ if (@($launcherMarkers | Where-Object { Test-Path (Join-Path $scriptDirCandidate
 }
 $ProjectConfigPath = Join-Path $ScriptDir 'project-config.json'
 $ConfigPath = Join-Path $ScriptDir 'dev-config.json'
+# 向后兼容：旧版 exe 在项目根目录运行会把个人配置生成在根目录；修复后 ScriptDir 指向 tool/dev-launcher，
+#   若新位置没有个人配置而根目录有，则沿用根目录那份，避免用户既有设置（默认启动项等）丢失。
+if (-not (Test-Path $ConfigPath) -and $ScriptDir -ne $scriptDirCandidate -and (Test-Path (Join-Path $scriptDirCandidate 'dev-config.json'))) {
+    $ConfigPath = Join-Path $scriptDirCandidate 'dev-config.json'
+}
 $SitesConfigPath = Join-Path $ScriptDir 'sites-config.json'
 $LogDir = Join-Path $ScriptDir 'logs'
 
@@ -470,7 +478,8 @@ namespace RskyCMS
     if (-not $NoHide -and $script:ConsoleHwnd -ne [IntPtr]::Zero) {
         [void][RskyCMS.ConsoleHider]::ShowWindow($script:ConsoleHwnd, 0) # SW_HIDE
     }
-    if (-not $NoHide) {
+    # GUI 模式始终定义 UI 日志函数：-NoHide（保留控制台调试）下事件回调同样会调用它们
+    if ($Gui) {
         # 统一日志追加：颜色作用于插入点；滚动用 EM_LINESCROLL（ScrollToCaret 需要焦点，
         # 按钮点击后焦点在按钮上，日志框永远滚不动 → 新日志看不到）
         function Add-UiText([string]$text, [string]$colorName) {
@@ -653,12 +662,33 @@ namespace RskyCMS
             _ports = ports ?? new int[0];
         }
 
+        // 日志单个文件上限 512KB：超过后把当前日志重命名为 .old（仅保留一份历史），再继续写新日志
+        private const long MaxLogBytes = 512 * 1024;
+
         private static void Log(string message)
         {
             try
             {
-                if (!string.IsNullOrEmpty(_logPath))
-                    File.AppendAllText(_logPath, DateTime.Now.ToString("HH:mm:ss") + " " + message + Environment.NewLine);
+                if (string.IsNullOrEmpty(_logPath)) return;
+
+                // 体积上限保护：避免长期使用 close-guard.log 无限增长
+                FileInfo fi = new FileInfo(_logPath);
+                if (fi.Exists && fi.Length > MaxLogBytes)
+                {
+                    string oldPath = _logPath + ".old";
+                    try
+                    {
+                        if (File.Exists(oldPath)) File.Delete(oldPath);
+                        File.Move(_logPath, oldPath);
+                    }
+                    catch
+                    {
+                        // 重命名失败（被占用等）时退化为清空当前文件
+                        try { File.WriteAllText(_logPath, ""); } catch { }
+                    }
+                }
+
+                File.AppendAllText(_logPath, DateTime.Now.ToString("HH:mm:ss") + " " + message + Environment.NewLine);
             }
             catch { }
         }
@@ -839,6 +869,14 @@ function Read-Config {
         return $cfg
     } catch {
         Write-Host "  [!] 配置文件解析失败，已恢复默认配置：$($_.Exception.Message)" -ForegroundColor Yellow
+        # 覆盖前先保留损坏文件，避免用户既有配置永久丢失
+        try {
+            if (Test-Path $ConfigPath) {
+                $backup = "$ConfigPath.bak." + (Get-Date -Format 'yyyyMMdd-HHmmss')
+                Copy-Item -Path $ConfigPath -Destination $backup -Force
+                Write-Host "  [i] 原配置已备份：$backup" -ForegroundColor DarkGray
+            }
+        } catch { }
         Write-Config $DefaultConfig
         return $DefaultConfig
     }
@@ -976,6 +1014,37 @@ function Get-PortPids($port) {
 
 function Test-PortFree($port) {
     return ((Get-PortPids $port).Count -eq 0)
+}
+
+# 停止后端口释放有延迟，重启前等待一小段时间（有界，避免卡死）
+function Wait-PortFree($port, [int]$attempts = 10, [int]$delayMs = 200) {
+    for ($i = 0; $i -lt $attempts; $i++) {
+        if (Test-PortFree $port) { return $true }
+        Start-Sleep -Milliseconds $delayMs
+    }
+    return (Test-PortFree $port)
+}
+
+# 一次 netstat 取样所有监听端口，供列表批量刷新使用，避免每个服务/每个 Tick 各起一个 netstat 进程
+function Get-ListeningPortMap {
+    $map = @{}
+    try {
+        $lines = netstat -ano | Select-String 'LISTENING'
+        foreach ($line in $lines) {
+            $col = ($line.ToString() -split '\s+') | Where-Object { $_ -ne '' }
+            if ($col.Count -lt 2) { continue }
+            $local = [string]$col[1]
+            $pidVal = [string]$col[-1]
+            if ($local -match ':(\d+)$') {
+                $p = $Matches[1]
+                if ($pidVal -match '^\d+$') {
+                    if (-not $map.ContainsKey($p)) { $map[$p] = @() }
+                    if ($map[$p] -notcontains $pidVal) { $map[$p] += $pidVal }
+                }
+            }
+        }
+    } catch {}
+    return $map
 }
 
 function Resolve-Cmd($template, $port) {
@@ -1397,9 +1466,14 @@ function Show-BuildMenu($cfg) {
             # 注意 robocopy 退出码 <8 才是成功（1 表示有文件复制），不能用 && 判断
             $deployPart = ''
             if ($b.deployTo) {
-                $deployDir = Join-Path $ProjectRoot $b.deployTo
-                $outDir = Join-Path $ProjectRoot $b.output
-                $deployPart = " && echo. && echo [部署] 同步产物到 $deployDir ... && robocopy `"$outDir`" `"$deployDir`" /MIR /NFL /NDL /NJH /NJS /NP & if errorlevel 8 (echo [X] 自动部署失败，请查看上方 robocopy 日志) else (echo [OK] 已部署：可通过后端站点直接访问)"
+                $deployDir = if ([System.IO.Path]::IsPathRooted($b.deployTo)) { $b.deployTo } else { Join-Path $ProjectRoot $b.deployTo }
+                $outDir = if ([System.IO.Path]::IsPathRooted($b.output)) { $b.output } else { Join-Path $ProjectRoot $b.output }
+                $hasOutput = $b.output -and (Test-Path $outDir -PathType Container) -and (Get-ChildItem $outDir -Force -ErrorAction SilentlyContinue | Select-Object -First 1)
+                if (-not $hasOutput) {
+                    Write-Host "  [X] 跳过部署：$($b.name) 的 output 未配置或产物目录为空，拒绝以 /MIR 镜像项目根目录" -ForegroundColor Red
+                } else {
+                    $deployPart = " && echo. && echo [部署] 同步产物到 $deployDir ... && robocopy `"$outDir`" `"$deployDir`" /MIR /NFL /NDL /NJH /NJS /NP & if errorlevel 8 (echo [X] 自动部署失败，请查看上方 robocopy 日志) else (echo [OK] 已部署：可通过后端站点直接访问)"
+                }
             }
 
             Start-Process cmd -ArgumentList "/k", "title $windowTitle && cd /d `"$dir`" && echo [任务] $($b.cmd) && $($b.cmd) && echo. && echo [OK] 打包完成$deployPart && pause || (echo. && echo [X] 打包失败，请查看上方日志 && pause)"
@@ -1525,14 +1599,19 @@ function Invoke-GuiBuilds($cfg, $services) {
                     Write-Host "  [OK] 打包完成：$($st.Build.name)" -ForegroundColor Green
                     # 自动部署：打包成功且配置了 deployTo 时，robocopy /MIR 同步产物（退出码 <8 才是成功）
                     if ($st.Build.deployTo) {
-                        $deployDir = Join-Path $ProjectRoot $st.Build.deployTo
-                        $outDir = Join-Path $ProjectRoot $st.Build.output
-                        Write-Host "  [..] 部署产物：$outDir -> $deployDir" -ForegroundColor Cyan
-                        $logFile = Join-Path $env:TEMP ("devmgr-deploy-" + [guid]::NewGuid().ToString('N') + ".log")
-                        $p = Start-Process robocopy -ArgumentList "`"$outDir`" `"$deployDir`" /MIR /NFL /NDL /NJH /NJS /NP /R:1 /W:1" -RedirectStandardOutput $logFile -WindowStyle Hidden -PassThru
-                        $null = $p.Handle
-                        $script:GuiBuildState = @{ Proc = $p; Log = $logFile; Offset = 0; Phase = 'deploy'; Build = $st.Build }
-                        return
+                        $deployDir = if ([System.IO.Path]::IsPathRooted($st.Build.deployTo)) { $st.Build.deployTo } else { Join-Path $ProjectRoot $st.Build.deployTo }
+                        $outDir = if ([System.IO.Path]::IsPathRooted($st.Build.output)) { $st.Build.output } else { Join-Path $ProjectRoot $st.Build.output }
+                        $hasOutput = $st.Build.output -and (Test-Path $outDir -PathType Container) -and (Get-ChildItem $outDir -Force -ErrorAction SilentlyContinue | Select-Object -First 1)
+                        if (-not $hasOutput) {
+                            Write-Host "  [X] 跳过部署：$($st.Build.name) 的 output 未配置或产物目录为空，拒绝以 /MIR 镜像项目根目录" -ForegroundColor Red
+                        } else {
+                            Write-Host "  [..] 部署产物：$outDir -> $deployDir" -ForegroundColor Cyan
+                            $logFile = Join-Path $env:TEMP ("devmgr-deploy-" + [guid]::NewGuid().ToString('N') + ".log")
+                            $p = Start-Process robocopy -ArgumentList "`"$outDir`" `"$deployDir`" /MIR /NFL /NDL /NJH /NJS /NP /R:1 /W:1" -RedirectStandardOutput $logFile -WindowStyle Hidden -PassThru
+                            $null = $p.Handle
+                            $script:GuiBuildState = @{ Proc = $p; Log = $logFile; Offset = 0; Phase = 'deploy'; Build = $st.Build }
+                            return
+                        }
                     }
                 } else {
                     Write-Host "  [X] 打包失败：$($st.Build.name)（退出码 $code）" -ForegroundColor Red
@@ -2487,20 +2566,23 @@ function Show-LauncherGui {
     $form = New-Object System.Windows.Forms.Form
     $form.Text = $script:AppTitle
     $form.Size = New-Object System.Drawing.Size($fw, $fh)
-    $form.MinimumSize = New-Object System.Drawing.Size((Get-GuiPx 760), (Get-GuiPx 480))
+    $form.MinimumSize = New-Object System.Drawing.Size((Get-GuiPx 900), (Get-GuiPx 480))
     $form.StartPosition = 'CenterScreen'
     # 窗口/任务栏图标：project-config.json 的 icon（相对本目录，缺省 dev-manager.ico），逐级回退保证总能找到
     $iconRel = 'dev-manager.ico'
     if ($script:ProjectInfo.PSObject.Properties['icon'] -and $script:ProjectInfo.icon) { $iconRel = [string]$script:ProjectInfo.icon }
-    $iconPath = Join-Path $ScriptDir $iconRel
+    $iconPath = if ([System.IO.Path]::IsPathRooted($iconRel)) { $iconRel } else { Join-Path $ScriptDir $iconRel }
     if (-not (Test-Path $iconPath)) { $iconPath = Join-Path $ProjectRoot (Join-Path 'tool\dev-launcher' $iconRel) }
     if (-not (Test-Path $iconPath)) { $iconPath = Join-Path $ScriptDir 'dev-manager.ico' }
     if (-not (Test-Path $iconPath)) { $iconPath = Join-Path $ProjectRoot 'tool\dev-launcher\dev-manager.ico' }
+    $form.ShowIcon = $false
     if (Test-Path $iconPath) {
-        $form.Icon = New-Object System.Drawing.Icon($iconPath)
-        $form.ShowIcon = $true
-    } else {
-        $form.ShowIcon = $false
+        try {
+            $form.Icon = New-Object System.Drawing.Icon($iconPath)
+            $form.ShowIcon = $true
+        } catch {
+            # 图标损坏不应阻断整个 GUI 启动
+        }
     }
     $form.BackColor = $bg
     $form.ForeColor = $textColor
@@ -2716,17 +2798,15 @@ function Show-LauncherGui {
     $listPanel.Controls.Add($quickPanel)
     $listPanel.Controls.Add($listLabel)
 
-    # 头部高度自适应：按窗口宽度算出每行按钮数，动态求行数
-    # 注意：14 需与下方按钮总数一致，否则面板矮一行，按钮会被裁掉（AutoScroll 已禁用；清屏按钮浮动在日志区右下角，不计入）
-    $script:GuiBtnW = Get-GuiPx 124
-    $script:GuiBtnH = Get-GuiPx 44
-    # 42 = topPanel 左右 padding + buttonPanel 左右 padding 的实际内缩，估算行数才与 FlowLayoutPanel 实际换行一致
-    $perRow = [Math]::Max(2, [Math]::Floor(($fw - (Get-GuiPx 42)) / ($script:GuiBtnW + (Get-GuiPx 8))))
-    $btnRows = [Math]::Ceiling(14 / $perRow)
+    # 头部高度：固定两行紧凑工具栏（分组：服务 / 构建 / 工具 / 系统）
+    # 按钮保留「中文主行 + 英文简写副行」，但宽度按文字实测自适应（不再固定 124x44），不再随按钮数量膨胀成 3~4 行
+    $script:GuiBtnH = Get-GuiPx 40
+    $script:GuiRowH = $script:GuiBtnH + (Get-GuiPx 6)
+    $script:GuiToolbarH = (Get-GuiPx 5) + ($script:GuiRowH * 2) + (Get-GuiPx 5)
 
     $topPanel = New-Object System.Windows.Forms.Panel
     $topPanel.Dock = 'Top'
-    $topPanel.Height = (Get-GuiPx 40) + (Get-GuiPx 24) + 2 + ($btnRows * ($script:GuiBtnH + (Get-GuiPx 8))) + (Get-GuiPx 16)
+    $topPanel.Height = (Get-GuiPx 40) + (Get-GuiPx 24) + 2 + $script:GuiToolbarH
     $topPanel.BackColor = $panelBg
     $topPanel.Padding = New-Object System.Windows.Forms.Padding((Get-GuiPx 4))
     $titleLabel = New-Object System.Windows.Forms.Label
@@ -2753,13 +2833,47 @@ function Show-LauncherGui {
     $titleAccent.Height = 2
     $titleAccent.BackColor = $accent
 
-    $buttonPanel = New-Object System.Windows.Forms.FlowLayoutPanel
+    # 两行固定排版：每行拆成「左列 / 右列」两列 FlowLayoutPanel（左列 = 服务 / 工具，右列 = 构建 / 系统）
+    # 左列宽度统一取两行左列内容宽度的较大值（见下方对齐代码），右列起始 x 上下一致 —— 分组天然对齐
+    # 行高按「按钮高 + 上下各 3px」预留；按钮宽度由 Add-GuiButton 按两行文字实测
+    $buttonPanel = New-Object System.Windows.Forms.Panel
     $buttonPanel.Dock = 'Fill'
     $buttonPanel.BackColor = $panelBg
-    $buttonPanel.Padding = New-Object System.Windows.Forms.Padding((Get-GuiPx 10), (Get-GuiPx 8), (Get-GuiPx 10), (Get-GuiPx 8))
-    $buttonPanel.WrapContents = $true
-    # 禁止滚动：高度已按按钮行数预留，不出滚动条；按钮超出会被裁切，需同步调整上方 13 的行数计算
-    $buttonPanel.AutoScroll = $false
+    $buttonPanel.Padding = New-Object System.Windows.Forms.Padding((Get-GuiPx 6), 0, (Get-GuiPx 6), 0)
+    $script:GuiRow1 = New-Object System.Windows.Forms.Panel
+    $script:GuiRow2 = New-Object System.Windows.Forms.Panel
+    foreach ($rp in @($script:GuiRow1, $script:GuiRow2)) {
+        $rp.Dock = 'Top'
+        $rp.Height = $script:GuiRowH
+        $rp.BackColor = $panelBg
+        $rp.Margin = New-Object System.Windows.Forms.Padding(0)
+        $rp.Padding = New-Object System.Windows.Forms.Padding(0)
+    }
+    $script:GuiRow1L = New-Object System.Windows.Forms.FlowLayoutPanel
+    $script:GuiRow1R = New-Object System.Windows.Forms.FlowLayoutPanel
+    $script:GuiRow2L = New-Object System.Windows.Forms.FlowLayoutPanel
+    $script:GuiRow2R = New-Object System.Windows.Forms.FlowLayoutPanel
+    foreach ($fl in @($script:GuiRow1L, $script:GuiRow1R, $script:GuiRow2L, $script:GuiRow2R)) {
+        $fl.Height = $script:GuiRowH
+        $fl.WrapContents = $false
+        $fl.AutoScroll = $false
+        $fl.BackColor = $panelBg
+        $fl.Margin = New-Object System.Windows.Forms.Padding(0)
+        $fl.Padding = New-Object System.Windows.Forms.Padding(0)
+    }
+    $script:GuiRow1L.Dock = 'Left'
+    $script:GuiRow2L.Dock = 'Left'
+    $script:GuiRow1R.Dock = 'Fill'
+    $script:GuiRow2R.Dock = 'Fill'
+    # Dock 布局：Fill 先加、Left 后加，Left 先占据左边缘
+    $script:GuiRow1.Controls.Add($script:GuiRow1R)
+    $script:GuiRow1.Controls.Add($script:GuiRow1L)
+    $script:GuiRow2.Controls.Add($script:GuiRow2R)
+    $script:GuiRow2.Controls.Add($script:GuiRow2L)
+    # Dock 布局逆序生效：先加 Row2 再加 Row1，Row1 落在上方
+    $buttonPanel.Controls.Add($script:GuiRow2)
+    $buttonPanel.Controls.Add($script:GuiRow1)
+    $script:CurBtnRow = $script:GuiRow1L
     $topPanel.Controls.Add($buttonPanel)
     $topPanel.Controls.Add($titleAccent)
     $topPanel.Controls.Add($subtitleLabel)
@@ -2785,6 +2899,23 @@ function Show-LauncherGui {
         $form.Add_Shown({ Set-UsageLinkPos })
         Set-UsageLinkPos
     }
+
+    # 按钮区（顶部工具栏）与下方内容区之间的分隔条：1px 强调色高光线 + 2px 深色阴影，明确划分两块区域
+    $toolbarDivider = New-Object System.Windows.Forms.Panel
+    $toolbarDivider.Dock = 'Top'
+    $toolbarDivider.Height = Get-GuiPx 4
+    $toolbarDivider.BackColor = $bg
+    $toolbarDivider.Add_Paint({
+        param($s, $e)
+        $g = $e.Graphics
+        $w = $s.Width
+        $line = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(112, 96, 226), 1)
+        $g.DrawLine($line, 0, 0, ($w - 1), 0)
+        $line.Dispose()
+        $sh = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(15, 15, 25))
+        $g.FillRectangle($sh, 0, 1, $w, ($s.Height - 1))
+        $sh.Dispose()
+    })
 
     # 左右分区之间的发丝分隔线
     $divider = New-Object System.Windows.Forms.Panel
@@ -2812,6 +2943,7 @@ function Show-LauncherGui {
     $form.Controls.Add($output)
     $form.Controls.Add($divider)
     $form.Controls.Add($listPanel)
+    $form.Controls.Add($toolbarDivider)
     $form.Controls.Add($topPanel)
     $form.Controls.Add($statusAccent)
     $form.Controls.Add($status)
@@ -2822,16 +2954,24 @@ function Show-LauncherGui {
     #   danger  = 危险色调底 + 圆角描边（停止类，避免大块实心红）
     #   neutral = 中性表面、无描边（常规操作）
     #   ghost   = 低对比描边（低频/破坏性确认操作）
-    # 按钮为自绘 RskyCMS.UiButton：中文主行 + 英文副行（小号、弱化色）
+    # 工具栏按钮：中文主行 + 英文简写副行（如 启动选中 / Start），宽度按两行实测较大者 + 左右内边距自适应，高度统一 40px
     function Add-GuiButton([string]$text, [string]$variant, [scriptblock]$action) {
         $parts = $text -split "`n", 2
         $btn = New-Object RskyCMS.UiButton
         $btn.Text = $parts[0]
         if ($parts.Count -gt 1) { $btn.SubText = $parts[1].Trim() }
-        $btn.Size = New-Object System.Drawing.Size($script:GuiBtnW, $script:GuiBtnH)
-        $btn.Margin = New-Object System.Windows.Forms.Padding((Get-GuiPx 4), (Get-GuiPx 4), (Get-GuiPx 4), (Get-GuiPx 4))
         $btn.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9, [System.Drawing.FontStyle]::Bold)
-        $btn.CornerRadius = Get-GuiPx 6
+        $mainW = [System.Windows.Forms.TextRenderer]::MeasureText($btn.Text, $btn.Font).Width
+        $subW = 0
+        if ($btn.SubText) {
+            # 副行字号与 UiButton.OnPaint 一致（Font.Size * 0.78）
+            $subFont = New-Object System.Drawing.Font($btn.Font.FontFamily, ($btn.Font.Size * 0.78), [System.Drawing.FontStyle]::Regular)
+            $subW = [System.Windows.Forms.TextRenderer]::MeasureText($btn.SubText, $subFont).Width
+            $subFont.Dispose()
+        }
+        $btn.Size = New-Object System.Drawing.Size([Math]::Max((Get-GuiPx 56), ([Math]::Max($mainW, $subW) + (Get-GuiPx 12))), $script:GuiBtnH)
+        $btn.Margin = New-Object System.Windows.Forms.Padding((Get-GuiPx 2), (Get-GuiPx 3), (Get-GuiPx 2), (Get-GuiPx 3))
+        $btn.CornerRadius = Get-GuiPx 5
         switch ($variant) {
             'primary' {
                 $btn.BackColor = $accent
@@ -2880,8 +3020,65 @@ function Show-LauncherGui {
             }
         }
         $btn.Add_Click($action)
-        $buttonPanel.Controls.Add($btn)
+        if (-not $script:CurBtnRow) { $script:CurBtnRow = $script:GuiRow1L }
+        $script:CurBtnRow.Controls.Add($btn)
         return $btn
+    }
+
+    # 工具栏分组标题：小号主色标题 + 紧跟一枚「!」圆形图标；悬停图标时用 ToolTip 显示分组说明
+    $script:GroupTips = @()
+    $script:GroupIconColor = [System.Drawing.Color]::FromArgb(128, 132, 170)
+    $script:GroupIconHover = [System.Drawing.Color]::FromArgb(150, 160, 250)
+    function Add-GuiGroupLabel([string]$text, [string]$desc = '', [string]$tip = '') {
+        $lbl = New-Object System.Windows.Forms.Label
+        $lbl.Text = $text
+        $lbl.AutoSize = $true
+        $lbl.ForeColor = $accent
+        $lbl.BackColor = $panelBg
+        $lbl.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 8.5, [System.Drawing.FontStyle]::Bold)
+        $lbl.Margin = New-Object System.Windows.Forms.Padding((Get-GuiPx 10), (Get-GuiPx 15), (Get-GuiPx 0), 0)
+        $script:CurBtnRow.Controls.Add($lbl)
+        $iconLbl = $null
+        if ($desc) {
+            $iconLbl = New-Object System.Windows.Forms.Label
+            $iconLbl.Text = ''
+            $iconLbl.Size = New-Object System.Drawing.Size((Get-GuiPx 15), (Get-GuiPx 15))
+            $iconLbl.BackColor = $panelBg
+            $iconLbl.ForeColor = $script:GroupIconColor
+            $iconLbl.Margin = New-Object System.Windows.Forms.Padding((Get-GuiPx 4), (Get-GuiPx 17), (Get-GuiPx 2), 0)
+            $iconLbl.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 7.5, [System.Drawing.FontStyle]::Bold)
+            $iconLbl.Cursor = 'Hand'
+            # 自绘「!」圆形图标（ⓘ 类字符在小字号下会渲染成方块，改用 GDI 画）
+            $iconLbl.Add_Paint({
+                param($s, $e)
+                $g = $e.Graphics
+                $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+                $pen = New-Object System.Drawing.Pen($s.ForeColor, 1)
+                $g.DrawEllipse($pen, 0.5, 0.5, ($s.Width - 2.5), ($s.Height - 2.5))
+                $pen.Dispose()
+                $sf = New-Object System.Drawing.StringFormat
+                $sf.Alignment = [System.Drawing.StringAlignment]::Center
+                $sf.LineAlignment = [System.Drawing.StringAlignment]::Center
+                $brush = New-Object System.Drawing.SolidBrush($s.ForeColor)
+                $g.DrawString('!', $s.Font, $brush, (New-Object System.Drawing.RectangleF(0, 0, $s.Width, ($s.Height + 1))), $sf)
+                $brush.Dispose()
+                $sf.Dispose()
+            })
+            $iconLbl.Add_MouseEnter({ param($s, $e) $s.ForeColor = $script:GroupIconHover })
+            $iconLbl.Add_MouseLeave({ param($s, $e) $s.ForeColor = $script:GroupIconColor })
+            $script:CurBtnRow.Controls.Add($iconLbl)
+        }
+        $script:GroupTips += [pscustomobject]@{ Label = $lbl; Icon = $iconLbl; Tip = $(if ($tip) { $tip } else { $desc }) }
+        return $lbl
+    }
+
+    # 组间发丝分隔线：1px 竖线，与按钮等高居中
+    function Add-GuiSeparator {
+        $sep = New-Object System.Windows.Forms.Panel
+        $sep.Size = New-Object System.Drawing.Size(1, (Get-GuiPx 18))
+        $sep.Margin = New-Object System.Windows.Forms.Padding((Get-GuiPx 7), (Get-GuiPx 14), (Get-GuiPx 7), 0)
+        $sep.BackColor = [System.Drawing.Color]::FromArgb(58, 58, 88)
+        $script:CurBtnRow.Controls.Add($sep)
     }
 
     function Get-CheckedIndices {
@@ -2901,16 +3098,79 @@ function Show-LauncherGui {
 
     function Refresh-ServiceList([int[]]$checkedOverride = $null) {
         if ($null -ne $checkedOverride) { $script:CheckedStates.Clear() }
-        $checked = if ($null -ne $checkedOverride) { @($checkedOverride) } else { @(Get-CheckedIndices) }
-        $list.Items.Clear()
-        for ($i = 0; $i -lt $cfg.services.Count; $i++) {
-            $svc = $cfg.services[$i]
-            $state = if (Test-PortFree $svc.port) { '空闲' } else { '运行中' }
-            [void]$list.Items.Add([pscustomobject]@{ Name = $svc.name; Port = $svc.port; State = $state })
+        # 只恢复显式勾选；不用 Get-CheckedIndices（它会在无勾选时回退到 SelectedIndex，
+        # 导致键盘选中或双击撤销勾选后被轮询重新勾上）
+        $checked = if ($null -ne $checkedOverride) { @($checkedOverride) } else { @($script:CheckedStates) }
+        # 每次都读当前配置：外部改过 dev-config.json 后列表不会停留在启动时的旧快照
+        $cfgNow = Read-Config
+
+        # 一次 netstat 取样所有监听端口，避免每个服务各起一个进程
+        $listening = Get-ListeningPortMap
+        $desired = @()
+        for ($i = 0; $i -lt $cfgNow.services.Count; $i++) {
+            $svc = $cfgNow.services[$i]
+            $state = if ($listening.ContainsKey([string]$svc.port)) { '运行中' } else { '空闲' }
+            $desired += $state
         }
+
+        $sameShape = $list.Items.Count -eq $cfgNow.services.Count
+        if ($sameShape) {
+            for ($i = 0; $i -lt $cfgNow.services.Count; $i++) {
+                $it = $list.Items[$i]
+                if ($it.Name -ne $cfgNow.services[$i].name -or [int]$it.Port -ne [int]$cfgNow.services[$i].port) { $sameShape = $false; break }
+            }
+        }
+
+        if ($sameShape) {
+            # 就地更新：只改真正变化的行，并对这些行单独 Invalidate。
+            # 自绘 ListBox 不会感知 pscustomobject 属性变化，EndUpdate 不触发重绘，
+            # 缺少 Invalidate 会导致状态数据已变但画面停留在旧值（2026-12-20 修复）。
+            $changedIdx = @()
+            for ($i = 0; $i -lt $cfgNow.services.Count; $i++) {
+                if ($list.Items[$i].State -ne $desired[$i]) { $changedIdx += $i }
+            }
+            if ($changedIdx.Count -gt 0) {
+                foreach ($i in $changedIdx) { $list.Items[$i].State = $desired[$i] }
+                foreach ($i in $changedIdx) {
+                    try { $list.Invalidate($list.GetItemRectangle($i)) } catch { $list.Invalidate() }
+                }
+            }
+        } else {
+            # 服务配置变化才重建列表
+            $list.BeginUpdate()
+            try {
+                $list.Items.Clear()
+                for ($i = 0; $i -lt $cfgNow.services.Count; $i++) {
+                    $svc = $cfgNow.services[$i]
+                    [void]$list.Items.Add([pscustomobject]@{ Name = $svc.name; Port = $svc.port; State = $desired[$i] })
+                }
+            } finally { $list.EndUpdate() }
+        }
+
         foreach ($i in $checked) { if ($i -ge 0 -and $i -lt $list.Items.Count) { [void]$script:CheckedStates.Add($i) } }
-        $list.Invalidate()
         Update-CheckedButtonStates
+    }
+
+    # 启动/停止后子进程监听端口需要时间（hidden 模式尤甚），日志的 [OK] 只表示进程已拉起。
+    # 用短时轮询纠正状态显示，避免按钮处阻塞 UI；轮询 6 秒后自动停止。
+    function Schedule-StateRefresh {
+        if ($form.IsDisposed) { return }
+        Refresh-ServiceList
+        if (-not $script:StateRefreshTimer) {
+            $script:StateRefreshTimer = New-Object System.Windows.Forms.Timer
+            $script:StateRefreshTimer.Interval = 500
+            $script:StateRefreshTimer.Add_Tick({
+                $timer = $script:StateRefreshTimer
+                if (-not $timer -or $form.IsDisposed) { if ($timer) { $timer.Stop() }; return }
+                $script:StateRefreshTicks++
+                Refresh-ServiceList
+                if ($script:StateRefreshTicks -ge 12) { $timer.Stop() }
+            })
+        }
+        if (-not $script:StateRefreshTimer.Enabled) {
+            $script:StateRefreshTicks = 0
+            $script:StateRefreshTimer.Start()
+        }
     }
 
     function Write-PendingOutput {
@@ -2925,20 +3185,23 @@ function Show-LauncherGui {
     # 依赖勾选状态的按钮：无勾选时自动置灰（Update-CheckedButtonStates 联动）
     $script:BtnCheckDeps = @()
 
+    # ---------- 工具栏第一行左列：服务（高频操作） ----------
+    $script:CurBtnRow = $script:GuiRow1L
+    $null = Add-GuiGroupLabel '服务' '启停服务' '启动 / 停止 / 重启开发服务'
     $script:BtnCheckDeps += Add-GuiButton "启动选中`nStart" 'primary' {
         $c = Read-Config
         $script:ManagedPorts = @($c.services | ForEach-Object { [int]$_.port }); Update-CloseGuardPorts
         $idx = @(Get-CheckedIndices)
         if ($idx.Count -eq 0) { Write-Host '  [-] 未勾选任何服务' -ForegroundColor DarkYellow; return }
         Start-DevServices $c @($idx | ForEach-Object { $c.services[$_] }) (Get-LaunchMode $c)
-        Refresh-ServiceList
+        Schedule-StateRefresh
     }
 
     $null = Add-GuiButton "启动全部`nStart All" 'tonal' {
         $c = Read-Config
         $script:ManagedPorts = @($c.services | ForEach-Object { [int]$_.port }); Update-CloseGuardPorts
         Start-DevServices $c @($c.services) (Get-LaunchMode $c)
-        Refresh-ServiceList
+        Schedule-StateRefresh
     }
 
     $script:BtnCheckDeps += Add-GuiButton "重启选中`nRestart" 'tonal' {
@@ -2946,9 +3209,12 @@ function Show-LauncherGui {
         $script:ManagedPorts = @($c.services | ForEach-Object { [int]$_.port }); Update-CloseGuardPorts
         $idx = @(Get-CheckedIndices)
         if ($idx.Count -eq 0) { Write-Host '  [-] 未勾选任何服务' -ForegroundColor DarkYellow; return }
-        foreach ($i in $idx) { Stop-ByPort $c.services[$i].port }
+        foreach ($i in $idx) {
+            Stop-ByPort $c.services[$i].port
+            Wait-PortFree $c.services[$i].port | Out-Null
+        }
         Start-DevServices $c @($idx | ForEach-Object { $c.services[$_] }) (Get-LaunchMode $c)
-        Refresh-ServiceList
+        Schedule-StateRefresh
     }
 
     $script:BtnCheckDeps += Add-GuiButton "停止选中`nStop" 'danger' {
@@ -2956,13 +3222,55 @@ function Show-LauncherGui {
         $idx = @(Get-CheckedIndices)
         if ($idx.Count -eq 0) { Write-Host '  [-] 未勾选任何服务' -ForegroundColor DarkYellow; return }
         foreach ($i in $idx) { Stop-ByPort $c.services[$i].port }
-        Refresh-ServiceList
+        Schedule-StateRefresh
     }
 
     $null = Add-GuiButton "停止全部`nStop All" 'danger' {
         $c = Read-Config
         foreach ($s in $c.services) { Stop-ByPort $s.port }
-        Refresh-ServiceList
+        Schedule-StateRefresh
+    }
+
+    # ---------- 工具栏第一行右列：构建 ----------
+    $script:CurBtnRow = $script:GuiRow1R
+    Add-GuiSeparator
+    $null = Add-GuiGroupLabel '构建' '依赖与打包' '安装依赖 / 升级依赖 / 打包产物'
+    $script:BtnCheckDeps += Add-GuiButton "打包选中`nBuild" 'neutral' {
+        $c = Read-Config
+        $idx = @(Get-CheckedIndices)
+        if ($idx.Count -eq 0) { Write-Host '  [-] 未勾选任何服务' -ForegroundColor DarkYellow; return }
+        Invoke-GuiBuilds $c @($idx | ForEach-Object { $c.services[$_] })
+    }
+
+    # 安装依赖：对勾选服务执行 depsInstall（依赖目录已存在则跳过），在独立 cmd 窗口可见进度
+    $script:BtnCheckDeps += Add-GuiButton "安装依赖`nDeps" 'tonal' {
+        $c = Read-Config
+        $idx = @(Get-CheckedIndices)
+        if ($idx.Count -eq 0) { Write-Host '  [-] 未勾选任何服务' -ForegroundColor DarkYellow; return }
+        foreach ($i in $idx) {
+            $svc = $c.services[$i]
+            if ([string]::IsNullOrWhiteSpace([string]$svc.depsInstall)) {
+                Write-Host "  [-] $($svc.name) 未配置 depsInstall，跳过" -ForegroundColor DarkGray; continue
+            }
+            $workDir = Join-Path $ProjectRoot $svc.dir
+            if (-not (Test-Path $workDir)) {
+                Write-Host "  [X] 跳过 $($svc.name)：目录不存在 $workDir" -ForegroundColor Red; continue
+            }
+            if ($svc.depsCheck) {
+                $depPath = Join-Path $workDir $svc.depsCheck
+                if (Test-Path $depPath) {
+                    Write-Host "  [-] $($svc.name) 依赖已存在（$($svc.depsCheck)），跳过" -ForegroundColor DarkGray; continue
+                }
+            }
+            $title = "$($script:ProjectName)-安装依赖-$($svc.name)"
+            $inner = "title $title && cd /d `"$workDir`" && $($svc.depsInstall)"
+            Write-Host "  [..] $($svc.name)：正在新窗口执行 $($svc.depsInstall)" -ForegroundColor Cyan
+            try {
+                Start-Process -FilePath 'cmd.exe' -ArgumentList @('/k', $inner) -WorkingDirectory $workDir
+            } catch {
+                Write-Host "  [X] $($svc.name) 依赖安装启动失败：$($_.Exception.Message)" -ForegroundColor Red
+            }
+        }
     }
 
     $script:BtnCheckDeps += Add-GuiButton "升级选中`nUpgrade" 'tonal' {
@@ -2972,13 +3280,9 @@ function Show-LauncherGui {
         foreach ($i in $idx) { Upgrade-Service $c.services[$i] }
     }
 
-    $script:BtnCheckDeps += Add-GuiButton "打包选中`nBuild" 'neutral' {
-        $c = Read-Config
-        $idx = @(Get-CheckedIndices)
-        if ($idx.Count -eq 0) { Write-Host '  [-] 未勾选任何服务' -ForegroundColor DarkYellow; return }
-        Invoke-GuiBuilds $c @($idx | ForEach-Object { $c.services[$_] })
-    }
-
+    # ---------- 工具栏第二行左列：工具 ----------
+    $script:CurBtnRow = $script:GuiRow2L
+    $null = Add-GuiGroupLabel '工具' '日志·站点·备份·配置' '查看日志 / 子站导航 / 备份产物 / 打开配置 / 打开目录'
     # 查看日志：用记事本打开选中服务的日志文件（独立窗口，不与 GUI 日志混淆）
     $script:BtnCheckDeps += Add-GuiButton "查看日志`nLogs" 'neutral' {
         $c = Read-Config
@@ -3001,8 +3305,6 @@ function Show-LauncherGui {
         foreach ($p in $toOpen) { Start-Process notepad.exe $p }
         Write-Host "  [OK] 已打开 $($svc.name) 日志：$($toOpen -join '、')" -ForegroundColor Green
     }
-
-    $null = Add-GuiButton "打开配置`nConfig" 'neutral' { Start-Process notepad.exe $ConfigPath }
 
     # 子站导航：弹窗列出 sites-config.json 全部子站（名称/地址/运行状态），点击条目用默认浏览器打开；
     # 关闭弹窗后刷新主页快速访问区（支持在弹窗里编辑配置后主页同步更新）
@@ -3082,6 +3384,19 @@ function Show-LauncherGui {
         $script:GuiBackupTimer.Start()
     }
 
+    # 打开配置：记事本直接编辑 dev-config.json（端口 / 启动命令 / 打包任务）
+    $null = Add-GuiButton "打开配置`nConfig" 'neutral' { Start-Process notepad.exe $ConfigPath }
+
+    # 打开目录：资源管理器直接定位到项目根（不受服务勾选状态限制）
+    $null = Add-GuiButton "打开目录`nFolder" 'neutral' {
+        if (Test-Path $ProjectRoot) { Start-Process explorer.exe $ProjectRoot }
+        else { Write-Host "  [X] 项目目录不存在：$ProjectRoot" -ForegroundColor Red }
+    }
+
+    # ---------- 工具栏第二行右列：系统 ----------
+    $script:CurBtnRow = $script:GuiRow2R
+    Add-GuiSeparator
+    $null = Add-GuiGroupLabel '系统' '模式·重置·退出' '切换启动模式 / 恢复默认配置 / 退出'
     # 启动模式：循环切换按钮（后台 → 最小化 → 可见窗口），按钮文字实时显示当前模式
     $script:ModeOrder = @('hidden', 'minimized', 'visible')
     $script:ModeLabels = @{ hidden = '后台'; minimized = '最小化'; visible = '可见' }
@@ -3096,8 +3411,10 @@ function Show-LauncherGui {
         $status.Text = "  启动模式：$next  |  快捷键：Q 退出 · X 退出并停服务 · S 子站导航  |  配置：$ConfigPath"
         Write-Host "  [OK] 启动窗口模式已切换为 $next（下次启动服务时生效）" -ForegroundColor Green
     }
+    $script:BtnMode.Width = Get-GuiPx 96
     $script:BtnMode.Text = "模式:$($script:ModeLabels[(Get-LaunchMode $cfg)])"
 
+    # 恢复默认：二次确认后重置 dev-config.json（自定义端口/命令会丢失），并关闭窗口
     $null = Add-GuiButton "恢复默认`nReset" 'ghost' {
         $r = Show-DarkConfirm -OwnerForm $form -message '确认恢复默认配置？自定义端口/命令会丢失。' -headline '恢复默认配置' -yesText '恢复默认' -noText '取消' -Danger
         if ($r) {
@@ -3107,6 +3424,7 @@ function Show-LauncherGui {
             $form.Close()
         }
     }
+
 
     # 退出：有服务在跑时弹窗三选一（停服务后退出 / 仅关闭 / 取消）；无服务运行时直接退出不弹窗
     $script:BtnQuit = Add-GuiButton "退出`nQuit (Q)" 'ghost' {
@@ -3126,11 +3444,37 @@ function Show-LauncherGui {
         $form.Close()
     }
 
+    # 分组对齐：左列（服务 / 工具）宽度统一取两行左列内容宽度的较大值 → 右列（构建 / 系统）起始 x 一致
+    $leftW = 0
+    foreach ($fl in @($script:GuiRow1L, $script:GuiRow2L)) {
+        $w = $fl.Padding.Left + $fl.Padding.Right
+        foreach ($c in $fl.Controls) { $w += $c.Width + $c.Margin.Left + $c.Margin.Right }
+        if ($w -gt $leftW) { $leftW = $w }
+    }
+    $script:GuiRow1L.Width = $leftW
+    $script:GuiRow2L.Width = $leftW
+    # 最小窗口宽度兜底：保证两行右列（构建 / 系统）在最小宽度下也不被裁切
+    $rightW = 0
+    foreach ($fl in @($script:GuiRow1R, $script:GuiRow2R)) {
+        $w = $fl.Padding.Left + $fl.Padding.Right
+        foreach ($c in $fl.Controls) { $w += $c.Width + $c.Margin.Left + $c.Margin.Right }
+        if ($w -gt $rightW) { $rightW = $w }
+    }
+    $needW = $leftW + $rightW + (Get-GuiPx 40)
+    if ($needW -gt $form.MinimumSize.Width) {
+        $form.MinimumSize = New-Object System.Drawing.Size($needW, $form.MinimumSize.Height)
+    }
+
     # 依赖勾选的按钮：悬停提示，避免置灰被误认为按钮失效
     $script:Tip = New-Object System.Windows.Forms.ToolTip
     $script:Tip.AutoPopDelay = 6000
     $script:Tip.InitialDelay = 300
     foreach ($b in $script:BtnCheckDeps) { $script:Tip.SetToolTip($b, '需先在左侧列表单击勾选（或点选）至少一个服务') }
+    # 分组说明：悬停标题后的「!」图标弹出（标题本身也可悬停查看）
+    foreach ($g in @($script:GroupTips)) {
+        if ($g.Label) { $script:Tip.SetToolTip($g.Label, $g.Tip) }
+        if ($g.Icon) { $script:Tip.SetToolTip($g.Icon, $g.Tip) }
+    }
 
     $form.KeyPreview = $true
     $form.Add_KeyDown({
@@ -3151,12 +3495,27 @@ function Show-LauncherGui {
 
     $form.Add_FormClosing({
         param($sender, $e)
+        # 不再在这里停止 StateRefreshTimer：用户可能选“取消”关闭，定时器需继续运行；
+        # 真正关闭时由 FormClosed 统一停止并释放。
         if ($script:GuiSkipClosePrompt) { $script:GuiSkipClosePrompt = $false; return }
         if ($e.CloseReason -eq [System.Windows.Forms.CloseReason]::UserClosing -and (Test-AnyManagedPortRunning)) {
             $r = Show-ExitChoiceDialog $sender '检测到项目服务仍在运行。'
             if ($r -eq 'cancel') { $e.Cancel = $true; return }
             if ($r -eq 'yes') { Stop-ManagedServices }
         }
+    })
+
+    # 窗体真正关闭后释放定时器（避免已销毁窗体上继续 Tick 抛异常/资源泄漏）
+    $form.Add_FormClosed({
+        foreach ($t in @($script:StateRefreshTimer, $script:GuiBackupTimer, $script:GuiBuildTimer)) {
+            if ($t) {
+                try { $t.Stop() } catch { }
+                try { $t.Dispose() } catch { }
+            }
+        }
+        $script:StateRefreshTimer = $null
+        $script:GuiBackupTimer = $null
+        $script:GuiBuildTimer = $null
     })
 
     $defaultChecked = @()

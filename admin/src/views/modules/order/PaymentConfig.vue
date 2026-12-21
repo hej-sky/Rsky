@@ -101,14 +101,12 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { FormInstance, ElMessage } from 'element-plus'
 import request from '@/utils/request'
+import { publicUrl } from '@/utils/publicUrl'
 
 const formRef = ref<FormInstance>()
 
 // 支付回调地址(直接路由,不走 API 前缀)
-const notifyUrl = computed(() => {
-  const origin = typeof window !== 'undefined' ? window.location.origin : ''
-  return `${origin}/order/index/notify`
-})
+const notifyUrl = computed(() => publicUrl('/order/index/notify'))
 
 // 表单数据
 const form = reactive({
@@ -144,7 +142,7 @@ const handleSubmit = async () => {
   formRef.value.validate(async (valid) => {
     if (valid) {
       try {
-        await request.post('/orderproduct/savePayConfig', form)
+        await request.post('/orderpayment/savePayConfig', form)
         ElMessage.success('配置保存成功')
         Object.assign(originalForm, form)
       } catch (error) {
@@ -164,7 +162,7 @@ const handleReset = () => {
 // 加载配置
 const loadConfig = async () => {
   try {
-    const res = await request.get('/orderproduct/getPayConfig')
+    const res = await request.get('/orderpayment/getPayConfig')
     if (res.data) {
       Object.assign(form, res.data)
       Object.assign(originalForm, form)

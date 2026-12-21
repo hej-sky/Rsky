@@ -480,30 +480,50 @@ class WechatMaterialPlusController extends \app\BaseController
                 return $this->error('素材下载链接为空');
             }
 
-            // 确定保存路径
-            if (empty($savePath)) {
-                $saveDir = app()->getRootPath() . 'runtime/wechat_material/';
-                if (!is_dir($saveDir)) {
-                    mkdir($saveDir, 0755, true);
-                }
+            // 安全(2026-12-19)：download 接口原先直接使用请求传入的 save_path（可任意目录写入）
+            // 与 media_id 拼接文件名（可 ../ 穿越），存在任意文件写入风险。
+            // 现改为：所有文件强制落在 runtime/wechat_material/ 下，只接受纯文件名，
+            // 并拒绝脚本/可执行扩展名，文件名与扩展名均做白名单净化。
+            $saveDir = app()->getRootPath() . 'runtime/wechat_material/';
+            if (!is_dir($saveDir)) {
+                mkdir($saveDir, 0755, true);
+            }
 
-                // 从URL推断文件扩展名
-                $ext = 'dat';
-                $pathParts = pathinfo(parse_url($downloadUrl, PHP_URL_PATH));
-                if (isset($pathParts['extension'])) {
-                    $ext = strtolower($pathParts['extension']);
-                }
-                $savePath = $saveDir . 'media_' . $mediaId . '.' . $ext;
+            // 从URL推断文件扩展名（仅允许字母数字，最长 8 位）
+            $ext = 'dat';
+            $pathParts = pathinfo((string)parse_url($downloadUrl, PHP_URL_PATH));
+            if (isset($pathParts['extension']) && preg_match('/^[a-zA-Z0-9]{1,8}$/', $pathParts['extension'])) {
+                $ext = strtolower($pathParts['extension']);
+            }
+
+            $safeMediaId = preg_replace('/[^A-Za-z0-9_-]/', '_', (string)$mediaId);
+            if (empty($savePath)) {
+                $filename = 'media_' . $safeMediaId . '.' . $ext;
             } else {
-                // 确保目录存在
-                $dir = dirname($savePath);
-                if (!is_dir($dir)) {
-                    mkdir($dir, 0755, true);
+                // 仅接受纯文件名：去掉所有路径部分（兼容 / 与 \），禁止目录穿越
+                $name = basename(str_replace('\\', '/', trim((string)$savePath)));
+                if ($name === '' || $name === '.' || $name === '..') {
+                    return $this->error('save_path 不合法');
+                }
+                $nameExt = strtolower((string)pathinfo($name, PATHINFO_EXTENSION));
+                $blockedExt = ['php', 'phtml', 'php5', 'phar', 'asp', 'aspx', 'jsp', 'exe', 'bat', 'cmd', 'sh', 'html', 'htm', 'svg', 'js'];
+                if ($nameExt !== '' && in_array($nameExt, $blockedExt, true)) {
+                    return $this->error('不允许保存该文件类型');
+                }
+                $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', $name);
+                if ($filename === '' || $filename === '.' || $filename === '..') {
+                    return $this->error('save_path 不合法');
                 }
             }
 
-            // 下载文件
-            $content = file_get_contents($downloadUrl);
+            $savePath = $saveDir . $filename;
+
+            // 下载文件（仅允许 http/https 远程地址）
+            $scheme = strtolower((string)parse_url($downloadUrl, PHP_URL_SCHEME));
+            if (!in_array($scheme, ['http', 'https'], true)) {
+                return $this->error('素材下载链接协议不支持');
+            }
+            $content = @file_get_contents($downloadUrl);
             if ($content === false) {
                 return $this->error('文件下载失败');
             }

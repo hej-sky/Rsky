@@ -102,10 +102,11 @@ class Csrf
 
         // 写操作进行 CSRF 校验
         $path = $request->pathinfo();
-        foreach ($this->exemptRoutes as $exempt) {
-            if (str_starts_with($path, $exempt)) {
-                return $next($request);
-            }
+        // 安全加固(2026-12-19)：豁免路由改为精确匹配。
+        // 原用 str_starts_with 前缀匹配，攻击者可构造如 wechat/handle/../system/clearCache 之类的路径
+        // 命中豁免前缀从而绕过 CSRF 校验；配置注释亦明确要求「精确匹配，不使用前缀通配」。
+        if (in_array($path, $this->exemptRoutes, true)) {
+            return $next($request);
         }
 
         // 获取客户端标识

@@ -147,8 +147,8 @@ async function handleSaveReport() {
 }
 
 function handleViewReports() {
-  // 治理页面已归入后台模块，路由由 admin 自动路由生成：/module/governance/report-list
-  router.push('/module/governance/report-list')
+  // 治理页面已归入后台模块，路由由 admin 自动路由生成：/module/governance/report/list
+  router.push('/module/governance/report/list')
 }
 </script>
 

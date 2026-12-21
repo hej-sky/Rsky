@@ -94,9 +94,25 @@ export function getWechatJssdkConfig(
  * 返回 service_enabled / login_enabled 等开关。
  */
 export function getWechatConfig(): Promise<{ data: WechatConfig }> {
+  // 修复(2026-12-19)：后端 getConfig 返回 enabled/appid(布尔)/wechat_*_enabled/wechat_auth_scope，
+  // 而 demo 组件使用 service_enabled/login_enabled/web_auth_enabled/auth_scope 等字段。
+  // 在此统一映射，避免 demo 因字段名不匹配而误判"未配置/未启用"。
   return request({
     url: '/wechat/config',
     method: 'get',
+  }).then((res: any) => {
+    const raw = res?.data || {}
+    const mapped: WechatConfig = {
+      appid: '', // 后端公开接口不返回明文 appid，前端拼接 OAuth URL 的备用方案需走 /wechat/authorize
+      appid_configured: !!raw.appid,
+      appsecret: '', // 后端公开配置不返回 appsecret，仅返回是否已配置的布尔值
+      token: '',
+      service_enabled: !!(raw.wechat_service_enabled ?? raw.enabled),
+      login_enabled: !!(raw.wechat_login_enabled ?? raw.login_enabled),
+      web_auth_enabled: !!(raw.wechat_web_auth_enabled ?? raw.web_auth_enabled),
+      auth_scope: raw.wechat_auth_scope || 'snsapi_userinfo',
+    }
+    return { ...res, data: mapped }
   })
 }
 

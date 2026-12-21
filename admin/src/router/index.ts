@@ -206,7 +206,8 @@ let routeLoading = ref(false)
 
 // 全局前置守卫：处理权限验证
 // 性能优化：本地同步校验 token，不发起网络请求，路由切换零阻塞
-router.beforeEach((to, _from, next) => {
+// Vue Router 4 返回值风格：next() → return，next('/login') → return '/login'
+router.beforeEach((to) => {
   // 设置路由加载状态
   routeLoading.value = true
   // 启动 NProgress
@@ -214,16 +215,13 @@ router.beforeEach((to, _from, next) => {
 
   // 公开页面直接放行，无需认证
   if (to.meta.public) {
-    next()
     return
   }
   // 本地校验 Token：不存在或已过期则跳转登录页
   if (!validateToken()) {
     localStorage.removeItem('token')
-    next('/login')
-    return
+    return '/login'
   }
-  next()
 })
 
 // 导航异常（如 chunk 加载失败）时结束进度条，避免一直转圈

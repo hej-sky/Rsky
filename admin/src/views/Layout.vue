@@ -1,6 +1,6 @@
 <template>
-  <!-- 整体布局容器 -->
-  <el-container class="layout-container">
+  <!-- 整体布局容器：layout-side / layout-top / layout-mix 三种布局模式 -->
+  <el-container class="layout-container" :class="[`layout-${effectiveLayoutMode}`, { 'is-mobile': isMobile }]">
     <!-- 移动端遮罩层 -->
     <div
       v-if="isMobile"
@@ -9,16 +9,17 @@
       @click="settingsStore.sidebarCollapsed = true"
     ></div>
 
-    <!-- 侧边栏 -->
+    <!-- 侧边栏（顶部菜单模式不渲染；混合模式按当前一级菜单显示子菜单） -->
     <el-aside
+      v-if="showAside"
       :width="asideWidth"
       class="layout-aside"
       :class="{ 'mobile-aside': isMobile, 'mobile-open': isMobile && !settingsStore.sidebarCollapsed }"
     >
       <div class="sidebar-inner">
-        <!-- 品牌区 -->
-        <div class="logo-area" v-if="settingsStore.showLogo">
-          <BrandLogo class="logo-mark" :size="36" />
+        <!-- 品牌区：侧边模式与移动端显示（顶栏模式/混合模式品牌在顶栏） -->
+        <div class="logo-area" v-if="settingsStore.showLogo && (isMobile || effectiveLayoutMode === 'side')">
+          <BrandLogo class="logo-mark" :size="36" wordmark />
           <div class="logo-meta" v-show="!settingsStore.sidebarCollapsed">
             <span class="logo-title">RskyCMS</span>
             <span class="logo-sub">内容管理平台</span>
@@ -39,47 +40,12 @@
             class="side-menu"
             @select="handleMenuSelect"
           >
-            <template v-for="item in menuList" :key="item.id">
-              <el-menu-item
-                v-if="item.path && (!item.children || item.children.length === 0)"
-                :index="item.path"
-                @mouseenter="prefetchRoute(item.path)"
-              >
-                <el-icon class="menu-icon"><component :is="getIcon(item.icon)" /></el-icon>
-                <span>{{ item.name }}</span>
-              </el-menu-item>
-
-              <el-sub-menu v-else-if="item.children && item.children.length > 0" :index="item.path || ('sub-' + item.id)">
-                <template #title>
-                  <el-icon class="menu-icon"><component :is="getIcon(item.icon)" /></el-icon>
-                  <span>{{ item.name }}</span>
-                </template>
-
-                <template v-for="child in item.children" :key="child.id">
-                  <el-sub-menu v-if="child.children && child.children.length > 0" :index="child.path || ('sub-' + child.id)">
-                    <template #title>
-                      <el-icon v-if="child.icon" class="menu-icon"><component :is="getIcon(child.icon)" /></el-icon>
-                      <span>{{ child.name }}</span>
-                    </template>
-                    <!-- 注意：v-if 不能与 v-for 写在同一个元素上，必须用 template 包裹 -->
-                    <template v-for="grandchild in child.children" :key="grandchild.id">
-                      <el-menu-item
-                        v-if="grandchild.path"
-                        :index="grandchild.path"
-                        @mouseenter="prefetchRoute(grandchild.path)"
-                      >
-                        <span>{{ grandchild.name }}</span>
-                      </el-menu-item>
-                    </template>
-                  </el-sub-menu>
-
-                  <el-menu-item v-else-if="child.path" :index="child.path" @mouseenter="prefetchRoute(child.path)">
-                    <el-icon v-if="child.icon" class="menu-icon"><component :is="getIcon(child.icon)" /></el-icon>
-                    <span>{{ child.name }}</span>
-                  </el-menu-item>
-                </template>
-              </el-sub-menu>
-            </template>
+            <MenuItem
+              v-for="item in asideMenus"
+              :key="item.id"
+              :item="item"
+              @prefetch="prefetchRoute"
+            />
           </el-menu>
         </div>
 
@@ -98,14 +64,61 @@
       <!-- 顶栏 -->
       <el-header class="layout-header" :class="{ 'header-fixed': settingsStore.fixedHeader }">
         <div class="header-left">
-          <div class="header-icon-btn" @click="handleToggleSidebar">
+          <!-- 折叠按钮：仅在侧边/混合且有侧栏时显示 -->
+          <div v-if="!showTopMenu" class="header-icon-btn" @click="handleToggleSidebar">
             <el-icon class="header-icon">
               <Fold v-if="!settingsStore.sidebarCollapsed" />
               <Expand v-else />
             </el-icon>
           </div>
 
-          <el-breadcrumb separator="/" v-if="settingsStore.showBreadcrumb && !isMobile" class="header-breadcrumb">
+          <!-- 顶栏品牌（顶部/混合模式） -->
+          <div v-if="showTopMenu && settingsStore.showLogo" class="header-logo" @click="router.push('/dashboard')">
+            <BrandLogo class="header-logo-mark" :size="28" wordmark />
+            <span class="header-logo-title">RskyCMS</span>
+          </div>
+
+          <!-- 顶部菜单（layoutMode=top）：完整横向菜单树 -->
+          <el-menu
+            v-if="showTopMenu && effectiveLayoutMode === 'top'"
+            mode="horizontal"
+            :default-active="activeMenu"
+            :ellipsis="true"
+            background-color="transparent"
+            :text-color="settingsStore.currentTheme.colors.headerText"
+            :active-text-color="settingsStore.currentTheme.colors.primary"
+            class="top-menu"
+            @select="handleMenuSelect"
+          >
+            <MenuItem
+              v-for="item in menuList"
+              :key="item.id"
+              :item="item"
+              index-prefix="top-sub-"
+              @prefetch="prefetchRoute"
+            />
+          </el-menu>
+
+          <!-- 混合菜单顶栏（layoutMode=mix）：只显示一级菜单，子菜单在左侧 -->
+          <el-menu
+            v-else-if="showTopMenu && effectiveLayoutMode === 'mix'"
+            mode="horizontal"
+            :default-active="'mix-' + activeTopId"
+            :ellipsis="true"
+            background-color="transparent"
+            :text-color="settingsStore.currentTheme.colors.headerText"
+            :active-text-color="settingsStore.currentTheme.colors.primary"
+            class="top-menu top-menu-mix"
+            @select="handleMixSelect"
+          >
+            <el-menu-item v-for="item in menuList" :key="item.id" :index="'mix-' + item.id">
+              <el-icon class="menu-icon"><component :is="getIcon(item.icon)" /></el-icon>
+              <span>{{ item.name }}</span>
+            </el-menu-item>
+          </el-menu>
+
+          <!-- 面包屑（仅侧边模式内联显示；顶部/混合模式在顶栏下方独立一行） -->
+          <el-breadcrumb separator="/" v-if="settingsStore.showBreadcrumb && !isMobile && !showTopMenu" class="header-breadcrumb">
             <el-breadcrumb-item :to="{ path: '/dashboard' }">
               <el-icon class="crumb-home"><HomeFilled /></el-icon>
               <span>首页</span>
@@ -115,7 +128,7 @@
         </div>
 
         <div class="header-right">
-          <a href="/app/" class="frontend-link-btn" target="_blank" rel="noopener">
+          <a :href="frontendHomeUrl" class="frontend-link-btn" target="_blank" rel="noopener">
             <el-icon><HomeFilled /></el-icon>
             <span class="hide-on-mobile">前端首页</span>
           </a>
@@ -123,6 +136,11 @@
           <FullscreenToggle />
           <NotificationCenter />
           <ThemeSwitcher />
+          <el-tooltip content="偏好设置" placement="bottom">
+            <div class="header-icon-btn" @click="settingsDrawerVisible = true">
+              <el-icon class="header-icon"><Setting /></el-icon>
+            </div>
+          </el-tooltip>
           <el-tooltip content="清除缓存" placement="bottom">
             <div class="header-icon-btn" @click="handleClearCache">
               <el-icon class="header-icon"><Refresh /></el-icon>
@@ -154,6 +172,17 @@
         </div>
       </el-header>
 
+      <!-- 顶部/混合模式：顶栏下方独立面包屑行 -->
+      <div v-if="showTopMenu && settingsStore.showBreadcrumb" class="layout-breadcrumb-bar">
+        <el-breadcrumb separator="/" class="header-breadcrumb">
+          <el-breadcrumb-item :to="{ path: '/dashboard' }">
+            <el-icon class="crumb-home"><HomeFilled /></el-icon>
+            <span>首页</span>
+          </el-breadcrumb-item>
+          <el-breadcrumb-item v-for="(name, index) in breadcrumbTrail" :key="index">{{ name }}</el-breadcrumb-item>
+        </el-breadcrumb>
+      </div>
+
       <!-- 标签页 -->
       <Tabs v-if="settingsStore.showTagsView" />
 
@@ -183,6 +212,9 @@
       <!-- 全局回到顶部 -->
       <el-backtop target=".layout-content" :right="28" :bottom="28" />
     </el-container>
+
+    <!-- 偏好设置抽屉 -->
+    <SettingsDrawer v-model="settingsDrawerVisible" />
   </el-container>
 </template>
 
@@ -194,13 +226,19 @@ import { useRouter, useRoute } from 'vue-router'
 // Element Plus 消息提示组件
 import { ElMessage, ElMessageBox } from 'element-plus'
 // Element Plus 内置图标
-import { Fold, Expand, ArrowDown, User, SwitchButton, Refresh, HomeFilled } from '@element-plus/icons-vue'
+import { Fold, Expand, ArrowDown, User, SwitchButton, Refresh, HomeFilled, Setting } from '@element-plus/icons-vue'
 // 菜单图标白名单解析（避免全量引入图标库）
 import { resolveMenuIcon } from '@/utils/menuIcons'
+import { appUrl } from '@/utils/publicUrl'
 // 用户状态管理
 import { useUserStore } from '@/stores/user'
 // 设置状态管理
 import { useSettingsStore } from '@/stores/settings'
+import type { LayoutMode } from '@/stores/settings'
+// 偏好设置抽屉
+import SettingsDrawer from '../components/SettingsDrawer.vue'
+// 递归菜单项（侧边/顶部菜单共用）
+import MenuItem from '@/components/MenuItem.vue'
 // 标签页导航组件
 import Tabs from '../components/Tabs.vue'
 // 主题切换组件
@@ -226,6 +264,69 @@ const settingsStore = useSettingsStore()
 const menuList = ref<any[]>([])
 // 移动端检测：窗口宽度小于768px视为移动端
 const isMobile = ref(false)
+// 偏好设置抽屉可见性
+const settingsDrawerVisible = ref(false)
+// 前台首页入口：地址由环境变量 PUBLIC_ORIGIN + VITE_FRONTEND_BASE_PATH 决定，代码内不写死域名端口
+const frontendHomeUrl = appUrl('')
+
+// 实际生效的布局模式：移动端强制使用侧边（抽屉）布局
+const effectiveLayoutMode = computed<LayoutMode>(() => (isMobile.value ? 'side' : settingsStore.layoutMode))
+// 是否显示顶部菜单（顶部/混合模式）
+const showTopMenu = computed(
+  () => !isMobile.value && (effectiveLayoutMode.value === 'top' || effectiveLayoutMode.value === 'mix')
+)
+
+// 混合模式下当前选中的一级菜单 ID
+const mixTopId = ref<number | string | null>(null)
+
+// 判断菜单项（含子孙）是否包含某个路由路径
+const menuContainsPath = (item: any, path: string): boolean => {
+  if (item?.path && (item.path === path || path.startsWith(item.path + '/'))) return true
+  return Array.isArray(item?.children) && item.children.some((child: any) => menuContainsPath(child, path))
+}
+
+// 根据当前路由解析归属的一级菜单 ID（找不到时回退到第一个一级菜单）
+const resolveMixTopId = (): number | string | null => {
+  const top = menuList.value.find((item: any) => menuContainsPath(item, route.path))
+  return top ? top.id : (menuList.value[0]?.id ?? null)
+}
+
+// 混合模式高亮的一级菜单
+const activeTopId = computed<number | string | null>(() => mixTopId.value ?? resolveMixTopId())
+
+// 混合模式左侧展示的子菜单（当前一级菜单的 children）
+const mixSideMenus = computed<any[]>(() => {
+  const top = menuList.value.find((item: any) => item.id === activeTopId.value)
+  return top && Array.isArray(top.children) ? top.children : []
+})
+
+// 侧边栏实际展示的菜单：移动端/侧边模式=完整菜单；混合模式=当前一级菜单的子菜单；顶部模式=空
+const asideMenus = computed<any[]>(() => {
+  if (isMobile.value || effectiveLayoutMode.value === 'side') return menuList.value
+  if (effectiveLayoutMode.value === 'mix') return mixSideMenus.value
+  return []
+})
+
+// 是否渲染侧边栏
+const showAside = computed(
+  () =>
+    isMobile.value ||
+    effectiveLayoutMode.value === 'side' ||
+    (effectiveLayoutMode.value === 'mix' && mixSideMenus.value.length > 0)
+)
+
+// 混合模式：点击顶栏一级菜单，仅切换左侧分组；叶子菜单直接跳转
+const handleMixSelect = (index: string | number) => {
+  const key = String(index || '')
+  if (!key.startsWith('mix-')) return
+  const id = key.slice(4)
+  const top = menuList.value.find((item: any) => String(item.id) === id)
+  if (!top) return
+  mixTopId.value = top.id
+  if ((!top.children || top.children.length === 0) && top.path) {
+    router.push(top.path)
+  }
+}
 
 // 组件渲染错误状态（用于错误边界，防止白屏）
 const componentError = ref<Error | null>(null)
@@ -253,9 +354,16 @@ onErrorCaptured((err) => {
   return false // 阻止错误继续向上传播
 })
 
-// 路由变化时重置错误状态，允许新页面正常渲染
+// 路由变化时重置错误状态，允许新页面正常渲染；同时同步混合模式的当前一级菜单
 watch(() => route.path, () => {
   componentError.value = null
+  mixTopId.value = resolveMixTopId()
+  if (isMobile.value) settingsStore.sidebarCollapsed = true
+})
+
+// 菜单加载完成后同步一次混合模式的当前一级菜单
+watch(menuList, () => {
+  mixTopId.value = resolveMixTopId()
 })
 
 // 重试：清除错误状态并重新导航到当前页面
@@ -292,6 +400,7 @@ const getMenuNameByPath = (path: string, menus: any[]): string => {
 const handleMenuSelect = (index: string | number) => {
   const path = String(index || '').trim()
   if (!path) return
+  if (isMobile.value) settingsStore.sidebarCollapsed = true
   if (/^(https?:|mailto:|tel:)/i.test(path)) {
     window.open(path, '_blank', 'noopener,noreferrer')
     return
@@ -510,7 +619,7 @@ onUnmounted(() => {
 
 .logo-mark {
   flex-shrink: 0;
-  filter: drop-shadow(0 4px 14px rgba(102, 126, 234, 0.45));
+  filter: drop-shadow(0 4px 14px rgba(90, 76, 214, 0.45));
 }
 
 .logo-meta {
@@ -688,6 +797,76 @@ onUnmounted(() => {
   gap: 12px;
   flex: 1;
   min-width: 0;
+}
+
+/* 顶栏品牌（顶部/混合布局）：替代侧边栏 Logo */
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding-right: 6px;
+  cursor: pointer;
+}
+
+.header-logo-mark {
+  flex-shrink: 0;
+}
+
+.header-logo-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: var(--rs-text-primary, #1f2937);
+  white-space: nowrap;
+}
+
+/* 顶部横向菜单（layoutMode = top / mix） */
+.top-menu {
+  flex: 1;
+  min-width: 0;
+  height: var(--rs-header-height, 60px);
+  border-bottom: none !important;
+  background: transparent !important;
+}
+
+.top-menu.el-menu--horizontal > .el-menu-item,
+.top-menu.el-menu--horizontal > .el-sub-menu .el-sub-menu__title {
+  height: var(--rs-header-height, 60px);
+  line-height: var(--rs-header-height, 60px);
+  font-size: 13.5px;
+  color: var(--rs-header-text, #4b5563);
+  border-bottom: none !important;
+}
+
+.top-menu.el-menu--horizontal > .el-menu-item:hover,
+.top-menu.el-menu--horizontal > .el-sub-menu .el-sub-menu__title:hover {
+  background: var(--rs-primary-light, rgba(102, 126, 234, 0.1)) !important;
+}
+
+.top-menu.el-menu--horizontal > .el-menu-item.is-active,
+.top-menu.el-menu--horizontal > .el-sub-menu.is-active .el-sub-menu__title {
+  color: var(--rs-primary, #667eea) !important;
+  font-weight: 600;
+  border-bottom: 2px solid var(--rs-primary, #667eea) !important;
+}
+
+.top-menu :deep(.menu-icon) {
+  margin-right: 4px;
+}
+
+/* 顶栏下方独立面包屑行（顶部/混合布局） */
+.layout-breadcrumb-bar {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 20px;
+  background: transparent;
+  border-bottom: 1px solid var(--rs-border-light, #eef1f6);
+}
+
+.layout-top .layout-main {
+  width: 100%;
 }
 
 .header-breadcrumb {

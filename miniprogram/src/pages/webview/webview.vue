@@ -96,9 +96,22 @@ onLoad(async (query) => {
  * 通过 props 传递 token、pageId 等信息
  */
 function initWujie(config) {
-  const token = uni.getStorageSync('miniapp_token')
   const sysInfo = uni.getSystemInfoSync()
   windowHeight.value = sysInfo.windowHeight
+
+  // 安全加固(2026-12-19)：token 只传给同源子应用。
+  // 子应用 URL 来自后端页面配置，若被配置为外部域名，传入 token 会导致 JWT 泄露给第三方。
+  let token = ''
+  try {
+    const appUrl = new URL(config.url, window.location.href)
+    if (appUrl.origin === window.location.origin) {
+      token = uni.getStorageSync('miniapp_token') || ''
+    } else {
+      console.warn('[webview] 子应用非同源，已跳过 token 传递以防泄露:', appUrl.origin)
+    }
+  } catch (e) {
+    console.warn('[webview] 无法解析子应用 URL，已跳过 token 传递')
+  }
 
   startApp({
     name: `miniapp-page-${pageId.value}`,

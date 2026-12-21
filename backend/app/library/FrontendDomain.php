@@ -11,43 +11,45 @@ use think\facade\Request;
  * 负责在后台/前台各类业务中解析"前台站点域名"，对外提供统一的解析入口。
  * 解决"前端域名每个模块各填一份"导致的重复配置、默认值写死、扫码不可用等问题。
  *
+ * 设计原则：**代码里不写死任何域名或端口**，公开访问基址只来自配置/环境变量。
+ *
  * ==========================
  * 解析优先级（从高到低）
  * ==========================
  * 1. 模块级覆盖
  *    指定 moduleCode 时，先读取 modules/{moduleCode}/module.json 中的
  *    config.frontend_domain；非空字符串即返回。
- *    该级别保留是为了支持"少数模块指向不同前台"（如 H5 / PC / App 内嵌页）。
+ *    仅用于"少数模块指向不同前台"（如 H5 / PC / App 内嵌页），默认全部留空。
  *
  * 2. 全局配置
- *    读取 cms 配置分组下的 frontend_domain 键值（管理员在「系统配置」中设置）。
- *    这是绝大多数项目应该使用的级别：一次配置，全局生效。
+ *    读取 cms 配置分组下的 frontend_domain 键值（管理员在「系统配置 → 前端访问」中设置）。
  *
- * 3. 请求头推断（本地开发兜底）
- *    优先读取 Origin 头；缺失时读取 Referer 头；解析出 scheme + host[:port]。
- *    这样开发者在浏览器访问前端时，前端请求带 Origin: http://localhost:5173，
- *    后端就能自动拿到正确的前端域名，零配置。
+ * 3. 环境变量 APP_URL（backend/.env）
+ *    站点对外访问基址，例如 https://cms.example.com 或 http://localhost:8000
+ *    （端口/域名由部署环境的 .env 决定，代码内不写死）。
+ *    留空则跳过，继续走下一级。
  *
  * 4. 当前请求 host（最后兜底）
- *    兜底使用当前请求的 host（按 HTTPS 环境变量补协议），用于命令行
- *    / 异步任务 / 单元测试等没有请求头来源的场景。
+ *    使用当前请求的 host（按 HTTPS 环境变量补协议），用于未配置 APP_URL 的
+ *    同源部署 / 命令行 / 异步任务。取不到 host 时返回空串，调用方退化为根相对路径。
+ *
+ * 说明：不再从 Origin / Referer 请求头推断域名（那会让开发期链接带上 Vite 端口、
+ * 与生产域名不一致）；如确实需要跨站解析，请在配置里显式设置 APP_URL 或 frontend_domain。
  *
  * ==========================
  * 典型用法
  * ==========================
- *   // 1) 业务中拼接分享 URL
- *   $url = FrontendDomain::resolve('page') . '/page/' . $slug;
+ *   // 1) 拼接前台页面完整地址（自动带上前台 SPA 的 basePath，如 /app）
+ *   $url = FrontendDomain::frontendUrl('content/' . $slug, 'content');
  *
- *   // 2) 业务中不关心模块，只取全局
+ *   // 2) 只取域名基址
  *   $base = FrontendDomain::resolve();
  *
  * ==========================
  * 与历史兼容
  * ==========================
- * - 老的 module.json config.frontend_domain 字段仍然存在；非空时会优先使用，
- *   行为完全等价于"模块级覆盖"。
- * - 老的 ShareUrlController 中独立实现的 resolveFrontendDomain() 已废弃，
- *   统一委托本类。
+ * - module.json config.frontend_domain 字段仍然存在；非空时优先使用（模块级覆盖）。
+ * - 老的 ShareUrlController 中独立实现的 resolveFrontendDomain() 已废弃，统一委托本类。
  */
 class FrontendDomain
 {
@@ -56,7 +58,8 @@ class FrontendDomain
      *
      * @param string|null $moduleCode 模块唯一标识；传值后会先尝试读该模块的 module.json
      *                                中 config.frontend_domain 作为覆盖。
-     * @return string 完整的前台域名，包含协议（http:// 或 https://），不含尾部斜杠
+     * @return string 完整的前台域名，包含协议（http:// 或 https://），不含尾部斜杠；
+     *                全部未配置且当前请求取不到 host 时返回空串（调用方得到根相对路径）
      */
     public static function resolve(?string $moduleCode = null): string
     {
@@ -72,14 +75,50 @@ class FrontendDomain
             return $global;
         }
 
-        // 3) 请求头推断：Origin > Referer
-        $fromHeader = self::resolveFromRequestHeaders();
-        if ($fromHeader !== '') {
-            return $fromHeader;
+        // 3) 环境变量：APP_URL
+        $fromEnv = self::resolveFromEnv();
+        if ($fromEnv !== '') {
+            return $fromEnv;
         }
 
-        // 4) 最后兜底：当前请求 host
+        // 4) 最后兜底：当前请求 host（取不到时返回空串）
         return self::resolveFromCurrentRequest();
+    }
+
+    /**
+     * 前台 SPA 的基础路径（对应 frontend 的 VITE_BASE_PATH）
+     *
+     * 来源于 backend/.env 的 FRONTEND_BASE_PATH，默认 /app；配置为 / 或空时返回空串。
+     * 仅返回路径，不含域名（路径不属于"域名/端口"配置）。
+     *
+     * @return string 形如 "/app"（无尾部斜杠），或空串
+     */
+    public static function basePath(): string
+    {
+        $path = trim((string) env('FRONTEND_BASE_PATH', '/app'));
+        $path = trim($path, '/');
+        return $path === '' ? '' : '/' . $path;
+    }
+
+    /**
+     * 生成前台页面完整地址
+     *
+     * = 公开基址(resolve) + 前台 basePath + 路径
+     * 例：dev → http://localhost:8000/app/content/abc ；prod → /app/content/abc（未配置 APP_URL 时）
+     *
+     * @param string      $path       前台 SPA 内的路由路径，如 content/abc（不要带 basePath）
+     * @param string|null $moduleCode 模块级覆盖用的模块标识
+     * @return string 完整 URL 或根相对路径
+     */
+    public static function frontendUrl(string $path = '', ?string $moduleCode = null): string
+    {
+        $base = self::basePath();
+        $path = ltrim($path, '/');
+        $domain = rtrim(self::resolve($moduleCode), '/');
+        if ($path === '') {
+            return $domain . $base . '/';
+        }
+        return $domain . $base . '/' . $path;
     }
 
     /**
@@ -116,8 +155,6 @@ class FrontendDomain
      * 读取全局 frontend_domain 配置（cms.frontend_domain）
      *
      * 通过 Config 模型读取「系统配置」中保存的全局值，缺失时返回空串。
-     * 之所以选 cms 分组，是因为现有 ConfigList.vue「系统配置」页面
-     * 的「基本设置 / 上传设置」 tab 都使用 group=cms，与既有约定保持一致。
      *
      * @return string 非空为命中；空串为未命中
      */
@@ -143,54 +180,28 @@ class FrontendDomain
     }
 
     /**
-     * 从请求头推断前台域名
+     * 读取环境变量 APP_URL（backend/.env）
      *
-     * 浏览器跨域/同源请求都会携带 Origin 头；非浏览器场景（命令行、异步任务）
-     * 不会带请求头，本方法会返回空串，由调用方继续走下一级。
-     *
-     * 优先使用 Origin，缺失时回退到 Referer，二者都做合法性校验，
-     * 只取 scheme + host[:port]，丢弃 path/query/fragment。
+     * 只接受 http(s):// 开头的地址，去掉尾部斜杠；未配置或格式非法返回空串。
      *
      * @return string 非空为命中；空串为未命中
      */
-    protected static function resolveFromRequestHeaders(): string
+    protected static function resolveFromEnv(): string
     {
-        // 在无 Request 上下文时直接返回空（如 CLI 模式）
-        if (!class_exists('\\think\\facade\\Request')) {
+        $value = trim((string) env('APP_URL', ''));
+        if ($value === '' || !preg_match('#^https?://#i', $value)) {
             return '';
         }
-        try {
-            // 优先 Origin，缺失时回退 Referer
-            $origin = Request::header('origin', '');
-            if (!is_string($origin) || $origin === '') {
-                $origin = Request::header('referer', '');
-            }
-            if (!is_string($origin) || $origin === '') {
-                return '';
-            }
-            $parts = parse_url($origin);
-            if (!is_array($parts) || empty($parts['host'])) {
-                return '';
-            }
-            $scheme = $parts['scheme'] ?? 'http';
-            $host   = $parts['host'];
-            $port   = isset($parts['port']) ? (int) $parts['port'] : 0;
-            $defaultPort = ($scheme === 'https') ? 443 : 80;
-            $portPart = ($port > 0 && $port !== $defaultPort) ? ':' . $port : '';
-            return $scheme . '://' . $host . $portPart;
-        } catch (\Throwable $e) {
-            return '';
-        }
+        return rtrim($value, '/');
     }
 
     /**
      * 兜底：基于当前请求的 host 拼接
      *
-     * 这是最低优先级，仅在所有配置都未设置、且请求头也没有可用值时使用。
-     * 本地开发时通常会命中上一级（请求头推断），生产环境管理员通常会配置
-     * 全局 cms.frontend_domain，所以走到这里的概率极低。
+     * 最低优先级，仅在所有配置都未设置时使用（同源部署：admin / frontend / api 同一个域名）。
+     * 取不到 host（CLI、无请求上下文）时返回空串，由调用方退化为根相对路径。
      *
-     * @return string 形如 http://127.0.0.1:8000
+     * @return string 形如 http://localhost:8000 的当前请求基址，或空串
      */
     protected static function resolveFromCurrentRequest(): string
     {
@@ -203,7 +214,10 @@ class FrontendDomain
             }
         }
         if ($host === '') {
-            $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+            $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+        }
+        if ($host === '') {
+            return '';
         }
         $isHttps = (
             (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')

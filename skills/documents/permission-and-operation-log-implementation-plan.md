@@ -1,5 +1,9 @@
 # RskyCMS 权限细化与操作日志实施规划
 
+> **文档状态**：已实施（历史方案归档）。迁移脚本内容已合并进 `backend/sql/cms_rsky_cn.sql`；文中的历史路径已按当前代码修正，若与当前实现不一致，以代码与 `rskycms-skill.md` 为准。
+> 最后校对：2026-12-19。
+
+
 ## 项目概述
 
 为 RskyCMS 实现两个核心功能：
@@ -15,7 +19,7 @@
 
 #### 1. 数据库迁移脚本 ✅
 
-* 文件：`backend/sql/migration_permission_refinement_20260612.sql`
+* 文件：`backend/sql/cms_rsky_cn.sql`（原 `cms_rsky_cn.sql` 已合并）
 
 * 状态：已创建完整的权限数据初始化脚本
 
@@ -131,9 +135,9 @@
 
      * `admin/src/views/UserList.vue` - 用户管理（添加、编辑、删除、重置密码等按钮）
 
-     * `admin/src/views/UserGroupList.vue` - 会员组管理（添加、编辑、删除按钮）
+     * `admin/src/views/modules/user/UserGroupList.vue` - 会员组管理（添加、编辑、删除按钮）
 
-     * `admin/src/views/CategoryList.vue` - 分类管理（添加、编辑、删除按钮）
+     * `admin/src/views/modules/content/CategoryList.vue` - 分类管理（添加、编辑、删除按钮）
 
      * `admin/src/views/NavList.vue` - 导航管理（添加、编辑、删除按钮）
 
@@ -155,7 +159,7 @@
 
 **任务 2.1：创建操作日志表**
 
-* 文件：`backend/sql/migration_operation_log_20260612.sql`
+* 文件：`backend/sql/cms_rsky_cn.sql`（含 `admin_operation_log` 建表；历史迁移脚本已合并）
 
 * 表结构：
 
@@ -185,7 +189,7 @@ CREATE TABLE `admin_operation_log` (
 
 **任务 2.2：插入操作日志菜单权限**
 
-* 已在 `migration_permission_refinement_20260612.sql` 中包含
+* 已在 `cms_rsky_cn.sql` 中包含
 
 * 菜单权限 ID=240：`operation-log:list`
 
@@ -379,7 +383,7 @@ Route::post('operation-log/clean', '\\app\\controller\\admin\\OperationLogContro
 
 ### 已创建文件
 
-1. `backend/sql/migration_permission_refinement_20260612.sql` - 权限迁移脚本
+1. `backend/sql/cms_rsky_cn.sql`（原 `cms_rsky_cn.sql` 已合并） - 权限迁移脚本
 
 ### 待修改文件
 
@@ -387,14 +391,14 @@ Route::post('operation-log/clean', '\\app\\controller\\admin\\OperationLogContro
 2. `admin/src/views/MenuList.vue` - 菜单管理页面（添加权限控制）
 3. `admin/src/views/ConfigList.vue` - 系统配置页面（添加权限控制）
 4. `admin/src/views/UserList.vue` - 用户管理页面（添加权限控制）
-5. `admin/src/views/UserGroupList.vue` - 会员组管理页面（添加权限控制）
-6. `admin/src/views/CategoryList.vue` - 分类管理页面（添加权限控制）
+5. `admin/src/views/modules/user/UserGroupList.vue` - 会员组管理页面（添加权限控制）
+6. `admin/src/views/modules/content/CategoryList.vue` - 分类管理页面（添加权限控制）
 7. `admin/src/views/NavList.vue` - 导航管理页面（添加权限控制）
 8. 各插件模块的管理页面
 
 ### 待创建文件
 
-1. `backend/sql/migration_operation_log_20260612.sql` - 操作日志迁移脚本
+1. `backend/sql/cms_rsky_cn.sql`（原 `migration_operation_log_20260612.sql` 已合并） - 操作日志迁移脚本
 2. `backend/app/model/AdminOperationLog.php` - 日志模型
 3. `backend/app/service/OperationLogService.php` - 日志服务
 4. `backend/app/middleware/OperationLog.php` - 日志中间件

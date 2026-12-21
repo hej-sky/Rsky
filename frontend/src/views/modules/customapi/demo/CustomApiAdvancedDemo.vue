@@ -10,6 +10,7 @@
   6. 完整业务组件代码示例
 -->
 <template>
+  <AppLayout>
   <div class="customapi-demo-advanced">
     <h2>🔌 万能 API 插件 Demo（进阶版）</h2>
     <p class="desc">通过 SQL 规则灵活获取数据，无需后端开发新接口</p>
@@ -117,6 +118,7 @@
       </el-tab-pane>
     </el-tabs>
   </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
@@ -126,6 +128,7 @@
  * 涵盖所有典型业务场景，代码可直接复制使用。
  * 重点演示：防抖、重试、错误处理等高级用法。
  */
+import AppLayout from '@/components/AppLayout.vue'
 import { ref, watch, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import {

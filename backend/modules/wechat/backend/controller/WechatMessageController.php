@@ -26,18 +26,33 @@ class WechatMessageController extends \app\BaseController
 
     public function index()
     {
-        if (isset($_GET['echostr'])) {
-            $this->valid();
-        } else {
-            $this->responseMsg();
+        // 安全加固(2026-12-19)：微信服务器配置验证(GET+echostr)与消息推送(POST)均为公开回调，
+        // 必须对每一次回调验签，否则任何人可伪造 XML 消息写入 wechat_message / wechat_user。
+        // token 未配置时验签形同虚设，直接拒绝。
+        if (empty($this->token)) {
+            Log::warning('Wechat callback rejected: token not configured');
+            echo 'error';
+            exit;
         }
+        if (!$this->checkSignature()) {
+            Log::warning('Wechat callback rejected: signature mismatch');
+            echo 'error';
+            exit;
+        }
+
+        if (isset($_GET['echostr'])) {
+            // 验签已通过，直接回显 echostr 完成服务器配置验证
+            echo is_string($_GET['echostr']) ? $_GET['echostr'] : '';
+            exit;
+        }
+
+        $this->responseMsg();
     }
 
     protected function valid()
     {
-        $echoStr = $_GET['echostr'];
         if ($this->checkSignature()) {
-            echo $echoStr;
+            echo is_string($_GET['echostr']) ? $_GET['echostr'] : '';
             exit;
         } else {
             echo 'error';
@@ -50,6 +65,15 @@ class WechatMessageController extends \app\BaseController
         $signature = $_GET['signature'] ?? '';
         $timestamp = $_GET['timestamp'] ?? '';
         $nonce = $_GET['nonce'] ?? '';
+
+        // 参数必须为字符串，避免数组等异常类型导致 hash_equals 抛 TypeError
+        if (!is_string($signature) || !is_string($timestamp) || !is_string($nonce)) {
+            return false;
+        }
+        // 缺少任一参数直接拒绝
+        if ($signature === '' || $timestamp === '' || $nonce === '') {
+            return false;
+        }
 
         $tmpArr = [$this->token, $timestamp, $nonce];
         sort($tmpArr, SORT_STRING);

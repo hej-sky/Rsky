@@ -8,7 +8,7 @@
 |------|---------|---------|
 | PHP | 8.0+ | 8.2+ |
 | MySQL | 5.7+ | 8.0+ |
-| Node.js | 20.19+ / 22.12+ | 22.12+ |
+| Node.js | 22.22.2+（或 24.15+） | 22.22.2+ |
 | NPM | 10+ | 10+ |
 | Composer | 2.0+ | 最新 |
 | Nginx | 1.18+ | 最新 |
@@ -76,7 +76,7 @@ LOG_MAX_FILES = 30
 
 # 上传配置
 UPLOAD_MAX_SIZE = 10485760
-UPLOAD_ALLOW_TYPES = jpg,jpeg,png,gif,bmp,webp,svg
+UPLOAD_ALLOW_TYPES = jpg,jpeg,png,gif,bmp,webp   # 不要包含 svg（Upload 控制器也会强制剔除）
 
 # CORS配置
 CORS_ORIGINS = https://admin.yourdomain.com,https://www.yourdomain.com
@@ -673,16 +673,3 @@ systemctl restart nginx
 # 重启 PHP-FPM
 systemctl restart php8.2-fpm
 ```
-
-内容由AI生成
-
----
-AIGC:
-  Label: "1"
-  ContentProducer: 001191340100MA8QP9WJ5400000
-  ProduceID: 1be6aa43-23fe-437e-a7c2-5d6a1d0a9041:52e78637-624b-4d1b-94c9-99e9f5512a18
-  ReservedCode1: ""
-  ContentPropagator: 001191340100MA8QP9WJ5400000
-  PropagateID: 1be6aa43-23fe-437e-a7c2-5d6a1d0a9041:52e78637-624b-4d1b-94c9-99e9f5512a18
-  ReservedCode2: ""
----

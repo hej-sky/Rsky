@@ -40,7 +40,7 @@ mindmap
         app 应用代码
         config 配置
         route 路由
-        modules 9个插件
+        modules 11个插件
         sql 数据库
         public 入口
       admin
@@ -57,7 +57,7 @@ mindmap
         rskycms-skill Skill文档
         documents 详细文档
 
-    9个内置模块
+    11个内置模块
       codegen 代码生成器
         可视化CRUD生成
         零侵入安装卸载
@@ -85,6 +85,12 @@ mindmap
         后台审核
       customapi 万能API
         自定义输出规则
+      order 订单系统
+        商品/订单/支付
+        微信支付回调验签
+      miniapp 微信小程序
+        页面配置
+        用户与分享
 
     自动路由系统
       前端路由
@@ -104,7 +110,7 @@ mindmap
         ResponseTrait
         PaginatorTrait
         TreeBuilderTrait
-      中间件链 8个
+      中间件链 10个
         Auth JWT认证
         Cors 跨域
         ModuleCheck 模块检查
@@ -113,13 +119,17 @@ mindmap
         Csrf 防护
         RateLimit 限流
         WechatApiCheck 微信
-      服务层 6个
+        OperationLog 操作日志
+        PaymentNotify 支付回调验签
+      服务层 8个
         ModuleService
         ModuleLoader
         AutoRouteService
         AuthService
         PermissionService
         ContentAccessService
+        JwtService
+        OperationLogService
       助手类
         RouteHelper
         ModuleConfigTrait
@@ -138,13 +148,20 @@ mindmap
         CSS变量 --rs-*
         暗黑模式 html.dark
         主题切换引擎
+      布局模式
+        侧边 side 默认
+        顶部 top 横向一级菜单
+        混合 mix 顶栏一级 + 侧栏子菜单
+        偏好设置抽屉 SettingsDrawer
+        移动端强制回退 side 抽屉
       响应式设计
         桌面 >=1200px
         中屏 992-1199px
         平板 768-991px
         移动 <768px
-      全局组件 6个
+      全局组件 7类
         ThemeSwitcher 主题
+        SettingsDrawer 偏好设置
         GlobalSearch 搜索
         NotificationCenter 通知
         FullscreenToggle 全屏
@@ -183,7 +200,7 @@ mindmap
         PhpVersionTest.php
 
     工程规范
-      硬性约束 14条
+      硬性约束 19条
         PHP8.2+强制
         属性显式声明
         菜单路径一致
@@ -196,7 +213,12 @@ mindmap
         路由顺序
         中文分页
         CORS规则
-        中英文
+        中文注释
+        动态标识符白名单
+        路径参数禁直用
+        批量ids校验
+        子组件排除路由
+        编辑态?id参数
       注释规范
         中文强制
         类注释
@@ -226,7 +248,7 @@ graph TD
 
     Backend --> MW[中间件链]
     Backend --> SVC[服务层]
-    Backend --> MOD[9 个插件模块]
+    Backend --> MOD[11 个插件模块]
     Backend --> ROUTE[自动路由<br/>AutoRouteService]
 
     MW --> M1[Auth JWT]
@@ -237,6 +259,8 @@ graph TD
     MW --> M6[RateLimit]
     MW --> M7[ContentAccess]
     MW --> M8[WechatApi]
+    MW --> M9[OperationLog]
+    MW --> M10[PaymentNotify]
 
     SVC --> S1[ModuleService]
     SVC --> S2[ModuleLoader]
@@ -244,6 +268,8 @@ graph TD
     SVC --> S4[AuthService]
     SVC --> S5[PermissionService]
     SVC --> S6[ContentAccessService]
+    SVC --> S7[JwtService]
+    SVC --> S8[OperationLogService]
 
     MOD --> M_codegen[codegen<br/>代码生成器]
     MOD --> M_wechat[wechat<br/>微信管理]
@@ -254,6 +280,8 @@ graph TD
     MOD --> M_friendlink[friendlink<br/>友情链接]
     MOD --> M_guestbook[guestbook<br/>留言管理]
     MOD --> M_customapi[customapi<br/>万能 API]
+    MOD --> M_order[order<br/>订单系统]
+    MOD --> M_miniapp[miniapp<br/>微信小程序]
 
     Frontend --> Admin[admin 后台]
     Frontend --> Front[frontend 前台]
@@ -263,12 +291,14 @@ graph TD
     Admin --> Theme[主题系统]
     Admin --> State[Pinia 状态]
     Admin --> GC[全局组件]
+    Admin --> Layout[布局模式 side/top/mix]
 
     Theme --> T1[ThemeSwitcher]
     Theme --> T2[CSS 变量 --rs-*]
     Theme --> T3[8 套预设]
 
     GC --> G1[ThemeSwitcher]
+    GC --> G0[SettingsDrawer]
     GC --> G2[GlobalSearch]
     GC --> G3[NotificationCenter]
     GC --> G4[FullscreenToggle]
@@ -307,14 +337,14 @@ RskyCMS 项目架构
 │   │   ├── app/         应用代码（controller/model/middleware/service/library）
 │   │   ├── config/      配置
 │   │   ├── route/       路由（混合模式）
-│   │   ├── modules/     9 个插件
+│   │   ├── modules/     11 个插件
 │   │   ├── sql/         数据库脚本
 │   │   └── public/      入口
 │   ├── admin/           后台前端
 │   ├── frontend/        前台前端
 │   └── skills/          Skill + 详细文档（根目录）
 │
-├── 🧩 9 个内置模块
+├── 🧩 11 个内置模块
 │   ├── codegen          代码生成器（CRUD 可视化生成）
 │   ├── wechat           微信管理（自动回复/群发/素材/菜单/场景）
 │   ├── content          内容管理（分类+内容+自定义接口输出）
@@ -323,7 +353,9 @@ RskyCMS 项目架构
 │   ├── advert           广告管理
 │   ├── friendlink       友情链接
 │   ├── guestbook        留言管理
-│   └── customapi        万能 API（自定义输出规则）
+│   ├── customapi        万能 API（自定义输出规则）
+│   ├── order            订单系统（商品/订单/支付）
+│   └── miniapp          微信小程序（页面配置/用户/分享）
 │
 ├── 🔀 自动路由系统
 │   ├── 前端: import.meta.glob 扫描 → /module/{code}/{func}
@@ -331,16 +363,17 @@ RskyCMS 项目架构
 │
 ├── ⚙️ 后端架构
 │   ├── 控制器: BaseController + 3 Trait
-│   ├── 中间件: 8 个（Auth/Cors/ModuleCheck/...）
-│   ├── 服务层: 6 个（Module/AutoRoute/Auth/...）
+│   ├── 中间件: 10 个（Auth/Cors/ModuleCheck/...）
+│   ├── 服务层: 8 个（Module/AutoRoute/Auth/Jwt/OperationLog/...）
 │   └── 助手类: RouteHelper / ModuleConfigTrait
 │
 ├── 🖥️ 前端架构
 │   ├── 路由: auto-routes.ts + index.ts
 │   ├── 状态: Pinia (user / settings)
 │   ├── 主题: 8 套预设 + CSS 变量 + 暗黑模式
+│   ├── 布局: side/top/mix + SettingsDrawer 偏好设置抽屉
 │   ├── 响应式: 4 个断点（桌面/中屏/平板/移动）
-│   └── 全局组件: 6 个（ThemeSwitcher/...）
+│   └── 全局组件: ThemeSwitcher / SettingsDrawer / Tabs / ...
 │
 ├── 📄 视图与模板
 │   ├── Think 引擎: type=Think, view_suffix=html
@@ -353,7 +386,7 @@ RskyCMS 项目架构
 │   └── 脚本: cms_rsky_cn.sql / PhpVersionTest
 │
 └── 📐 工程规范
-    ├── 硬性约束: 14 条
+    ├── 硬性约束: 19 条
     ├── 注释规范: 中文强制（类/方法/行内/测试）
     └── 工具链: 代码生成器 / 自动路由 / PHPUnit ^11
 ```

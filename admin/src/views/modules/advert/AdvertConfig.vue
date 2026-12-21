@@ -79,6 +79,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { FormInstance, ElMessage } from 'element-plus'
 import request from '@/utils/request'
 import { useGlobalFrontendDomain } from '@/composables/useGlobalFrontendDomain'
+import { appUrl } from '@/utils/publicUrl'
 
 const { globalFrontendDomain, frontendDomainPlaceholder, resolveFrontendDomain, loadGlobalFrontendDomain } = useGlobalFrontendDomain()
 
@@ -98,7 +99,7 @@ const originalForm = reactive({})
 
 // 预览 URL 拼接：模块覆盖 > 全局配置 > 浏览器 origin
 const previewUrl = computed(() => {
-  return `${resolveFrontendDomain(form.frontend_domain)}/advert/show/1`
+  return appUrl('module/advert/advert-list', resolveFrontendDomain(form.frontend_domain))
 })
 
 // 校验规则：frontend_domain 改为可选（覆盖项）

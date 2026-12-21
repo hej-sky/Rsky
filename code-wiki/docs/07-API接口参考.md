@@ -616,6 +616,7 @@ GET /api/v1/custom-api/:rule_key
 ## 十八、微信小程序接口
 
 ```
+GET  /api/v1/miniapp/public-config   // 小程序公开配置（需 miniapp 模块已安装）
 POST /api/v1/miniapp/login           // 小程序登录
 POST /api/v1/miniapp/update          // 更新用户信息
 GET  /api/v1/miniapp/pages           // 小程序页面列表
@@ -739,7 +740,65 @@ await request.post('/admin/v1/content/add', {
 
 ---
 
-## 二十三、Postman 快速模板
+## 二十三、操作日志接口（后台）
+
+```
+GET  /api/admin/v1/operation-log/list            // 日志列表
+GET  /api/admin/v1/operation-log/detail/:id      // 日志详情
+POST /api/admin/v1/operation-log/clean           // 清理旧日志
+GET  /api/admin/v1/operation-log/stats           // 统计
+GET  /api/admin/v1/operation-log/modules         // 模块下拉
+GET  /api/admin/v1/operation-log/operationTypes  // 操作类型下拉
+```
+
+---
+
+## 二十四、规范治理接口（后台）
+
+> 均以 `/api/admin/v1/governance/` 为前缀；页面位于 `admin/src/views/modules/governance/`，菜单入口已内置（menu id 61–67）。
+
+| 分组 | 接口 |
+|------|------|
+| 规范标准 | `standards/list`、`standards/detail/:id`、`standards/add`、`standards/edit/:id`、`standards/delete/:id`、`standards/update-status/:id`、`standards/check-code-unique` |
+| 规范分析 | `standards/analyze`（POST）、`standards/gaps`（GET）、`standards/gaps/save`（POST）、`standards/sync-skills`（POST，同步技能文件）、`standards/sync-report`（GET）、`standards/validate-docs`（POST，校验文档）、`standards/validation-report`（GET） |
+| 缺陷 | `defects/list`、`defects/detail/:id`、`defects/add`、`defects/edit/:id`、`defects/delete/:id`、`defects/update-status/:id`、`defects/:id/verify`、`defects/:id/records`、`defects/:id/rollback`、`defects/stats` |
+| 漏洞 | `vulnerabilities/list`、`detail/:id`、`add`、`edit/:id`、`delete/:id`、`update-status/:id`、`high-risk-count`；`vulnerabilities/detect-secrets`、`secrets`、`secrets/save`、`detect-sql-injection`、`detect-xss`、`detect-csrf`、`full-scan` |
+| 交付门禁 | `delivery/gate`（POST 执行门禁）、`delivery/gate-result`（GET）、`delivery/gate/save`、`delivery/reports`、`delivery/reports/:id`、`delivery/reports/delete/:id`、`delivery/reports/:id/compare`、`delivery/trend` |
+
+---
+
+## 二十五、订单系统接口
+
+```
+# 前台（/api/v1）
+POST /api/v1/order/index/notify            // 微信支付回调（PaymentNotify 中间件验签，限流 30 次/60 秒）
+
+# 后台（/api/admin/v1）
+GET  /api/admin/v1/order/getConfig         // 读取支付配置
+POST /api/admin/v1/order/saveConfig        // 保存支付配置
+GET  /api/admin/v1/order/list              // 订单列表
+GET  /api/admin/v1/order/detail/:id        // 订单详情
+POST /api/admin/v1/order/cancel/:id        // 取消订单
+POST /api/admin/v1/order/refund/:id        // 退款
+GET  /api/admin/v1/order/statistics        // 订单统计
+```
+
+> 订单模块需先安装启用（`order` 依赖 `wechat`），表结构见 `06-数据库设计.md`。
+
+---
+
+## 二十六、模块配置通用接口
+
+```
+GET  /api/admin/v1/module/config/:code     // 读取 modules/{code}/module.json
+POST /api/admin/v1/module/config/:code     // 写入 modules/{code}/module.json
+```
+
+模块自定义配置（以各自控制器为准，如 `/advert/getConfig`、`/advert/saveConfig`、`/wechat/getConfig` 等）。
+
+---
+
+## 二十七、Postman 快速模板
 
 可将以下变量设置到 Postman 环境中：
 

@@ -104,7 +104,7 @@ trait ModuleConfigTrait
      *  - 完整解析顺序参见 app\library\FrontendDomain::resolve()：
      *      1) 模块 module.json config.frontend_domain（非空时优先）
      *      2) 全局 cms.frontend_domain
-     *      3) 请求头 Origin/Referer 推断
+     *      3) 环境变量 APP_URL（backend/.env）
      *      4) 当前请求 host 兜底
      *
      * @return \think\json 统一响应：成功返回 code=200，失败返回错误信息

@@ -7,8 +7,8 @@ export const wechatApi = {
   // ==================== 微信配置 ====================
   /** 获取微信配置 */
   getConfig: () => request.get('/wechat/config'),
-  /** 保存微信配置 */
-  saveConfig: (data: Record<string, any>) => request.post('/wechat/config', data),
+  /** 保存微信配置（后端路由为 wechat/saveSettings，非 wechat/config） */
+  saveConfig: (data: Record<string, any>) => request.post('/wechat/saveSettings', data),
 
   // ==================== 客服消息 ====================
   custom: {

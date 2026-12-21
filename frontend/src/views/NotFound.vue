@@ -2,7 +2,10 @@
   <div class="not-found-page">
     <header class="header">
       <div class="header-content">
-        <h1 class="logo" @click="$router.push('/')">{{ siteName }}</h1>
+        <h1 class="logo" @click="$router.push('/')">
+          <BrandLogo class="logo-icon" :size="30" :alt="siteName" />
+          <span class="logo-text">{{ siteName }}</span>
+        </h1>
         <nav class="nav">
           <router-link to="/">首页</router-link>
           <router-link to="/content">内容列表</router-link>
@@ -30,6 +33,7 @@
 </template>
 
 <script setup lang="ts">
+import BrandLogo from '@/components/BrandLogo.vue'
 import { ref, onMounted } from 'vue'
 import request from '@/utils/request'
 
@@ -81,7 +85,14 @@ onMounted(() => {
   align-items: center;
 }
 
+.logo-icon {
+  border-radius: 7px;
+}
+
 .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: 24px;
   font-weight: 700;

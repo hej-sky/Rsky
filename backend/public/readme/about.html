@@ -14,7 +14,7 @@
     <!-- Header -->
     <header class="site-header">
       <div class="header-inner">
-        <a href="index.html" class="site-logo">RskyCMS</a>
+        <a href="index.html" class="site-logo"><img src="assets/img/logo.svg" class="logo-icon" alt="RskyCMS logo">RskyCMS</a>
         <button class="nav-toggle" @click="mobileMenuOpen = !mobileMenuOpen">&#9776;</button>
         <ul class="nav-menu" :class="{ open: mobileMenuOpen }">
           <li><a href="index.html">首页</a></li>
@@ -40,7 +40,7 @@
       <div class="container">
         <el-card class="intro-card">
           <template #header>
-            <h2><el-icon><InfoFilled /></el-icon> 项目定位与介绍</h2>
+            <h2><el-icon><component :is="'InfoFilled'" /></el-icon> 项目定位与介绍</h2>
           </template>
           <div class="intro-content">
             <p>RskyCMS 是一款基于 <strong>PHP 8.2+ + ThinkPHP 8.x + MySQL 5.7+</strong> 构建的现代化内容管理与质量治理系统。系统采用<strong>前后端分离架构</strong>，前端使用 <strong>Vue 3 + TypeScript + Vite + Element Plus</strong> 技术栈，提供完整的后台管理和前端展示解决方案。</p>
@@ -291,7 +291,7 @@
         const architecture = [
           {
             name: 'Backend',
-            icon: '&#9881;',
+            icon: '⚙',
             class: 'backend',
             desc: 'ThinkPHP 8 后端 API 服务',
             items: [
@@ -305,7 +305,7 @@
           },
           {
             name: 'Admin',
-            icon: '&#128187;',
+            icon: '💻',
             class: 'admin',
             desc: 'Vue 3 后台管理系统',
             items: [
@@ -319,7 +319,7 @@
           },
           {
             name: 'Frontend',
-            icon: '&#127760;',
+            icon: '🌐',
             class: 'frontend',
             desc: 'Vue 3 前端展示系统',
             items: [
@@ -428,12 +428,12 @@
         ];
 
         const themes = [
-          { name: 'Element Plus', icon: '&#127912;', desc: '后台管理默认使用 Element Plus 2.14.9 组件库，提供丰富的 UI 组件和一致的设计语言' },
-          { name: 'Element Plus (CDN)', icon: '&#128268;', desc: 'admin-cdn 和 page 方案中使用本地 CDN 版本的 Element Plus，无需外部网络请求，加载更快' },
-          { name: 'Bootstrap', icon: '&#9889;', desc: 'page-jquery 方案使用 Bootstrap 5.3 作为 UI 框架，适合传统 jQuery 项目，文档丰富' },
-          { name: 'Layui', icon: '&#128296;', desc: 'admin-layui 方案使用 Layui 2.9 作为 UI 框架，轻量且学习成本低，适合传统后台' },
-          { name: '自定义主题', icon: '&#9999;', desc: '支持通过 CSS 变量和主题配置自定义界面颜色、字体等，满足品牌定制需求' },
-          { name: '响应式适配', icon: '&#128241;', desc: '所有前端方案均支持响应式设计，自动适配手机、平板、桌面等不同屏幕尺寸' }
+          { name: 'Element Plus', icon: '🎨', desc: '后台管理默认使用 Element Plus 2.14.9 组件库，提供丰富的 UI 组件和一致的设计语言' },
+          { name: 'Element Plus (CDN)', icon: '🔌', desc: 'admin-cdn 和 page 方案中使用本地 CDN 版本的 Element Plus，无需外部网络请求，加载更快' },
+          { name: 'Bootstrap', icon: '⚡', desc: 'page-jquery 方案使用 Bootstrap 5.3 作为 UI 框架，适合传统 jQuery 项目，文档丰富' },
+          { name: 'Layui', icon: '🔨', desc: 'admin-layui 方案使用 Layui 2.9 作为 UI 框架，轻量且学习成本低，适合传统后台' },
+          { name: '自定义主题', icon: '✏', desc: '支持通过 CSS 变量和主题配置自定义界面颜色、字体等，满足品牌定制需求' },
+          { name: '响应式适配', icon: '📱', desc: '所有前端方案均支持响应式设计，自动适配手机、平板、桌面等不同屏幕尺寸' }
         ];
 
         const platforms = [
@@ -444,22 +444,22 @@
 
         const phpUpgradeReasons = [
           {
-            icon: '&#128640;',
+            icon: '🚀',
             title: '新特性支持',
             desc: '启用 readonly class、true/false/null 作为独立类型、DNF 类型等 PHP 8.2+ 新特性，代码更健壮'
           },
           {
-            icon: '&#9889;',
+            icon: '⚡',
             title: '性能提升',
             desc: 'JIT 编译器持续优化，PHP 8.2 相比 8.0/8.1 在典型 Web 场景下性能提升 10%-20%'
           },
           {
-            icon: '&#128274;',
+            icon: '🔒',
             title: '安全更新',
             desc: 'PHP 8.0/8.1 已停止安全更新，存在安全风险，PHP 8.2+ 持续获得官方安全补丁'
           },
           {
-            icon: '&#128295;',
+            icon: '🔧',
             title: '项目硬性要求',
             desc: 'RskyCMS 项目代码中大量使用 PHP 8.2+ 特性，低版本 PHP 无法正常运行系统'
           }

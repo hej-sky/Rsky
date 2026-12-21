@@ -106,12 +106,8 @@ const sanitizedDisplayContent = computed(() => {
 const loadData = async () => {
   const id = route.params.id as string
   if (!id) return
-  if (/^\d+$/.test(id)) {
-    noAccess.value = true
-    noAccessTitle.value = '页面不存在'
-    noAccessSubTitle.value = '无效的页面标识。'
-    return
-  }
+  // 修复(2026-12-19)：后端 /page/{id}/check-access 同时支持数字 ID 与 slug，
+  // 原先前端对数字 ID 直接拦截导致合法链接无法访问，移除该拦截。
 
   loading.value = true
   moduleUninstalled.value = false

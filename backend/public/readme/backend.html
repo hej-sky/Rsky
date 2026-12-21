@@ -14,7 +14,7 @@
     <!-- Header -->
     <header class="site-header">
       <div class="header-inner">
-        <a href="index.html" class="site-logo">RskyCMS</a>
+        <a href="index.html" class="site-logo"><img src="assets/img/logo.svg" class="logo-icon" alt="RskyCMS logo">RskyCMS</a>
         <button class="nav-toggle" @click="mobileMenuOpen = !mobileMenuOpen">&#9776;</button>
         <ul class="nav-menu" :class="{ open: mobileMenuOpen }">
           <li><a href="index.html">首页</a></li>
@@ -372,14 +372,14 @@ realpath_cache_ttl=600</code></pre>
         ];
 
         const coreFeatures = [
-          { icon: '&#128268;', title: '插件化架构', desc: '11 个内置/可选模块，miniapp / order / advert / codegen / content / customapi / friendlink / guestbook / page / tag / wechat 自由组合' },
-          { icon: '&#128640;', title: '自动路由系统', desc: '基于 PHP ReflectionClass 扫描 modules/*/backend/controller/，自动生成 RESTful 路由' },
-          { icon: '&#128274;', title: 'JWT 身份认证', desc: 'firebase/php-jwt 签发，登录保护 5 次失败锁定 900 秒，支持 Token 黑名单与实时校验' },
-          { icon: '&#128230;', title: '多套静态资源方案', desc: 'admin / admin-cdn / admin-layui / app / page / page-jquery / h5 七套前端方案，另有 site 模板站与小程序端' },
-          { icon: '&#128737;', title: '完善安全体系', desc: 'CORS、JWT、RBAC 权限、SQL 注入防护、XSS 过滤、登录锁定、CSRF、接口限流、操作审计等 14 项安全措施' },
-          { icon: '&#128221;', title: '数据库迁移', desc: 'install.sql + uninstall.sql + module.json 三件套，DDL 与 DML 同文件管理' },
-          { icon: '&#127919;', title: '质量治理模块', desc: '规范治理、缺陷管理、漏洞检查、质量门禁、交付报告，49 个治理接口，6 大治理能力' },
-          { icon: '&#9889;', title: '性能优化', desc: 'OPcache、MySQL 查询缓存、Composer 优化自动加载、php think route:cache 路由缓存、权限查询 60 秒缓存' }
+          { icon: '🔌', title: '插件化架构', desc: '11 个内置/可选模块，miniapp / order / advert / codegen / content / customapi / friendlink / guestbook / page / tag / wechat 自由组合' },
+          { icon: '🚀', title: '自动路由系统', desc: '基于 PHP ReflectionClass 扫描 modules/*/backend/controller/，自动生成 RESTful 路由' },
+          { icon: '🔒', title: 'JWT 身份认证', desc: 'firebase/php-jwt 签发，登录保护 5 次失败锁定 900 秒，支持 Token 黑名单与实时校验' },
+          { icon: '📦', title: '多套静态资源方案', desc: 'admin / admin-cdn / admin-layui / app / page / page-jquery / h5 七套前端方案，另有 site 模板站与小程序端' },
+          { icon: '🛡', title: '完善安全体系', desc: 'CORS、JWT、RBAC 权限、SQL 注入防护、XSS 过滤、登录锁定、CSRF、接口限流、操作审计等 14 项安全措施' },
+          { icon: '📝', title: '数据库迁移', desc: 'install.sql + uninstall.sql + module.json 三件套，DDL 与 DML 同文件管理' },
+          { icon: '🎯', title: '质量治理模块', desc: '规范治理、缺陷管理、漏洞检查、质量门禁、交付报告，49 个治理接口，6 大治理能力' },
+          { icon: '⚡', title: '性能优化', desc: 'OPcache、MySQL 查询缓存、Composer 优化自动加载、php think route:cache 路由缓存、权限查询 60 秒缓存' }
         ];
 
         const pluginModules = [
@@ -419,14 +419,14 @@ realpath_cache_ttl=600</code></pre>
         ];
 
         const optimizations = [
-          { icon: '&#9889;', title: 'PHP OPcache', desc: '开启 OPcache 字节码缓存，显著降低 PHP 解析开销', cmd: 'opcache.enable=1' },
-          { icon: '&#128190;', title: '查询缓存', desc: 'MySQL query_cache 或应用层缓存热点配置、字典数据', cmd: 'query_cache_type=1' },
-          { icon: '&#128268;', title: '路由缓存', desc: '将所有路由规则编译为单一 PHP 文件，避免每次请求重复扫描', cmd: 'php think route:cache' },
-          { icon: '&#128230;', title: 'Composer 优化', desc: '使用优化版自动加载器，构建权威类映射', cmd: 'composer install -o' },
-          { icon: '&#128683;', title: '模块按需加载', desc: '禁用未使用的模块，减少扫描与启动开销', cmd: '.env: DISABLED_MODULES' },
-          { icon: '&#128200;', title: '字段缓存', desc: '生成数据库字段缓存，避免运行时动态读取表结构', cmd: 'php think optimize:schema' },
-          { icon: '&#128274;', title: '权限缓存', desc: 'PermissionCheck 的 admin+role 查询 60 秒缓存，变更自动失效', cmd: '内置' },
-          { icon: '&#128241;', title: '前端性能', desc: '路由守卫本地 JWT 验证零阻塞、hover 预加载、gzip 预压缩、API 并行化', cmd: 'admin/src / vite.config.ts' }
+          { icon: '⚡', title: 'PHP OPcache', desc: '开启 OPcache 字节码缓存，显著降低 PHP 解析开销', cmd: 'opcache.enable=1' },
+          { icon: '💾', title: '查询缓存', desc: 'MySQL query_cache 或应用层缓存热点配置、字典数据', cmd: 'query_cache_type=1' },
+          { icon: '🔌', title: '路由缓存', desc: '将所有路由规则编译为单一 PHP 文件，避免每次请求重复扫描', cmd: 'php think route:cache' },
+          { icon: '📦', title: 'Composer 优化', desc: '使用优化版自动加载器，构建权威类映射', cmd: 'composer install -o' },
+          { icon: '🚫', title: '模块按需加载', desc: '禁用未使用的模块，减少扫描与启动开销', cmd: '.env: DISABLED_MODULES' },
+          { icon: '📈', title: '字段缓存', desc: '生成数据库字段缓存，避免运行时动态读取表结构', cmd: 'php think optimize:schema' },
+          { icon: '🔒', title: '权限缓存', desc: 'PermissionCheck 的 admin+role 查询 60 秒缓存，变更自动失效', cmd: '内置' },
+          { icon: '📱', title: '前端性能', desc: '路由守卫本地 JWT 验证零阻塞、hover 预加载、gzip 预压缩、API 并行化', cmd: 'admin/src / vite.config.ts' }
         ];
 
         return {

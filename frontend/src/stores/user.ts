@@ -117,10 +117,8 @@ export const useUserStore = create<UserState>((set, get) => ({
    * @param wechatUserInfo - 微信用户信息（可选）
    */
   setUser: (userInfo: UserInfo, wechatUserInfo?: WechatUserInfo) => {
-    localStorage.setItem('user_info', JSON.stringify(userInfo))
-    if (wechatUserInfo) {
-      localStorage.setItem('wechat_user_info', JSON.stringify(wechatUserInfo))
-    }
+    // 安全加固(2026-12-19)：用户 PII（含 idcard/mobile/openid 等）不再落 localStorage，
+    // 仅保存在 Pinia 内存中，避免 XSS 持久化窃取。token 因鉴权链路依赖暂保留。
     set({ userInfo, wechatUserInfo, isLoggedIn: true })
   },
 
@@ -136,7 +134,6 @@ export const useUserStore = create<UserState>((set, get) => ({
     const userInfo = res.data.user
 
     localStorage.setItem('user_token', token)
-    localStorage.setItem('user_info', JSON.stringify(userInfo))
 
     set({ token, userInfo, isLoggedIn: true })
   },
@@ -152,7 +149,6 @@ export const useUserStore = create<UserState>((set, get) => ({
     const userInfo = res.data.user
 
     localStorage.setItem('user_token', token)
-    localStorage.setItem('user_info', JSON.stringify(userInfo))
 
     set({ token, userInfo, isLoggedIn: true })
   },
@@ -186,8 +182,7 @@ export const useUserStore = create<UserState>((set, get) => ({
     try {
       const res = await request.get('/user/info')
       const userInfo = res.data
-      localStorage.setItem('user_info', JSON.stringify(userInfo))
-      set({ userInfo })
+        set({ userInfo })
     } catch (error) {
       get().logout()
     }
@@ -209,7 +204,6 @@ export const useUserStore = create<UserState>((set, get) => ({
         is_vip: res.data.is_vip || false,
         vip_status_text: res.data.vip_status_text || '非会员'
       }
-      localStorage.setItem('membership_info', JSON.stringify(membershipInfo))
       set({ membershipInfo })
     } catch (error) {
       console.error('获取会员组信息失败:', error)
@@ -224,7 +218,6 @@ export const useUserStore = create<UserState>((set, get) => ({
   updateUserInfo: async (data: Partial<UserInfo>) => {
     const res = await request.post('/user/update', data)
     const userInfo = res.data
-    localStorage.setItem('user_info', JSON.stringify(userInfo))
     set({ userInfo })
   },
 

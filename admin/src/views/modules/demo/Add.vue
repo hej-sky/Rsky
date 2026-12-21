@@ -66,9 +66,9 @@ const handleSubmit = async () => {
   })
 }
 
-// 检查是否编辑模式
+// 检查是否编辑模式（Add 页路由为 /module/demo/add，不占路径参数，编辑态用 ?id= 传递）
 const route = useRoute()
-const routeId = route.params.id
+const routeId = route.query.id
 if (routeId) {
   editId.value = Number(routeId)
   isEdit.value = true

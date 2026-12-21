@@ -1,4 +1,5 @@
 <template>
+  <AppLayout>
   <div class="custom-api-demo">
     <div class="demo-header">
       <h2>万能API接口插件 - Vue Demo</h2>
@@ -123,9 +124,11 @@
       </el-tab-pane>
     </el-tabs>
   </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
+import AppLayout from '@/components/AppLayout.vue'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getCustomApiData } from '@/api/customapi'

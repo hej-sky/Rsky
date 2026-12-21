@@ -12,6 +12,7 @@
   7. 生成的模块如何在前后端使用
 -->
 <template>
+  <AppLayout>
   <div class="codegen-demo">
     <h2>⚙️ 代码生成器模块 Demo</h2>
     <p class="warn">⚠️ 代码生成器是后台管理工具，仅在 admin 后台使用，不直接面向前台业务</p>
@@ -128,6 +129,7 @@ frontend/src/views/modules/my_module/
       </el-tab-pane>
     </el-tabs>
   </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
@@ -137,6 +139,7 @@ frontend/src/views/modules/my_module/
  * ⚠️ 代码生成器是后台管理工具，本 Demo 是文档性质，
  * 重点展示模块能力、API 接口、生成代码的结构与使用方式。
  */
+import AppLayout from '@/components/AppLayout.vue'
 import { ref } from 'vue'
 
 const activeTab = ref('intro')

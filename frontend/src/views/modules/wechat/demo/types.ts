@@ -81,6 +81,8 @@ export interface WechatMaterial {
 /** 微信配置 */
 export interface WechatConfig {
   appid: string
+  /** 后端公开接口仅返回 appid 是否已配置（布尔），不返回明文 */
+  appid_configured: boolean
   appsecret: string
   token: string
   /** 服务是否启用 */

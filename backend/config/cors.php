@@ -46,7 +46,13 @@ function detectCorsConflict(array $origins, bool $credentials): ?string
 function parseCorsOrigins($envValue, bool $isProduction = false): array
 {
     if (empty($envValue)) {
-        return ['http://localhost:8000'];
+        // 未配置 CORS_ORIGINS 时回退到 APP_URL（同样来自环境变量，代码内不写死域名/端口）
+        $fallback = trim((string) env('APP_URL', ''));
+        if ($fallback !== '' && isValidCorsOrigin($fallback)) {
+            return [rtrim($fallback, '/')];
+        }
+        // 再无配置：仅同源请求（不带 Origin）可用，跨域请求将被拒绝
+        return [];
     }
 
     $envValue = trim((string) $envValue);
@@ -81,7 +87,7 @@ function parseCorsOrigins($envValue, bool $isProduction = false): array
     return array_values($origins);
 }
 
-$origins = parseCorsOrigins(env('CORS_ORIGINS', 'http://localhost:8000'), env('APP_ENV', 'production') === 'production');
+$origins = parseCorsOrigins(env('CORS_ORIGINS', ''), env('APP_ENV', 'production') === 'production');
 $allowCredentials = (bool) env('CORS_ALLOW_CREDENTIALS', true);
 
 // 修复 P1-36: 检测冲突并自动降级

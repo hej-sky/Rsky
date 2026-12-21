@@ -46,7 +46,7 @@ class ProductController extends \app\BaseController
             'icon'        => 'ShoppingCart',
             'sort'        => 22,
             'config'      => [
-                'frontend_domain' => 'http://localhost',
+                'frontend_domain' => '',
                 'detail_path' => '/h5/order/detail.html?id=',
             ]
         ];

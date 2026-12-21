@@ -2,7 +2,10 @@
   <div class="product-list-page">
     <header class="header">
       <div class="header-content">
-        <h1 class="logo" @click="$router.push('/')">{{ siteName }}</h1>
+        <h1 class="logo" @click="$router.push('/')">
+          <BrandLogo class="logo-icon" :size="30" :alt="siteName" />
+          <span class="logo-text">{{ siteName }}</span>
+        </h1>
         <nav class="nav">
           <router-link to="/">首页</router-link>
           <router-link to="/content">内容列表</router-link>
@@ -57,7 +60,7 @@
           >
             <div class="product-image-wrapper">
               <el-image 
-                :src="product.image || '/static/images/default-product.png'" 
+                :src="product.image || appUrl('logo.svg')" 
                 fit="cover" 
                 class="product-image"
                 :preview-src-list="[product.image]"
@@ -114,6 +117,8 @@
 </template>
 
 <script setup lang="ts">
+import BrandLogo from '@/components/BrandLogo.vue'
+import { appUrl } from '@/utils/publicUrl'
 import { ref, reactive, onMounted } from 'vue'
 import { Search } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -209,7 +214,14 @@ onMounted(() => {
   align-items: center;
 }
 
+.logo-icon {
+  border-radius: 7px;
+}
+
 .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: 24px;
   font-weight: 700;

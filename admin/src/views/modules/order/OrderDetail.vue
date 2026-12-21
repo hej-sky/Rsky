@@ -200,7 +200,7 @@ const loadOrderDetail = async () => {
 
 // 返回订单列表
 const goBack = () => {
-  router.push('/order/list')
+  router.push('/module/order/list')
 }
 
 // 退款操作

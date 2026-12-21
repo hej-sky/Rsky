@@ -1,5 +1,9 @@
 # RskyCMS 权限细化与操作日志功能实施计划
 
+> **文档状态**：已实施（历史方案归档）。迁移脚本内容已合并进 `backend/sql/cms_rsky_cn.sql`；文中的历史路径已按当前代码修正，若与当前实现不一致，以代码与 `rskycms-skill.md` 为准。
+> 最后校对：2026-12-19。
+
+
 ## 一、项目概述
 
 ### 1.1 目标
@@ -104,13 +108,13 @@ ADD COLUMN `route_pattern` varchar(100) DEFAULT NULL COMMENT '路由匹配模式
 
 **新增文件：**
 
-* `backend/app/service/OperationPermissionService.php` - 操作权限服务类
+* `backend/app/service/PermissionService.php` - 权限校验统一服务（操作权限逻辑已合并）
 
 ### 2.4 前端改造
 
 **修改文件：**
 
-1. `frontend/src/views/modules/admin/role/RoleList.vue`
+1. `admin/src/views/RoleList.vue`
 
    * 修改权限选择组件，支持树形结构展示
 
@@ -184,7 +188,7 @@ CREATE TABLE `admin_operation_log` (
 
 **新增文件：**
 
-* `frontend/src/views/modules/admin/operation-log/OperationLogList.vue` - 日志列表页面
+* `admin/src/views/OperationLogList.vue` - 日志列表页面
 
 **功能：**
 

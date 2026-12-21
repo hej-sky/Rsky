@@ -85,12 +85,19 @@ php think route:list                        # 查看路由
 cd admin
 npm install
 npm run dev                                 # http://localhost:5173
-npm run build
+npm run typecheck                           # vue-tsc --noEmit
+npm run build:prod                          # 生产构建
 
 # 前台
 cd frontend
 npm install
 npm run dev                                 # http://localhost:5174
+npm run typecheck
+npm run test:run                            # Vitest 单元测试
+npm run build:prod
+
+# 文档 / Skill 一致性校验
+python tool/tests/check-docs.py
 ```
 
 ## 硬性约束速记
@@ -112,7 +119,12 @@ npm run dev                                 # http://localhost:5174
 - **路由注册**：具体在前 / 通用在后；带参路由必须 `$` 结尾精确匹配
 - **安全**：禁止在代码中泄露密码/密钥/Token；`.env` 文件不提交 git（仅提交 `.env.example`）
 - **上传**：白名单 MIME + finfo 真实探测 + 禁止 SVG（可含 XSS）；文件名用 `random_bytes` 生成
+- **动态标识符**：表名 / 字段名必须先校验格式并命中白名单（如 `CustomApiRule::getTableFields()`）；禁止拼接请求参数
+- **文件路径参数**：下载 / 写入接口禁止用请求传入的保存路径，只取 `basename` 并强制落在 `runtime/` 内，拒绝脚本扩展名
+- **批量操作**：`ids` 必须为数组，逐项 `intval` 过滤正整数后才 `whereIn`
+- **子组件路由**：`views/modules/` 下非页面子组件（表单 / 弹窗 / 展示片段）必须登记到 `auto-routes.ts` 的 `excludeFiles`
 - **限流**：登录接口默认 10 次/60 秒；验证码 30 次/60 秒；微信回调 30 次/60 秒
+- **URL/域名不写死**：代码内禁止 `window.location.origin` 与字面 `http://localhost`；后端读 `APP_URL`（含 `FRONTEND_BASE_PATH`、`FrontendDomain::frontendUrl()`），前端用 `utils/publicUrl.ts` 的 `publicUrl()` / `appUrl()`（`VITE_PUBLIC_ORIGIN` / `VITE_FRONTEND_BASE_PATH` / `VITE_DEV_PORT`）
 
 ## 主题预设（8 套）
 
@@ -128,6 +140,30 @@ npm run dev                                 # http://localhost:5174
 | `dark-green` | 深绿暗黑 | dark | #67c23a |
 
 暗黑模式通过 `html.dark` 类名切换；用户偏好持久化键：`localStorage:rskycms_settings`。
+
+## 布局模式与偏好设置抽屉
+
+| layoutMode | 名称 | 结构 |
+|------|------|------|
+| `side`（默认） | 侧边菜单 | 左侧 Logo+菜单，顶栏面包屑 |
+| `top` | 顶部菜单 | 顶栏横向一级菜单，无侧栏，独立面包屑行 |
+| `mix` | 混合菜单 | 顶栏一级菜单 + 侧栏当前一级菜单子菜单 |
+
+- 移动端（<768px）强制回退 `side` 抽屉布局
+- 偏好设置入口：顶栏齿轮按钮 → `admin/src/components/SettingsDrawer.vue`
+- `AppSettings` 9 个字段：themeName / layoutMode / sidebarCollapsed / showTagsView / fixedHeader / showBreadcrumb / showLogo / fontSize / animationEnabled
+- `App.vue` 同步 `--rs-font-size` 与 `html.rs-no-animation`
+- 后台内置菜单：系统管理下「会员组管理」`/module/user/group/list`；一级「规范治理」+ 六个子菜单（规范标准 / 缺陷管理 / 漏洞管理 / 规范分析 / 质量门禁 / 交付报告）
+
+## 文档与 Skill 维护
+
+代码变更后同步更新受影响文档，并运行校验：
+
+```bash
+python tool/tests/check-docs.py     # 链接 / 路径 / 模块计数 / 命令 / JSON 校验
+```
+
+需同步的对应关系见 `rskycms-skill.md` §7.5。
 
 ## 响应式断点
 
@@ -148,3 +184,14 @@ npm run dev                                 # http://localhost:5174
 | 后端核心模块 | `code-wiki/docs/03-后端核心模块.md` |
 | 前端架构 | `code-wiki/docs/04-前端架构.md` |
 | 插件系统（含代码生成器+微信JSSDK） | `code-wiki/docs/05-插件系统.md` |
+| 数据库设计 | `code-wiki/docs/06-数据库设计.md` |
+| API 接口参考 | `code-wiki/docs/07-API接口参考.md` |
+| 安全机制 | `code-wiki/docs/08-安全机制.md` |
+| 部署与运行 | `code-wiki/docs/09-部署与运行.md` |
+| 关键类与函数速查 | `code-wiki/docs/10-关键类与函数速查.md` |
+| 工程约束与待办 | `code-wiki/docs/11-工程约束与待办.md` |
+| 配置 / 数据库 / 缓存 / 功能特性 | `docs/配置说明.md` · `docs/数据库表结构.md` · `docs/Redis缓存.md` · `docs/功能特性.md` |
+| 项目结构 / 自动路由 / 打包部署 | `docs/项目结构.md` · `docs/自动路由.md` · `docs/打包部署.md` |
+| 开发管理器 | `tool/dev-launcher/README.md` · `tool/dev-launcher/usage.md` |
+| 文档校验工具 | `tool/tests/check-docs.py` · `tool/tests/README.md` |
+| 阶段审查报告 | `docs/项目审查报告-2026-12-19.md` |

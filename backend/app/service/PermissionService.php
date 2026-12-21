@@ -108,55 +108,103 @@ class PermissionService
             return null;
         }
 
-        // 解析路由路径，提取模块和操作
-        // 例如: admin/add -> admin:add, admin/edit/1 -> admin:edit
-        $parts = explode('/', $routePath);
-        if (count($parts) < 2) {
+        // 解析路由路径（去掉空段与纯数字 ID 段），提取模块和动作
+        // 支持两类路由：
+        //   两段：admin/add              -> admin:add
+        //   嵌套：advert/position/add    -> advert-position:add
+        //         wechat/menu/sync       -> wechat-menu:sync
+        //         governance/standards/add -> governance-standards:add
+        //         governance/defects/1/verify -> governance-defects:verify（数字段已剔除）
+        $segments = array_values(array_filter(
+            array_map('trim', explode('/', trim($routePath, '/'))),
+            static fn($seg) => $seg !== '' && !ctype_digit($seg)
+        ));
+        $count = count($segments);
+        if ($count < 2) {
             return null;
         }
 
-        $module = $parts[0];
-        $action = $parts[1];
+        $actionRaw = $segments[$count - 1];
 
-        // 定义操作映射关系
-        $actionMap = [
-            'add' => 'add',
-            'edit' => 'edit',
-            'delete' => 'delete',
-            'save' => 'save',
-            'saveConfig' => 'saveConfig',
-            'password' => 'password',
-            'resetPassword' => 'resetPassword',
-            'changePassword' => 'changePassword',
-            'updateStatus' => 'updateStatus',
-            'updateSort' => 'updateSort',
-            'setPermission' => 'setPermission',
-            'setModulePermission' => 'setModulePermission',
-            'install' => 'install',
-            'uninstall' => 'uninstall',
-            'generate' => 'generate',
-            'check' => 'check',
-            'batchCheck' => 'batchCheck',
-            'batchDelete' => 'batchDelete',
-            'batchSet' => 'batchSet',
-            'batchMoveCategory' => 'batchMoveCategory',
-            'reply' => 'reply',
-            'sync' => 'sync',
-            'send' => 'send',
-            'upload' => 'upload',
-            'bind' => 'bind',
-            'unbind' => 'unbind',
-            'assign-group' => 'assignGroup',
-            'remove-group' => 'removeGroup',
-        ];
+        // 模块代码：平铺路由取第一段；嵌套路由（三段及以上）取前两段用连字符连接，与现有权限记录命名一致
+        // （advert-position / wechat-menu / content-api-rules 等）
+        $module = $count === 2 ? $segments[0] : $segments[0] . '-' . $segments[1];
+        $module = $this->normalizeOperationModule($module);
 
-        // 检查是否是已知的操作类型
-        if (isset($actionMap[$action])) {
-            return $module . ':' . $actionMap[$action];
+        $action = $this->normalizeOperationAction($actionRaw);
+        if ($action === null) {
+            return null;
         }
 
-        // 对于其他 POST 请求，返回模块:操作
         return $module . ':' . $action;
+    }
+
+    /**
+     * 规范化操作权限的模块代码（修正历史遗留的缩写/合并命名）
+     *
+     * @param string $module 路由推断出的模块名
+     * @return string 对齐 permission.module_code 的模块代码
+     */
+    protected function normalizeOperationModule(string $module): string
+    {
+        // 路由前缀与 permission 表 module_code 不一致的历史别名
+        $moduleMap = [
+            'friendlinkcategory' => 'friendlink-category',
+            'wechatautoreply' => 'wechat-autoreply',
+            'miniappconfig' => 'miniapp',
+            'miniapppage' => 'miniapp-page',
+            'miniappuser' => 'miniapp-user',
+            'orderproduct' => 'order-product',
+        ];
+        return $moduleMap[$module] ?? $module;
+    }
+
+    /**
+     * 规范化操作权限的动作名（对齐 permission.code 中的 action 部分）
+     *
+     * @param string $action 路由末段动作（可能带连字符或历史别名）
+     * @return string|null 规范化后的 action；空值返回 null
+     */
+    protected function normalizeOperationAction(string $action): ?string
+    {
+        if ($action === '') {
+            return null;
+        }
+
+        // 历史别名：路由段与权限编码动作不一致的情况
+        $actionMap = [
+            'permission' => 'setPermission',
+            'modulePermission' => 'setModulePermission',
+            'changePassword' => 'password',
+            'config' => 'saveConfig',
+            'update-status' => 'updateStatus',
+            'update-sort' => 'updateSort',
+            'reset-password' => 'resetPassword',
+            'change-password' => 'password',
+            'batch-delete' => 'batchDelete',
+            'batch-set' => 'batchSet',
+            'batch-check' => 'batchCheck',
+            'batch-move-category' => 'batchMoveCategory',
+            'toggle-status' => 'toggleStatus',
+            'assign-group' => 'assignGroup',
+            'remove-group' => 'removeGroup',
+            'check-code-unique' => 'checkCodeUnique',
+            'set-permission' => 'setPermission',
+            'set-module-permission' => 'setModulePermission',
+            'delete-all' => 'deleteAll',
+            'try-match' => 'tryMatch',
+            'fetch' => 'fetch',
+        ];
+        if (isset($actionMap[$action])) {
+            return $actionMap[$action];
+        }
+
+        // 其余连字符动作统一转小驼峰：detect-secrets -> detectSecrets
+        if (strpos($action, '-') !== false) {
+            return lcfirst(str_replace(' ', '', ucwords(str_replace('-', ' ', $action))));
+        }
+
+        return $action;
     }
 
     /**

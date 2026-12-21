@@ -32,7 +32,7 @@ mindmap
         app 应用代码
         config 配置
         route 路由
-        modules 9个插件
+        modules 11个插件
         sql 数据库
         public 入口
       admin
@@ -49,7 +49,7 @@ mindmap
         rskycms-skill Skill文档
         documents 详细文档
 
-    9个内置模块
+    11个内置模块
       codegen 代码生成器
         可视化CRUD生成
         零侵入安装卸载
@@ -77,6 +77,12 @@ mindmap
         后台审核
       customapi 万能API
         自定义输出规则
+      order 订单系统
+        商品/订单/支付
+        微信支付回调验签
+      miniapp 微信小程序
+        页面配置
+        用户与分享
 
     自动路由系统
       前端路由
@@ -96,7 +102,7 @@ mindmap
         ResponseTrait
         PaginatorTrait
         TreeBuilderTrait
-      中间件链 8个
+      中间件链 10个
         Auth JWT认证
         Cors 跨域
         ModuleCheck 模块检查
@@ -105,13 +111,17 @@ mindmap
         Csrf 防护
         RateLimit 限流
         WechatApiCheck 微信
-      服务层 6个
+        OperationLog 操作日志
+        PaymentNotify 支付回调验签
+      服务层 8个
         ModuleService
         ModuleLoader
         AutoRouteService
         AuthService
         PermissionService
         ContentAccessService
+        JwtService
+        OperationLogService
       助手类
         RouteHelper
         ModuleConfigTrait
@@ -130,13 +140,20 @@ mindmap
         CSS变量 --rs-*
         暗黑模式 html.dark
         主题切换引擎
+      布局模式
+        侧边 side 默认
+        顶部 top 横向一级菜单
+        混合 mix 顶栏一级 + 侧栏子菜单
+        偏好设置抽屉 SettingsDrawer
+        移动端强制回退 side 抽屉
       响应式设计
         桌面 >=1200px
         中屏 992-1199px
         平板 768-991px
         移动 <768px
-      全局组件 6个
+      全局组件 7类
         ThemeSwitcher 主题
+        SettingsDrawer 偏好设置
         GlobalSearch 搜索
         NotificationCenter 通知
         FullscreenToggle 全屏
@@ -175,7 +192,7 @@ mindmap
         PhpVersionTest.php
 
     工程规范
-      硬性约束 14条
+      硬性约束 19条
         PHP8.2+强制
         属性显式声明
         菜单路径一致
@@ -188,7 +205,12 @@ mindmap
         路由顺序
         中文分页
         CORS规则
-        中英文
+        中文注释
+        动态标识符白名单
+        路径参数禁直用
+        批量ids校验
+        子组件排除路由
+        编辑态?id参数
       注释规范
         中文强制
         类注释

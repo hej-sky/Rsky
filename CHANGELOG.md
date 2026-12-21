@@ -4,6 +4,110 @@
 
 ## 更新日志
 
+### v3.10.7 (2026-12-20)
+
+**Node 版本要求统一声明（消除 npm EBADENGINE 警告）：**
+
+- 根目录新增 `.nvmrc`（`22.22.2`）；`admin` / `frontend` / `miniprogram` 的 `package.json` 增加 `engines.node`: `^22.22.2 || >=24.15.0`（来源：测试依赖 jsdom 31 / nopt 10 / w3c-xmlserializer 6 / abbrev 5 的 engines 要求）
+- 环境要求文档同步：`README.md`、`DEPLOY.md`、`code-wiki/README.md`、`code-wiki/docs/09-部署与运行.md` 的 Node.js 行改为 `22.22.2+`（或 24.15+）
+- `tool/tests/check-docs.py` 新增「Node 版本要求」校验（`.nvmrc` 版本需满足三个 `package.json` 的 `engines.node`，且三者一致）；`tool/tests/README.md` 补充检查项说明
+- 同步 `npm update` 的锁文件变动：`frontend`（tinyexec 1.5.1→1.6.0、tldts 7.6.9→7.6.10）、`miniprogram`（webpack-sources 3.8.0→3.8.1）
+
+### v3.10.6 (2026-12-20)
+
+**URL / 域名统一：所有域名、端口均改由环境变量配置（代码内不写死）**
+
+- 后端 `FrontendDomain`：删除 Origin/Referer 推断（开发期带 Vite 端口的根源）；新增 `APP_URL` 环境变量（第 3 级优先级）、`FRONTEND_BASE_PATH`（默认 `/app`）与 `frontendUrl()`；取不到 host 时返回空串（退化为根相对路径）
+- 分享链接 `ShareUrlController` 与小程序 webview `MiniappPageController` 改用 `FrontendDomain::frontendUrl()`（补上 `/app` 前缀）
+- 清除 `backend/modules/order` 5 处写死的 `http://localhost`（`module.json` + 4 个控制器）
+- `backend/config/cors.php`：`CORS_ORIGINS` 未配置时回退 `APP_URL`（不再写死 `http://localhost:8000`）
+- `backend/sql/cms_rsky_cn.sql` 新增 `cms.frontend_domain` 配置种子（空值）
+- 新增 `admin/src/utils/publicUrl.ts`、`frontend/src/utils/publicUrl.ts`：`PUBLIC_ORIGIN` 来自 `VITE_PUBLIC_ORIGIN`（开发期回退 `VITE_PROXY_TARGET`，生产同源为空），`publicUrl()` / `appUrl()` 统一拼接
+- 替换 admin 6 处 `window.location.origin`、`Layout.vue` 的 `/app/` 链接、7 个模块配置页预览路径（改为真实前台路由）、`useGlobalFrontendDomain` 兜底、ConfigList「环境变量基址」展示与说明文案
+- 前台：`AppLayout` 项目介绍链接、`useWechatShare` 分享缩略图、`ProductList` 商品占位图、`WechatDemo` 回调地址统一改用 `publicUrl` / `appUrl`
+- 小程序 `api.js`：非 H5 端未配置 `VITE_API_BASE_URL` 时不再请求占位域名，改为明确报错
+- `admin`/`frontend` 的 `vite.config.ts`：开发端口读取 `VITE_DEV_PORT`，代理目标读取 `VITE_PROXY_TARGET`（`.env` 补充对应变量）；新增 `VITE_FRONTEND_BASE_PATH=/app/`、`VITE_PUBLIC_ORIGIN=` 配置项
+- 新增 `backend/tests/Unit/FrontendDomainTest.php`（7 项）；`tool/tests/check-docs.py` 新增「代码内不写死域名/端口」检查
+- 文档：`docs/配置说明.md` 增加「对外访问地址（URL 统一）」；`docs/URL与域名统一方案-2026-12-20.md` 补实施记录
+
+### v3.10.5 (2026-12-20)
+
+**前台展示：Logo 图标 + 项目介绍链接修复（开发/生产均生效）：**
+
+- 新增前台品牌图标组件 `frontend/src/components/BrandLogo.vue`（引用 `public/logo.svg`，随 `VITE_BASE_PATH` 部署在 `/app/logo.svg`）
+- 前台头部（`AppLayout.vue`）与 6 个独立页面头部（广告列表、友情链接、留言板、订单商品列表、标签列表、404）的站点名称前统一加上 Logo 图标（`.logo` 改为 inline-flex，图标 32px / 30px）
+- 「项目介绍」导航链接修复：开发环境（Vite 5174）指向 `VITE_PROXY_TARGET` 的后端 `/readme/`（即 `http://localhost:8000/readme/`），生产环境与后端同源直接用 `/readme/`；去掉无意义的 `active` 判断
+- 同步前端生产构建并部署到 `backend/public/app`（含 `logo.svg`）；顺手修复 `accessGuard.test.ts` 未使用的 `result` 变量使 `vue-tsc` 通过
+- 新增 `docs/URL与域名统一方案-2026-12-20.md`：全局梳理「localhost 带端口 / 域名不带端口」的来源（`FrontendDomain` Origin 推断、admin `window.location.origin`、order 模块写死 `http://localhost`、分享链接缺 `/app` 前缀），给出 `APP_URL`/`VITE_PUBLIC_ORIGIN` + `publicUrl()` 的统一步骤与改造清单（待实施）
+
+### v3.10.4 (2026-12-19)
+
+**开发管理器：按钮区与下方内容区之间的分隔更明显：**
+
+- 顶部工具栏与下方「服务列表 / 日志」区之间新增全宽分隔条 `toolbarDivider`（4px，随窗口宽度自适应）：1px 强调色高光线 + 3px 深色阴影，替代原先两区同底色看不出边界的效果
+- `dev-manager.exe` 重编译至 v1.2.22；同步 `tool/dev-launcher/README.md`
+
+### v3.10.3 (2026-12-19)
+
+**开发管理器工具栏：分组对齐 + 分组说明改为「!」图标悬停：**
+
+- 两行工具栏改为**两列布局**（左列：服务 / 工具，右列：构建 / 系统）：左列宽度取两行左列内容宽度的较大值，右列起始 x 上下一致，分组天然对齐；窗口最小宽度按两列内容宽度自动兜底（不小于 900px）
+- 分组说明文字改为标题后的**圆形「!」图标**（自绘 GDI 圆环 + 感叹号，悬停变亮）；**悬停图标弹出分组说明** ToolTip（如 服务 → 启动 / 停止 / 重启开发服务），不再常驻显示说明文字
+- `dev-manager.exe` 重编译至 v1.2.21；同步 `tool/dev-launcher/README.md`、`docs/功能特性.md`
+
+### v3.10.2 (2026-12-19)
+
+**开发管理器工具栏：移除「更多」下拉，补充分组说明：**
+
+- 去掉「更多 ▾」二级菜单与 `Show-MoreActionsDialog` 弹窗：`打开配置` / `打开目录` 回到「工具」组，`恢复默认` 回到「系统」组，全部按钮直接可见
+- 每个分组标题右侧新增简短说明文字（服务·启停服务 / 构建·依赖与打包 / 工具·日志·站点·备份·配置 / 系统·模式·重置·退出），悬停分组标题或说明可看完整说明（`Add-GuiGroupLabel` 增加 `desc` / `tip` 参数）
+- 按钮水平内边距 16 → 12px，窗口最小宽度 760 → 900px，保证两行工具栏含分组说明完整显示
+- 文档同步：`tool/dev-launcher/README.md`、`usage.md`、`docs/功能特性.md`；`dev-manager.exe` 重编译至 v1.2.20
+
+### v3.10.1 (2026-12-19)
+
+**开发管理器工具栏重构（解决按钮过多/过高）：**
+
+- 顶部按钮区由「16 个 124×44 双行大按钮 + 自动换行 3~4 行」重构为**两行紧凑分组工具栏**：第一行 服务（启动选中/启动全部/重启选中/停止选中/停止全部）+ 构建（打包选中/安装依赖/升级选中）；第二行 工具（查看日志/子站导航/备份产物/更多 ▾）+ 系统（模式/退出）
+- 新增小号分组标题（`Add-GuiGroupLabel`）与 1px 发丝分隔线（`Add-GuiSeparator`），按钮高度 40px、宽度按「中文主行 + 英文简写副行」实测自适应，保留原双语标签
+- 低频入口收纳到「更多 ▾」→ `Show-MoreActionsDialog` 弹窗：打开配置 / 打开目录 / 恢复默认配置（均带说明副行，危险项配色区分）；主工具栏可见按钮 16 → 14（含「更多」）
+- 头部高度从动态 3~4 行（最高约 238px）收敛为固定两行（约 168px），并修正脚本中残留的 `
+` 双回车换行
+- 文档同步：`tool/dev-launcher/README.md`、`usage.md`、`docs/功能特性.md`；`dev-manager.exe` 重编译至 v1.2.19
+
+### v3.10.0 (2026-12-19)
+
+**落实「后续建议」排期项：**
+
+- **Admin**：新增递归菜单组件 `admin/src/components/MenuItem.vue`（props `item`/`depth`/`indexPrefix`，`@prefetch` 预加载），`Layout.vue` 侧边与顶部菜单的重复模板统一收敛（混合顶栏仍为一级菜单单层）
+- **权限**：`PermissionService::getRequiredOperationPermission` 支持 `a/b/action` 嵌套路由映射（`a-b:action`，含 `orderproduct`、`friendlinkcategory`、`miniapppage` 等别名与 `update-status`→`updateStatus` 等动作别名）；现有 145 条按钮权限记录全部可回环匹配
+- **权限数据**：`cms_rsky_cn.sql` 补 41 条 permission 记录（id 242–282）：规范治理 6 菜单 + 26 按钮、订单 3 菜单 + 6 按钮；开发者角色 `permission_ids` 保留 61–67（规范治理菜单 ID）并追加 242–282（新增菜单/按钮权限 ID）
+- **数据库**：`cms_rsky_cn.sql` 的 `module` 表预置 id=11 `order`（`is_installed=0`，sort 22，ShoppingCart 图标），新库导入后可直接在「模块管理」安装
+- **开发管理器**：新增「打开目录`nFolder」按钮（资源管理器打开项目根），按钮总数 15→16；`close-guard.log` 单文件超 512KB 自动轮转为 `close-guard.log.old`（保留一份历史）；重编译根目录 `dev-manager.exe` 至 v1.2.18
+- **未执行（需人工确认）**：密钥轮换（微信 AppSecret / JWT_SECRET）与 Git 历史重写两项保持待决策，未自动操作
+- **文档**：`MenuItem`、嵌套权限映射、permission/module 预置、管理器新按钮与日志轮转说明已同步到 skills / docs / code-wiki；清除全部文档中的生成来源声明与元数据尾注（含 2 个文档顶部残留的元数据块），`check-docs.py` 增加防回归检查；`config.site_description` 的生成来源表述一并移除（SQL dump 与本地库同步）
+
+### v3.9.9 (2026-12-19)
+
+**文档与 Skill 全面完善 + 一致性校验：**
+
+- **skills/**：`rskycms-skill.md` 补全布局模式 / 偏好设置抽屉 / 子组件排除 / 编辑态 `?id=` / 动态标识符与路径参数安全约束 / §7.5 文档同步约定 / §9 命令与文档索引；`rskycms.skil` 同步速查扩大；`rskycms-config.json` 升 2.1.0（layoutModes / settings / 全局组件 / typecheck 命令 / 菜单亮点 / 硬性约束 19 条）；`architecture-mindmap.md/.mmd` 修正 9→11 模块、中间件 8→10、服务 6→8、新增布局与偏好设置、约束 19 条；`skills/README.md` 与 `documents/*` 校对（3 篇加状态横幅，历史路径修正）；新增 `typecheck` 与文档校验入口
+- **docs/**：`项目结构.md`、`自动路由.md`（子组件排除 / 编辑页传参 / 既有菜单）、`数据库表结构.md`（完整 51 表 + 订单 4 表 + 全部菜单）、`配置说明.md`（对齐 `.example.env`、前端环境变量、管理器配置）、`功能特性.md`（安全特性 15 条 + 开发管理器能力 + 基本功能）、`打包部署.md`、`Redis缓存.md` 校对
+- **code-wiki/**：README（版本基线 / 11 模块 / 推荐管理器启动）、`04-前端架构`（应用入口、组件与视图目录、Layout 三模式、SettingsStore/SettingsDrawer）、`05-插件系统`（补 order 模块）、`06-数据库设计`（订单与治理表、修表名）、`07-API`（操作日志 / 规范治理 / 订单 / 模块配置接口）、`08-安全机制`（重写校对：SVG 禁用、动态标识符白名单、路径限制、批量参数、加固记录）、`09/10/11`（部署与速查同步、工程待办勾销）
+- **新增校验工具**：`tool/tests/check-docs.py`（链接 / 路径 / 模块计数 / JSON 与配置路径 / npm 脚本 / frontmatter / 数据库表与菜单 / 过期事实），说明见 `tool/tests/README.md`；当前全部通过
+- **README / tool 文档**：管理器版本 v1.2.17、「安装依赖」按钮说明、文档索引补审查报告与校验工具
+
+### v3.9.8 (2026-12-19)
+
+**项目体检、安全加固与 Admin UI 完善：**
+
+- **安全修复**：微信永久素材下载接口限制保存目录/文件名并拦截脚本扩展名（修任意文件写入 + 路径穿越）；万能 API 取表字段接口对 `table_name` 做真实表白名单校验；内容权限批量删除校验 ID 数组；模块控制器超管判断改用 `SystemConstants`
+- **Bug 修复**：`accessApi` 路径对齐 `/content-access/*`；修复 `/wechat-config`、`/order/list`、`/module/governance/report-list`、demo `add/:id` 四处失效跳转；自动路由排除 3 个表单/弹窗子组件幽灵路由；管理器补充定时器 Stop+Dispose 释放
+- **缺失功能**：初始化 SQL 新增「会员组管理」菜单与「规范治理」一级菜单 + 6 个子菜单；`route-permissions.json` 补 `menu_api_map`；本地环境同步并安装 `order` 订单模块（4 张表 + 3 个菜单），订单相关测试恢复全绿
+- **Admin UI**：新增偏好设置抽屉（布局模式三选一 / 8 套主题 / 标签页·面包屑·Logo·固定顶栏·动效开关 / 字号 12–18px）；`Layout.vue` 实现侧边 / 顶部 / 混合三种布局并适配移动端；字号与动效联动全局；菜单弹出层主题变量适配
+- **开发管理器**：GUI 新增「安装依赖」按钮（按 `depsInstall` 执行，已存在则跳过）；按钮总数 14→15；`*.swap` 与根目录 `/dev-config.json` 加入 `.gitignore`
+- **测试**：后端 PHPUnit 124 tests 通过、Admin `vue-tsc` + `build:prod` 通过、Frontend `vue-tsc` + Vitest 91 tests 通过；admin/frontend 的 `package.json` 新增 `typecheck` 脚本；审查报告见 `docs/项目审查报告-2026-12-19.md`
+
 ### v3.9.7 (2026-12-18)
 
 **开发管理器弹窗标题栏样式统一：**

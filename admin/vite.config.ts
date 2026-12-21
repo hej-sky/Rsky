@@ -22,6 +22,9 @@ export default defineConfig(({ command, mode }) => {
     const env = loadEnv(mode, process.cwd(), '')
     const isProd = mode === 'production'
     const dropConsole = env.VITE_DROP_CONSOLE === 'true' || isProd
+    // 开发端口 / 代理目标都来自 .env（代码内不写死端口与域名）
+    const devPort = env.VITE_DEV_PORT ? Number(env.VITE_DEV_PORT) : undefined
+    const proxyTarget = env.VITE_PROXY_TARGET || ''
 
     // 修复 P1-14: 代理 CORS 不允许 `*` + credentials 组合
     // 显式透传 origin（来自请求头），不强制覆盖
@@ -89,16 +92,20 @@ export default defineConfig(({ command, mode }) => {
             chunkSizeWarningLimit: 800
         },
         server: {
-            port: 5173,
-            proxy: {
-                '/api/admin/v1': {
-                    target: env.VITE_PROXY_TARGET || 'http://localhost:8000',
-                    changeOrigin: true,
-                    configure: (proxy) => {
-                        proxy.on('proxyRes', proxyOnProxyRes)
-                    }
-                }
-            }
+            port: devPort,
+            ...(proxyTarget
+                ? {
+                      proxy: {
+                          '/api/admin/v1': {
+                              target: proxyTarget,
+                              changeOrigin: true,
+                              configure: (proxy) => {
+                                  proxy.on('proxyRes', proxyOnProxyRes)
+                              }
+                          }
+                      }
+                  }
+                : {})
         },
         // 修复 P1-15: 修复缺省代理目标警告
         define: {

@@ -1267,6 +1267,13 @@ Route::group($adminPrefix, function () {
         Route::get('orderpayment/list', function () {
             return checkModule('order', '\\app\\modules\\order\\backend\\controller\\PaymentController', 'paymentList');
         });
+        // 支付配置读写
+        Route::get('orderpayment/getPayConfig', function () {
+            return checkModule('order', '\\app\\modules\\order\\backend\\controller\\PaymentController', 'getPayConfig');
+        });
+        Route::post('orderpayment/savePayConfig', function () {
+            return checkModule('order', '\\app\\modules\\order\\backend\\controller\\PaymentController', 'savePayConfig');
+        });
 
         // ==========================================================================
         // 自动注册模块路由(后台)

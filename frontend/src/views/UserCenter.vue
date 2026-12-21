@@ -1,4 +1,5 @@
 <template>
+  <AppLayout>
   <div class="user-center-page">
     <div class="user-container">
       <el-card v-if="userInfo">
@@ -201,9 +202,11 @@
       </template>
     </el-dialog>
   </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
+import AppLayout from '@/components/AppLayout.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'

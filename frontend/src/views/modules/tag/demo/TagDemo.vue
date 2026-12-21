@@ -9,6 +9,7 @@
   5. 完整业务：标签云 + 热度排序 + 点击跳转
 -->
 <template>
+  <AppLayout>
   <div class="tag-demo">
     <h2>🏷️ 标签模块 Demo</h2>
     <p class="desc">演示标签云、标签字典、标签替换等所有调用方式</p>
@@ -135,6 +136,7 @@
       </el-tab-pane>
     </el-tabs>
   </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
@@ -144,6 +146,7 @@
  * 演示标签模块所有 API 调用方式。
  * 重点演示：标签云（热度分级）、标签替换、标签字典。
  */
+import AppLayout from '@/components/AppLayout.vue'
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'

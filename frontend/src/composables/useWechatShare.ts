@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import request from '@/utils/request'
+import { publicUrl } from '@/utils/publicUrl'
 
 declare global {
   interface Window {
@@ -208,7 +209,8 @@ function getDefaultShareData(): ShareData {
     title: document.title || '',
     desc: '',
     link: window.location.href,
-    imgUrl: window.location.origin + '/static/images/logo.png'
+    // 默认分享缩略图：地址由环境变量决定（不写死域名端口），路径带上前台 basePath 之外的静态目录
+    imgUrl: publicUrl('/static/images/share-default.png')
   }
 }
 

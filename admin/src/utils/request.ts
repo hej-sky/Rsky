@@ -34,7 +34,7 @@ request.interceptors.request.use(
 function handleWechatError(message: string): void {
   ElMessageBox.alert(message || '微信公众号服务未配置', '提示', {
     confirmButtonText: '前往配置',
-    callback: () => router.push('/wechat-config'),
+    callback: () => router.push('/module/wechat/config'),
   })
 }
 

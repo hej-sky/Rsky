@@ -10,6 +10,7 @@
   6. 综合业务：列表 → 详情 → 权限
 -->
 <template>
+  <AppLayout>
   <div class="content-demo">
     <h2>📄 内容模块 Demo</h2>
     <p class="desc">内容模块是核心插件，演示列表、详情、权限、API输出规则等所有调用方式</p>
@@ -98,7 +99,7 @@
             <div v-if="accessResult" class="access-result">
               <el-alert :title="`访问结果：${accessResult.reason}`" :type="accessResult.allowed ? 'success' : 'error'" :closable="false" show-icon />
             </div>
-            <div class="content-body" v-html="contentDetail.content" style="margin-top: 12px"></div>
+            <div class="content-body" v-html="safeHtml(contentDetail.content)" style="margin-top: 12px"></div>
           </div>
         </div>
       </el-tab-pane>
@@ -152,6 +153,7 @@
       </el-tab-pane>
     </el-tabs>
   </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
@@ -166,6 +168,7 @@
  * - 栏目的扁平/树形两种返回结构
  * - API 输出规则（后台配置SQL，前端按规则调用）
  */
+import AppLayout from '@/components/AppLayout.vue'
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
@@ -178,6 +181,10 @@ import {
   getContentByRule,
 } from './api'
 import type { Content, Category, AccessCheckResult } from './types'
+import { sanitizeHtml } from '@/utils/sanitize'
+
+// 安全加固(2026-12-19)：demo 页 v-html 渲染接口返回的富文本，需先净化防止 XSS
+const safeHtml = (html?: string): string => sanitizeHtml(html || '')
 
 const activeTab = ref('list')
 

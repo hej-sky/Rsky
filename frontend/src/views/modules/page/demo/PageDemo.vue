@@ -8,6 +8,7 @@
   4. 完整业务：底部链接 + 单页详情路由
 -->
 <template>
+  <AppLayout>
   <div class="page-demo">
     <h2>📃 单页模块 Demo</h2>
     <p class="desc">演示"关于我们"、"联系方式"等单页的调用方式</p>
@@ -80,7 +81,7 @@
               <span>👁 {{ detailData.click || 0 }} 次浏览</span>
               <span v-if="detailData.inputtime">📅 {{ formatTime(detailData.inputtime) }}</span>
             </div>
-            <div class="detail-content" v-html="detailData.content"></div>
+            <div class="detail-content" v-html="safeHtml(detailData.content)"></div>
           </div>
         </div>
       </el-tab-pane>
@@ -108,6 +109,7 @@
       </el-tab-pane>
     </el-tabs>
   </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
@@ -117,6 +119,7 @@
  * 演示单页模块所有 API 调用方式。
  * 重点演示：单页导航 + 详情页路由的完整业务流。
  */
+import AppLayout from '@/components/AppLayout.vue'
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
@@ -125,6 +128,10 @@ import {
   getPageDetail,
 } from './api'
 import type { Page } from './types'
+import { sanitizeHtml } from '@/utils/sanitize'
+
+// 安全加固(2026-12-19)：demo 页 v-html 渲染接口返回的富文本，需先净化防止 XSS
+const safeHtml = (html?: string): string => sanitizeHtml(html || '')
 
 const activeTab = ref('all')
 
@@ -243,7 +250,7 @@ const codeComplete = `<!-- 4. 完整业务：底部链接 + 详情页路由 -->
   <!-- 4.2 详情页 -->
   <div v-if="page">
     <h1>{{ page.title }}</h1>
-    <div v-html="page.content"></div>
+    <div v-html="safeHtml(page.content)"></div>
   </div>
 </template>
 

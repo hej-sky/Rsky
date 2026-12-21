@@ -3,6 +3,7 @@
   路由路径：/module/demo/demo-index
 -->
 <template>
+  <AppLayout>
   <div class="demo-index">
     <h2>📚 RskyCMS 前端 Demo 中心</h2>
     <p class="desc">所有插件 API 调用的完整演示，开发时可复制代码到业务组件中</p>
@@ -45,6 +46,7 @@
       </ol>
     </el-card>
   </div>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">
@@ -54,6 +56,7 @@
  * 卡片式展示所有插件的 Demo 入口。
  * 点击卡片跳转到对应插件的 Demo 主页。
  */
+import AppLayout from '@/components/AppLayout.vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
