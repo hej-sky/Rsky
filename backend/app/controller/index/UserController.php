@@ -403,6 +403,44 @@ class UserController extends BaseController
     }
 
     /**
+     * 获取当前登录用户的有效会员组（VIP 状态）
+     *
+     * 供前台个人中心展示会员组/会员标识使用。仅返回当前登录用户自己的有效会员组，
+     * 不涉及其他用户数据。过期关系由 User::getValidGroups() 自动过滤。
+     *
+     * @return \think\response\Json 会员组列表
+     */
+    public function groups()
+    {
+        try {
+            $decoded = $this->jwtService->decodeFromRequest();
+            $user = User::find($decoded->user_id);
+            if (!$user) {
+                return $this->error('用户不存在', 404);
+            }
+
+            $list = [];
+            foreach ($user->getValidGroups() as $group) {
+                $level = (int)($group['level'] ?? 0);
+                $list[] = [
+                    'id'          => (int)$group['id'],
+                    'name'        => $group['name'] ?? '',
+                    'description' => $group['description'] ?? '',
+                    'level'       => $level,
+                    // level>0 视为付费/VIP 会员组，供前台标签着色
+                    'is_vip'      => $level > 0,
+                ];
+            }
+
+            return $this->success($list);
+        } catch (\RuntimeException $e) {
+            return $this->error($e->getMessage() === '未登录' ? '未登录' : '登录已过期', 401);
+        } catch (\Exception $e) {
+            return $this->error('登录已过期', 401);
+        }
+    }
+
+    /**
      * 生成前台用户 JWT 令牌
      *
      * 委托给 JwtService 统一生成，确保密钥校验和编码逻辑一致。

@@ -262,6 +262,7 @@ Route::group($frontendPrefix, function () {
     // 需要登录的接口
     Route::group(function () {
         Route::get('user/info', '\\app\\controller\\index\\UserController/info');
+        Route::get('user/groups', '\\app\\controller\\index\\UserController/groups');
         Route::post('user/update', '\\app\\controller\\index\\UserController/update');
         Route::post('user/changePassword', '\\app\\controller\\index\\UserController/changePassword');
     });
