@@ -8,6 +8,14 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!-- 首屏加载骨架：布局挂载后由 layout.js 移除 -->
+  <div id="boot-splash" style="position:fixed;inset:0;z-index:99998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#f0f2f5;transition:opacity .15s;">
+    <style>@keyframes bootSpin{to{transform:rotate(360deg)}}</style>
+    <div style="width:36px;height:36px;border:3px solid #e2e6ef;border-top-color:#667eea;border-radius:50%;animation:bootSpin .8s linear infinite;"></div>
+    <div style="font-size:13px;color:#8a93a6;">加载中…</div>
+  </div>
+  <script>window.addEventListener('load',function(){setTimeout(function(){var s=document.getElementById('boot-splash');if(s){s.style.opacity='0';setTimeout(function(){s.remove()},180);}},3500);});</script>
+  
   <div id="app">
     <div id="layout-container"></div>
   </div>

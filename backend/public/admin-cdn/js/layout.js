@@ -26,10 +26,6 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   '/module/friendlink/config': 'friendlink-config.html',
   '/module/guestbook/list': 'guestbook-list.html',
   '/module/guestbook/config': 'guestbook-config.html',
-  '/module/feedback/list': 'feedback-list.html',
-  '/module/feedback/add': 'feedback-add.html',
-  '/module/feedback/questionnaire': 'feedback-questionnaire.html',
-  '/module/feedback/config': 'feedback-config.html',
   '/module/tag/list': 'tag-list.html',
   '/module/wechat/config': 'wechat-config.html',
   '/module/wechat/config-base': 'wechat-config-base.html',
@@ -270,6 +266,32 @@ RskyCMSAdmin.PATH_FILE_MAP = {
 
         const pathToFileMap = PATH_FILE_MAP;
 
+        /* 点击菜单后的整页跳转过渡：立即全屏淡入遮罩，
+         * 避免点击后到新页面首屏渲染之间的空白感 */
+        const showPageTransition = () => {
+          let t = document.getElementById('page-transition');
+          if (!t) {
+            t = document.createElement('div');
+            t.id = 'page-transition';
+            t.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(245,246,249,0.94);opacity:0;transition:opacity .18s;';
+            t.innerHTML = '<style>@keyframes ptSpin{to{transform:rotate(360deg)}}</style>'
+              + '<div style="width:36px;height:36px;border:3px solid #e2e6ef;border-top-color:#667eea;border-radius:50%;animation:ptSpin .8s linear infinite;"></div>'
+              + '<div style="font-size:13px;color:#8a93a6;">页面跳转中…</div>';
+            document.body.appendChild(t);
+          }
+          requestAnimationFrame(() => { t.style.opacity = '1'; });
+        };
+
+        /* 悬停菜单时预取目标页面，缩短跳转后的加载时间 */
+        const prefetchPage = (index) => {
+          const htmlFile = pathToFileMap[index];
+          if (!htmlFile || document.querySelector('link[rel="prefetch"][href="' + htmlFile + '"]')) return;
+          const link = document.createElement('link');
+          link.rel = 'prefetch';
+          link.href = htmlFile;
+          document.head.appendChild(link);
+        };
+
         const toggleSubMenu = (menuId) => {
           const index = expandedMenus.value.indexOf(menuId);
           if (index > -1) {
@@ -283,6 +305,7 @@ RskyCMSAdmin.PATH_FILE_MAP = {
           if (index && !index.startsWith('sub-') && index !== '#') {
             const htmlFile = pathToFileMap[index];
             if (htmlFile) {
+              showPageTransition();
               window.location.href = htmlFile;
             } else {
               ElementPlus.ElMessage.error(`无法找到页面: ${index}`);
@@ -308,6 +331,7 @@ RskyCMSAdmin.PATH_FILE_MAP = {
           handleClearCache,
           handleUserCommand,
           handleMenuSelect,
+          prefetchPage,
           toggleSubMenu
         };
       },
@@ -332,7 +356,7 @@ RskyCMSAdmin.PATH_FILE_MAP = {
                   <span v-if="isCollapse" class="menu-tooltip">{{ item.name }}</span>
                 </div>
                 <div v-else-if="item.children && item.children.length > 0" class="menu-group">
-                  <div class="menu-group-header" @click="toggleSubMenu(item.id)">
+                  <div class="menu-group-header" @click="toggleSubMenu(item.id)" @mouseenter="prefetchPage(item.path)">
                     <span class="menu-icon" v-if="getIcon(item.icon)"><component :is="getIcon(item.icon)" /></span>
                     <span class="menu-text">{{ item.name }}</span>
                     <span class="menu-arrow" :class="{ expanded: expandedMenus.includes(item.id) }">›</span>
@@ -345,6 +369,7 @@ RskyCMSAdmin.PATH_FILE_MAP = {
                         class="menu-link child-link"
                         :class="{ active: activeMenuPath === child.path }"
                         @click="handleMenuSelect(child.path)"
+                        @mouseenter="prefetchPage(child.path)"
                       >
                         <span class="menu-icon" v-if="getIcon(child.icon)"><component :is="getIcon(child.icon)" /></span>
                         <span class="menu-text">{{ child.name }}</span>
@@ -422,6 +447,14 @@ RskyCMSAdmin.PATH_FILE_MAP = {
     });
     registerGlobalIcons(layoutApp);
     layoutApp.mount(rootEl);
+
+    /* 首屏骨架：布局挂载完成后淡出移除（每页 html 自带 #boot-splash，
+     * 消除整页跳转后到内容渲染之间的空白期） */
+    const splash = document.getElementById('boot-splash');
+    if (splash) {
+      splash.style.opacity = '0';
+      setTimeout(() => splash.remove(), 180);
+    }
 
     return new Promise((resolve) => {
       nextTick(() => {
