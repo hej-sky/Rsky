@@ -113,6 +113,12 @@ html, body {
   margin-right: 12px;
   flex-shrink: 0;
   font-size: 16px;
+  /* 图标容器自身为弹性盒：内部 el-icon/svg 垂直水平居中，
+   * line-height 重置为 1，避免继承菜单行高 44px 后 SVG 按基线排列下沉 */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
 }
 
 .menu-text {
