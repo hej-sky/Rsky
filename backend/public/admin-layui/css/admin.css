@@ -930,3 +930,6 @@ body.layui-side-shrink .layui-side .layui-nav.layui-nav-tree { width: 60px !impo
 
 /* 折叠态悬停气泡（layer.tips 挂 body 层）：统一主题配色 */
 .layui-tips-wrapper .layui-layer-tips { border-radius: 6px; }
+
+/* 侧栏菜单：图标与文字之间的留白（顶级菜单项） */
+.layui-side .layui-nav .layui-nav-item > a > i.layui-icon { margin-right: 10px; }
