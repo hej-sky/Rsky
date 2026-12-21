@@ -369,20 +369,81 @@ RskyCMSAdmin.PATH_FILE_MAP = {
         const searchVisible = ref(false);
         const searchKeyword = ref('');
         const searchLeaves = ref([]);
+        const activeSearchIdx = ref(0);
+        const searchInputRef = ref(null);
+
+        /* 构建搜索项：带上父级分组、完整层级路径和图标，
+         * 这样多个“模块配置”可按所属模块区分，而不是一堆同名项 */
         const buildSearchLeaves = () => {
           const out = [];
-          const walk = (items) => (items || []).forEach(it => {
-            if (it.children && it.children.length) walk(it.children);
-            else if (it.path) out.push({ name: it.name, path: it.path });
+          const walk = (items, ancestors) => (items || []).forEach(it => {
+            const chain = [...ancestors, it.name];
+            if (it.children && it.children.length) {
+              walk(it.children, chain);
+            } else if (it.path) {
+              out.push({
+                name: it.name,
+                path: it.path,
+                icon: it.icon || 'Document',
+                group: ancestors.length ? ancestors[0] : '常用功能',
+                crumb: ancestors.length ? ancestors.join(' / ') : ''
+              });
+            }
           });
-          walk(menuTree.value);
+          walk(menuTree.value, []);
           return out;
         };
-        const openSearch = () => { searchLeaves.value = buildSearchLeaves(); searchKeyword.value = ''; searchVisible.value = true; };
+
+        const openSearch = () => {
+          searchLeaves.value = buildSearchLeaves();
+          searchKeyword.value = '';
+          activeSearchIdx.value = 0;
+          searchVisible.value = true;
+          nextTick(() => searchInputRef.value?.focus?.());
+        };
+
         const filteredLeaves = computed(() => {
           const kw = searchKeyword.value.trim().toLowerCase();
-          return kw ? searchLeaves.value.filter(l => l.name.toLowerCase().includes(kw)) : searchLeaves.value;
+          const list = kw
+            ? searchLeaves.value.filter(l => l.name.toLowerCase().includes(kw) || l.crumb.toLowerCase().includes(kw))
+            : searchLeaves.value;
+          return list.map((l, i) => ({ ...l, idx: i }));
         });
+
+        /* 按父级分组，用于弹窗内分组展示 */
+        const groupedLeaves = computed(() => {
+          const groups = [];
+          const map = {};
+          filteredLeaves.value.forEach(l => {
+            if (!map[l.group]) {
+              map[l.group] = { group: l.group, items: [] };
+              groups.push(map[l.group]);
+            }
+            map[l.group].items.push(l);
+          });
+          return groups;
+        });
+
+        /* 关键词高亮（先转义再包裹 mark，避免菜单名里的特殊字符） */
+        const highlight = (name) => {
+          const safe = String(name).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+          const kw = searchKeyword.value.trim();
+          if (!kw) return safe;
+          const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          return safe.replace(new RegExp('(' + escaped + ')', 'ig'), '<mark>$1</mark>');
+        };
+
+        const moveSearch = (delta) => {
+          const len = filteredLeaves.value.length;
+          if (!len) return;
+          activeSearchIdx.value = (activeSearchIdx.value + delta + len) % len;
+        };
+
+        const enterSearch = () => {
+          const item = filteredLeaves.value[activeSearchIdx.value];
+          if (item) pickSearchItem(item);
+        };
+
         const pickSearchItem = (item) => { searchVisible.value = false; handleMenuSelect(item.path); };
         const handleBreadcrumbHome = () => {
           if (window.RSKY_FRAME === true && typeof window.goFrameHome === 'function') window.goFrameHome();
@@ -426,7 +487,13 @@ RskyCMSAdmin.PATH_FILE_MAP = {
           openSearch,
           searchVisible,
           searchKeyword,
+          searchInputRef,
           filteredLeaves,
+          groupedLeaves,
+          highlight,
+          activeSearchIdx,
+          moveSearch,
+          enterSearch,
           pickSearchItem,
           handleBreadcrumbHome
         };
@@ -566,17 +633,47 @@ RskyCMSAdmin.PATH_FILE_MAP = {
         </el-container>
 
         <!-- 菜单搜索弹层 -->
-        <el-dialog v-model="searchVisible" title="菜单搜索" width="520px" top="12vh" class="frame-search-dialog">
-          <el-input v-model="searchKeyword" placeholder="输入菜单名称搜索…" size="large" clearable
-            :prefix-icon="getIcon('Search')" />
-          <div class="frame-search-list">
-            <div v-for="leaf in filteredLeaves" :key="leaf.path" class="frame-search-item"
-              @click="pickSearchItem(leaf)">
-              <el-icon><component :is="getIcon('Document')" /></el-icon>
-              <span>{{ leaf.name }}</span>
+        <el-dialog v-model="searchVisible" width="560px" top="10vh" class="frame-search-dialog"
+          :show-close="false" append-to-body destroy-on-close>
+          <template #header>
+            <div class="fsd-header">
+              <div class="fsd-title"><el-icon><component :is="getIcon('Search')" /></el-icon><span>菜单搜索</span></div>
+              <span class="fsd-subtitle">快速定位并打开功能页面</span>
             </div>
-            <div v-if="filteredLeaves.length === 0" class="frame-search-empty">无匹配菜单</div>
+          </template>
+          <div class="fsd-body">
+            <el-input ref="searchInputRef" v-model="searchKeyword" size="large" class="fsd-input"
+              placeholder="输入菜单名称或所属模块…" clearable :prefix-icon="getIcon('Search')"
+              @input="activeSearchIdx = 0" @keydown.down.prevent="moveSearch(1)"
+              @keydown.up.prevent="moveSearch(-1)" @keydown.enter.prevent="enterSearch" />
+            <div class="fsd-result" v-if="filteredLeaves.length > 0">
+              <div v-for="grp in groupedLeaves" :key="grp.group" class="fsd-group">
+                <div class="fsd-group-title">{{ grp.group }}<span class="fsd-group-count">{{ grp.items.length }}</span></div>
+                <div v-for="leaf in grp.items" :key="leaf.path" class="fsd-item"
+                  :class="{ active: leaf.idx === activeSearchIdx }"
+                  @mouseenter="activeSearchIdx = leaf.idx" @click="pickSearchItem(leaf)">
+                  <span class="fsd-item-icon"><el-icon><component :is="getIcon(leaf.icon)" /></el-icon></span>
+                  <span class="fsd-item-main">
+                    <span class="fsd-item-name" v-html="highlight(leaf.name)"></span>
+                    <span class="fsd-item-crumb" v-if="leaf.crumb">{{ leaf.crumb }}</span>
+                  </span>
+                  <el-icon class="fsd-item-arrow"><component :is="getIcon('ArrowRight')" /></el-icon>
+                </div>
+              </div>
+            </div>
+            <div class="fsd-empty" v-else>
+              <el-icon><component :is="getIcon('Search')" /></el-icon>
+              <p>没有找到匹配的菜单</p>
+              <span>换个关键词试试吧</span>
+            </div>
           </div>
+          <template #footer>
+            <div class="fsd-footer">
+              <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+              <span><kbd>Enter</kbd> 打开</span>
+              <span><kbd>Esc</kbd> 关闭</span>
+            </div>
+          </template>
         </el-dialog>
 
         <!-- 偏好设置抽屉 -->
