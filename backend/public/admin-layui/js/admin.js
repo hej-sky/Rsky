@@ -320,15 +320,28 @@ layui.define(['element', 'layer'], function(exports) {
         id = url;
       }
 
+      /* 先与 DOM 实际页签同步：清掉已被删除的僵尸条目，
+       * 避免快速“关→开”时去重命中已不存在的旧页签导致切换落空 */
+      const $aliveTitles = $('#adminTabContent').siblings('.layui-tab-title').find('li');
+      const aliveIds = [];
+      $aliveTitles.each(function() {
+        const lid = $(this).attr('lay-id');
+        if (lid) aliveIds.push(lid);
+      });
+      this.tabs = this.tabs.filter(function(tab) { return aliveIds.indexOf(tab.id) > -1; });
+
+      /* 按目标文件去重：同一页面（相同 url）只保留一个页签，
+       * 避免不同入口标识（如初始首页 dashboard 与菜单路径 /dashboard、
+       * 或同一页面的别名路径）重复开签 */
       const exists = this.tabs.find(function(tab) {
-        return tab.id === id;
+        return tab.url === url;
       });
 
       if (exists) {
-        element.tabChange('adminTab', id);
-        this.activeTabId = id;
-        this.syncMenuActive(id);
-        this.renderBreadcrumb(id);
+        element.tabChange('adminTab', exists.id);
+        this.activeTabId = exists.id;
+        this.syncMenuActive(exists.id);
+        this.renderBreadcrumb(exists.id);
         return;
       }
 
@@ -389,8 +402,16 @@ layui.define(['element', 'layer'], function(exports) {
       /* 全部重置：选中态 + 展开态（手风琴收缩，避免残留“已选中”视觉） */
       $menu.find('.layui-this').removeClass('layui-this');
       $menu.find('.layui-nav-itemed').removeClass('layui-nav-itemed');
-      if (!id || id === 'dashboard') return;
-      const $link = $menu.find('a[data-path="' + id + '"]').first();
+      if (!id) return;
+      /* 先按菜单路径匹配；找不到时按目标文件反查（兼容首页 dashboard
+       * 与别名路径入口，如 /system/user 与 /user/list 同页） */
+      let $link = $menu.find('a[data-path="' + id + '"]').first();
+      if (!$link.length) {
+        const file = id === 'dashboard' ? 'views/dashboard.html' : PATH_FILE_MAP[id];
+        if (file) {
+          $link = $menu.find('a[data-url="' + file + '"]').first();
+        }
+      }
       if (!$link.length) return;
       $link.closest('dd, li').addClass('layui-this');
       /* 仅展开当前页所在组 */
@@ -558,6 +579,10 @@ layui.define(['element', 'layer'], function(exports) {
 
     init() {
       const self = this;
+
+      /* 登记初始首页页签：index.html 硬编码的 dashboard 页签从未经过 openTab，
+       * 不登记进数组的话 url 去重查不到它，点菜单“仪表盘”会再开一个“首页” */
+      this.tabs.push({ id: 'dashboard', title: '首页', url: 'views/dashboard.html' });
 
       $('#sideMenu').on('click', 'a[data-url]', function() {
         const $this = $(this);
