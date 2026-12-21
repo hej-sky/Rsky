@@ -2,7 +2,7 @@ window.RskyCMSAdmin = window.RskyCMSAdmin || {};
 
 // 统一的页面路径映射配置
 RskyCMSAdmin.PATH_FILE_MAP = {
-  '/dashboard': 'index.html',
+  '/dashboard': 'dashboard.html',
   '/admin/list': 'admin-list.html',
   '/admin/profile': 'admin-profile.html',
   '/role/list': 'role-list.html',
@@ -100,6 +100,7 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   }
 
   const BREADCRUMB_MAP = {
+    'dashboard.html': ['首页'],
     'index.html': ['首页'],
     'admin-list.html': ['系统管理', '管理员管理'],
     'admin-profile.html': ['系统管理', '管理员资料'],
@@ -198,6 +199,17 @@ RskyCMSAdmin.PATH_FILE_MAP = {
       return Promise.reject(new Error('找不到 #layout-container'));
     }
 
+    /* iframe 内容模式：子页面被主框架(index.html)以 iframe 加载时，
+     * 不再注入侧栏/顶栏（主框架已有），只提供纯内容容器；
+     * 业务脚本照常 mount 到 #content-area，因此 63 个子页面无需改动。 */
+    const inFrame = window.self !== window.top;
+    if (inFrame) {
+      container.innerHTML = '<div id="content-area" class="frame-content-area"></div>';
+      const splash = document.getElementById('boot-splash');
+      if (splash) { splash.style.opacity = '0'; setTimeout(() => splash.remove(), 180); }
+      return Promise.resolve({ contentContainer: container.querySelector('#content-area') });
+    }
+
     container.innerHTML = `
       <div id="admin-layout-root"></div>
     `;
@@ -213,16 +225,17 @@ RskyCMSAdmin.PATH_FILE_MAP = {
 
     const isCollapse = ref(localStorage.getItem('admin_sidebar_collapse') === 'true');
 
-    const breadcrumb = customBreadcrumb || currentBreadcrumb;
+    const breadcrumb = ref(customBreadcrumb || currentBreadcrumb);
 
-    const activeMenuPath = currentMenuPath;
+    const activeMenuPath = ref(currentMenuPath);
 
     // 自动展开当前页面对应的父菜单
-    const initialExpandedMenus = computeExpandedMenus(menuList, activeMenuPath);
+    const initialExpandedMenus = computeExpandedMenus(menuList, currentMenuPath);
 
     const layoutApp = createApp({
       setup() {
         const menuTree = ref(menuList);
+        const isFrame = window.RSKY_FRAME === true;
         const username = ref(store.userInfo?.username || '管理员');
         const expandedMenus = ref(initialExpandedMenus);
 
@@ -305,6 +318,11 @@ RskyCMSAdmin.PATH_FILE_MAP = {
           if (index && !index.startsWith('sub-') && index !== '#') {
             const htmlFile = pathToFileMap[index];
             if (htmlFile) {
+              /* 框架模式：主框架 index.html 已加载，通知它开页签（不整页跳转） */
+              if (window.RSKY_FRAME === true && typeof window.openFrameTab === 'function') {
+                window.openFrameTab(htmlFile, index);
+                return;
+              }
               showPageTransition();
               window.location.href = htmlFile;
             } else {
@@ -318,8 +336,74 @@ RskyCMSAdmin.PATH_FILE_MAP = {
           return u.charAt(0).toUpperCase();
         });
 
+        /* ---- 顶栏工具组函数（对齐 layui 版 / Vue 版功能） ---- */
+        const openFrontendHome = () => window.open('/page/index.html', '_blank', 'noopener,noreferrer');
+
+        const toggleFullscreen = () => {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.();
+          } else {
+            document.exitFullscreen?.();
+          }
+        };
+
+        const applyDark = (dark, silent) => {
+          document.documentElement.classList.toggle('admin-dark', dark);
+          try { localStorage.setItem('admin_dark', dark ? '1' : '0'); } catch (e) {}
+          /* 同步 iframe 内页面主题 */
+          document.querySelectorAll('iframe').forEach(f => {
+            try { f.contentDocument.documentElement.classList.toggle('admin-dark', dark); } catch (e) {}
+          });
+          if (!silent) ElementPlus.ElMessage.success(dark ? '已切换到深色模式' : '已切换到浅色模式');
+        };
+        const toggleDark = () => applyDark(!document.documentElement.classList.contains('admin-dark'));
+
+        const settingsVisible = ref(false);
+        const refreshCurrent = () => {
+          const frame = document.querySelector('iframe.frame-page');
+          if (frame) { frame.contentWindow.location.reload(); }
+          else { window.location.reload(); }
+        };
+
+        /* 全局菜单搜索弹层：输入关键字过滤菜单叶子项，选中开页签 */
+        const searchVisible = ref(false);
+        const searchKeyword = ref('');
+        const searchLeaves = ref([]);
+        const buildSearchLeaves = () => {
+          const out = [];
+          const walk = (items) => (items || []).forEach(it => {
+            if (it.children && it.children.length) walk(it.children);
+            else if (it.path) out.push({ name: it.name, path: it.path });
+          });
+          walk(menuTree.value);
+          return out;
+        };
+        const openSearch = () => { searchLeaves.value = buildSearchLeaves(); searchKeyword.value = ''; searchVisible.value = true; };
+        const filteredLeaves = computed(() => {
+          const kw = searchKeyword.value.trim().toLowerCase();
+          return kw ? searchLeaves.value.filter(l => l.name.toLowerCase().includes(kw)) : searchLeaves.value;
+        });
+        const pickSearchItem = (item) => { searchVisible.value = false; handleMenuSelect(item.path); };
+        const handleBreadcrumbHome = () => {
+          if (window.RSKY_FRAME === true && typeof window.goFrameHome === 'function') window.goFrameHome();
+          else window.location.href = 'index.html';
+        };
+
+        /* 框架切换页签时同步面包屑 + 菜单选中态 + 展开对应父菜单 */
+        const setFrameContext = (path, file) => {
+          const p = path || FILE_PATH_MAP[file] || '/dashboard';
+          activeMenuPath.value = p;
+          let crumb = (file && RskyCMSAdmin.layout.BREADCRUMB_MAP[file]) || ['首页'];
+          /* 首页页签只显示一个“首页”，避免出现“首页/首页” */
+          if (crumb.length === 1 && crumb[0] === '首页') crumb = [];
+          breadcrumb.value = crumb;
+          expandedMenus.value = computeExpandedMenus(menuTree.value, p);
+        };
+        if (window.RSKY_FRAME === true) window.setFrameContext = setFrameContext;
+
         return {
           isCollapse,
+          isFrame,
           menuTree,
           breadcrumb,
           activeMenuPath,
@@ -332,7 +416,19 @@ RskyCMSAdmin.PATH_FILE_MAP = {
           handleUserCommand,
           handleMenuSelect,
           prefetchPage,
-          toggleSubMenu
+          toggleSubMenu,
+          openFrontendHome,
+          toggleFullscreen,
+          toggleDark,
+          applyDark,
+          settingsVisible,
+          refreshCurrent,
+          openSearch,
+          searchVisible,
+          searchKeyword,
+          filteredLeaves,
+          pickSearchItem,
+          handleBreadcrumbHome
         };
       },
       template: `
@@ -405,14 +501,43 @@ RskyCMSAdmin.PATH_FILE_MAP = {
                   <component :is="isCollapse ? getIcon('Expand') : getIcon('Fold')" />
                 </el-icon>
                 <el-breadcrumb separator="/">
-                  <el-breadcrumb-item v-for="(item, idx) in breadcrumb" :key="idx">{{ item }}</el-breadcrumb-item>
+                  <el-breadcrumb-item>
+                    <a href="javascript:;" @click="handleBreadcrumbHome" class="crumb-home">首页</a>
+                  </el-breadcrumb-item>
+                  <el-breadcrumb-item v-for="(item, idx) in breadcrumb" :key="idx"
+                    v-show="!(breadcrumb.length === 1 && item === '首页')">{{ item }}</el-breadcrumb-item>
                 </el-breadcrumb>
               </div>
               <div class="header-right">
+                <el-tooltip content="前端首页" placement="bottom">
+                  <div class="header-icon-btn" @click="openFrontendHome">
+                    <el-icon class="header-icon"><component :is="getIcon('HomeFilled')" /></el-icon>
+                    <span class="header-icon-text">前端首页</span>
+                  </div>
+                </el-tooltip>
+                <el-tooltip content="菜单搜索" placement="bottom">
+                  <div class="header-icon-btn" @click="openSearch">
+                    <el-icon class="header-icon"><component :is="getIcon('Search')" /></el-icon>
+                  </div>
+                </el-tooltip>
+                <el-tooltip content="全屏" placement="bottom">
+                  <div class="header-icon-btn" @click="toggleFullscreen">
+                    <el-icon class="header-icon"><component :is="getIcon('FullScreen')" /></el-icon>
+                  </div>
+                </el-tooltip>
+                <el-tooltip content="深色模式" placement="bottom">
+                  <div class="header-icon-btn" @click="toggleDark">
+                    <el-icon class="header-icon"><component :is="getIcon('Moon')" /></el-icon>
+                  </div>
+                </el-tooltip>
+                <el-tooltip content="偏好设置" placement="bottom">
+                  <div class="header-icon-btn" @click="settingsVisible = true">
+                    <el-icon class="header-icon"><component :is="getIcon('Setting')" /></el-icon>
+                  </div>
+                </el-tooltip>
                 <el-tooltip content="清除缓存" placement="bottom">
                   <div class="header-icon-btn" @click="handleClearCache">
                     <el-icon class="header-icon"><component :is="getIcon('Refresh')" /></el-icon>
-                    <span class="header-icon-text">清除缓存</span>
                   </div>
                 </el-tooltip>
                 <el-dropdown trigger="click" @command="handleUserCommand">
@@ -434,11 +559,38 @@ RskyCMSAdmin.PATH_FILE_MAP = {
                 </el-dropdown>
               </div>
             </el-header>
-            <el-main class="admin-content">
+            <el-main class="admin-content" :class="{ 'frame-mode': isFrame }">
               <div id="content-area"></div>
             </el-main>
           </el-container>
         </el-container>
+
+        <!-- 菜单搜索弹层 -->
+        <el-dialog v-model="searchVisible" title="菜单搜索" width="520px" top="12vh" class="frame-search-dialog">
+          <el-input v-model="searchKeyword" placeholder="输入菜单名称搜索…" size="large" clearable
+            :prefix-icon="getIcon('Search')" />
+          <div class="frame-search-list">
+            <div v-for="leaf in filteredLeaves" :key="leaf.path" class="frame-search-item"
+              @click="pickSearchItem(leaf)">
+              <el-icon><component :is="getIcon('Document')" /></el-icon>
+              <span>{{ leaf.name }}</span>
+            </div>
+            <div v-if="filteredLeaves.length === 0" class="frame-search-empty">无匹配菜单</div>
+          </div>
+        </el-dialog>
+
+        <!-- 偏好设置抽屉 -->
+        <el-drawer v-model="settingsVisible" title="偏好设置" size="320px">
+          <div class="frame-setting-item">
+            <span>深色模式</span>
+            <el-switch :model-value="document.documentElement.classList.contains('admin-dark')"
+              @change="applyDark" />
+          </div>
+          <div class="frame-setting-item">
+            <span>侧边栏折叠</span>
+            <el-switch v-model="isCollapse" />
+          </div>
+        </el-drawer>
       `
     });
 
@@ -490,6 +642,8 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   RskyCMSAdmin.layout = {
     injectLayout,
     BREADCRUMB_MAP,
+    PATH_FILE_MAP,
+    FILE_PATH_MAP,
     registerGlobalIcons,
     computeExpandedMenus
   };
