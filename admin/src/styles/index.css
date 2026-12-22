@@ -396,21 +396,39 @@ a {
   }
 }
 
-/* 路由切换过渡：同时切换（不用 out-in），且只做入场轻微位移、不做透明度淡入淡出
- * 旧实现 out-in + opacity 0.18s：旧页面淡出后等新页面挂载，中间内容区全空，
- * 叠加 .page 自带 opacity 入场 → 点击菜单会出现近 1s 的"闪白" */
-.fade-slide-enter-active {
-  transition: transform 0.16s ease;
+/* 路由切换过渡（还原 fade-slide 淡入淡出观感，优化为“交叉过渡”）
+ * 之前用 mode="out-in"：旧页要完全淡出后才挂载新页（首次渲染还需耗时），
+ * 中间内容区全空 → 点击菜单出现大片白色空白；现在改为旧页原地淡出 + 新页同时淡入，
+ * 两页交叉重叠不出空白（离开页绝对定位不占布局，不会把新页挤下去） */
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
 .fade-slide-enter-from {
-  transform: translateY(6px);
+  opacity: 0;
+  transform: translateY(8px);
 }
 
-/* 离开页立刻脱离文档流并隐藏：避免与新页面短暂堆叠造成跳动，也不产生空白期 */
+.fade-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+/* 离开页：脱离文档流、垫在下层原地淡出（不占位，也不影响滚动高度） */
 .fade-slide-leave-active {
   position: absolute;
-  visibility: hidden;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* 进入页：在上层淡入 */
+.fade-slide-enter-active {
+  position: relative;
+  z-index: 1;
 }
 
 /* 骨架屏微光 */

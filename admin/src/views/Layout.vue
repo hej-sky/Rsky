@@ -200,17 +200,19 @@
           </template>
         </el-result>
 
-        <router-view v-show="!componentError" v-slot="{ Component }">
-          <!-- 路由切换过渡：不再用 mode="out-in"
-               （out-in 须旧页面完全淡出后才挂载新页面，中间内容区全空 → 点击菜单"闪烁白屏"）
-               改为同时切换 + 仅入场轻微位移，内容不降透明度；
-               :key 确保不同路由（含共享组件的模块配置页）各自独立缓存/渲染 -->
-          <transition name="fade-slide">
-            <keep-alive :max="12">
-              <component :is="Component" :key="route.path" />
-            </keep-alive>
-          </transition>
-        </router-view>
+        <div class="page-transition-wrap">
+          <router-view v-show="!componentError" v-slot="{ Component }">
+            <!-- 路由切换过渡：保留原 fade-slide 淡入淡出观感，但不再用 mode="out-in"
+                 （out-in 需旧页完全淡出后才挂载新页，中间内容区全空 → 闪白）：
+                 旧页绝对定位垫在下层原地淡出、新页同时淡入 → 交叉过渡，不留空白；
+                 :key 确保不同路由（含共享组件的模块配置页）各自独立缓存/渲染 -->
+            <transition name="fade-slide">
+              <keep-alive :max="12">
+                <component :is="Component" :key="route.path" />
+              </keep-alive>
+            </transition>
+          </router-view>
+        </div>
       </el-main>
 
       <!-- 全局回到顶部 -->
@@ -991,6 +993,11 @@ onUnmounted(() => {
   padding: 20px;
   overflow-y: auto;
   background: transparent;
+}
+
+/* 路由过渡容器：作为离开页绝对定位的包含块（无 padding，几何与页面原位一致） */
+.page-transition-wrap {
+  position: relative;
 }
 
 /* NProgress */
