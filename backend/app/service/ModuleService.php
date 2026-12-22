@@ -155,6 +155,7 @@ class ModuleService
 
         Log::info("Module installed: {$code}");
         ModuleCheck::clearCache();
+        AutoRouteService::clearCache();
         return true;
     }
 
@@ -236,6 +237,7 @@ class ModuleService
 
             Log::info("Module uninstalled: {$code}, keepData: " . ($keepData ? 'yes' : 'no') . ", backup: " . ($backup ? 'yes' : 'no'));
             ModuleCheck::clearCache();
+            AutoRouteService::clearCache();
             return true;
         } catch (\RuntimeException $e) {
             throw $e;

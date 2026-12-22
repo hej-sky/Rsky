@@ -10,9 +10,11 @@ RskyCMS 采用智能 Redis 缓存驱动（AutoRedis），自动在 Redis 可用�
 |------|------|
 | **自动降级** | Redis 连接失败（超时2秒）时自动切换到 File 缓存 |
 | **零侵入设计** | 应用代码只需调用 `Cache::get/set/delete` |
-| **连接池** | 支持 Redis 连接池配置，提高并发性能 |
 | **标签缓存** | 支持 Tag 机制，便于批量清理 |
 | **路由缓存** | 自动路由扫描结果缓存24小时 |
+
+> 客户端说明：优先使用 PHP 扩展 `redis`（phpredis）；未安装时自动使用 composer 依赖内置的 Predis 客户端，两种方式均可正常工作。
+> 注：`REDIS_POOL` 为保留配置项，当前框架核心 Redis 驱动不消费该值（无连接池实现）。
 
 ### 配置示例
 
@@ -22,11 +24,15 @@ REDIS_HOST = 127.0.0.1
 REDIS_PORT = 6379
 REDIS_PASSWORD =
 REDIS_SELECT = 0
+# auto_redis 探测/连接超时（秒），超时即降级 File（默认 2）
+REDIS_CONNECT_TIMEOUT = 2
+# 降级冷却期（秒），降级后此期间直接用 File，不再重试 Redis（默认 60）
+REDIS_FALLBACK_RETRY = 60
 
 # 缓存驱动（auto_redis / redis / file）
 CACHE_DRIVER = auto_redis
 
-# 会话驱动（redis / file）
+# 会话驱动（redis / file）：redis 时会话存入 auto_redis 缓存存储
 SESSION_DRIVER = redis
 ```
 
@@ -44,7 +50,8 @@ SESSION_DRIVER = redis
 
 ### 排错提示
 
-- 修改路由 / 菜单 / 权限后访问仍异常：先 `cd backend && php think clear` 清缓存（路由缓存生产 24h）
+- 修改路由 / 菜单 / 权限后访问仍异常：后台右上角「清除缓存」（`POST /api/admin/v1/system/clearCache`）——会清理登录/验证、模块检查、自动路由、权限、标签映射等缓存键。
+  注意 `php think clear` 只清 runtime 文件（File 缓存），**清不到 Redis 里的键**；使用 Redis 缓存时请用后台「清除缓存」或直接删除对应 Redis 键。
 - 模块安装后页面 403：先查 `module` 表是否有对应记录且 `is_installed=1`，再看 `module_check_routes` 缓存
 - 权限缓存临时刷新：删除 `perm_admin_{adminId}`（或等 60 秒自动失效）
 

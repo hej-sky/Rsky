@@ -58,6 +58,8 @@ class ConfigController extends BaseController
                         'sort' => $item['sort'] ?? 0
                     ]);
                 }
+                // 清掉该配置项的缓存（config_value_*），否则最长 60 秒内还会读到旧值
+                Config::forgetValue((string) $item['key']);
             }
         }
 

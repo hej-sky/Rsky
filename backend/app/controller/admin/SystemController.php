@@ -39,40 +39,13 @@ class SystemController extends BaseController
 
     protected function clearLoginCache(): string
     {
-        $count = 0;
-        $prefix = config('cache.stores.' . config('cache.default') . '.prefix', 'rskycms:');
-
         try {
-            $redis = Cache::store()->handler();
-            if ($redis && method_exists($redis, 'keys')) {
-                $keys = $redis->keys($prefix . 'login_attempts:*');
-                foreach ($keys as $key) {
-                    $shortKey = $this->stripPrefix($key, $prefix);
-                    if (!$this->isExcludedKey($shortKey)) {
-                        Cache::delete($shortKey);
-                        $count++;
-                    }
-                }
-
-                $keys = $redis->keys($prefix . 'captcha:*');
-                foreach ($keys as $key) {
-                    $shortKey = $this->stripPrefix($key, $prefix);
-                    if (!$this->isExcludedKey($shortKey)) {
-                        Cache::delete($shortKey);
-                        $count++;
-                    }
-                }
-
-                $keys = $redis->keys($prefix . 'token_blacklist:*');
-                foreach ($keys as $key) {
-                    $shortKey = $this->stripPrefix($key, $prefix);
-                    if (!$this->isExcludedKey($shortKey)) {
-                        Cache::delete($shortKey);
-                        $count++;
-                    }
-                }
-            }
-        } catch (\Exception $e) {
+            $count = $this->deleteCacheByPatterns([
+                'login_attempts:*',
+                'captcha:*',
+                'token_blacklist:*',
+            ]);
+        } catch (\Throwable $e) {
             return '清理失败: ' . $e->getMessage();
         }
 
@@ -81,38 +54,66 @@ class SystemController extends BaseController
 
     protected function clearSystemCache(): string
     {
-        $count = 0;
-        $prefix = config('cache.stores.' . config('cache.default') . '.prefix', 'rskycms:');
-
-        $systemKeys = [
-            'permission_api_prefixes:*',
-            'module_check_routes',
-            'module_check_special_mappings',
-            'autoroute_admin',
-            'autoroute_frontend',
-            'tag_map:*',
-            'api_output:*',
-        ];
-
         try {
-            $redis = Cache::store()->handler();
-            if ($redis && method_exists($redis, 'keys')) {
-                foreach ($systemKeys as $pattern) {
-                    $keys = $redis->keys($prefix . $pattern);
-                    foreach ($keys as $key) {
-                        $shortKey = $this->stripPrefix($key, $prefix);
-                        if (!$this->isExcludedKey($shortKey)) {
-                            Cache::delete($shortKey);
-                            $count++;
-                        }
-                    }
-                }
-            }
-        } catch (\Exception $e) {
+            $count = $this->deleteCacheByPatterns([
+                'permission_api_prefixes:*',
+                'module_check_routes',
+                'module_check_special_mappings',
+                'autoroute_admin',
+                'autoroute_frontend',
+                'tag_map:*',
+                'api_output:*',
+            ]);
+        } catch (\Throwable $e) {
             return '清理失败: ' . $e->getMessage();
         }
 
         return $count > 0 ? "已清理 {$count} 个系统缓存" : '无系统缓存需要清理';
+    }
+
+    /**
+     * 按 key 模式删除当前缓存驱动里的缓存键
+     *
+     * 修复：此前用 method_exists($handler, 'keys') 判断，而 Predis 的命令通过 __call
+     * 魔术转发，method_exists 恒为 false → Redis 驱动下清理被静默跳过；
+     * 且 Predis 客户端自带 prefix 处理器，keys($prefix . pattern) 会被再拼一次
+     * 前缀导致匹配为空。现改用 is_callable 判定，并根据 Predis 是否自带前缀
+     * 分别传 pattern。
+     *
+     * @param string[] $patterns 不含 prefix 的 key 模式（支持 * 通配）
+     * @return int 实际删除的键数量
+     */
+    protected function deleteCacheByPatterns(array $patterns): int
+    {
+        $storeName = (string) config('cache.default');
+        $prefix = (string) config('cache.stores.' . $storeName . '.prefix', 'rskycms:');
+
+        $handler = Cache::store()->handler();
+        // File 驱动 / AutoRedis 降级态 handler() 返回 null：当前没有 Redis 键可清
+        if (!$handler || !is_callable([$handler, 'keys'])) {
+            return 0;
+        }
+
+        // Predis 的 prefix 处理器会自动给 pattern 加前缀，不能再手工拼前缀；
+        // 返回的 key 仍带前缀，stripPrefix 后交给 Cache::delete（由驱动加前缀删除）
+        $useRawPattern = $handler instanceof \Predis\Client;
+
+        $count = 0;
+        foreach ($patterns as $pattern) {
+            $keys = $handler->keys($useRawPattern ? $pattern : $prefix . $pattern);
+            if ($keys instanceof \Traversable) {
+                $keys = iterator_to_array($keys);
+            }
+            foreach ((array) $keys as $key) {
+                $shortKey = $this->stripPrefix((string) $key, $prefix);
+                if (!$this->isExcludedKey($shortKey)) {
+                    Cache::delete($shortKey);
+                    $count++;
+                }
+            }
+        }
+
+        return $count;
     }
 
     protected function isExcludedKey(string $key): bool

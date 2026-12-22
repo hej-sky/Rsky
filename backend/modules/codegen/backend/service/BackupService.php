@@ -4,6 +4,8 @@ namespace app\modules\codegen\service;
 
 use think\facade\Db;
 use think\facade\Log;
+use app\middleware\ModuleCheck;
+use app\service\AutoRouteService;
 use app\modules\codegen\model\Codegen;
 use app\modules\codegen\model\CodegenInjection;
 
@@ -197,9 +199,11 @@ class BackupService
             Db::name('module')->where('id', $manifest['database_changes']['module_id'])->delete();
         }
 
-        if (class_exists('app\common\utils\ModuleCheck')) {
-            \app\common\utils\ModuleCheck::clearCache();
-        }
+        // 修复：此类实际位于 app\middleware\ModuleCheck，原写法 app\common\utils\ModuleCheck
+        // 不存在（class_exists 永远为 false），导致卸载后路由/模块缓存未清理，
+        // 最长 1h（module_check）～ 24h（autoroute）内仍命中旧缓存。
+        ModuleCheck::clearCache();
+        AutoRouteService::clearCache();
 
         return ['success' => true];
     }

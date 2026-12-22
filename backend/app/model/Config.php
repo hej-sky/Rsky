@@ -43,8 +43,11 @@ class Config extends Model
         $cacheKey = 'config_value_' . $key;
         $cached = Cache::get($cacheKey);
         if ($cached !== null) {
-            self::$valueCache[$key] = $cached;
-            return $cached;
+            // 命中缓存：__NULL__ 是 null 值的占位符，必须转回 null（与 getValues 口径一致，
+            // 否则未配置的 key 会返回字符串 '__NULL__'）
+            $value = $cached === '__NULL__' ? null : $cached;
+            self::$valueCache[$key] = $value;
+            return $value;
         }
 
         $config = self::where('key', $key)->find();
@@ -132,6 +135,18 @@ class Config extends Model
         Cache::delete('config_value_' . $key);
 
         return true;
+    }
+
+    /**
+     * 清除单个配置项的缓存（Cache + 进程内）
+     *
+     * 供直接写 config 表、未走 setValue 的入口（如后台配置批量保存）调用，
+     * 避免保存后最长 CACHE_TTL 秒内读到旧值。
+     */
+    public static function forgetValue(string $key): void
+    {
+        unset(self::$valueCache[$key]);
+        Cache::delete('config_value_' . $key);
     }
 
     public static function getByGroup(string $group)

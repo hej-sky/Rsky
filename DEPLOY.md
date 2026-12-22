@@ -59,10 +59,14 @@ REDIS_PASSWORD =
 REDIS_SELECT = 0
 REDIS_TIMEOUT = 0
 REDIS_POOL = 5
+# Redis 连接超时（秒，auto_redis 探测用，超时自动降级 File，默认 2）
+REDIS_CONNECT_TIMEOUT = 2
+# Redis 故障降级冷却期（秒，降级后此期间直接用 File，默认 60）
+REDIS_FALLBACK_RETRY = 60
 
-# 缓存和会话配置
-CACHE_DRIVER = file
-SESSION_DRIVER = file
+# 缓存和会话配置（auto_redis：Redis 可用走 Redis，不可用自动降级 File）
+CACHE_DRIVER = auto_redis
+SESSION_DRIVER = redis
 SESSION_EXPIRE = 7200
 
 # JWT配置
