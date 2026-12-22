@@ -933,3 +933,25 @@ body.layui-side-shrink .layui-side .layui-nav.layui-nav-tree { width: 60px !impo
 
 /* 侧栏菜单：图标与文字之间的留白（顶级菜单项） */
 .layui-side .layui-nav .layui-nav-item > a > i.layui-icon { margin-right: 10px; }
+
+
+/* 顶栏导航项垂直居中（图标/文字严格对齐顶栏中线）
+ * layui 2.13 的顶栏项是 60px 行盒 + 图标 vertical-align:middle，实测图标中心比中线低 1px；
+ * 改为 flex 居中后图标与文字都在 60px 顶栏正中 */
+.layui-layout-admin .layui-header .layui-nav .layui-nav-item > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 60px;
+  line-height: 1;
+}
+
+/* 顶栏下拉箭头：layui 自动插入的 .layui-nav-more 默认 absolute top:0 + 60px 行高居中，
+ * 行高改成 1 后会跑到顶部；改为常规 flex 项，跟着内容一起垂直居中 */
+.layui-layout-admin .layui-header .layui-nav .layui-nav-item > a .layui-nav-more {
+  position: static;
+  padding: 0;
+  font-size: 12px;
+  margin-left: 2px;
+}

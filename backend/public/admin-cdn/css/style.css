@@ -757,3 +757,18 @@ html, body {
 .admin-dark .fsd-item-crumb { color: #6b7280; }
 .admin-dark .fsd-footer { border-top-color: #2b3040; }
 .admin-dark .fsd-footer kbd { background: #262b38; border-color: #333a4a; color: #9aa1b1; }
+
+
+/* 顶栏右侧工具统一 36px 高、居中对齐（对齐 vue3 版）：
+ * 此前图标按钮 30px、用户胶囊 40px 高矮参差 */
+.header-right .header-icon-btn {
+  height: 36px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  justify-content: center;
+}
+.header-right .user-dropdown {
+  height: 36px;
+  padding: 0 8px 0 4px;
+  box-sizing: border-box;
+}

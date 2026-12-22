@@ -567,6 +567,11 @@ RskyCMSAdmin.PATH_FILE_MAP = {
                 <el-icon class="collapse-btn" @click="handleToggleCollapse">
                   <component :is="isCollapse ? getIcon('Expand') : getIcon('Fold')" />
                 </el-icon>
+                <el-tooltip content="刷新当前页" placement="bottom">
+                  <el-icon class="collapse-btn" @click="refreshCurrent">
+                    <component :is="getIcon('Refresh')" />
+                  </el-icon>
+                </el-tooltip>
                 <el-breadcrumb separator="/">
                   <el-breadcrumb-item>
                     <a href="javascript:;" @click="handleBreadcrumbHome" class="crumb-home">首页</a>
