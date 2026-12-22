@@ -143,7 +143,7 @@
           </el-tooltip>
           <el-tooltip content="清除缓存" placement="bottom">
             <div class="header-icon-btn" @click="handleClearCache">
-              <el-icon class="header-icon"><Refresh /></el-icon>
+              <el-icon class="header-icon"><Delete /></el-icon>
             </div>
           </el-tooltip>
 
@@ -232,7 +232,7 @@ import { useRouter, useRoute } from 'vue-router'
 // Element Plus 消息提示组件
 import { ElMessage, ElMessageBox } from 'element-plus'
 // Element Plus 内置图标
-import { Fold, Expand, ArrowDown, User, SwitchButton, Refresh, HomeFilled, Setting } from '@element-plus/icons-vue'
+import { Fold, Expand, ArrowDown, User, SwitchButton, Delete, HomeFilled, Setting } from '@element-plus/icons-vue'
 // 菜单图标白名单解析（避免全量引入图标库）
 import { resolveMenuIcon } from '@/utils/menuIcons'
 import { appUrl } from '@/utils/publicUrl'

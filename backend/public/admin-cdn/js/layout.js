@@ -604,7 +604,7 @@ RskyCMSAdmin.PATH_FILE_MAP = {
                 </el-tooltip>
                 <el-tooltip content="清除缓存" placement="bottom">
                   <div class="header-icon-btn" @click="handleClearCache">
-                    <el-icon class="header-icon"><component :is="getIcon('Refresh')" /></el-icon>
+                    <el-icon class="header-icon"><component :is="getIcon('Delete')" /></el-icon>
                   </div>
                 </el-tooltip>
                 <el-dropdown trigger="click" @command="handleUserCommand">
