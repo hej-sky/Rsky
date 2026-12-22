@@ -246,6 +246,7 @@ RskyCMSAdmin.PATH_FILE_MAP = {
         const handleToggleCollapse = () => {
           isCollapse.value = !isCollapse.value;
           localStorage.setItem('admin_sidebar_collapse', isCollapse.value ? 'true' : 'false');
+          hideGroupFlyout(true);
         };
 
         const handleClearCache = async () => {
@@ -306,6 +307,14 @@ RskyCMSAdmin.PATH_FILE_MAP = {
         };
 
         const toggleSubMenu = (menuId) => {
+          /* 折叠态下点击分组：先展开侧栏，再展开该分组（折叠态用悬停浮层展示子菜单） */
+          if (isCollapse.value) {
+            isCollapse.value = false;
+            try { localStorage.setItem('admin_sidebar_collapse', 'false'); } catch (e) {}
+            hideGroupFlyout(true);
+            if (!expandedMenus.value.includes(menuId)) expandedMenus.value.push(menuId);
+            return;
+          }
           const index = expandedMenus.value.indexOf(menuId);
           if (index > -1) {
             expandedMenus.value.splice(index, 1);
@@ -336,6 +345,95 @@ RskyCMSAdmin.PATH_FILE_MAP = {
           return u.charAt(0).toUpperCase();
         });
 
+        /* ================= 折叠态悬停子菜单（flyout） =================
+         * 侧栏折叠成 64px 后，分组的子菜单不再内联展示（挤不下），
+         * 改为悬停在分组图标上时在右侧弹出浮层（Teleport 到 body，避免被侧栏裁剪）。 */
+        const menuFlyout = ref({ visible: false, ready: false, title: '', items: [], top: 0, left: 0, maxHeight: 0 });
+        let flyoutShowTimer = null;
+        let flyoutHideTimer = null;
+        const FLYOUT_SHOW_DELAY = 100;
+        const FLYOUT_HIDE_DELAY = 160;
+
+        /* 将分组下所有层级拍平为浮层条目：子分组作分组标题，叶子项可点击打开 */
+        const collectFlyoutItems = (children, depth = 1) => {
+          const out = [];
+          (children || []).forEach((node) => {
+            if (node.children && node.children.length > 0) {
+              out.push({ type: 'label', id: 'label-' + node.id, name: node.name, depth });
+              out.push(...collectFlyoutItems(node.children, depth + 1));
+            } else {
+              out.push({ type: 'item', id: node.id, name: node.name, path: node.path || '', icon: node.icon || '', depth });
+            }
+          });
+          return out;
+        };
+
+        /* 浮层定位：
+         * 1. 默认浮层顶部与分组对齐（往下展开）；
+         * 2. 底部空间不够时，改为底部与视口底部对齐（向上展开，不靠滚动条）；
+         * 3. 浮层比视口还高时，贴顶并限制最大高度内部滚动。 */
+        const showGroupFlyout = (evt, item) => {
+          if (!isCollapse.value) return;
+          clearTimeout(flyoutHideTimer);
+          const rect = evt.currentTarget.getBoundingClientRect();
+          clearTimeout(flyoutShowTimer);
+          flyoutShowTimer = setTimeout(() => {
+            if (!isCollapse.value) return;
+            const items = collectFlyoutItems(item.children);
+            if (!items.length) return;
+            menuFlyout.value = {
+              visible: true, ready: false, title: item.name, items,
+              top: Math.round(rect.top - 6), left: Math.round(rect.right + 8), maxHeight: 0
+            };
+            /* 先以不可见状态渲染，量到真实高度后再定最终位置，避免一帧错位 */
+            nextTick(() => {
+              if (!menuFlyout.value.visible) return;
+              const el = document.querySelector('.menu-flyout');
+              const vh = window.innerHeight;
+              const MARGIN = 8;
+              const top0 = Math.round(rect.top - 6);
+              if (!el) {
+                menuFlyout.value.ready = true;
+                return;
+              }
+              const h = el.offsetHeight;
+              let top = top0;
+              let maxHeight = 0;
+              if (top0 + h > vh - MARGIN) {
+                /* 底部不够 → 底部对齐向上展开 */
+                top = vh - MARGIN - h;
+                if (top < MARGIN) {
+                  /* 比视口还高 → 贴顶，限制高度内部滚动 */
+                  top = MARGIN;
+                  maxHeight = vh - MARGIN * 2;
+                }
+              }
+              menuFlyout.value.top = Math.max(MARGIN, top);
+              menuFlyout.value.maxHeight = maxHeight;
+              menuFlyout.value.ready = true;
+            });
+          }, FLYOUT_SHOW_DELAY);
+        };
+
+        const hideGroupFlyout = (instant) => {
+          clearTimeout(flyoutShowTimer);
+          clearTimeout(flyoutHideTimer);
+          if (instant) {
+            menuFlyout.value.visible = false;
+            return;
+          }
+          flyoutHideTimer = setTimeout(() => { menuFlyout.value.visible = false; }, FLYOUT_HIDE_DELAY);
+        };
+
+        const keepGroupFlyout = () => clearTimeout(flyoutHideTimer);
+
+        const pickFlyoutItem = (it) => {
+          if (!it || !it.path) return;
+          hideGroupFlyout(true);
+          prefetchPage(it.path);
+          handleMenuSelect(it.path);
+        };
+
         /* ---- 顶栏工具组函数（对齐 layui 版 / Vue 版功能） ---- */
         const openFrontendHome = () => window.open('/page/index.html', '_blank', 'noopener,noreferrer');
 
@@ -347,8 +445,10 @@ RskyCMSAdmin.PATH_FILE_MAP = {
           }
         };
 
+        const isDark = ref(document.documentElement.classList.contains('admin-dark'));
         const applyDark = (dark, silent) => {
           document.documentElement.classList.toggle('admin-dark', dark);
+          isDark.value = !!dark;
           try { localStorage.setItem('admin_dark', dark ? '1' : '0'); } catch (e) {}
           /* 同步 iframe 内页面主题 */
           document.querySelectorAll('iframe').forEach(f => {
@@ -478,10 +578,16 @@ RskyCMSAdmin.PATH_FILE_MAP = {
           handleMenuSelect,
           prefetchPage,
           toggleSubMenu,
+          menuFlyout,
+          showGroupFlyout,
+          hideGroupFlyout,
+          keepGroupFlyout,
+          pickFlyoutItem,
           openFrontendHome,
           toggleFullscreen,
           toggleDark,
           applyDark,
+          isDark,
           settingsVisible,
           refreshCurrent,
           openSearch,
@@ -508,22 +614,27 @@ RskyCMSAdmin.PATH_FILE_MAP = {
             </div>
             <div class="custom-menu">
               <div v-for="item in menuTree" :key="item.id" class="menu-item">
-                <div
+                <el-tooltip
                   v-if="item.path && (!item.children || item.children.length === 0)"
-                  class="menu-link"
-                  :class="{ active: activeMenuPath === item.path }"
-                  @click="handleMenuSelect(item.path)"
+                  :content="item.name" placement="right" :disabled="!isCollapse"
+                  :show-after="120" :offset="12" popper-class="menu-collapse-tip"
                 >
-                  <span class="menu-icon" v-if="getIcon(item.icon)"><component :is="getIcon(item.icon)" /></span>
-                  <span class="menu-text">{{ item.name }}</span>
-                  <span v-if="isCollapse" class="menu-tooltip">{{ item.name }}</span>
-                </div>
+                  <div
+                    class="menu-link"
+                    :class="{ active: activeMenuPath === item.path }"
+                    @click="handleMenuSelect(item.path)"
+                  >
+                    <span class="menu-icon" v-if="getIcon(item.icon)"><component :is="getIcon(item.icon)" /></span>
+                    <span class="menu-text">{{ item.name }}</span>
+                  </div>
+                </el-tooltip>
                 <div v-else-if="item.children && item.children.length > 0" class="menu-group">
-                  <div class="menu-group-header" @click="toggleSubMenu(item.id)" @mouseenter="prefetchPage(item.path)">
+                  <div class="menu-group-header" @click="toggleSubMenu(item.id)"
+                    @mouseenter="showGroupFlyout($event, item); prefetchPage(item.path)"
+                    @mouseleave="hideGroupFlyout()">
                     <span class="menu-icon" v-if="getIcon(item.icon)"><component :is="getIcon(item.icon)" /></span>
                     <span class="menu-text">{{ item.name }}</span>
                     <span class="menu-arrow" :class="{ expanded: expandedMenus.includes(item.id) }">›</span>
-                    <span v-if="isCollapse" class="menu-tooltip">{{ item.name }}</span>
                   </div>
                   <div v-show="expandedMenus.includes(item.id)" class="menu-group-items">
                     <div v-for="child in item.children" :key="child.id" class="menu-child">
@@ -637,6 +748,28 @@ RskyCMSAdmin.PATH_FILE_MAP = {
           </el-container>
         </el-container>
 
+        <!-- 折叠态悬停子菜单浮层（Teleport 到 body，避免被侧栏 overflow / contain 裁剪） -->
+        <Teleport to="body">
+          <div v-if="menuFlyout.visible" class="menu-flyout" :class="{ 'is-ready': menuFlyout.ready }"
+            :style="{ left: menuFlyout.left + 'px', top: menuFlyout.top + 'px', maxHeight: menuFlyout.maxHeight ? menuFlyout.maxHeight + 'px' : '' }"
+            @mouseenter="keepGroupFlyout()" @mouseleave="hideGroupFlyout()">
+            <div class="menu-flyout-title">{{ menuFlyout.title }}</div>
+            <div class="menu-flyout-list">
+              <template v-for="it in menuFlyout.items" :key="it.id">
+                <div v-if="it.type === 'label'" class="menu-flyout-label"
+                  :style="{ paddingLeft: (10 + (it.depth - 1) * 14) + 'px' }">{{ it.name }}</div>
+                <div v-else class="menu-flyout-item"
+                  :class="{ active: activeMenuPath === it.path }"
+                  :style="{ paddingLeft: (10 + (it.depth - 1) * 14) + 'px' }"
+                  @click="pickFlyoutItem(it)">
+                  <span class="menu-flyout-icon" v-if="getIcon(it.icon)"><component :is="getIcon(it.icon)" /></span>
+                  <span class="menu-flyout-name">{{ it.name }}</span>
+                </div>
+              </template>
+            </div>
+          </div>
+        </Teleport>
+
         <!-- 菜单搜索弹层 -->
         <el-dialog v-model="searchVisible" width="560px" top="10vh" class="frame-search-dialog"
           :show-close="false" append-to-body destroy-on-close>
@@ -682,15 +815,42 @@ RskyCMSAdmin.PATH_FILE_MAP = {
         </el-dialog>
 
         <!-- 偏好设置抽屉 -->
-        <el-drawer v-model="settingsVisible" title="偏好设置" size="320px">
-          <div class="frame-setting-item">
-            <span>深色模式</span>
-            <el-switch :model-value="document.documentElement.classList.contains('admin-dark')"
-              @change="applyDark" />
-          </div>
-          <div class="frame-setting-item">
-            <span>侧边栏折叠</span>
-            <el-switch v-model="isCollapse" />
+        <el-drawer v-model="settingsVisible" :with-header="false" size="360px"
+          class="frame-settings-drawer">
+          <div class="frame-settings">
+            <div class="frame-settings-head">
+              <div class="frame-settings-head-main">
+                <span class="frame-settings-head-icon"><component :is="getIcon('Setting')" /></span>
+                <div>
+                  <div class="frame-settings-title">偏好设置</div>
+                  <div class="frame-settings-sub">调整界面外观，设置自动保存在本地</div>
+                </div>
+              </div>
+              <button type="button" class="frame-settings-close" title="关闭" @click="settingsVisible = false">
+                <component :is="getIcon('Close')" />
+              </button>
+            </div>
+            <div class="frame-settings-body">
+              <div class="frame-settings-section-title">界面显示</div>
+              <div class="frame-settings-card">
+                <div class="frame-setting-item">
+                  <span class="frame-setting-icon"><component :is="getIcon('Moon')" /></span>
+                  <div class="frame-setting-text">
+                    <span class="frame-setting-label">深色模式</span>
+                    <span class="frame-setting-desc">切换后台深色主题</span>
+                  </div>
+                  <el-switch :model-value="isDark" @change="applyDark" />
+                </div>
+                <div class="frame-setting-item">
+                  <span class="frame-setting-icon"><component :is="getIcon('Fold')" /></span>
+                  <div class="frame-setting-text">
+                    <span class="frame-setting-label">侧边栏折叠</span>
+                    <span class="frame-setting-desc">收起左侧菜单，扩大内容区</span>
+                  </div>
+                  <el-switch v-model="isCollapse" />
+                </div>
+              </div>
+            </div>
           </div>
         </el-drawer>
       `

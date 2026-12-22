@@ -556,10 +556,17 @@ html.rs-no-animation .layout-container *::after {
 /* 横向/折叠菜单弹出层：随主题适配（避免透明背景导致文字不可读） */
 .el-menu--popup {
   background: var(--rs-card-bg, #fff) !important;
+  padding: 4px !important;
 }
+/* 弹出层菜单项收紧行距：默认高度偏大，统一压到 34px；EP 原生行高规则较多，需 !important 保证不被覆盖 */
 .el-menu--popup .el-menu-item,
 .el-menu--popup .el-sub-menu__title {
   color: var(--rs-text-regular, #4b5563);
+  height: 34px !important;
+  line-height: 34px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-radius: 7px;
 }
 .el-menu--popup .el-menu-item:hover,
 .el-menu--popup .el-sub-menu__title:hover {

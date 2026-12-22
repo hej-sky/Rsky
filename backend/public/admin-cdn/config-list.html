@@ -6,6 +6,15 @@
   <title>系统配置 - RskyCMS Admin</title>
   <link rel="stylesheet" href="/static/libs/element-plus/index.css">
   <link rel="stylesheet" href="css/style.css">
+  <style>
+    .config-card-head { display: flex; justify-content: space-between; align-items: center; }
+    .config-card-title-area { display: flex; flex-direction: column; gap: 4px; }
+    .config-card-title { font-size: 16px; font-weight: 600; color: #303133; }
+    .config-card-desc { font-size: 12px; font-weight: 400; color: #909399; }
+    .config-form { max-width: 800px; padding: 20px 0; }
+    .config-form .form-tip { margin-top: 6px; line-height: 1.5; }
+    .config-form .el-divider__text { font-weight: 600; color: #4b5563; }
+  </style>
 </head>
 <body>
   <!-- 首屏加载骨架：布局挂载后由 layout.js 移除 -->
@@ -15,7 +24,7 @@
     <div style="font-size:13px;color:#8a93a6;">加载中…</div>
   </div>
   <script>window.addEventListener('load',function(){setTimeout(function(){var s=document.getElementById('boot-splash');if(s){s.style.opacity='0';setTimeout(function(){s.remove()},180);}},3500);});</script>
-  
+
   <div id="app">
     <div id="layout-container"></div>
   </div>
@@ -28,8 +37,8 @@
   <script src="js/request.js"></script>
   <script src="js/layout.js"></script>
   <script>
-    const { createApp, ref, reactive, onMounted } = Vue;
-    const { ElMessage, ElMessageBox } = ElementPlus;
+    const { createApp, ref, reactive, computed, onMounted } = Vue;
+    const { ElMessage } = ElementPlus;
     const { store, request } = RskyCMSAdmin;
 
     function initPage(contentContainer) {
@@ -37,154 +46,276 @@
         template: `
           <div class="page-container">
             <el-card>
-              <div class="search-bar">
-                <el-form :inline="true" :model="searchForm">
-                  <el-form-item label="配置分组">
-                    <el-select v-model="searchForm.group" placeholder="请选择分组" clearable>
-                      <el-option label="基础配置" value="basic" />
-                      <el-option label="邮件配置" value="mail" />
-                      <el-option label="上传配置" value="upload" />
-                    </el-select>
-                  </el-form-item>
-                  <el-form-item label="配置键">
-                    <el-input v-model="searchForm.key" placeholder="请输入配置键" clearable />
-                  </el-form-item>
-                  <el-form-item>
-                    <el-button type="primary" @click="loadData">
-                      <el-icon><Search /></el-icon> 查询
-                    </el-button>
-                    <el-button type="success" @click="handleAdd">
-                      <el-icon><Plus /></el-icon> 新增
-                    </el-button>
-                  </el-form-item>
-                </el-form>
-              </div>
-              <el-table :data="tableData" v-loading="loading" border stripe>
-                <el-table-column prop="id" label="ID" width="80" />
-                <el-table-column prop="group" label="分组" width="120" />
-                <el-table-column prop="key" label="配置键" width="180" />
-                <el-table-column prop="value" label="配置值" min-width="200" show-overflow-tooltip />
-                <el-table-column prop="description" label="描述" min-width="180" show-overflow-tooltip />
-                <el-table-column label="操作" width="120" fixed="right">
-                  <template #default="{ row }">
-                    <el-button type="primary" size="small" @click="handleEdit(row)">编辑</el-button>
-                  </template>
-                </el-table-column>
-              </el-table>
-              <div class="pagination-container">
-                <el-pagination
-                  v-model:current-page="pagination.page"
-                  v-model:page-size="pagination.pageSize"
-                  :page-sizes="[10, 20, 50, 100]"
-                  :total="pagination.total"
-                  layout="total, sizes, prev, pager, next, jumper"
-                  @size-change="loadData"
-                  @current-change="loadData"
-                />
-              </div>
-            </el-card>
-            <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px" @closed="resetForm">
-              <el-form :model="formData" :rules="rules" ref="formRef" label-width="100px">
-                <el-form-item label="配置分组" prop="group">
-                  <el-select v-model="formData.group" placeholder="请选择分组" style="width: 100%;">
-                    <el-option label="基础配置" value="basic" />
-                    <el-option label="邮件配置" value="mail" />
-                    <el-option label="上传配置" value="upload" />
-                  </el-select>
-                </el-form-item>
-                <el-form-item label="配置键" prop="key">
-                  <el-input v-model="formData.key" placeholder="请输入配置键" />
-                </el-form-item>
-                <el-form-item label="配置值" prop="value">
-                  <el-input v-model="formData.value" type="textarea" :rows="3" placeholder="请输入配置值" />
-                </el-form-item>
-                <el-form-item label="描述" prop="description">
-                  <el-input v-model="formData.description" placeholder="请输入描述" />
-                </el-form-item>
-              </el-form>
-              <template #footer>
-                <el-button @click="dialogVisible = false">取消</el-button>
-                <el-button type="primary" @click="handleSubmit">确定</el-button>
+              <template #header>
+                <div class="config-card-head">
+                  <div class="config-card-title-area">
+                    <span class="config-card-title">系统配置</span>
+                    <span class="config-card-desc">管理系统全局配置参数</span>
+                  </div>
+                  <el-button type="primary" @click="handleSave">
+                    <el-icon><Check /></el-icon>保存配置
+                  </el-button>
+                </div>
               </template>
-            </el-dialog>
+              <el-tabs v-model="activeTab" type="border-card">
+                <!-- ============== 基本设置 ============== -->
+                <el-tab-pane label="基本设置" name="basic">
+                  <el-form :model="form" label-width="140px" class="config-form">
+                    <el-form-item label="站点名称">
+                      <el-input v-model="form.site_name" placeholder="请输入站点名称" />
+                    </el-form-item>
+                    <el-form-item label="站点描述">
+                      <el-input v-model="form.site_description" type="textarea" :rows="3" placeholder="请输入站点描述" />
+                    </el-form-item>
+                    <el-form-item label="站点关键词">
+                      <el-input v-model="form.site_keywords" placeholder="请输入站点关键词，多个用逗号分隔" />
+                    </el-form-item>
+                    <el-form-item label="管理员邮箱">
+                      <el-input v-model="form.admin_email" placeholder="请输入管理员邮箱" />
+                    </el-form-item>
+                    <el-form-item label="备案号">
+                      <el-input v-model="form.icp" placeholder="请输入ICP备案号" />
+                    </el-form-item>
+                    <el-form-item label="版权信息">
+                      <el-input v-model="form.site_copyright" placeholder="请输入版权信息" />
+                    </el-form-item>
+                  </el-form>
+                </el-tab-pane>
+
+                <!-- ============== 上传设置 ============== -->
+                <el-tab-pane label="上传设置" name="upload">
+                  <el-form :model="form" label-width="160px" class="config-form">
+                    <el-form-item label="存储驱动" prop="upload_type">
+                      <el-radio-group v-model="form.upload_type">
+                        <el-radio value="local">本地存储</el-radio>
+                        <el-radio value="oss">阿里云 OSS</el-radio>
+                        <el-radio value="cos">腾讯云 COS</el-radio>
+                        <el-radio value="qiniu">七牛云</el-radio>
+                        <el-radio value="s3">标准 S3 / 飞牛</el-radio>
+                      </el-radio-group>
+                      <div class="form-tip">
+                        <el-text size="small" type="info">切换驱动后，保存配置才会生效。保存前上传接口会继续走当前驱动。</el-text>
+                      </div>
+                    </el-form-item>
+
+                    <el-form-item label="最大文件大小(MB)">
+                      <el-input-number v-model="form.upload_max_size" :min="1" :max="100" style="width: 200px" />
+                    </el-form-item>
+                    <el-form-item label="允许的文件类型">
+                      <el-input v-model="form.upload_allow_ext" placeholder="如：jpg,jpeg,png,gif,bmp,webp" />
+                    </el-form-item>
+
+                    <!-- S3 协议面板（OSS / COS / S3） -->
+                    <template v-if="showS3Panel">
+                      <el-divider content-position="left">{{ s3PanelTitle }}</el-divider>
+                      <el-form-item label="AccessKey">
+                        <el-input v-model="form.storage_access_key" placeholder="访问密钥 ID" clearable />
+                      </el-form-item>
+                      <el-form-item label="SecretKey">
+                        <el-input v-model="form.storage_secret_key" :type="showS3Secret ? 'text' : 'password'" placeholder="访问密钥 Secret" clearable>
+                          <template #append>
+                            <el-button @click="showS3Secret = !showS3Secret">{{ showS3Secret ? '隐藏' : '显示' }}</el-button>
+                          </template>
+                        </el-input>
+                      </el-form-item>
+                      <el-form-item label="Endpoint">
+                        <el-input v-model="form.storage_endpoint" placeholder="如 https://oss-cn-hangzhou.aliyuncs.com" clearable />
+                        <div class="form-tip">
+                          <el-text size="small" type="info">阿里/腾讯/飞牛 必填，标准 AWS S3 留空（SDK 会自动按 region 解析）。</el-text>
+                        </div>
+                      </el-form-item>
+                      <el-form-item label="Region">
+                        <el-input v-model="form.storage_region" placeholder="如 cn-hangzhou（标准 AWS 必填）" clearable />
+                      </el-form-item>
+                      <el-form-item label="Bucket" prop="storage_bucket">
+                        <el-input v-model="form.storage_bucket" placeholder="存储桶名称" clearable />
+                      </el-form-item>
+                      <el-form-item label="访问域名(CDN)">
+                        <el-input v-model="form.storage_cdn_domain" placeholder="选填，如 https://cdn.example.com" clearable />
+                        <div class="form-tip">
+                          <el-text size="small" type="info">配置后，URL 优先使用此域名；留空时用 endpoint + bucket + key 拼出。</el-text>
+                        </div>
+                      </el-form-item>
+                      <el-form-item label="路径前缀">
+                        <el-input v-model="form.storage_prefix" placeholder="如 images/，留空默认 images/" clearable />
+                      </el-form-item>
+                    </template>
+
+                    <!-- 七牛云面板 -->
+                    <template v-if="showQiniuPanel">
+                      <el-divider content-position="left">七牛云</el-divider>
+                      <el-form-item label="AccessKey">
+                        <el-input v-model="form.qiniu_access_key" placeholder="七牛 AccessKey" clearable />
+                      </el-form-item>
+                      <el-form-item label="SecretKey">
+                        <el-input v-model="form.qiniu_secret_key" :type="showQiniuSecret ? 'text' : 'password'" placeholder="七牛 SecretKey" clearable>
+                          <template #append>
+                            <el-button @click="showQiniuSecret = !showQiniuSecret">{{ showQiniuSecret ? '隐藏' : '显示' }}</el-button>
+                          </template>
+                        </el-input>
+                      </el-form-item>
+                      <el-form-item label="存储桶" prop="qiniu_bucket">
+                        <el-input v-model="form.qiniu_bucket" placeholder="七牛存储桶名称" clearable />
+                      </el-form-item>
+                      <el-form-item label="存储区域" prop="qiniu_region">
+                        <el-select v-model="form.qiniu_region" placeholder="请选择区域" style="width: 320px">
+                          <el-option v-for="opt in qiniuRegionOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+                        </el-select>
+                        <div class="form-tip">
+                          <el-text size="small" type="info">区域对应七牛上传入口域名，错了会 401。</el-text>
+                        </div>
+                      </el-form-item>
+                      <el-form-item label="访问域名(CDN)" prop="qiniu_cdn_domain">
+                        <el-input v-model="form.qiniu_cdn_domain" placeholder="必填，如 http://cdn.example.com（七牛空间绑定的加速域名）" clearable />
+                        <div class="form-tip">
+                          <el-text size="small" type="warning">七牛必须配置 CDN 域名，否则无法生成可访问的 URL。</el-text>
+                        </div>
+                      </el-form-item>
+                      <el-form-item label="路径前缀">
+                        <el-input v-model="form.qiniu_prefix" placeholder="如 images/，留空默认 images/" clearable />
+                      </el-form-item>
+                    </template>
+
+                    <!-- 本地面板提示 -->
+                    <template v-if="form.upload_type === 'local'">
+                      <el-divider content-position="left">本地存储</el-divider>
+                      <el-alert type="info" :closable="false" title="本地存储无需额外配置，文件写入 public/storage 目录，通过 /storage/xxx 访问" />
+                    </template>
+                  </el-form>
+                </el-tab-pane>
+
+                <!-- ============== 前端访问 ============== -->
+                <el-tab-pane label="前端访问" name="frontend">
+                  <el-form :model="form" label-width="180px" class="config-form">
+                    <el-form-item label="全局前端域名">
+                      <el-input v-model="form.frontend_domain" placeholder="如 https://www.example.com；留空时使用环境变量 APP_URL 或当前请求域名" clearable />
+                      <div class="form-tip">
+                        <el-text size="small" type="info">这是所有模块默认共享的前台站点域名。优先级：模块级覆盖 &gt; 本项（全局） &gt; 环境变量 APP_URL &gt; 当前请求域名。</el-text>
+                      </div>
+                    </el-form-item>
+                    <el-form-item label="环境变量基址">
+                      <el-input :value="autoDetectedDomain" disabled placeholder="同源部署留空，由后端 APP_URL 环境变量决定" />
+                      <div class="form-tip">
+                        <el-text size="small" type="info">站点对外访问基址；生产同源部署时为空（即根相对路径）。全局域名留空时，后端使用 .env 的 APP_URL。</el-text>
+                      </div>
+                    </el-form-item>
+                    <el-form-item label="最终生效值">
+                      <el-input :value="effectiveDomain" disabled placeholder="合并优先级后的最终值" />
+                      <div class="form-tip">
+                        <el-text size="small" type="info">后端实际使用的域名 = 模块 module.json 覆盖值 &gt; 本项全局值 &gt; APP_URL 环境变量 &gt; 当前请求域名。</el-text>
+                      </div>
+                    </el-form-item>
+                  </el-form>
+                </el-tab-pane>
+              </el-tabs>
+            </el-card>
           </div>
         `,
         setup() {
-          const loading = ref(false);
-          const tableData = ref([]);
-          const searchForm = reactive({ group: '', key: '' });
-          const pagination = reactive({ page: 1, pageSize: 10, total: 0 });
-          const dialogVisible = ref(false);
-          const dialogTitle = ref('新增配置');
-          const formRef = ref(null);
-          const formData = reactive({ id: '', group: '', key: '', value: '', description: '' });
-          const rules = {
-            group: [{ required: true, message: '请选择分组', trigger: 'change' }],
-            key: [{ required: true, message: '请输入配置键', trigger: 'blur' }]
-          };
+          const activeTab = ref('basic');
+
+          // 表单状态：合并三个 tab 的字段，统一提交
+          const form = reactive({
+            // 基本设置
+            site_name: '',
+            site_description: '',
+            site_keywords: '',
+            admin_email: '',
+            icp: '',
+            site_copyright: '',
+            // 上传设置
+            upload_type: 'local',
+            upload_max_size: 10,
+            upload_allow_ext: '',
+            // S3 协议（OSS / COS / 标准 S3 共用）
+            storage_access_key: '',
+            storage_secret_key: '',
+            storage_endpoint: '',
+            storage_region: '',
+            storage_bucket: '',
+            storage_cdn_domain: '',
+            storage_prefix: 'images/',
+            // 七牛云
+            qiniu_access_key: '',
+            qiniu_secret_key: '',
+            qiniu_bucket: '',
+            qiniu_region: 'z0',
+            qiniu_cdn_domain: '',
+            qiniu_prefix: 'images/',
+            // 前端访问
+            frontend_domain: ''
+          });
+
+          const showS3Panel = computed(() =>
+            form.upload_type === 'oss' || form.upload_type === 'cos' || form.upload_type === 's3');
+          const showQiniuPanel = computed(() => form.upload_type === 'qiniu');
+
+          const s3PanelTitle = computed(() => {
+            switch (form.upload_type) {
+              case 'oss': return '阿里云 OSS（S3 协议）';
+              case 'cos': return '腾讯云 COS（S3 协议）';
+              case 's3': return '标准 S3 / 飞牛 fnOS';
+              default: return '';
+            }
+          });
+
+          const showS3Secret = ref(false);
+          const showQiniuSecret = ref(false);
+
+          const qiniuRegionOptions = [
+            { label: '华东 (z0)', value: 'z0' },
+            { label: '华北 (z1)', value: 'z1' },
+            { label: '华南 (z2)', value: 'z2' },
+            { label: '北美 (na0)', value: 'na0' },
+            { label: '东南亚 (as0)', value: 'as0' }
+          ];
+
+          // 环境变量基址：同源部署（与 Vue3 版生产构建一致，留空）
+          const autoDetectedDomain = computed(() => '');
+          const effectiveDomain = computed(() => {
+            const global = (form.frontend_domain || '').trim();
+            return global !== '' ? global : autoDetectedDomain.value;
+          });
 
           const loadData = async () => {
-            loading.value = true;
             try {
-              const params = { page: pagination.page, pageSize: pagination.pageSize, ...searchForm };
-              const res = await request.get('/config/list', { params });
-              if ((res.code === 200 || res.code === 0)) {
-                tableData.value = res.data.list || [];
-                pagination.total = res.data.total || 0;
+              const res = await request.get('/config/list');
+              if (res.data && Array.isArray(res.data)) {
+                res.data.forEach((config) => {
+                  if (config.key in form) {
+                    let value = config.value;
+                    if (config.key === 'upload_max_size') {
+                      value = parseInt(value) || 10;
+                    }
+                    form[config.key] = value;
+                  }
+                });
               }
             } catch (e) {
-              ElMessage.error('加载数据失败');
-            } finally {
-              loading.value = false;
+              console.error(e);
             }
           };
 
-          const handleAdd = () => {
-            dialogTitle.value = '新增配置';
-            Object.assign(formData, { id: '', group: '', key: '', value: '', description: '' });
-            dialogVisible.value = true;
-          };
-
-          const handleEdit = (row) => {
-            dialogTitle.value = '编辑配置';
-            Object.assign(formData, { ...row });
-            dialogVisible.value = true;
-          };
-
-          const resetForm = () => {
-            if (formRef.value) formRef.value.resetFields();
-          };
-
-          const handleSubmit = async () => {
-            if (!formRef.value) return;
-            await formRef.value.validate(async (valid) => {
-              if (!valid) return;
-              try {
-                /* 后端 /config/save 接收批量形态：{ group, configs: [{key, value, ...}] }，按 group + key 定位 */
-                const res = await request.post('/config/save', {
-                  group: formData.group,
-                  configs: [{
-                    key: formData.key,
-                    value: formData.value,
-                    description: formData.description || '',
-                    type: 'text'
-                  }]
-                });
-                if ((res.code === 200 || res.code === 0)) {
-                  ElMessage.success('保存成功');
-                  dialogVisible.value = false;
-                  loadData();
-                } else {
-                  ElMessage.error(res.message || '保存失败');
-                }
-              } catch (e) {
-                ElMessage.error('保存失败');
-              }
-            });
+          const handleSave = async () => {
+            try {
+              const configsArray = Object.keys(form).map((key) => ({
+                key: key,
+                value: String(form[key] ?? '')
+              }));
+              await request.post('/config/save', { group: 'cms', configs: configsArray });
+              ElMessage.success('保存成功');
+            } catch (e) {
+              console.error(e);
+            }
           };
 
           onMounted(() => { loadData(); });
-          return { loading, tableData, searchForm, pagination, dialogVisible, dialogTitle, formRef, formData, rules, loadData, handleAdd, handleEdit, resetForm, handleSubmit };
+
+          return {
+            activeTab, form, showS3Panel, showQiniuPanel, s3PanelTitle,
+            showS3Secret, showQiniuSecret, qiniuRegionOptions,
+            autoDetectedDomain, effectiveDomain, handleSave
+          };
         }
       }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
     }

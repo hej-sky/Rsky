@@ -268,23 +268,26 @@ layui.define(['element', 'layer'], function(exports) {
         if (iconClass.indexOf('layui-icon') === 0) return iconClass;
         return EP_ICON_MAP[iconClass] || 'layui-icon-app';
       };
+      /* 供折叠态浮层等外部复用图标映射 */
+      this._resolveIcon = resolveIcon;
 
       function buildMenu(items, level) {
         let result = '';
-        items.forEach(function(item) {
+        items.forEach(function(item, idx) {
           const hasChildren = item.children && item.children.length > 0;
           const iconClass = resolveIcon(item.icon);
           const iconHtml = '<i class="layui-icon ' + iconClass + '"></i>';
 
           if (hasChildren) {
-            result += '<li class="layui-nav-item">';
-            result += '<a href="javascript:;" data-name="' + item.name + '">' + iconHtml + '<span>' + item.name + '</span></a>';
+            /* data-idx：顶层分组在 menuList 中的下标，折叠态悬停浮层据此取子菜单 */
+            result += '<li class="layui-nav-item"' + (level === 0 ? ' data-idx="' + idx + '"' : '') + '>';
+            result += '<a href="javascript:;" data-name="' + item.name + '">' + iconHtml + '<span>' + item.name + '</span><i class="layui-icon layui-icon-right menu-arrow"></i></a>';
             result += '<dl class="layui-nav-child">';
             item.children.forEach(function(child) {
               const childHasChildren = child.children && child.children.length > 0;
               if (childHasChildren) {
                 result += '<dd class="layui-nav-itemed">';
-                result += '<a href="javascript:;">' + child.name + '</a>';
+                result += '<a href="javascript:;">' + child.name + '<i class="layui-icon layui-icon-right menu-arrow"></i></a>';
                 result += '<dl class="layui-nav-child">';
                 child.children.forEach(function(grand) {
                   const path = grand.path || '#';
@@ -347,7 +350,8 @@ layui.define(['element', 'layer'], function(exports) {
 
       this.tabs.push({ id: id, title: title, url: url });
       element.tabAdd('adminTab', {
-        title: title,
+        /* 页签带页面图标（首页用 home，其余用 file，对齐 cdn 页签图标） */
+        title: '<i class="layui-icon ' + (url === 'views/dashboard.html' ? 'layui-icon-home' : 'layui-icon-file') + ' tab-icon"></i>' + title,
         content: '<iframe src="' + url + '" frameborder="0" class="admin-iframe" data-tab-id="' + id + '"></iframe>',
         id: id
       });
@@ -524,6 +528,202 @@ layui.define(['element', 'layer'], function(exports) {
       }
     },
 
+    /** 菜单图标解析（复用 renderMenu 里的 Element Plus → layui 映射） */
+    resolveMenuIcon(iconClass) {
+      return this._resolveIcon ? this._resolveIcon(iconClass) : 'layui-icon-app';
+    },
+
+    /** 设置侧边栏折叠态（统一入口：toggle 按钮 / 偏好设置开关 / 折叠态点击分组） */
+    setSidebarShrink(on) {
+      $('body').toggleClass('layui-side-shrink', !!on);
+      localStorage.setItem('admin_sidebar_shrink', on ? 'true' : 'false');
+      this.hideMenuFlyout(true);
+    },
+
+    /* ================= 折叠态悬停子菜单（flyout） =================
+     * 侧栏折叠成 60px 后子菜单不内联展示（layui-nav-child 被隐藏），
+     * 悬停分组图标时在侧栏右侧弹出子菜单浮层（挂 body 层，避开侧栏 overflow 裁剪）。
+     * 定位规则同 admin-cdn：
+     *   1. 默认浮层顶部与分组对齐（往下展开）；
+     *   2. 底部空间不够时改为底部与视口底部对齐（向上展开，不靠滚动条）；
+     *   3. 浮层比视口还高时贴顶并限制最大高度内部滚动。 */
+    collectFlyoutItems(children, depth) {
+      const self = this;
+      let out = [];
+      (children || []).forEach(function(node) {
+        if (node.children && node.children.length > 0) {
+          out.push({ type: 'label', name: node.name, depth: depth });
+          out = out.concat(self.collectFlyoutItems(node.children, depth + 1));
+        } else {
+          const path = node.path || '';
+          out.push({
+            type: 'item', name: node.name, path: path,
+            url: PATH_FILE_MAP[path] || '', icon: node.icon || '', depth: depth
+          });
+        }
+      });
+      return out;
+    },
+
+    ensureMenuFlyout() {
+      if (this._$flyout) return this._$flyout;
+      const self = this;
+      const $fly = $('<div class="menu-flyout" id="menuFlyout"></div>').appendTo(document.body);
+      $fly.on('mouseenter', function() { clearTimeout(self._flyoutHideTimer); });
+      $fly.on('mouseleave', function() { self.hideMenuFlyout(); });
+      $fly.on('click', '.menu-flyout-item', function() {
+        const $it = $(this);
+        const url = $it.attr('data-url');
+        const path = $it.attr('data-path');
+        const name = $it.attr('data-name');
+        self.hideMenuFlyout(true);
+        if (url) self.openTab(name, url, path);
+      });
+      this._$flyout = $fly;
+      return $fly;
+    },
+
+    showMenuFlyout(anchor) {
+      if (!document.body.classList.contains('layui-side-shrink')) return;
+      const idx = parseInt($(anchor).closest('li.layui-nav-item').attr('data-idx'), 10);
+      const item = this.menuList[idx];
+      if (!item || !item.children || !item.children.length) return;
+
+      clearTimeout(this._flyoutHideTimer);
+      clearTimeout(this._flyoutShowTimer);
+      const self = this;
+      this._flyoutAnchor = anchor;
+
+      this._flyoutShowTimer = setTimeout(function() {
+        if (!document.body.classList.contains('layui-side-shrink')) return;
+        self.renderMenuFlyout(item);
+        self.positionMenuFlyout();
+      }, 100);
+    },
+
+    /* 渲染浮层内容（拍平多级子菜单：子分组作分组标题，叶子项可点击打开） */
+    renderMenuFlyout(item) {
+      const self = this;
+      const items = this.collectFlyoutItems(item.children, 1);
+      if (!items.length) return false;
+      const $fly = this.ensureMenuFlyout();
+
+      let html = '<div class="menu-flyout-title">' + item.name + '</div><div class="menu-flyout-list">';
+      items.forEach(function(it) {
+        if (it.type === 'label') {
+          html += '<div class="menu-flyout-label" style="padding-left:' + (10 + (it.depth - 1) * 14) + 'px">' + it.name + '</div>';
+        } else {
+          html += '<div class="menu-flyout-item' + (it.path && self.activeTabId === it.path ? ' active' : '') + '"'
+            + ' data-name="' + it.name + '" data-path="' + it.path + '" data-url="' + (it.url || '') + '"'
+            + ' style="padding-left:' + (10 + (it.depth - 1) * 14) + 'px">'
+            + '<i class="layui-icon ' + self.resolveMenuIcon(it.icon) + ' menu-flyout-icon"></i>'
+            + '<span class="menu-flyout-name">' + it.name + '</span></div>';
+        }
+      });
+      html += '</div>';
+      $fly.html(html);
+      return true;
+    },
+
+    /* 按当前锚点定位浮层（show 定时器与侧栏滚动/窗口变化复用同一逻辑）。
+     * 规则同 admin-cdn：
+     *   1. 默认浮层顶部与分组对齐（往下展开）；
+     *   2. 底部空间不够时改为底部与视口底部对齐（向上展开，不靠滚动条）；
+     *   3. 浮层比视口还高时贴顶并限制最大高度内部滚动。
+     * 锚点滚出视口时直接收起。 */
+    positionMenuFlyout() {
+      const anchor = this._flyoutAnchor;
+      const $fly = this._$flyout;
+      if (!$fly || !$fly.length) return;
+      if (!anchor || !document.documentElement.contains(anchor)) { this.hideMenuFlyout(true); return; }
+
+      const rect = anchor.getBoundingClientRect();
+      const vh = window.innerHeight;
+      if (rect.bottom < 0 || rect.top > vh) { this.hideMenuFlyout(true); return; }
+
+      const MARGIN = 8;
+      const top0 = Math.round(rect.top - 6);
+      const wasReady = $fly.hasClass('is-ready');
+      /* 首次显示：先以不可见状态（opacity:0）占位，量到真实高度后再定最终位置，避免一帧错位 */
+      if (!wasReady) {
+        $fly.removeClass('is-ready').css({
+          left: Math.round(rect.right + 8) + 'px', top: top0 + 'px', maxHeight: ''
+        });
+      }
+      const h = $fly.outerHeight();
+      let top = top0;
+      let maxHeight = 0;
+      if (top0 + h > vh - MARGIN) {
+        /* 底部不够 → 底部对齐向上展开 */
+        top = vh - MARGIN - h;
+        if (top < MARGIN) {
+          /* 比视口还高 → 贴顶，限制高度内部滚动 */
+          top = MARGIN;
+          maxHeight = vh - MARGIN * 2;
+        }
+      }
+      $fly.css({
+        left: Math.round(rect.right + 8) + 'px',
+        top: Math.max(MARGIN, top) + 'px',
+        maxHeight: maxHeight ? maxHeight + 'px' : ''
+      });
+      $fly.addClass('is-ready');
+    },
+
+    hideMenuFlyout(instant) {
+      clearTimeout(this._flyoutShowTimer);
+      clearTimeout(this._flyoutHideTimer);
+      this._flyoutAnchor = null;
+      if (instant) {
+        if (this._$flyout) this._$flyout.removeClass('is-ready');
+        return;
+      }
+      const self = this;
+      this._flyoutHideTimer = setTimeout(function() {
+        if (self._$flyout) self._$flyout.removeClass('is-ready');
+      }, 160);
+    },
+
+    /** 页签栏溢出检测：溢出时显示左右滚动箭头 */
+    updateTabScroll() {
+      const $tab = $('.layui-tab[lay-filter="adminTab"]');
+      const el = $tab.children('.layui-tab-title')[0];
+      if (!el) return;
+      $tab.toggleClass('tab-scrollable', el.scrollWidth - el.clientWidth > 1);
+    },
+
+    /** 把当前激活页签滚进可视区 */
+    scrollActiveTabIntoView() {
+      const li = document.querySelector('.layui-tab-title > li.layui-this');
+      if (li && li.scrollIntoView) {
+        try { li.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (e) {}
+      }
+    },
+
+    /** 页签栏滚轮横向滚动 + 左右箭头（layui 自带溢出条已用 lay-unauto 关闭） */
+    initTabScroll() {
+      const self = this;
+      const $tab = $('.layui-tab[lay-filter="adminTab"]');
+      const $title = $tab.children('.layui-tab-title');
+      const el = $title[0];
+      if (!el) return;
+      $title.on('wheel', function(e) {
+        if (this.scrollWidth <= this.clientWidth) return;
+        e.preventDefault();
+        const oe = e.originalEvent || {};
+        this.scrollLeft += (oe.deltaY || oe.deltaX || 0);
+      });
+      $tab.on('click', '#tabScrollPrev', function() {
+        /* 即时滚动：smooth 动画在后台/隐藏标签页会被浏览器暂停而不生效 */
+        el.scrollLeft -= 240;
+      });
+      $tab.on('click', '#tabScrollNext', function() {
+        el.scrollLeft += 240;
+      });
+      $(window).on('resize', function() { self.updateTabScroll(); });
+      this.updateTabScroll();
+    },
+
     /**
      * 暗色模式
      * 框架用 html.admin-dark 类，iframe 内容页用 data-theme 属性（
@@ -546,39 +746,73 @@ layui.define(['element', 'layer'], function(exports) {
       }
     },
 
-    /** 偏好设置弹层（对应 Vue 版 SettingsDrawer 的简化实现） */
+    /** 偏好设置抽屉（对齐 admin-cdn 偏好设置抽屉视觉） */
     openSettings() {
-      const self = this;
       const isDark = localStorage.getItem('admin_dark') === '1';
+      const isShrink = $('body').hasClass('layui-side-shrink');
       layer.open({
         type: 1,
-        title: '偏好设置',
-        area: ['380px', 'auto'],
-        content: '<div class="admin-settings-panel">'
-          + '<div class="admin-settings-row"><span>暗色模式</span>'
-          + '<input type="checkbox" id="settingsDarkSwitch" lay-skin="switch" lay-filter="settingsDark"'
-          + (isDark ? ' checked' : '') + '></div>'
-          + '<div class="admin-settings-row"><span>折叠侧边栏</span>'
-          + '<input type="checkbox" id="settingsShrinkSwitch" lay-skin="switch" lay-filter="settingsShrink"'
-          + ($('body').hasClass('layui-side-shrink') ? ' checked' : '') + '></div>'
-          + '<div class="admin-settings-tip">设置自动保存到本地，刷新后仍生效。</div>'
-          + '</div>',
-        success: function(layero) {
-          const form = layui.form;
-          form.render('checkbox', null);
-          form.on('switch(settingsDark)', function(data) {
-            self.applyDark(data.elem.checked);
-          });
-          form.on('switch(settingsShrink)', function(data) {
-            $('body').toggleClass('layui-side-shrink', data.elem.checked);
-            localStorage.setItem('admin_sidebar_shrink', data.elem.checked ? 'true' : 'false');
-          });
+        title: false,
+        closeBtn: 0,
+        shadeClose: true,
+        shade: 0.35,
+        anim: 'slideLeft',
+        offset: 'r',
+        area: ['360px', '100%'],
+        skin: 'admin-settings-layer',
+        content: '<form class="layui-form admin-settings" lay-filter="adminSettingsForm">'
+          + '<div class="admin-settings-head">'
+          +   '<div class="admin-settings-head-main">'
+          +     '<span class="admin-settings-head-icon"><i class="layui-icon layui-icon-set"></i></span>'
+          +     '<div>'
+          +       '<div class="admin-settings-title">偏好设置</div>'
+          +       '<div class="admin-settings-sub">调整界面外观，设置自动保存在本地</div>'
+          +     '</div>'
+          +   '</div>'
+          +   '<button type="button" class="admin-settings-close" title="关闭"><i class="layui-icon layui-icon-close"></i></button>'
+          + '</div>'
+          + '<div class="admin-settings-body">'
+          +   '<div class="admin-settings-section-title">界面显示</div>'
+          +   '<div class="admin-settings-card">'
+          +     '<div class="admin-settings-item">'
+          +       '<span class="admin-settings-icon"><i class="layui-icon layui-icon-moon"></i></span>'
+          +       '<div class="admin-settings-text">'
+          +         '<span class="admin-settings-label">暗色模式</span>'
+          +         '<span class="admin-settings-desc">切换后台深色主题</span>'
+          +       '</div>'
+          +       '<input type="checkbox" lay-skin="switch" lay-filter="settingsDark"' + (isDark ? ' checked' : '') + '>'
+          +     '</div>'
+          +     '<div class="admin-settings-item">'
+          +       '<span class="admin-settings-icon"><i class="layui-icon layui-icon-shrink-right"></i></span>'
+          +       '<div class="admin-settings-text">'
+          +         '<span class="admin-settings-label">侧边栏折叠</span>'
+          +         '<span class="admin-settings-desc">收起左侧菜单，扩大内容区</span>'
+          +       '</div>'
+          +       '<input type="checkbox" lay-skin="switch" lay-filter="settingsShrink"' + (isShrink ? ' checked' : '') + '>'
+          +     '</div>'
+          +   '</div>'
+          + '</div>'
+          + '</form>',
+        success: function(layero, index) {
+          layero.find('.admin-settings-close').on('click', function() { layer.close(index); });
+          layui.form && layui.form.render('checkbox', 'adminSettingsForm');
         }
       });
     },
 
     init() {
       const self = this;
+
+      /* 偏好设置开关：全局只注册一次（抽屉每次打开只重建内容） */
+      const form = layui.form;
+      if (form) {
+        form.on('switch(settingsDark)', function(data) {
+          self.applyDark(data.elem.checked);
+        });
+        form.on('switch(settingsShrink)', function(data) {
+          self.setSidebarShrink(data.elem.checked);
+        });
+      }
 
       /* 登记初始首页页签：index.html 硬编码的 dashboard 页签从未经过 openTab，
        * 不登记进数组的话 url 去重查不到它，点菜单“仪表盘”会再开一个“首页” */
@@ -608,7 +842,7 @@ layui.define(['element', 'layer'], function(exports) {
           /* dashboard 被删除（异常场景）→ 立即恢复 */
           if (aliveIds.indexOf('dashboard') === -1) {
             element.tabAdd('adminTab', {
-              title: '首页',
+              title: '<i class="layui-icon layui-icon-home tab-icon"></i>首页',
               content: '<iframe src="views/dashboard.html" frameborder="0" class="admin-iframe" data-tab-id="dashboard"></iframe>',
               id: 'dashboard'
             });
@@ -625,6 +859,7 @@ layui.define(['element', 'layer'], function(exports) {
           self.activeTabId = activeId;
           self.syncMenuActive(activeId);
           self.renderBreadcrumb(activeId);
+          self.updateTabScroll();
         }, 60);
       });
 
@@ -633,19 +868,19 @@ layui.define(['element', 'layer'], function(exports) {
         self.activeTabId = id;
         self.syncMenuActive(id);
         self.renderBreadcrumb(id);
+        self.updateTabScroll();
+        self.scrollActiveTabIntoView();
       });
 
       $('#toggleSidebar').on('click', function() {
-        const $body = $('body');
-        $body.toggleClass('layui-side-shrink');
-        const isShrink = $body.hasClass('layui-side-shrink');
-        localStorage.setItem('admin_sidebar_shrink', isShrink ? 'true' : 'false');
+        self.setSidebarShrink(!$('body').hasClass('layui-side-shrink'));
       });
 
-      /* 折叠态下悬停菜单：浮动气泡显示菜单名称
+      /* 折叠态下悬停叶子菜单：浮动气泡显示菜单名称
        * layer.tips 挂在 body 层，不受侧栏 overflow 裁切；
-       * 原生事件直接绑在渲染后的每个菜单链接上（真实鼠标与自动化均可靠） */
-      document.querySelectorAll('#sideMenu a[data-name]').forEach(function(a) {
+       * 原生事件直接绑在渲染后的每个菜单链接上（真实鼠标与自动化均可靠）
+       * 分组菜单不绑气泡，改用右侧子菜单浮层（showMenuFlyout） */
+      document.querySelectorAll('#sideMenu a[data-name][data-url]').forEach(function(a) {
         a.addEventListener('mouseenter', function() {
           if (!document.body.classList.contains('layui-side-shrink') || this.__tipIdx) return;
           this.__tipIdx = layer.tips(this.getAttribute('data-name'), this, {
@@ -662,6 +897,35 @@ layui.define(['element', 'layer'], function(exports) {
           if (this.__tipIdx) { layer.close(this.__tipIdx); this.__tipIdx = null; }
         });
       });
+
+      /* 折叠态：悬停分组图标弹出子菜单浮层 */
+      $('#sideMenu').on('mouseenter', 'li.layui-nav-item[data-idx] > a', function() {
+        self.showMenuFlyout(this);
+      });
+      $('#sideMenu').on('mouseleave', 'li.layui-nav-item[data-idx] > a', function() {
+        self.hideMenuFlyout();
+      });
+
+      /* 折叠态：点击分组先展开侧栏（捕获阶段先于 layui 的点击展开执行） */
+      const sideMenuEl = document.getElementById('sideMenu');
+      if (sideMenuEl) {
+        sideMenuEl.addEventListener('click', function(e) {
+          if (!document.body.classList.contains('layui-side-shrink')) return;
+          const a = e.target && e.target.closest ? e.target.closest('a') : null;
+          if (!a || a.hasAttribute('data-url')) return;
+          if (!a.closest('li.layui-nav-item[data-idx]')) return;
+          self.setSidebarShrink(false);
+        }, true);
+      }
+
+      /* 侧栏滚动 / 窗口尺寸变化时重新定位浮层（锚点滚出视口则收起），
+       * 保证「底部对齐向上展开」等定位规则在变化后仍成立 */
+      const viewportChanged = function() {
+        if (!self._$flyout || !self._$flyout.hasClass('is-ready')) return;
+        self.positionMenuFlyout();
+      };
+      $(window).on('resize', viewportChanged);
+      $('.layui-side-scroll').on('scroll', viewportChanged);
 
       /* 顶栏工具按钮 */
       $('#searchBtn').on('click', function() { self.openSearch(); });
@@ -728,6 +992,9 @@ layui.define(['element', 'layer'], function(exports) {
       if (isShrink) {
         $('body').addClass('layui-side-shrink');
       }
+
+      /* 页签栏溢出滚动（左/右箭头 + 滚轮横向） */
+      self.initTabScroll();
     }
   };
 

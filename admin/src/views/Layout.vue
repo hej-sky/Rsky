@@ -385,10 +385,10 @@ const retryComponent = () => {
   router.push(route.fullPath)
 }
 
-// 侧边栏宽度计算：移动端固定220px，桌面端根据折叠状态切换64px/220px
+// 侧边栏宽度计算：移动端固定220px，桌面端根据折叠状态切换64px/220px（与 admin-cdn/admin-layui 一致）
 const asideWidth = computed(() => {
   if (isMobile.value) return '232px'
-  return settingsStore.sidebarCollapsed ? '68px' : '232px'
+  return settingsStore.sidebarCollapsed ? '64px' : '220px'
 })
 
 // 当前激活的菜单项：根据路由路径自动匹配
@@ -605,13 +605,14 @@ onUnmounted(() => {
   box-shadow: 1px 0 0 rgba(255, 255, 255, 0.04);
 }
 
-/* 侧栏顶部一层柔光，避免大面积纯色显得沉闷 */
+/* 侧栏顶部一层柔光 + 纵向明暗渐变，避免大面积纯色显得沉闷（对齐 admin-cdn/admin-layui 侧栏渐变质感） */
 .layout-aside::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
   background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.16) 100%),
     radial-gradient(420px 240px at 0% 0%, rgba(255, 255, 255, 0.1), transparent 65%),
     radial-gradient(360px 220px at 100% 100%, rgba(255, 255, 255, 0.06), transparent 60%);
 }
@@ -626,7 +627,7 @@ onUnmounted(() => {
 
 /* 品牌区 */
 .logo-area {
-  height: 64px;
+  height: 60px;
   display: flex;
   align-items: center;
   gap: 12px;

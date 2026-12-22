@@ -132,7 +132,7 @@ export const themePresets: ThemePreset[] = [
   buildTheme('warm-orange', '活力橙', 'light', '#e6a23c', '#2b1d0e', '#e6a23c', 'rgba(255,255,255,0.08)', 'linear-gradient(135deg, #e6a23c 0%, #b88230 100%)'),
   buildTheme('elegant-red', '中国红', 'light', '#f56c6c', '#2b1010', '#f56c6c', 'rgba(255,255,255,0.08)', 'linear-gradient(135deg, #f56c6c 0%, #c45656 100%)'),
   // 暗色主题
-  buildTheme('dark', '暗黑模式', 'dark', '#667eea', '#141414', '#667eea', 'rgba(255,255,255,0.06)', 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'),
+  buildTheme('dark', '暗黑模式', 'dark', '#667eea', '#1a1a2e', '#667eea', 'rgba(255,255,255,0.06)', 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'),
   buildTheme('dark-blue', '深蓝暗黑', 'dark', '#409eff', '#0a1628', '#409eff', 'rgba(255,255,255,0.06)', 'linear-gradient(135deg, #409eff 0%, #337ecc 100%)'),
   buildTheme('dark-green', '深绿暗黑', 'dark', '#67c23a', '#0a1a0a', '#67c23a', 'rgba(255,255,255,0.06)', 'linear-gradient(135deg, #67c23a 0%, #529b2e 100%)'),
 ]

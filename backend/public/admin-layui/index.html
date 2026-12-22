@@ -84,10 +84,13 @@
     </div>
 
     <div class="layui-body">
-      <div class="layui-tab layui-tab-brief" lay-filter="adminTab" lay-allowclose="true">
+      <div class="layui-tab layui-tab-brief admin-tab" lay-filter="adminTab" lay-allowclose="true" lay-unauto>
         <ul class="layui-tab-title">
-          <li class="layui-this" lay-id="dashboard">首页</li>
+          <li class="layui-this" lay-id="dashboard"><i class="layui-icon layui-icon-home tab-icon"></i>首页</li>
         </ul>
+        <!-- 页签溢出时的左右滚动箭头（仅溢出时显示，由 admin.js 切换 tab-scrollable 类） -->
+        <span class="admin-tab-nav admin-tab-nav-prev" id="tabScrollPrev" title="向左滚动"><i class="layui-icon layui-icon-left"></i></span>
+        <span class="admin-tab-nav admin-tab-nav-next" id="tabScrollNext" title="向右滚动"><i class="layui-icon layui-icon-right"></i></span>
         <!-- 页签管理：更多操作（关闭当前/其他/全部） -->
         <div class="admin-tab-extra">
           <a href="javascript:;" id="tabMoreBtn"><i class="layui-icon layui-icon-app"></i> 更多 <i class="layui-icon layui-icon-down"></i></a>
@@ -112,7 +115,7 @@
   <script src="js/request.js"></script>
   <script src="js/admin.js"></script>
   <script>
-    layui.use(['element', 'layer', 'admin'], function() {
+    layui.use(['element', 'layer', 'form', 'admin'], function() {
       const element = layui.element;
       const layer = layui.layer;
       const admin = layui.admin;

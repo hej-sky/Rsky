@@ -264,11 +264,11 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* 标签页容器：浅色底 + 细分隔线 */
+/* 标签页容器：浅色底 + 细分隔线（44px，与 admin-cdn/admin-layui 页签栏一致） */
 .tabs-container {
   display: flex;
   align-items: center;
-  height: 46px;
+  height: 44px;
   padding: 0 12px;
   gap: 6px;
   background: var(--rs-header-bg, #fff);
@@ -340,12 +340,12 @@ onUnmounted(() => {
   background: var(--rs-primary-light, rgba(102, 126, 234, 0.07));
 }
 
-/* 激活态：白底卡片 + 主色文字 + 轻阴影 */
+/* 激活态：主题色渐变底 + 主色文字（与 admin-cdn/admin-layui 激活页签一致） */
 .tab-item.active {
   color: var(--rs-primary, #667eea);
   font-weight: 600;
-  background: var(--rs-card-bg, #fff);
-  border-color: var(--rs-primary-light, rgba(102, 126, 234, 0.25));
+  background: linear-gradient(135deg, var(--rs-primary-light, rgba(102, 126, 234, 0.14)) 0%, rgba(118, 75, 162, 0.09) 100%);
+  border-color: var(--rs-primary-light, rgba(102, 126, 234, 0.28));
   box-shadow: var(--rs-shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.05));
 }
 

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -7,471 +7,439 @@
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <style>
-    /* 配置分组标签页样式 */
-    .config-tabs {
+    /* 系统配置页：对齐 Vue3 版 /admin/ ConfigList.vue 的视觉与结构 */
+    .config-card-head {
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 15px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid #eef1f6;
     }
-    .config-tab {
-      padding: 6px 16px;
-      border: 1px solid #dcdfe6;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 13px;
-      color: #606266;
-      background: #fff;
-      transition: all 0.3s;
+    .config-card-title { font-size: 16px; font-weight: 600; color: #303133; }
+    .config-card-desc { font-size: 12px; color: #909399; margin-top: 4px; }
+    .config-tabs { margin: 0; }
+    .config-tabs > .layui-tab-title { padding: 0 18px; border-bottom: 1px solid #eef1f6; }
+    .config-tabs > .layui-tab-title li { font-size: 14px; }
+    .config-tabs > .layui-tab-content { padding: 0; }
+    .config-form { max-width: 800px; padding: 16px 20px 20px; }
+    .config-form .layui-form-label { width: 180px; }
+    .config-form .layui-input-block { margin-left: 210px; }
+    .config-tip { margin-top: 6px; font-size: 12px; line-height: 1.6; color: #909399; }
+    .config-tip-warn { color: #e6a23c; }
+    .config-divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 20px 0 16px;
+      font-size: 13px; font-weight: 600; color: #4b5563;
     }
-    .config-tab:hover {
-      color: #667eea;
-      border-color: #667eea;
+    .config-divider::before, .config-divider::after {
+      content: ''; flex: 1; height: 1px; background: #eef1f6;
     }
-    .config-tab.active {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: #fff;
-      border-color: transparent;
+    .config-alert {
+      padding: 10px 14px; border-radius: 6px;
+      background: #f4f4f5; color: #606266; font-size: 13px;
     }
-    /* 配置值类型标签样式 */
-    .type-tag {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 3px;
-      font-size: 12px;
-    }
-    .type-tag-input { background: #ecf5ff; color: #409eff; }
-    .type-tag-textarea { background: #f0f9eb; color: #67c23a; }
-    .type-tag-number { background: #fdf6ec; color: #e6a23c; }
-    .type-tag-switch { background: #fef0f0; color: #f56c6c; }
   </style>
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
 </head>
 <body>
   <!--
     系统配置页面
-    功能：配置项列表展示、分组筛选、编辑配置项
-    API接口：
-      - GET  /config/list   获取配置列表（分页、按分组筛选）
-      - POST /config/save   保存配置项（新增或编辑）
-    配置项字段说明：
-      - name：配置项名称（中文描述）
-      - key：配置项键名（唯一标识，编辑时不可修改）
-      - value：配置项值（根据type不同显示不同输入控件）
-      - group：配置项所属分组（如：basic、email、upload等）
-      - type：配置项值类型（input文本、textarea文本域、number数字、switch开关）
-      - description：配置项说明
+    与 Vue3 版 /admin/ ConfigList.vue 同一套配置模型：
+      三个 tab：基本设置 / 上传设置 / 前端访问
+      GET  /config/list  读取（返回数组，key 与表单字段一一对应）
+      POST /config/save  提交 { group: 'cms', configs: [{ key, value }] }（按 group + key 更新或新建）
   -->
   <div class="page-container">
-    <!-- 分组筛选标签页 -->
-    <div class="layui-card">
-      <div class="layui-card-body">
-        <div class="config-tabs" id="configTabs">
-          <!-- 动态生成分组标签 -->
+    <div class="layui-card" style="padding: 0;">
+      <div class="config-card-head">
+        <div>
+          <div class="config-card-title">系统配置</div>
+          <div class="config-card-desc">管理系统全局配置参数</div>
         </div>
+        <button type="button" class="layui-btn layui-btn-sm" id="saveBtn">
+          <i class="layui-icon layui-icon-ok"></i> 保存配置
+        </button>
       </div>
-    </div>
 
-    <!-- 数据表格区域 -->
-    <div class="layui-card" style="margin-top: 15px;">
-      <div class="layui-card-body">
-        <table id="configTable" lay-filter="configTable"></table>
+      <div class="layui-tab layui-tab-brief config-tabs" lay-filter="configTab">
+        <ul class="layui-tab-title">
+          <li class="layui-this">基本设置</li>
+          <li>上传设置</li>
+          <li>前端访问</li>
+        </ul>
+        <div class="layui-tab-content">
+
+          <!-- ============== 基本设置 ============== -->
+          <div class="layui-tab-item layui-show">
+            <form class="layui-form config-form" lay-filter="configFormBasic">
+              <div class="layui-form-item">
+                <label class="layui-form-label">站点名称</label>
+                <div class="layui-input-block">
+                  <input type="text" name="site_name" placeholder="请输入站点名称" autocomplete="off" class="layui-input">
+                </div>
+              </div>
+              <div class="layui-form-item layui-form-text">
+                <label class="layui-form-label">站点描述</label>
+                <div class="layui-input-block">
+                  <textarea name="site_description" placeholder="请输入站点描述" class="layui-textarea" style="min-height: 88px;"></textarea>
+                </div>
+              </div>
+              <div class="layui-form-item">
+                <label class="layui-form-label">站点关键词</label>
+                <div class="layui-input-block">
+                  <input type="text" name="site_keywords" placeholder="请输入站点关键词，多个用逗号分隔" autocomplete="off" class="layui-input">
+                </div>
+              </div>
+              <div class="layui-form-item">
+                <label class="layui-form-label">管理员邮箱</label>
+                <div class="layui-input-block">
+                  <input type="text" name="admin_email" placeholder="请输入管理员邮箱" autocomplete="off" class="layui-input">
+                </div>
+              </div>
+              <div class="layui-form-item">
+                <label class="layui-form-label">备案号</label>
+                <div class="layui-input-block">
+                  <input type="text" name="icp" placeholder="请输入ICP备案号" autocomplete="off" class="layui-input">
+                </div>
+              </div>
+              <div class="layui-form-item">
+                <label class="layui-form-label">版权信息</label>
+                <div class="layui-input-block">
+                  <input type="text" name="site_copyright" placeholder="请输入版权信息" autocomplete="off" class="layui-input">
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- ============== 上传设置 ============== -->
+          <div class="layui-tab-item">
+            <form class="layui-form config-form" lay-filter="configFormUpload">
+              <div class="layui-form-item">
+                <label class="layui-form-label">存储驱动</label>
+                <div class="layui-input-block">
+                  <input type="radio" name="upload_type" value="local" title="本地存储" lay-filter="uploadType">
+                  <input type="radio" name="upload_type" value="oss" title="阿里云 OSS" lay-filter="uploadType">
+                  <input type="radio" name="upload_type" value="cos" title="腾讯云 COS" lay-filter="uploadType">
+                  <input type="radio" name="upload_type" value="qiniu" title="七牛云" lay-filter="uploadType">
+                  <input type="radio" name="upload_type" value="s3" title="标准 S3 / 飞牛" lay-filter="uploadType">
+                  <div class="config-tip">切换驱动后，保存配置才会生效。保存前上传接口会继续走当前驱动。</div>
+                </div>
+              </div>
+
+              <div class="layui-form-item">
+                <label class="layui-form-label">最大文件大小(MB)</label>
+                <div class="layui-input-block">
+                  <input type="number" name="upload_max_size" class="layui-input" style="width: 200px;" min="1" max="100">
+                </div>
+              </div>
+              <div class="layui-form-item">
+                <label class="layui-form-label">允许的文件类型</label>
+                <div class="layui-input-block">
+                  <input type="text" name="upload_allow_ext" placeholder="如：jpg,jpeg,png,gif,bmp,webp" autocomplete="off" class="layui-input">
+                </div>
+              </div>
+
+              <!-- S3 协议面板（OSS / COS / S3） -->
+              <div id="s3Panel" style="display: none;">
+                <div class="config-divider"><span id="s3PanelTitle">阿里云 OSS（S3 协议）</span></div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">AccessKey</label>
+                  <div class="layui-input-block">
+                    <input type="text" name="storage_access_key" placeholder="访问密钥 ID" autocomplete="off" class="layui-input">
+                  </div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">SecretKey</label>
+                  <div class="layui-input-block">
+                    <div style="display: flex; gap: 8px;">
+                      <input type="password" name="storage_secret_key" placeholder="访问密钥 Secret" autocomplete="off" class="layui-input" id="storageSecretInput" style="flex: 1;">
+                      <button type="button" class="layui-btn layui-btn-primary layui-btn-sm" id="s3SecretToggle">显示</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">Endpoint</label>
+                  <div class="layui-input-block">
+                    <input type="text" name="storage_endpoint" placeholder="如 https://oss-cn-hangzhou.aliyuncs.com" autocomplete="off" class="layui-input">
+                    <div class="config-tip">阿里/腾讯/飞牛 必填，标准 AWS S3 留空（SDK 会自动按 region 解析）。</div>
+                  </div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">Region</label>
+                  <div class="layui-input-block">
+                    <input type="text" name="storage_region" placeholder="如 cn-hangzhou（标准 AWS 必填）" autocomplete="off" class="layui-input">
+                  </div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">Bucket</label>
+                  <div class="layui-input-block">
+                    <input type="text" name="storage_bucket" placeholder="存储桶名称" autocomplete="off" class="layui-input">
+                  </div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">访问域名(CDN)</label>
+                  <div class="layui-input-block">
+                    <input type="text" name="storage_cdn_domain" placeholder="选填，如 https://cdn.example.com" autocomplete="off" class="layui-input">
+                    <div class="config-tip">配置后，URL 优先使用此域名；留空时用 endpoint + bucket + key 拼出。</div>
+                  </div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">路径前缀</label>
+                  <div class="layui-input-block">
+                    <input type="text" name="storage_prefix" placeholder="如 images/，留空默认 images/" autocomplete="off" class="layui-input">
+                  </div>
+                </div>
+              </div>
+
+              <!-- 七牛云面板 -->
+              <div id="qiniuPanel" style="display: none;">
+                <div class="config-divider"><span>七牛云</span></div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">AccessKey</label>
+                  <div class="layui-input-block">
+                    <input type="text" name="qiniu_access_key" placeholder="七牛 AccessKey" autocomplete="off" class="layui-input">
+                  </div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">SecretKey</label>
+                  <div class="layui-input-block">
+                    <div style="display: flex; gap: 8px;">
+                      <input type="password" name="qiniu_secret_key" placeholder="七牛 SecretKey" autocomplete="off" class="layui-input" id="qiniuSecretInput" style="flex: 1;">
+                      <button type="button" class="layui-btn layui-btn-primary layui-btn-sm" id="qiniuSecretToggle">显示</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">存储桶</label>
+                  <div class="layui-input-block">
+                    <input type="text" name="qiniu_bucket" placeholder="七牛存储桶名称" autocomplete="off" class="layui-input">
+                  </div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">存储区域</label>
+                  <div class="layui-input-block">
+                    <select name="qiniu_region">
+                      <option value="z0">华东 (z0)</option>
+                      <option value="z1">华北 (z1)</option>
+                      <option value="z2">华南 (z2)</option>
+                      <option value="na0">北美 (na0)</option>
+                      <option value="as0">东南亚 (as0)</option>
+                    </select>
+                    <div class="config-tip">区域对应七牛上传入口域名，错了会 401。</div>
+                  </div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">访问域名(CDN)</label>
+                  <div class="layui-input-block">
+                    <input type="text" name="qiniu_cdn_domain" placeholder="必填，如 http://cdn.example.com（七牛空间绑定的加速域名）" autocomplete="off" class="layui-input">
+                    <div class="config-tip config-tip-warn">七牛必须配置 CDN 域名，否则无法生成可访问的 URL。</div>
+                  </div>
+                </div>
+                <div class="layui-form-item">
+                  <label class="layui-form-label">路径前缀</label>
+                  <div class="layui-input-block">
+                    <input type="text" name="qiniu_prefix" placeholder="如 images/，留空默认 images/" autocomplete="off" class="layui-input">
+                  </div>
+                </div>
+              </div>
+
+              <!-- 本地面板提示 -->
+              <div id="localPanel" style="display: none;">
+                <div class="config-divider"><span>本地存储</span></div>
+                <div class="config-alert">本地存储无需额外配置，文件写入 public/storage 目录，通过 /storage/xxx 访问</div>
+              </div>
+            </form>
+          </div>
+
+          <!-- ============== 前端访问 ============== -->
+          <div class="layui-tab-item">
+            <form class="layui-form config-form" lay-filter="configFormFrontend">
+              <div class="layui-form-item">
+                <label class="layui-form-label">全局前端域名</label>
+                <div class="layui-input-block">
+                  <input type="text" name="frontend_domain" placeholder="如 https://www.example.com；留空时使用环境变量 APP_URL 或当前请求域名" autocomplete="off" class="layui-input">
+                  <div class="config-tip">这是所有模块默认共享的前台站点域名。优先级：模块级覆盖 &gt; 本项（全局） &gt; 环境变量 APP_URL &gt; 当前请求域名。</div>
+                </div>
+              </div>
+              <div class="layui-form-item">
+                <label class="layui-form-label">环境变量基址</label>
+                <div class="layui-input-block">
+                  <input type="text" id="autoDetectedDomain" value="" disabled placeholder="同源部署留空，由后端 APP_URL 环境变量决定" class="layui-input">
+                  <div class="config-tip">站点对外访问基址；生产同源部署时为空（即根相对路径）。全局域名留空时，后端使用 .env 的 APP_URL。</div>
+                </div>
+              </div>
+              <div class="layui-form-item">
+                <label class="layui-form-label">最终生效值</label>
+                <div class="layui-input-block">
+                  <input type="text" id="effectiveDomain" value="" disabled placeholder="合并优先级后的最终值" class="layui-input">
+                  <div class="config-tip">后端实际使用的域名 = 模块 module.json 覆盖值 &gt; 本项全局值 &gt; APP_URL 环境变量 &gt; 当前请求域名。</div>
+                </div>
+              </div>
+            </form>
+          </div>
+
+        </div>
       </div>
     </div>
   </div>
-
-  <!-- 表格顶部工具栏模板 -->
-  <script type="text/html" id="toolbarTpl">
-    <div class="layui-btn-container">
-      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增配置</button>
-    </div>
-  </script>
-
-  <!-- 配置类型列模板：根据type字段显示不同颜色的标签 -->
-  <script type="text/html" id="typeTpl">
-    {{# if(d.type === 'input'){ }}
-      <span class="type-tag type-tag-input">文本</span>
-    {{# } else if(d.type === 'textarea'){ }}
-      <span class="type-tag type-tag-textarea">文本域</span>
-    {{# } else if(d.type === 'number'){ }}
-      <span class="type-tag type-tag-number">数字</span>
-    {{# } else if(d.type === 'switch'){ }}
-      <span class="type-tag type-tag-switch">开关</span>
-    {{# } else { }}
-      <span class="type-tag type-tag-input">{{= d.type || '文本' }}</span>
-    {{# } }}
-  </script>
-
-  <!-- 配置值列模板：长文本截断显示 -->
-  <script type="text/html" id="valueTpl">
-    {{# if(d.value && d.value.length > 30){ }}
-      <span title="{{= d.value }}">{{= d.value.substring(0, 30) }}...</span>
-    {{# } else { }}
-      <span>{{= d.value || '--' }}</span>
-    {{# } }}
-  </script>
-
-  <!-- 操作列模板（后端未提供配置项删除接口，仅保留编辑） -->
-  <script type="text/html" id="operateTpl">
-    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
-  </script>
-
-  <!-- 新增/编辑配置项表单模板 -->
-  <script type="text/html" id="formTpl">
-    <form class="layui-form" lay-filter="configForm" style="padding: 20px;">
-      <input type="hidden" name="id">
-      <!-- 配置项名称 -->
-      <div class="layui-form-item">
-        <label class="layui-form-label">名称<span style="color: red;">*</span></label>
-        <div class="layui-input-block">
-          <input type="text" name="name" lay-verify="required" placeholder="请输入配置项名称，如：网站标题" autocomplete="off" class="layui-input">
-        </div>
-      </div>
-      <!-- 配置项键名（编辑时只读） -->
-      <div class="layui-form-item">
-        <label class="layui-form-label">键名<span style="color: red;">*</span></label>
-        <div class="layui-input-block">
-          <input type="text" name="key" lay-verify="required" placeholder="请输入配置项键名，如：site_title" autocomplete="off" class="layui-input" id="configKeyInput">
-        </div>
-      </div>
-      <!-- 配置项值（根据type动态切换输入控件） -->
-      <div class="layui-form-item" id="valueInputItem">
-        <label class="layui-form-label">值<span style="color: red;">*</span></label>
-        <div class="layui-input-block">
-          <input type="text" name="value" placeholder="请输入配置项值" autocomplete="off" class="layui-input" id="valueInput">
-        </div>
-      </div>
-      <div class="layui-form-item layui-form-text" id="valueTextareaItem" style="display: none;">
-        <label class="layui-form-label">值<span style="color: red;">*</span></label>
-        <div class="layui-input-block">
-          <textarea name="value" placeholder="请输入配置项值" class="layui-textarea" id="valueTextarea" style="height: 120px;"></textarea>
-        </div>
-      </div>
-      <div class="layui-form-item" id="valueSwitchItem" style="display: none;">
-        <label class="layui-form-label">值</label>
-        <div class="layui-input-block">
-          <input type="checkbox" name="value_switch" lay-skin="switch" lay-text="开启|关闭" value="1" id="valueSwitch">
-        </div>
-      </div>
-      <!-- 所属分组 -->
-      <div class="layui-form-item">
-        <label class="layui-form-label">分组<span style="color: red;">*</span></label>
-        <div class="layui-input-block">
-          <select name="group" lay-verify="required" lay-filter="groupSelect">
-            <option value="">请选择分组</option>
-            <option value="basic">基本设置</option>
-            <option value="email">邮件设置</option>
-            <option value="upload">上传设置</option>
-            <option value="security">安全设置</option>
-            <option value="seo">SEO设置</option>
-            <option value="other">其他设置</option>
-          </select>
-        </div>
-      </div>
-      <!-- 值类型 -->
-      <div class="layui-form-item">
-        <label class="layui-form-label">值类型</label>
-        <div class="layui-input-block">
-          <select name="type" lay-filter="typeSelect">
-            <option value="input">文本</option>
-            <option value="textarea">文本域</option>
-            <option value="number">数字</option>
-            <option value="switch">开关</option>
-          </select>
-        </div>
-      </div>
-      <!-- 配置项说明 -->
-      <div class="layui-form-item layui-form-text">
-        <label class="layui-form-label">说明</label>
-        <div class="layui-input-block">
-          <textarea name="description" placeholder="请输入配置项说明" class="layui-textarea"></textarea>
-        </div>
-      </div>
-      <!-- 提交按钮 -->
-      <div class="layui-form-item">
-        <div class="layui-input-block">
-          <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
-          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
-        </div>
-      </div>
-    </form>
-  </script>
 
   <script src="/static/libs/layui/js/layui.js"></script>
   <script src="../js/config.js"></script>
   <script src="../js/store.js"></script>
   <script src="../js/request.js"></script>
   <script>
-    layui.use(['table', 'form', 'layer'], function() {
-      const table = layui.table;
+    layui.use(['form', 'layer', 'element'], function() {
       const form = layui.form;
       const layer = layui.layer;
       const $ = layui.$;
       const { request } = RskyCMSAdmin;
 
-      /**
-       * 当前选中的配置分组
-       * 空字符串表示显示全部分组
-       */
-      let currentGroup = '';
-
-      /**
-       * 配置分组映射表
-       * key为后端返回的group标识，value为中文显示名称
-       */
-      const groupMap = {
-        'basic': '基本设置',
-        'email': '邮件设置',
-        'upload': '上传设置',
-        'security': '安全设置',
-        'seo': 'SEO设置',
-        'other': '其他设置'
+      /* 与 Vue3 版 ConfigList.vue 完全一致的字段集合与默认值 */
+      const DEFAULT_FORM = {
+        // 基本设置
+        site_name: '',
+        site_description: '',
+        site_keywords: '',
+        admin_email: '',
+        icp: '',
+        site_copyright: '',
+        // 上传设置
+        upload_type: 'local',
+        upload_max_size: 10,
+        upload_allow_ext: '',
+        // S3 协议（OSS / COS / 标准 S3 共用）
+        storage_access_key: '',
+        storage_secret_key: '',
+        storage_endpoint: '',
+        storage_region: '',
+        storage_bucket: '',
+        storage_cdn_domain: '',
+        storage_prefix: 'images/',
+        // 七牛云
+        qiniu_access_key: '',
+        qiniu_secret_key: '',
+        qiniu_bucket: '',
+        qiniu_region: 'z0',
+        qiniu_cdn_domain: '',
+        qiniu_prefix: 'images/',
+        // 前端访问
+        frontend_domain: ''
       };
 
-      /**
-       * 当前表单是否为编辑模式
-       * 编辑模式下key字段为只读
-       */
-      let isEdit = false;
+      const S3_TITLES = {
+        oss: '阿里云 OSS（S3 协议）',
+        cos: '腾讯云 COS（S3 协议）',
+        s3: '标准 S3 / 飞牛 fnOS'
+      };
 
-      /**
-       * 初始化分组标签页
-       * 生成"全部"标签和各分组标签
-       */
-      function initGroupTabs() {
-        const tabsEl = $('#configTabs');
-        /* "全部"标签，默认选中 */
-        let html = '<div class="config-tab active" data-group="">全部</div>';
-        /* 遍历分组映射表生成标签 */
-        Object.keys(groupMap).forEach(function(key) {
-          html += '<div class="config-tab" data-group="' + key + '">' + groupMap[key] + '</div>';
-        });
-        tabsEl.html(html);
+      /* 按存储驱动切换面板显隐（与 Vue 版 showS3Panel / showQiniuPanel 对应） */
+      function toggleUploadPanels() {
+        const type = $('input[name="upload_type"]:checked').val() || 'local';
+        const isS3 = type === 'oss' || type === 'cos' || type === 's3';
+        $('#s3Panel').toggle(isS3);
+        $('#s3PanelTitle').text(S3_TITLES[type] || '');
+        $('#qiniuPanel').toggle(type === 'qiniu');
+        $('#localPanel').toggle(type === 'local');
       }
 
-      /**
-       * 分组标签点击事件
-       * 切换当前分组并重载表格数据
-       */
-      $(document).on('click', '.config-tab', function() {
-        /* 切换选中状态 */
-        $('.config-tab').removeClass('active');
-        $(this).addClass('active');
-        /* 更新当前分组 */
-        currentGroup = $(this).data('group');
-        /* 重载表格，传入分组参数 */
-        tableIns.reload({
-          page: { curr: 1 },
-          where: { group: currentGroup }
-        });
-      });
-
-      /**
-       * 渲染配置项数据表格
-       * 接口：GET /config/list
-       * 参数：page（页码）、pageSize（每页条数）、group（分组筛选）
-       */
-      const tableIns = table.render({
-        elem: '#configTable',
-        url: RskyCMSAdmin.config.apiBaseURL + '/config/list',
-        headers: {
-          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
-        },
-        toolbar: '#toolbarTpl',
-        defaultToolbar: ['filter', 'exports', 'print'],
-        page: true,
-        limit: 10,
-        limits: [10, 20, 50, 100],
-        /* 解析后端返回数据，适配Layui表格格式（后端成功码为 200） */
-        parseData: function(res) {
-          return {
-            code: ((res.code === 200 || res.code === 0)) ? 0 : -1,
-            msg: res.message || '',
-            count: res.data?.total || 0,
-            data: res.data?.list || []
-          };
-        },
-        cols: [[
-          { field: 'id', title: 'ID', width: 80, sort: true },
-          { field: 'name', title: '名称', width: 150 },
-          { field: 'key', title: '键名', width: 180 },
-          { field: 'value', title: '值', minWidth: 200, templet: '#valueTpl' },
-          { field: 'group', title: '分组', width: 120, templet: function(d) {
-            return groupMap[d.group] || d.group || '--';
-          }},
-          { field: 'type', title: '类型', width: 100, templet: '#typeTpl' },
-          { title: '操作', width: 150, fixed: 'right', toolbar: '#operateTpl' }
-        ]]
-      });
-
-      /**
-       * 表格顶部工具栏事件
-       * add：打开新增配置项表单
-       */
-      table.on('toolbar(configTable)', function(obj) {
-        if (obj.event === 'add') {
-          isEdit = false;
-          openForm('新增配置项');
-        }
-      });
-
-      /**
-       * 表格行操作事件
-       * edit：打开编辑表单
-       * del：确认后删除配置项
-       */
-      table.on('tool(configTable)', function(obj) {
-        const data = obj.data;
-
-        if (obj.event === 'edit') {
-          isEdit = true;
-          openForm('编辑配置项', data);
-        }
-      });
-
-      /**
-       * 表单弹窗索引
-       */
-      let formIndex = null;
-
-      /**
-       * 打开新增/编辑配置项表单弹窗
-       * @param {string} title - 弹窗标题
-       * @param {object} data - 编辑时传入的配置项数据，新增时为空
-       */
-      function openForm(title, data) {
-        formIndex = layer.open({
-          type: 1,
-          title: title,
-          content: $('#formTpl').html(),
-          area: ['600px', '600px'],
-          success: function(layero, index) {
-            form.render(null, 'configForm');
-
-            /* 编辑模式：key字段设为只读 */
-            if (isEdit) {
-              $('#configKeyInput').attr('readonly', true).addClass('layui-disabled').css('background', '#f5f7fa');
-            }
-
-            /* 编辑模式：填充表单数据 */
-            if (data) {
-              form.val('configForm', {
-                id: data.id,
-                name: data.name,
-                key: data.key,
-                value: data.value || '',
-                group: data.group || '',
-                type: data.type || 'input',
-                description: data.description || ''
-              });
-
-              /* 根据type切换值输入控件的显示 */
-              switchValueInput(data.type, data.value);
-            } else {
-              /* 新增模式：默认显示文本输入框 */
-              switchValueInput('input', '');
-            }
+      /* 将配置数据写入表单 */
+      function applyForm(data) {
+        Object.keys(DEFAULT_FORM).forEach(function (key) {
+          const val = data[key] !== undefined && data[key] !== null ? data[key] : DEFAULT_FORM[key];
+          const $els = $('[name="' + key + '"]');
+          if ($els.filter(':radio').length) {
+            $els.filter('[value="' + val + '"]').prop('checked', true);
+          } else {
+            $els.val(val);
           }
+        });
+        form.render();
+        toggleUploadPanels();
+        updateEffectiveDomain();
+      }
+
+      /* 读取表单数据（含隐藏面板里的字段，保证提交结构与 Vue 版一致） */
+      function collectForm() {
+        const data = {};
+        Object.keys(DEFAULT_FORM).forEach(function (key) {
+          const $els = $('[name="' + key + '"]');
+          if ($els.filter(':radio').length) {
+            data[key] = $els.filter(':checked').val() || '';
+          } else {
+            data[key] = $els.val() || '';
+          }
+        });
+        return data;
+      }
+
+      function updateEffectiveDomain() {
+        const globalDomain = ($('[name="frontend_domain"]').val() || '').trim();
+        /* 与 Vue 版一致：环境变量基址在生产同源部署时为空 */
+        $('#effectiveDomain').val(globalDomain !== '' ? globalDomain : '');
+      }
+
+      function loadData() {
+        request.get('/config/list').then(function (res) {
+          const map = {};
+          if (res.data && Array.isArray(res.data)) {
+            res.data.forEach(function (config) {
+              if (Object.prototype.hasOwnProperty.call(DEFAULT_FORM, config.key)) {
+                let value = config.value;
+                if (config.key === 'upload_max_size') {
+                  value = parseInt(value) || 10;
+                }
+                map[config.key] = value;
+              }
+            });
+          }
+          applyForm(map);
+        }).catch(function (err) {
+          layer.msg((err && err.message) || '加载配置失败', { icon: 2 });
         });
       }
 
-      /**
-       * 根据配置项类型切换值输入控件的显示
-       * input/number：显示单行输入框
-       * textarea：显示文本域
-       * switch：显示开关
-       * @param {string} type - 配置项值类型
-       * @param {string} value - 当前值
-       */
-      function switchValueInput(type, value) {
-        /* 隐藏所有值输入控件 */
-        $('#valueInputItem').hide();
-        $('#valueTextareaItem').hide();
-        $('#valueSwitchItem').hide();
-
-        if (type === 'textarea') {
-          /* 文本域类型 */
-          $('#valueTextareaItem').show();
-          if (value !== undefined) $('#valueTextarea').val(value);
-        } else if (type === 'switch') {
-          /* 开关类型 */
-          $('#valueSwitchItem').show();
-          if (value === '1' || value === 1 || value === true) {
-            $('#valueSwitch').prop('checked', true);
-          } else {
-            $('#valueSwitch').prop('checked', false);
-          }
-          form.render('checkbox');
-        } else {
-          /* 文本/数字类型 */
-          $('#valueInputItem').show();
-          if (type === 'number') {
-            $('#valueInput').attr('type', 'number');
-          } else {
-            $('#valueInput').attr('type', 'text');
-          }
-          if (value !== undefined) $('#valueInput').val(value);
-        }
+      function handleSave() {
+        const data = collectForm();
+        data.upload_max_size = String(parseInt(data.upload_max_size, 10) || 10);
+        const configs = Object.keys(DEFAULT_FORM).map(function (key) {
+          return { key: key, value: String(data[key] === undefined || data[key] === null ? '' : data[key]) };
+        });
+        request.post('/config/save', { group: 'cms', configs: configs }).then(function () {
+          layer.msg('保存成功', { icon: 1 });
+        }).catch(function (err) {
+          layer.msg((err && err.message) || '保存失败', { icon: 2 });
+        });
       }
 
-      /**
-       * 类型选择变更事件
-       * 切换值输入控件的显示类型
-       */
-      form.on('select(typeSelect)', function(data) {
-        switchValueInput(data.value, '');
+      /* 存储驱动切换：刷新面板 */
+      form.on('radio(uploadType)', function () {
+        toggleUploadPanels();
       });
 
-      /**
-       * 表单提交事件
-       * 接口：POST /config/save
-       * 新增和编辑都使用同一接口，通过是否有id区分
-       */
-      form.on('submit(formSubmit)', function(data) {
-        const field = data.field;
-
-        /* 处理值字段：根据类型获取对应的值 */
-        const type = field.type;
-        if (type === 'switch') {
-          /* 开关类型：从checkbox获取值 */
-          field.value = field.value_switch === 'on' ? '1' : '0';
-          delete field.value_switch;
-        } else if (type === 'textarea') {
-          /* 文本域类型：值已自动绑定到field.value */
-        }
-        /* 其他类型的值已自动绑定 */
-
-        /* 编辑模式下 UI 层禁止修改 key（输入框只读），
-         * 但提交数据必须保留 key：后端按 group + key 定位配置项 */
-
-        /* 后端 /config/save 接收批量形态：{ group, configs: [{key, value, ...}] } */
-        const payload = {
-          group: field.group,
-          configs: [{
-            key: field.key,
-            value: field.value,
-            description: field.description || '',
-            type: field.type || 'input',
-            sort: 0
-          }]
-        };
-
-        request.post('/config/save', payload).then(function(res) {
-          if ((res.code === 200 || res.code === 0)) {
-            layer.msg('保存成功', { icon: 1 });
-            layer.close(formIndex);
-            tableIns.reload();
-          } else {
-            layer.msg(res.message || '保存失败', { icon: 2 });
-          }
-        }).catch(function(err) {
-          layer.msg(err.message || '保存失败', { icon: 2 });
-        });
-        return false;
+      /* SecretKey 显示/隐藏 */
+      $('#s3SecretToggle').on('click', function () {
+        const $inp = $('#storageSecretInput');
+        const isPwd = $inp.attr('type') === 'password';
+        $inp.attr('type', isPwd ? 'text' : 'password');
+        $(this).text(isPwd ? '隐藏' : '显示');
+      });
+      $('#qiniuSecretToggle').on('click', function () {
+        const $inp = $('#qiniuSecretInput');
+        const isPwd = $inp.attr('type') === 'password';
+        $inp.attr('type', isPwd ? 'text' : 'password');
+        $(this).text(isPwd ? '隐藏' : '显示');
       });
 
-      /* 初始化分组标签页 */
-      initGroupTabs();
+      /* 全局前端域名变化 → 刷新最终生效值 */
+      $('[name="frontend_domain"]').on('input', updateEffectiveDomain);
+
+      $('#saveBtn').on('click', handleSave);
+
+      /* 初始渲染 + 读取配置 */
+      form.render();
+      toggleUploadPanels();
+      loadData();
     });
   </script>
 </body>

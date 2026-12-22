@@ -30,7 +30,7 @@
   <script src="js/request.js"></script>
   <script src="js/layout.js"></script>
   <script>
-    const { createApp, ref, reactive, computed, onMounted, nextTick } = Vue;
+    const { createApp, ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
     const { store, request } = RskyCMSAdmin;
     const { PATH_FILE_MAP, BREADCRUMB_MAP } = RskyCMSAdmin.layout;
     store.checkAuth();
@@ -48,11 +48,36 @@
     });
 
     function initFrame(contentContainer) {
-      createApp({
+      /* Element Plus 图标不随 ElementPlus 主包全局注册，模板里的 <Close /> / <Grid /> 等
+       * 会渲染成空元素（页签关闭按钮因此看不到）。这里按需注册用到的图标。 */
+      const ICONS = window.ElementPlusIconsVue || {};
+      const frameApp = createApp({
         setup() {
           const tabs = ref([{ ...HOME }]);
           const activeKey = ref('dashboard');
           let seq = 0;
+
+          /* 页签图标：首页用 HomeFilled，其余用 Document */
+          const tabIcon = (file) => (file === 'dashboard.html' ? (ICONS.HomeFilled || ICONS.Document) : ICONS.Document) || null;
+
+          /* 页签溢出滚动（左右箭头 + 滚轮横向）*/
+          const scrollWrap = ref(null);
+          const scrollable = ref(false);
+          const checkScroll = () => {
+            const el = scrollWrap.value;
+            if (!el) return;
+            scrollable.value = el.scrollWidth - el.clientWidth > 1;
+          };
+          const scrollTabs = (dir) => {
+            const el = scrollWrap.value;
+            /* 即时滚动：smooth 动画在后台/隐藏标签页会被浏览器暂停而不生效 */
+            if (el) el.scrollLeft += dir * 240;
+          };
+          const onTabsWheel = (e) => {
+            const el = scrollWrap.value;
+            if (!el) return;
+            el.scrollLeft += (e.deltaY || e.deltaX || 0);
+          };
 
           const syncFrame = () => {
             const t = tabs.value.find(x => x.key === activeKey.value);
@@ -117,7 +142,11 @@
               const hash = decodeURIComponent(location.hash.replace(/^#/, ''));
               if (hash && hash !== 'dashboard.html' && PATH_FILE_MAP && FILE_PATH_MAP[hash]) openTab(hash, FILE_PATH_MAP[hash]);
             } catch (e) {}
+            nextTick(checkScroll);
+            window.addEventListener('resize', checkScroll);
           });
+          onUnmounted(() => window.removeEventListener('resize', checkScroll));
+          watch(tabs, () => nextTick(checkScroll), { deep: true });
 
           const moreVisible = ref(false);
           const handleMore = (cmd) => {
@@ -127,20 +156,28 @@
             else if (cmd === 'all') closeAll();
           };
 
-          return { tabs, activeKey, openTab, switchTab, closeTab, closeOthers, closeAll, handleMore, moreVisible };
+          return { tabs, activeKey, openTab, switchTab, closeTab, closeOthers, closeAll, handleMore, moreVisible,
+            tabIcon, scrollWrap, scrollable, scrollTabs, onTabsWheel };
         },
         template: `
           <div class="frame-wrap">
             <div class="frame-tabs-bar">
-              <div class="frame-tabs-scroll">
+              <div v-if="scrollable" class="frame-tabs-nav" title="向左滚动" @click="scrollTabs(-1)">
+                <el-icon><ArrowLeft /></el-icon>
+              </div>
+              <div class="frame-tabs-scroll" ref="scrollWrap" @wheel.prevent="onTabsWheel">
                 <div v-for="t in tabs" :key="t.key" class="frame-tab"
-                  :class="{ active: activeKey === t.key }" @click="switchTab(t.key)">
+                  :class="{ active: activeKey === t.key }" :title="t.title" @click="switchTab(t.key)">
+                  <el-icon v-if="tabIcon(t.file)" class="frame-tab-icon"><component :is="tabIcon(t.file)" /></el-icon>
                   <span class="frame-tab-title">{{ t.title }}</span>
-                  <el-icon v-if="t.key !== 'dashboard'" class="frame-tab-close" @click.stop="closeTab(t.key)"><Close /></el-icon>
+                  <el-icon v-if="t.key !== 'dashboard'" class="frame-tab-close" title="关闭" @click.stop="closeTab(t.key)"><Close /></el-icon>
                 </div>
               </div>
+              <div v-if="scrollable" class="frame-tabs-nav" title="向右滚动" @click="scrollTabs(1)">
+                <el-icon><ArrowRight /></el-icon>
+              </div>
               <el-dropdown trigger="click" @command="handleMore">
-                <span class="frame-more-btn"><el-icon><Grid /></el-icon> 更多 <el-icon><ArrowDown /></el-icon></span>
+                <span class="frame-more-btn"><el-icon><Grid /></el-icon><span>更多</span><el-icon><ArrowDown /></el-icon></span>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item command="current">关闭当前页签</el-dropdown-item>
@@ -157,7 +194,11 @@
             </div>
           </div>
         `
-      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).mount(contentContainer);
+      });
+      ['Close', 'Grid', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].forEach((name) => {
+        if (ICONS[name]) frameApp.component(name, ICONS[name]);
+      });
+      frameApp.use(ElementPlus, { locale: RskyCMSAdmin.locale }).mount(contentContainer);
     }
   </script>
 </body>

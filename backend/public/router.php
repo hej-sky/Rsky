@@ -41,10 +41,86 @@ if (strpos($requestUri, '/site') === 0) {
     return;
 }
 
-// 其他路径：如果物理文件存在则直接返回，否则走 ThinkPHP 路由
-if (is_file($_SERVER["DOCUMENT_ROOT"] . $_SERVER["SCRIPT_NAME"])) {
+// 其他路径：如果物理文件存在则自行输出（带缓存校验头），否则走 ThinkPHP 路由
+$docRoot = str_replace('\\', '/', realpath(__DIR__));
+$staticPath = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
+$realPath = realpath($docRoot . $staticPath);
+
+// 目录请求（如 /admin-cdn/）交给内置服务器处理目录索引
+if ($realPath !== false && is_dir($realPath)) {
     return false;
-} else {
-    $_SERVER["SCRIPT_FILENAME"] = __DIR__ . '/index.php';
-    require __DIR__ . "/index.php";
 }
+
+if ($realPath !== false && is_file($realPath)) {
+    $realUnix = str_replace('\\', '/', $realPath);
+    $inRoot = strpos($realUnix, $docRoot . '/') === 0;
+    $ext = strtolower(pathinfo($realUnix, PATHINFO_EXTENSION));
+    $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+    // 越出站点根目录的路径不直接输出，交给 ThinkPHP 路由
+    if (!$inRoot) {
+        $_SERVER['SCRIPT_FILENAME'] = __DIR__ . '/index.php';
+        require __DIR__ . '/index.php';
+        return;
+    }
+
+    // PHP 脚本交给内置服务器执行；带 Range 的请求交回内置服务器处理分段；非 GET/HEAD 不自行输出
+    if ($ext === 'php' || !empty($_SERVER['HTTP_RANGE']) || ($method !== 'GET' && $method !== 'HEAD')) {
+        return false;
+    }
+
+    $mimeMap = [
+        'html' => 'text/html; charset=UTF-8', 'htm' => 'text/html; charset=UTF-8',
+        'css' => 'text/css; charset=UTF-8', 'js' => 'application/javascript; charset=UTF-8',
+        'mjs' => 'application/javascript; charset=UTF-8', 'json' => 'application/json; charset=UTF-8',
+        'map' => 'application/json', 'txt' => 'text/plain; charset=UTF-8',
+        'xml' => 'application/xml', 'svg' => 'image/svg+xml',
+        'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg',
+        'gif' => 'image/gif', 'webp' => 'image/webp', 'bmp' => 'image/bmp', 'ico' => 'image/x-icon',
+        'woff' => 'font/woff', 'woff2' => 'font/woff2', 'ttf' => 'font/ttf', 'otf' => 'font/otf',
+        'eot' => 'application/vnd.ms-fontobject', 'wasm' => 'application/wasm',
+        'mp3' => 'audio/mpeg', 'mp4' => 'video/mp4', 'webm' => 'video/webm',
+        'md' => 'text/markdown; charset=UTF-8', 'csv' => 'text/csv; charset=UTF-8',
+    ];
+    $mime = $mimeMap[$ext] ?? 'application/octet-stream';
+
+    $mtime = filemtime($realPath);
+    $size = filesize($realPath);
+    $etag = '"' . dechex($mtime) . '-' . dechex($size) . '"';
+    $lastModified = gmdate('D, d M Y H:i:s', $mtime) . ' GMT';
+
+    /* 静态文件带 ETag/Last-Modified：同一次开发会话内浏览器只需 304 协商，
+     * 不再重复下载 element-plus 等数 MB 的大文件，避免多 iframe 页签下的连接/缓冲压力 */
+    header('Cache-Control: no-cache');
+    header('ETag: ' . $etag);
+    header('Last-Modified: ' . $lastModified);
+
+    $notModified = false;
+    $ifNoneMatch = $_SERVER['HTTP_IF_NONE_MATCH'] ?? '';
+    $ifModifiedSince = $_SERVER['HTTP_IF_MODIFIED_SINCE'] ?? '';
+    if ($ifNoneMatch !== '') {
+        $notModified = trim($ifNoneMatch) === $etag;
+    } elseif ($ifModifiedSince !== '') {
+        $since = strtotime($ifModifiedSince);
+        $notModified = $since !== false && $since >= $mtime;
+    }
+
+    if ($notModified) {
+        http_response_code(304);
+        return;
+    }
+
+    header('Content-Type: ' . $mime);
+    header('Content-Length: ' . $size);
+    if ($method === 'HEAD') {
+        return;
+    }
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    readfile($realPath);
+    return;
+}
+
+$_SERVER["SCRIPT_FILENAME"] = __DIR__ . '/index.php';
+require __DIR__ . "/index.php";
