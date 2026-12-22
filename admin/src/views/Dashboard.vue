@@ -288,14 +288,12 @@ onMounted(() => {
   animation: fadeInUp 0.4s ease;
 }
 
-/* 页面进入动画 */
+/* 页面进入动画：仅轻微位移，不降透明度（淡入会先隐身再显现，表现为闪白） */
 @keyframes fadeInUp {
   from {
-    opacity: 0;
     transform: translateY(12px);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }

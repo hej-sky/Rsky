@@ -386,29 +386,31 @@ a {
    9. 页面切换动画
    ========================================================================== */
 @keyframes page-enter {
+  /* 仅轻微位移入场，不降透明度：opacity 从 0 开始会让内容先隐身再显现，
+   * 与路由过渡叠在一起就是点击菜单看到的"闪白" */
   from {
-    opacity: 0;
     transform: translateY(8px);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }
 
-.fade-slide-enter-active,
-.fade-slide-leave-active {
-  transition: opacity 0.18s ease, transform 0.18s ease;
+/* 路由切换过渡：同时切换（不用 out-in），且只做入场轻微位移、不做透明度淡入淡出
+ * 旧实现 out-in + opacity 0.18s：旧页面淡出后等新页面挂载，中间内容区全空，
+ * 叠加 .page 自带 opacity 入场 → 点击菜单会出现近 1s 的"闪白" */
+.fade-slide-enter-active {
+  transition: transform 0.16s ease;
 }
 
 .fade-slide-enter-from {
-  opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(6px);
 }
 
-.fade-slide-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
+/* 离开页立刻脱离文档流并隐藏：避免与新页面短暂堆叠造成跳动，也不产生空白期 */
+.fade-slide-leave-active {
+  position: absolute;
+  visibility: hidden;
 }
 
 /* 骨架屏微光 */

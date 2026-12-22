@@ -201,9 +201,13 @@
         </el-result>
 
         <router-view v-show="!componentError" v-slot="{ Component }">
-          <transition name="fade-slide" mode="out-in">
+          <!-- 路由切换过渡：不再用 mode="out-in"
+               （out-in 须旧页面完全淡出后才挂载新页面，中间内容区全空 → 点击菜单"闪烁白屏"）
+               改为同时切换 + 仅入场轻微位移，内容不降透明度；
+               :key 确保不同路由（含共享组件的模块配置页）各自独立缓存/渲染 -->
+          <transition name="fade-slide">
             <keep-alive :max="12">
-              <component :is="Component" />
+              <component :is="Component" :key="route.path" />
             </keep-alive>
           </transition>
         </router-view>
