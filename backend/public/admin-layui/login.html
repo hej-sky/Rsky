@@ -21,6 +21,8 @@
         <div class="brand-line line-2"></div>
         <div class="brand-line line-3"></div>
       </div>
+      <!-- 粒子连线背景（鼠标划过时在鼠标聚光范围内连线） -->
+      <canvas class="particle-canvas" id="particleCanvas" aria-hidden="true"></canvas>
       <div class="brand-content">
         <div class="brand-logo"><img src="/logo.svg" alt="RskyCMS" /></div>
         <h1 class="brand-title">RskyCMS</h1>
@@ -147,6 +149,131 @@
         return false;
       });
     });
+  </script>
+  <script>
+    /* 粒子连线背景（对齐 /admin/ 的 ParticleBackground 组件）：
+     * 品牌紫系粒子随机漂移；默认仅在鼠标聚光半径内的近邻粒子连线（鼠标划过时出现连线），
+     * 表单输入聚焦（active）时切换为全区域连线 + 提亮。 */
+    (function () {
+      var canvas = document.getElementById('particleCanvas');
+      if (!canvas || !canvas.getContext) return;
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      var host = canvas.parentElement;
+      var mouse = { x: -9999, y: -9999 };
+      var BASE_COLORS = [
+        { r: 102, g: 126, b: 234 },
+        { r: 118, g: 75, b: 162 },
+        { r: 201, g: 166, b: 255 },
+        { r: 90, g: 76, b: 214 }
+      ];
+      function rand(min, max) { return Math.random() * (max - min) + min; }
+      var width = 0, height = 0, particles = [], rafId = 0, active = false;
+
+      function createParticle() {
+        var c = BASE_COLORS[Math.floor(Math.random() * BASE_COLORS.length)];
+        return {
+          x: rand(0, width), y: rand(0, height),
+          vx: rand(-0.45, 0.45), vy: rand(-0.45, 0.45),
+          r: rand(0.8, 2.2),
+          color: { r: c.r, g: c.g, b: c.b }
+        };
+      }
+
+      function init() {
+        var rect = host.getBoundingClientRect();
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(rect.width, 1);
+        height = Math.max(rect.height, 1);
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        var count = Math.min(110, Math.max(28, Math.round((width * height) / 9000)));
+        particles = [];
+        for (var i = 0; i < count; i++) particles.push(createParticle());
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+        var LINK = active ? 132 : 100;
+        var MOUSE_R = 165;
+        var linkR2 = LINK * LINK;
+        var mouseR2 = MOUSE_R * MOUSE_R;
+        var spotlight = mouse.x > -1000;
+        var boost = active ? 1.6 : 1;
+
+        for (var i = 0; i < particles.length; i++) {
+          var p = particles[i];
+          p.x += p.vx; p.y += p.vy;
+          if (p.x <= 0 || p.x >= width) p.vx *= -1;
+          if (p.y <= 0 || p.y >= height) p.vy *= -1;
+        }
+
+        for (var i2 = 0; i2 < particles.length; i2++) {
+          var a = particles[i2];
+          for (var j = i2 + 1; j < particles.length; j++) {
+            var b = particles[j];
+            var dx = a.x - b.x, dy = a.y - b.y;
+            var d2 = dx * dx + dy * dy;
+            if (d2 > linkR2) continue;
+            if (!active) {
+              if (!spotlight) continue;
+              var mx = (a.x + b.x) / 2 - mouse.x;
+              var my = (a.y + b.y) / 2 - mouse.y;
+              if (mx * mx + my * my > mouseR2) continue;
+            }
+            var alpha = Math.min(0.85, (1 - Math.sqrt(d2) / LINK) * 0.55 * boost);
+            var r = (a.color.r + b.color.r) >> 1;
+            var g = (a.color.g + b.color.g) >> 1;
+            var bl = (a.color.b + b.color.b) >> 1;
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(' + r + ',' + g + ',' + bl + ',' + alpha.toFixed(3) + ')';
+            ctx.lineWidth = 0.7;
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+
+        for (var k = 0; k < particles.length; k++) {
+          var q = particles[k];
+          ctx.beginPath();
+          ctx.fillStyle = 'rgba(' + q.color.r + ',' + q.color.g + ',' + q.color.b + ',0.85)';
+          ctx.arc(q.x, q.y, q.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        rafId = requestAnimationFrame(draw);
+      }
+
+      function onMouseMove(e) {
+        var rect = canvas.getBoundingClientRect();
+        mouse.x = e.clientX - rect.left;
+        mouse.y = e.clientY - rect.top;
+      }
+      function onMouseLeave() { mouse.x = -9999; mouse.y = -9999; }
+      function onResize() { init(); }
+
+      host.addEventListener('mousemove', onMouseMove);
+      host.addEventListener('mouseleave', onMouseLeave);
+      window.addEventListener('resize', onResize);
+      init();
+      rafId = requestAnimationFrame(draw);
+
+      /* 表单聚焦联动（对应 /admin/ 的 isTyping）：聚焦输入框时全区域连线 + 提亮 */
+      var blurTimer = null;
+      document.addEventListener('focusin', function (e) {
+        if (e.target && e.target.matches && e.target.matches('.login-form-side input, .login-form-side textarea')) {
+          if (blurTimer) { clearTimeout(blurTimer); blurTimer = null; }
+          active = true;
+        }
+      });
+      document.addEventListener('focusout', function (e) {
+        if (e.target && e.target.matches && e.target.matches('.login-form-side input, .login-form-side textarea')) {
+          if (blurTimer) clearTimeout(blurTimer);
+          blurTimer = setTimeout(function () { active = false; }, 120);
+        }
+      });
+    })();
   </script>
 </body>
 </html>

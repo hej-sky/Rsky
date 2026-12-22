@@ -6,11 +6,14 @@
   height: 60px;
   line-height: 60px;
   text-align: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  /* 与侧栏同色（深蓝黑，同 admin-cdn / /admin/ 的侧栏），不再用紫色渐变色块 */
+  background: #1a1a2e;
   color: #fff;
   font-size: 20px;
   font-weight: bold;
   overflow: hidden;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: none;
 }
 
 .admin-logo .logo-icon {
@@ -240,6 +243,7 @@
 }
 
 .brand-bg { position: absolute; inset: 0; pointer-events: none; }
+.particle-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 
 .brand-grid {
   position: absolute;
@@ -911,7 +915,7 @@ body::-webkit-scrollbar-thumb:hover { background: #b8bcc8; }
 
 /* ---------- B. 侧栏：更深蓝黑，与白顶栏形成对比 ---------- */
 .layui-layout-admin .layui-side,
-.layui-layout-admin .layui-side.layui-bg-black { background: #252a35 !important; }
+.layui-layout-admin .layui-side.layui-bg-black { background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%) !important; }
 .layui-layout-admin .layui-side .layui-nav-tree { background: transparent; }
 /* 菜单项 hover 更清晰 */
 .layui-side .layui-nav .layui-nav-item a:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
