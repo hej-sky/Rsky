@@ -72,6 +72,13 @@
             </el-icon>
           </div>
 
+          <!-- 刷新当前页：递增 key 重建当前路由页面，重新拉取数据 -->
+          <el-tooltip v-if="!showTopMenu" content="刷新当前页" placement="bottom">
+            <div class="header-icon-btn" @click="handleRefreshPage">
+              <el-icon class="header-icon"><Refresh /></el-icon>
+            </div>
+          </el-tooltip>
+
           <!-- 顶栏品牌（顶部/混合模式） -->
           <div v-if="showTopMenu && settingsStore.showLogo" class="header-logo" @click="router.push('/dashboard')">
             <BrandLogo class="header-logo-mark" :size="28" wordmark />
@@ -208,7 +215,7 @@
                  :key 确保不同路由（含共享组件的模块配置页）各自独立缓存/渲染 -->
             <transition name="fade-slide">
               <keep-alive :max="12">
-                <component :is="Component" :key="route.path" />
+                <component :is="Component" :key="route.path + '::' + refreshKey" />
               </keep-alive>
             </transition>
           </router-view>
@@ -232,7 +239,7 @@ import { useRouter, useRoute } from 'vue-router'
 // Element Plus 消息提示组件
 import { ElMessage, ElMessageBox } from 'element-plus'
 // Element Plus 内置图标
-import { Fold, Expand, ArrowDown, User, SwitchButton, Delete, HomeFilled, Setting } from '@element-plus/icons-vue'
+import { Fold, Expand, ArrowDown, User, SwitchButton, Delete, HomeFilled, Setting, Refresh } from '@element-plus/icons-vue'
 // 菜单图标白名单解析（避免全量引入图标库）
 import { resolveMenuIcon } from '@/utils/menuIcons'
 import { appUrl } from '@/utils/publicUrl'
@@ -523,6 +530,12 @@ const handleCommand = (command: string) => {
   } else if (command === 'profile') {
     router.push('/admin/profile')
   }
+}
+
+// 刷新当前页：递增 key 使 router-view 的组件重建（重新初始化并拉取数据）
+const refreshKey = ref(0)
+const handleRefreshPage = () => {
+  refreshKey.value++
 }
 
 // 清除缓存：调用后端接口清除服务端缓存，同时清除本地存储
@@ -891,10 +904,24 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 
+/* 顶栏右侧工具统一：36px 高、垂直居中
+ * 各子组件（GlobalSearch/FullscreenToggle/NotificationCenter/ThemeSwitcher）
+ * 各自定的 padding 不一致，实测高度 30~39px 参差，看起来上下不齐 */
+.header-right :deep(.header-icon-btn) {
+  height: 36px;
+  min-width: 36px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+}
+
 /* 顶栏图标按钮 */
 .header-icon-btn {
-  width: 36px;
+  min-width: 36px;
   height: 36px;
+  padding: 0 10px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -918,8 +945,9 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
+  height: 36px;
   padding: 0 12px;
+  box-sizing: border-box;
   border-radius: 9px;
   font-size: 13px;
   font-weight: 500;
@@ -927,6 +955,10 @@ onUnmounted(() => {
   background: var(--rs-primary-light, rgba(102, 126, 234, 0.1));
   white-space: nowrap;
   transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.frontend-link-btn .el-icon {
+  font-size: 15px;
 }
 
 .frontend-link-btn:hover {
@@ -939,7 +971,9 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 4px 10px 4px 5px;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 10px 0 5px;
   margin-left: 4px;
   border-radius: 999px;
   border: 1px solid transparent;

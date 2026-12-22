@@ -103,6 +103,14 @@ const handleNotificationClick = (item: Notification) => {
   font-size: 18px;
 }
 
+/* 徽章包裹层：默认 inline-block 的行盒会把铃铛图标抬高一截（实测中心比其它按钮高 2px），
+ * 改为 inline-flex + line-height:1，图标与同排按钮垂直对齐 */
+.header-icon-btn :deep(.el-badge) {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
 /* 通知面板样式 */
 .notification-panel {
   max-height: 400px;
