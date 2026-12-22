@@ -1,7 +1,6 @@
 -- 标签管理模块安装 SQL
 
-DROP TABLE IF EXISTS `tag`;
-CREATE TABLE `tag` (
+CREATE TABLE IF NOT EXISTS `tag` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(50) CHARACTER SET utf8mb4 NOT NULL COMMENT '标签名称',
   `slug` varchar(50) CHARACTER SET utf8mb4 NOT NULL COMMENT '标签别名',

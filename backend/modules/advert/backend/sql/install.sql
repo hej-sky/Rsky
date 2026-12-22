@@ -1,7 +1,6 @@
 -- 广告管理模块安装 SQL
 
-DROP TABLE IF EXISTS `advert`;
-CREATE TABLE `advert` (
+CREATE TABLE IF NOT EXISTS `advert` (
   `id` int NOT NULL AUTO_INCREMENT,
   `position_id` int NOT NULL DEFAULT 0 COMMENT '广告位ID',
   `title` varchar(100) CHARACTER SET utf8mb4 NOT NULL COMMENT '广告标题',
@@ -23,8 +22,7 @@ CREATE TABLE `advert` (
   INDEX `type` (`type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='广告表';
 
-DROP TABLE IF EXISTS `advert_position`;
-CREATE TABLE `advert_position` (
+CREATE TABLE IF NOT EXISTS `advert_position` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(50) CHARACTER SET utf8mb4 NOT NULL COMMENT '广告位名称',
   `slug` varchar(50) CHARACTER SET utf8mb4 NOT NULL COMMENT '广告位标识',
@@ -40,5 +38,5 @@ CREATE TABLE `advert_position` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='广告位表';
 
 -- 创建默认广告位（站点广告）
-INSERT INTO `advert_position` (`name`, `slug`, `width`, `height`, `description`, `sort`, `status`)
+INSERT IGNORE INTO `advert_position` (`name`, `slug`, `width`, `height`, `description`, `sort`, `status`)
 VALUES ('站点广告', 'site_default', 0, 0, '系统默认广告位', 0, 1);

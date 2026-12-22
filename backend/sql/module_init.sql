@@ -4,6 +4,7 @@ Database: cms_rsky_cn
 Backup Time: 2026-06-02 21:00:29
 */
 
+SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS=0;
 DROP TABLE IF EXISTS `cms_rsky_cn`.`admin`;
 DROP TABLE IF EXISTS `cms_rsky_cn`.`config`;

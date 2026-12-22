@@ -1,7 +1,6 @@
 -- 订单系统模块安装 SQL
 
-DROP TABLE IF EXISTS `order_product`;
-CREATE TABLE `order_product` (
+CREATE TABLE IF NOT EXISTS `order_product` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '商品名称',
   `category` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT '' COMMENT '分类',
@@ -21,8 +20,7 @@ CREATE TABLE `order_product` (
   INDEX `category` (`category`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='商品表';
 
-DROP TABLE IF EXISTS `order_info`;
-CREATE TABLE `order_info` (
+CREATE TABLE IF NOT EXISTS `order_info` (
   `id` int NOT NULL AUTO_INCREMENT,
   `order_no` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '订单号',
   `user_id` int NULL DEFAULT 0 COMMENT '用户ID',
@@ -46,8 +44,7 @@ CREATE TABLE `order_info` (
   INDEX `create_time` (`create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='订单主表';
 
-DROP TABLE IF EXISTS `order_item`;
-CREATE TABLE `order_item` (
+CREATE TABLE IF NOT EXISTS `order_item` (
   `id` int NOT NULL AUTO_INCREMENT,
   `order_id` int NOT NULL COMMENT '订单ID',
   `product_id` int NOT NULL COMMENT '商品ID',
@@ -62,8 +59,7 @@ CREATE TABLE `order_item` (
   INDEX `product_id` (`product_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='订单明细表';
 
-DROP TABLE IF EXISTS `order_payment`;
-CREATE TABLE `order_payment` (
+CREATE TABLE IF NOT EXISTS `order_payment` (
   `id` int NOT NULL AUTO_INCREMENT,
   `order_id` int NOT NULL COMMENT '订单ID',
   `order_no` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '订单号',

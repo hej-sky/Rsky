@@ -1,6 +1,5 @@
 -- 留言管理模块安装 SQL
-DROP TABLE IF EXISTS `guestbook`;
-CREATE TABLE `guestbook`  (
+CREATE TABLE IF NOT EXISTS `guestbook`  (
   `id` int UNSIGNED NOT NULL AUTO_INCREMENT,
   `title` varchar(150) CHARACTER SET utf8mb4 NOT NULL DEFAULT '' COMMENT '主题',
   `booktime` int UNSIGNED NOT NULL DEFAULT 0 COMMENT '添加时间',
