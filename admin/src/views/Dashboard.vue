@@ -208,7 +208,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { User, UserFilled, Document, Folder, Tickets, Setting, ChatDotRound, Link, PriceTag, Bell, Male } from '@element-plus/icons-vue'
+import { User, UserFilled, Document, Folder, Tickets, Setting, ChatDotRound, Link, PriceTag, Bell, Male, Connection, MagicStick, Iphone } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import request from '@/utils/request'
 
@@ -268,6 +268,9 @@ const getModuleIcon = (moduleCode: string) => {
     friendlink: Link,
     tag: PriceTag,
     wechat: Male,
+    customapi: Connection,
+    codegen: MagicStick,
+    miniapp: Iphone,
     default: Document
   }
   return iconMap[moduleCode] || iconMap.default
@@ -537,6 +540,10 @@ onMounted(() => {
 .module-friendlink .module-icon { background: linear-gradient(135deg, #48dbfb 0%, #0abde3 100%); }
 .module-tag .module-icon { background: linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%); }
 .module-wechat .module-icon { background: linear-gradient(135deg, #00b894 0%, #00cec9 100%); }
+.module-customapi .module-icon { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+.module-codegen .module-icon { background: linear-gradient(135deg, #f7971e 0%, #ffd200 100%); }
+.module-miniapp .module-icon { background: linear-gradient(135deg, #0ba360 0%, #3cba92 100%); }
+.module-category .module-icon { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
 
 .module-info { flex: 1; }
 
