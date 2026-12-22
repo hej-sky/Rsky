@@ -200,8 +200,8 @@
           </template>
         </el-result>
 
-        <div class="page-transition-wrap">
-          <router-view v-show="!componentError" v-slot="{ Component }">
+        <div class="page-transition-wrap" v-show="!componentError">
+          <router-view v-slot="{ Component }">
             <!-- 路由切换过渡：保留原 fade-slide 淡入淡出观感，但不再用 mode="out-in"
                  （out-in 需旧页完全淡出后才挂载新页，中间内容区全空 → 闪白）：
                  旧页绝对定位垫在下层原地淡出、新页同时淡入 → 交叉过渡，不留空白；
