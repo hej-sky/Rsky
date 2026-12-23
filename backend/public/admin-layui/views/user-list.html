@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -7,178 +7,317 @@
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <style>
+    .ul-divider { display: flex; align-items: center; gap: 10px; margin: 12px 0 10px; font-size: 13px; font-weight: 600; color: #4b5563; }
+    .ul-divider::before, .ul-divider::after { content: ''; flex: 1; height: 1px; background: #eef1f6; }
+    .ul-toolbar { display: flex; gap: 8px; margin-bottom: 10px; }
+    .ul-form .layui-form-label { width: 90px; }
+    .ul-form .layui-input-block { margin-left: 120px; }
+    .ul-form .layui-input:disabled, .ul-form .layui-textarea:disabled { background: #f7f8fa; color: #606266; }
+    .ul-fan-header { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+    .ul-fan-header img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+    .ul-fan-header .ul-fan-noimg { width: 64px; height: 64px; border-radius: 50%; background: #f0f2f5; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #909399; }
+    .ul-fan-row { font-size: 13px; line-height: 1.9; }
+    .ul-fan-row .lb { color: #909399; }
+    .ul-fan-row .openid { word-break: break-all; color: #409eff; cursor: pointer; }
+    .ul-fan-item { cursor: pointer; }
+  </style>
 </head>
 <body>
   <!--
-    页面说明：用户管理页面
-    功能描述：管理后台系统用户的增删改查，支持按关键字和状态筛选用户，
-             支持重置用户密码功能。新增用户时需设置密码，编辑时不可修改密码。
-    所属模块：系统用户管理
-    业务场景：管理员通过此页面管理系统用户账号，包括创建新用户、修改用户信息、
-             禁用/启用用户、重置用户密码等操作。
+    用户管理页（对齐 /admin/ 的 UserList.vue）
+    功能：
+      - 搜索：关键词（用户名/邮箱/手机号）
+      - 列表：ID / 用户名 / 昵称 / 邮箱 / 手机号 / 状态 / 创建时间
+      - 新增用户：用户名、密码、昵称、邮箱、手机号、状态
+      - 查看/编辑用户（查看为只读，点「编辑」后可改并保存）
+      - 改密、删除、关联/查看微信粉丝
+    API接口：
+      - GET  /user/list（page、limit、keyword）
+      - POST /user/add | /edit/:id | /delete/:id | /changePassword/:id（new_password）
+      - GET  /user/detail/:id
+      - GET  /user/:id/wechat-fan（是否已关联微信粉丝）
+      - GET  /user/search-fans（keyword、limit=20）
+      - POST /user/:id/bind-fan（wechat_user_id）、/user/:id/unbind-fan
+      - GET  /module/list、/wechat/config（是否显示「关联微信」）
   -->
   <div class="page-container">
-
-    <!-- 搜索栏区域：支持按关键字和状态筛选用户 -->
     <div class="layui-card">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">用户管理</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">管理前台注册用户信息</span>
+      </div>
       <div class="layui-card-body">
         <form class="layui-form" lay-filter="searchForm">
-          <div class="layui-form-item">
+          <div class="layui-form-item" style="margin-bottom: 0;">
             <div class="layui-inline">
-              <label class="layui-form-label">关键字</label>
-              <div class="layui-input-inline" style="width: 200px;">
-                <input type="text" name="keyword" placeholder="用户名/邮箱/手机号" autocomplete="off" class="layui-input">
+              <div class="layui-input-inline" style="width: 260px;">
+                <input type="text" name="keyword" placeholder="搜索用户名、邮箱或手机号" autocomplete="off" class="layui-input">
               </div>
             </div>
             <div class="layui-inline">
-              <label class="layui-form-label">状态</label>
-              <div class="layui-input-inline" style="width: 150px;">
-                <select name="status">
-                  <option value="">全部</option>
-                  <option value="1">启用</option>
-                  <option value="0">禁用</option>
-                </select>
-              </div>
-            </div>
-            <div class="layui-inline">
-              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
-              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 搜索</button>
+              <button type="reset" class="layui-btn layui-btn-primary">重置</button>
             </div>
           </div>
         </form>
-      </div>
-    </div>
-
-    <!-- 数据表格区域：展示用户列表 -->
-    <div class="layui-card" style="margin-top: 15px;">
-      <div class="layui-card-body">
         <table id="userTable" lay-filter="userTable"></table>
       </div>
     </div>
   </div>
 
-  <!-- 工具栏模板：新增用户按钮 -->
+  <!-- 工具栏 -->
   <script type="text/html" id="toolbarTpl">
     <div class="layui-btn-container">
-      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增用户</button>
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增</button>
     </div>
   </script>
 
-  <!-- 状态列模板：根据 status 字段显示不同颜色的徽章 -->
+  <!-- 状态列 -->
   <script type="text/html" id="statusTpl">
-    {{# if(d.status === 1){ }}
+    {{# if(Number(d.status) === 1){ }}
       <span class="layui-badge layui-bg-green">启用</span>
     {{# } else { }}
       <span class="layui-badge">禁用</span>
     {{# } }}
   </script>
 
-  <!-- 操作列模板：编辑、重置密码、删除按钮 -->
+  <!-- 操作列 -->
   <script type="text/html" id="operateTpl">
-    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
-    <button class="layui-btn layui-btn-xs layui-btn-warm" lay-event="resetPwd"><i class="layui-icon layui-icon-password"></i> 重置密码</button>
-    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+    <button class="layui-btn layui-btn-xs" lay-event="view">查看</button>
+    <button class="layui-btn layui-btn-xs layui-btn-warm" lay-event="changePwd">改密</button>
+    {{# if(d._showWechat){ }}
+      <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="wechat">{{ d._hasFan ? '查看微信' : '关联微信' }}</button>
+    {{# } }}
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
   </script>
 
-  <!-- 新增用户表单弹窗模板（包含密码字段） -->
-  <script type="text/html" id="addFormTpl">
-    <form class="layui-form" lay-filter="userForm" style="padding: 20px;">
-      <!-- 用户名：必填项，用于登录系统的账号 -->
-      <div class="layui-form-item">
-        <label class="layui-form-label">用户名<span style="color: red;">*</span></label>
-        <div class="layui-input-block">
-          <input type="text" name="username" lay-verify="required" placeholder="请输入用户名" autocomplete="off" class="layui-input">
-        </div>
-      </div>
-
-      <!-- 密码：新增时必填，用于用户首次登录 -->
-      <div class="layui-form-item">
-        <label class="layui-form-label">密码<span style="color: red;">*</span></label>
-        <div class="layui-input-block">
-          <input type="password" name="password" lay-verify="required" placeholder="请输入密码" autocomplete="off" class="layui-input">
-        </div>
-      </div>
-
-      <!-- 邮箱：选填项，用于接收系统通知和找回密码 -->
-      <div class="layui-form-item">
-        <label class="layui-form-label">邮箱</label>
-        <div class="layui-input-block">
-          <input type="text" name="email" placeholder="请输入邮箱" autocomplete="off" class="layui-input">
-        </div>
-      </div>
-
-      <!-- 手机号：选填项，用于联系用户 -->
-      <div class="layui-form-item">
-        <label class="layui-form-label">手机号</label>
-        <div class="layui-input-block">
-          <input type="text" name="mobile" placeholder="请输入手机号" autocomplete="off" class="layui-input">
-        </div>
-      </div>
-
-      <!-- 状态开关：启用/禁用，禁用后用户无法登录系统 -->
-      <div class="layui-form-item">
-        <label class="layui-form-label">状态</label>
-        <div class="layui-input-block">
-          <input type="checkbox" name="status" lay-skin="switch" lay-text="启用|禁用" value="1" checked>
-        </div>
-      </div>
-
-      <!-- 提交按钮 -->
-      <div class="layui-form-item">
-        <div class="layui-input-block">
-          <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
-          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
-        </div>
-      </div>
-    </form>
-  </script>
-
-  <!-- 编辑用户表单弹窗模板（不包含密码字段） -->
-  <script type="text/html" id="editFormTpl">
-    <form class="layui-form" lay-filter="userForm" style="padding: 20px;">
-      <!-- 隐藏字段：编辑时存放用户ID -->
-      <input type="hidden" name="id">
-
-      <!-- 用户名：编辑时不可修改，仅展示 -->
+  <!-- 新增用户表单 -->
+  <script type="text/html" id="addTpl">
+    <form class="layui-form" lay-filter="addForm" style="padding: 20px;">
       <div class="layui-form-item">
         <label class="layui-form-label">用户名</label>
         <div class="layui-input-block">
-          <input type="text" name="username" disabled placeholder="用户名不可修改" autocomplete="off" class="layui-input layui-disabled">
+          <input type="text" name="username" lay-verify="required" lay-reqtext="请输入用户名" placeholder="请输入用户名" autocomplete="off" class="layui-input">
         </div>
       </div>
-
-      <!-- 邮箱：选填项，用于接收系统通知和找回密码 -->
+      <div class="layui-form-item">
+        <label class="layui-form-label">密码</label>
+        <div class="layui-input-block">
+          <input type="password" name="password" lay-verify="required|pwdLen" lay-reqtext="请输入密码" placeholder="请输入密码" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">昵称</label>
+        <div class="layui-input-block"><input type="text" name="nickname" placeholder="请输入昵称" autocomplete="off" class="layui-input"></div>
+      </div>
       <div class="layui-form-item">
         <label class="layui-form-label">邮箱</label>
-        <div class="layui-input-block">
-          <input type="text" name="email" placeholder="请输入邮箱" autocomplete="off" class="layui-input">
-        </div>
+        <div class="layui-input-block"><input type="text" name="email" placeholder="请输入邮箱" autocomplete="off" class="layui-input"></div>
       </div>
-
-      <!-- 手机号：选填项，用于联系用户 -->
       <div class="layui-form-item">
         <label class="layui-form-label">手机号</label>
-        <div class="layui-input-block">
-          <input type="text" name="mobile" placeholder="请输入手机号" autocomplete="off" class="layui-input">
-        </div>
+        <div class="layui-input-block"><input type="text" name="mobile" placeholder="请输入手机号" autocomplete="off" class="layui-input"></div>
       </div>
-
-      <!-- 状态开关：启用/禁用，禁用后用户无法登录系统 -->
       <div class="layui-form-item">
         <label class="layui-form-label">状态</label>
         <div class="layui-input-block">
-          <input type="checkbox" name="status" lay-skin="switch" lay-text="启用|禁用" value="1" checked>
+          <input type="radio" name="status" value="1" title="启用" checked>
+          <input type="radio" name="status" value="0" title="禁用">
         </div>
       </div>
-
-      <!-- 提交按钮 -->
       <div class="layui-form-item">
         <div class="layui-input-block">
-          <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
-          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+          <button class="layui-btn" lay-submit lay-filter="addSubmit">确定</button>
+          <button type="button" class="layui-btn layui-btn-primary" onclick="layui.layer.closeAll()">取消</button>
         </div>
       </div>
     </form>
+  </script>
+
+  <!-- 用户详情 / 编辑表单 -->
+  <script type="text/html" id="viewTpl">
+    <div style="padding: 14px 20px 0;">
+      <div class="ul-toolbar">
+        <button type="button" class="layui-btn layui-btn-sm" id="ulEditBtn">编辑</button>
+        <button type="button" class="layui-btn layui-btn-sm" id="ulSaveBtn" style="display:none;">保存</button>
+        <button type="button" class="layui-btn layui-btn-primary layui-btn-sm" id="ulCancelBtn" style="display:none;">取消</button>
+      </div>
+      <form class="layui-form ul-form" lay-filter="viewForm">
+        <input type="hidden" name="id">
+        <div class="ul-divider"><span>基本信息</span></div>
+        <div class="layui-form-item">
+          <div class="layui-inline" style="width: 48%;">
+            <label class="layui-form-label">用户名</label>
+            <div class="layui-input-inline" style="width: 200px;"><input type="text" name="username" disabled class="layui-input"></div>
+          </div>
+          <div class="layui-inline" style="width: 48%;">
+            <label class="layui-form-label">昵称</label>
+            <div class="layui-input-inline" style="width: 200px;"><input type="text" name="nickname" disabled class="layui-input"></div>
+          </div>
+        </div>
+        <div class="layui-form-item">
+          <div class="layui-inline" style="width: 48%;">
+            <label class="layui-form-label">真实姓名</label>
+            <div class="layui-input-inline" style="width: 200px;"><input type="text" name="realname" disabled class="layui-input"></div>
+          </div>
+          <div class="layui-inline" style="width: 48%;">
+            <label class="layui-form-label">邮箱</label>
+            <div class="layui-input-inline" style="width: 200px;"><input type="text" name="email" disabled class="layui-input"></div>
+          </div>
+        </div>
+        <div class="layui-form-item">
+          <div class="layui-inline" style="width: 48%;">
+            <label class="layui-form-label">手机号</label>
+            <div class="layui-input-inline" style="width: 200px;"><input type="text" name="mobile" disabled class="layui-input"></div>
+          </div>
+          <div class="layui-inline" style="width: 48%;">
+            <label class="layui-form-label">电话</label>
+            <div class="layui-input-inline" style="width: 200px;"><input type="text" name="phone" disabled class="layui-input"></div>
+          </div>
+        </div>
+        <div class="layui-form-item">
+          <div class="layui-inline" style="width: 48%;">
+            <label class="layui-form-label">座机</label>
+            <div class="layui-input-inline" style="width: 200px;"><input type="text" name="tel" disabled class="layui-input"></div>
+          </div>
+          <div class="layui-inline" style="width: 48%;">
+            <label class="layui-form-label">性别</label>
+            <div class="layui-input-inline" style="width: 200px;">
+              <select name="gender" disabled>
+                <option value="0">未知</option>
+                <option value="1">男</option>
+                <option value="2">女</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="ul-divider"><span>出生日期</span></div>
+        <div class="layui-form-item">
+          <div class="layui-inline" style="width: 31%;">
+            <label class="layui-form-label" style="width: 40px;">年</label>
+            <div class="layui-input-inline" style="width: 130px;"><input type="text" name="birthyear" disabled placeholder="如：2000" class="layui-input"></div>
+          </div>
+          <div class="layui-inline" style="width: 31%;">
+            <label class="layui-form-label" style="width: 40px;">月</label>
+            <div class="layui-input-inline" style="width: 130px;"><input type="text" name="birthmonth" disabled placeholder="1-12" class="layui-input"></div>
+          </div>
+          <div class="layui-inline" style="width: 31%;">
+            <label class="layui-form-label" style="width: 40px;">日</label>
+            <div class="layui-input-inline" style="width: 130px;"><input type="text" name="birthday" disabled placeholder="1-31" class="layui-input"></div>
+          </div>
+        </div>
+
+        <div class="ul-divider"><span>证件与学籍</span></div>
+        <div class="layui-form-item">
+          <div class="layui-inline" style="width: 48%;">
+            <label class="layui-form-label">身份证号</label>
+            <div class="layui-input-inline" style="width: 200px;"><input type="text" name="idcard" disabled class="layui-input"></div>
+          </div>
+          <div class="layui-inline" style="width: 48%;">
+            <label class="layui-form-label">学号</label>
+            <div class="layui-input-inline" style="width: 200px;"><input type="text" name="studentid" disabled class="layui-input"></div>
+          </div>
+        </div>
+        <div class="layui-form-item">
+          <div class="layui-inline" style="width: 48%;">
+            <label class="layui-form-label">年级</label>
+            <div class="layui-input-inline" style="width: 200px;"><input type="text" name="grade" disabled class="layui-input"></div>
+          </div>
+        </div>
+
+        <div class="ul-divider"><span>地址信息</span></div>
+        <div class="layui-form-item">
+          <div class="layui-inline" style="width: 48%;">
+            <label class="layui-form-label">地址</label>
+            <div class="layui-input-inline" style="width: 200px;"><input type="text" name="address" disabled class="layui-input"></div>
+          </div>
+          <div class="layui-inline" style="width: 48%;">
+            <label class="layui-form-label">邮编</label>
+            <div class="layui-input-inline" style="width: 200px;"><input type="text" name="zipcode" disabled class="layui-input"></div>
+          </div>
+        </div>
+        <div class="layui-form-item">
+          <div class="layui-inline" style="width: 31%;">
+            <label class="layui-form-label" style="width: 50px;">国籍</label>
+            <div class="layui-input-inline" style="width: 130px;"><input type="text" name="nationality" disabled class="layui-input"></div>
+          </div>
+          <div class="layui-inline" style="width: 31%;">
+            <label class="layui-form-label" style="width: 50px;">省份</label>
+            <div class="layui-input-inline" style="width: 130px;"><input type="text" name="resideprovince" disabled class="layui-input"></div>
+          </div>
+          <div class="layui-inline" style="width: 31%;">
+            <label class="layui-form-label" style="width: 50px;">城市</label>
+            <div class="layui-input-inline" style="width: 130px;"><input type="text" name="residecity" disabled class="layui-input"></div>
+          </div>
+        </div>
+        <div class="layui-form-item">
+          <div class="layui-inline" style="width: 31%;">
+            <label class="layui-form-label" style="width: 50px;">区/县</label>
+            <div class="layui-input-inline" style="width: 130px;"><input type="text" name="residedist" disabled class="layui-input"></div>
+          </div>
+        </div>
+
+        <div class="ul-divider"><span>系统信息</span></div>
+        <div class="layui-form-item">
+          <div class="layui-inline" style="width: 48%;">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-inline" style="width: 200px;">
+              <input type="checkbox" name="status" lay-skin="switch" lay-text="启用|禁用" disabled>
+            </div>
+          </div>
+        </div>
+        <div class="layui-form-item">
+          <div class="layui-inline" style="width: 48%;">
+            <label class="layui-form-label">创建时间</label>
+            <div class="layui-input-inline" style="width: 200px;"><input type="text" name="create_time" disabled class="layui-input"></div>
+          </div>
+          <div class="layui-inline" style="width: 48%;">
+            <label class="layui-form-label">更新时间</label>
+            <div class="layui-input-inline" style="width: 200px;"><input type="text" name="update_time" disabled class="layui-input"></div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </script>
+
+  <!-- 改密弹窗 -->
+  <script type="text/html" id="pwdTpl">
+    <form class="layui-form" lay-filter="pwdForm" style="padding: 20px;">
+      <div class="layui-form-item">
+        <label class="layui-form-label">会员</label>
+        <div class="layui-input-block"><div class="layui-form-mid" id="ulPwdUser" style="padding: 9px 0 !important;"></div></div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">新密码</label>
+        <div class="layui-input-block"><input type="password" name="new_password" lay-verify="required|pwdLen" lay-reqtext="请输入新密码" placeholder="请输入新密码" autocomplete="off" class="layui-input"></div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">确认密码</label>
+        <div class="layui-input-block"><input type="password" name="confirm_password" lay-verify="required|confirmPwd" lay-reqtext="请再次输入新密码" placeholder="请再次输入新密码" autocomplete="off" class="layui-input"></div>
+      </div>
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button class="layui-btn" lay-submit lay-filter="pwdSubmit">确定</button>
+          <button type="button" class="layui-btn layui-btn-primary" onclick="layui.layer.closeAll()">取消</button>
+        </div>
+      </div>
+    </form>
+  </script>
+
+  <!-- 微信粉丝详情 -->
+  <script type="text/html" id="fanTpl">
+    <div style="padding: 16px 20px;" id="ulFanBox"></div>
+  </script>
+
+  <!-- 关联粉丝弹窗 -->
+  <script type="text/html" id="bindFanTpl">
+    <div style="padding: 16px 20px;">
+      <p style="margin: 0 0 10px; font-size: 13px; color: #606266;">为用户 <strong id="ulBindUserName"></strong> 关联微信粉丝</p>
+      <input type="text" id="ulFanKeyword" placeholder="搜索粉丝昵称 / OpenID / UnionID" autocomplete="off" class="layui-input">
+      <div id="ulFanResults" style="margin-top: 12px; max-height: 300px; overflow-y: auto;"></div>
+    </div>
   </script>
 
   <script src="/static/libs/layui/js/layui.js"></script>
@@ -193,218 +332,346 @@
       const $ = layui.$;
       const { request } = RskyCMSAdmin;
 
-      /**
-       * 当前操作模式标记
-       * 'add' 表示新增用户模式，'edit' 表示编辑用户模式
-       * 用于区分表单提交时调用不同的API接口
-       */
-      let currentMode = 'add';
+      let tableIns = null;
+      let showWechat = false;      /* 是否显示「关联/查看微信」按钮 */
+      let currentUser = null;
+      let currentFan = null;
+      let viewIndex = null, fanIndex = null, bindIndex = null, pwdIndex = null, addIndex = null;
+      let editing = false;
+      let editBackup = {};
+      let fanSearchTimer = null;
 
-      /**
-       * 渲染用户数据表格
-       * API接口：GET /user/list
-       * 请求参数：page（页码）、pageSize（每页条数）、keyword（搜索关键字）、status（状态筛选）
-       * 返回数据结构：{ code, data: { total, list } }
-       */
-      const tableIns = table.render({
-        elem: '#userTable',
-        url: RskyCMSAdmin.config.apiBaseURL + '/user/list',
-        headers: {
-          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
-        },
-        toolbar: '#toolbarTpl',
-        defaultToolbar: ['filter', 'exports', 'print'],
-        page: true,
-        limit: 10,
-        limits: [10, 20, 50, 100],
-        /* 解析后端返回数据，适配 layui table 所需格式 */
-        parseData: function(res) {
-          return {
-            code: (res.code === 200 || res.code === 0) ? 0 : -1,
-            msg: res.message || '',
-            count: res.data?.total || 0,
-            data: res.data?.list || []
-          };
-        },
-        cols: [[
-          { type: 'checkbox', fixed: 'left' },
-          { field: 'id', title: 'ID', width: 80, sort: true },
-          { field: 'username', title: '用户名', width: 140 },
-          { field: 'email', title: '邮箱', minWidth: 180 },
-          { field: 'mobile', title: '手机号', width: 140 },
-          { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
-          { field: 'created_at', title: '创建时间', width: 180 },
-          { title: '操作', width: 220, fixed: 'right', toolbar: '#operateTpl' }
-        ]]
-      });
+      function esc(v) {
+        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
 
-      /**
-       * 搜索表单提交事件
-       * 将搜索条件（keyword、status）作为参数传递给表格重新加载
-       */
-      let searchParams = {};
-      form.on('submit(searchSubmit)', function(data) {
-        searchParams = data.field;
-        tableIns.reload({
-          page: { curr: 1 },
-          where: searchParams
+      /* 是否显示微信相关按钮：模块已安装 且 微信服务已启用（与 /admin/ 的 useWechatPlugin 判定一致） */
+      function checkWechatPlugin() {
+        return request.get('/module/list').then(function(res) {
+          const raw = res.data || {};
+          const list = Array.isArray(raw) ? raw : (raw.list || []);
+          const installed = list.some(function(m) { return m.code === 'wechat'; });
+          if (!installed) return false;
+          return request.get('/wechat/config').then(function(r2) {
+            return !!(r2.data && r2.data.wechat_service_enabled);
+          }).catch(function() { return false; });
+        }).catch(function() {
+          return request.get('/wechat/config').then(function(r2) { return !!(r2.data && r2.data.wechat_service_enabled); }).catch(function() { return false; });
         });
+      }
+
+      function renderTable() {
+        tableIns = table.render({
+          elem: '#userTable',
+          url: RskyCMSAdmin.config.apiBaseURL + '/user/list',
+          headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+          toolbar: '#toolbarTpl',
+          defaultToolbar: ['filter', 'print'],
+          page: true,
+          limit: 10,
+          limits: [10, 20, 50],
+          parseData: function(res) {
+            return {
+              code: (res.code === 200 || res.code === 0) ? 0 : -1,
+              msg: res.message || '',
+              count: res.data?.total || 0,
+              data: (res.data?.list || []).map(function(row) {
+                row._showWechat = showWechat;
+                row._hasFan = !!row.wechat_fan || !!row.wechat_user_id;
+                return row;
+              })
+            };
+          },
+          cols: [[
+            { field: 'id', title: 'ID', width: 80, align: 'center' },
+            { field: 'username', title: '用户名', minWidth: 120 },
+            { field: 'nickname', title: '昵称', minWidth: 100 },
+            { field: 'email', title: '邮箱', minWidth: 160 },
+            { field: 'mobile', title: '手机号', width: 130 },
+            { title: '状态', width: 80, align: 'center', templet: '#statusTpl' },
+            { field: 'create_time', title: '创建时间', minWidth: 170 },
+            { title: '操作', width: 320, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
+          ]]
+        });
+      }
+
+      form.on('submit(searchSubmit)', function(data) {
+        tableIns.reload({ page: { curr: 1 }, where: data.field });
         return false;
       });
 
-      /**
-       * 工具栏事件监听
-       * 支持操作：新增用户
-       */
       table.on('toolbar(userTable)', function(obj) {
-        if (obj.event === 'add') {
-          currentMode = 'add';
-          openAddForm('新增用户');
-        }
+        if (obj.event === 'add') openAdd();
       });
 
-      /**
-       * 表格行操作事件监听
-       * 支持操作：编辑、重置密码、删除
-       */
       table.on('tool(userTable)', function(obj) {
         const data = obj.data;
-        if (obj.event === 'edit') {
-          currentMode = 'edit';
-          /**
-           * 编辑用户：先通过详情接口获取完整数据
-           * API接口：GET /user/detail/:id
-           * 路径参数：id（用户ID）
-           * 返回数据结构：{ code, data: { id, username, email, mobile, status, ... } }
-           */
-          request.get('/user/detail/' + data.id).then(function(res) {
-            openEditForm('编辑用户', res.data);
-          }).catch(function(err) {
-            layer.msg(err.message || '获取详情失败', { icon: 2 });
-          });
-        } else if (obj.event === 'resetPwd') {
-          /**
-           * 重置密码：弹出确认框，确认后调用重置密码接口
-           * API接口：POST /user/resetPassword/:id
-           * 路径参数：id（用户ID）
-           * 业务说明：重置后密码将恢复为系统默认密码
-           */
-          layer.confirm('确定要重置用户「' + data.username + '」的密码吗？重置后将恢复为默认密码。', { icon: 3, title: '重置密码' }, function(index) {
-            request.post('/user/resetPassword/' + data.id).then(function(res) {
-              layer.msg('密码重置成功', { icon: 1 });
-            }).catch(function(err) {
-              layer.msg(err.message || '密码重置失败', { icon: 2 });
-            });
-            layer.close(index);
-          });
+        if (obj.event === 'view') {
+          openView(data);
+        } else if (obj.event === 'changePwd') {
+          openPwd(data);
         } else if (obj.event === 'del') {
-          layer.confirm('确定要删除用户「' + data.username + '」吗？删除后不可恢复。', { icon: 3, title: '提示' }, function(index) {
-            /**
-             * 删除用户
-             * API接口：POST /user/delete/:id
-             * 路径参数：id（用户ID）
-             */
-            request.post('/user/delete/' + data.id).then(function(res) {
+          layer.confirm('确定要删除吗？', { icon: 3, title: '提示' }, function(index) {
+            request.post('/user/delete/' + data.id).then(function() {
               layer.msg('删除成功', { icon: 1 });
-              obj.del();
-            }).catch(function(err) {
-              layer.msg(err.message || '删除失败', { icon: 2 });
-            });
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '删除失败', { icon: 2 }); });
             layer.close(index);
           });
+        } else if (obj.event === 'wechat') {
+          openWechat(data);
         }
       });
 
-      /**
-       * 当前弹窗索引，用于关闭弹窗
-       */
-      let formIndex = null;
-
-      /**
-       * 打开新增用户表单弹窗
-       * 新增表单包含密码字段
-       * @param {string} title - 弹窗标题
-       */
-      function openAddForm(title) {
-        formIndex = layer.open({
-          type: 1,
-          title: title,
-          content: $('#addFormTpl').html(),
-          area: ['550px', '480px'],
-          success: function(layero, index) {
-            /* 渲染表单组件 */
-            form.render(null, 'userForm');
+      /* ---------- 新增用户 ---------- */
+      function openAdd() {
+        addIndex = layer.open({
+          type: 1, title: '新增用户', area: ['500px', '480px'],
+          content: $('#addTpl').html(),
+          success: function() {
+            form.val('addForm', { status: '1' });
+            form.render(null, 'addForm');
           }
         });
       }
-
-      /**
-       * 打开编辑用户表单弹窗
-       * 编辑表单不包含密码字段，用户名不可修改
-       * @param {string} title - 弹窗标题
-       * @param {object} data - 用户详情数据
-       */
-      function openEditForm(title, data) {
-        formIndex = layer.open({
-          type: 1,
-          title: title,
-          content: $('#editFormTpl').html(),
-          area: ['550px', '420px'],
-          success: function(layero, index) {
-            /* 渲染表单组件 */
-            form.render(null, 'userForm');
-
-            /* 回填表单数据 */
-            if (data) {
-              form.val('userForm', {
-                id: data.id,
-                username: data.username,
-                email: data.email || '',
-                mobile: data.mobile || '',
-                status: data.status === 1 ? true : false
-              });
-            }
-          }
-        });
-      }
-
-      /**
-       * 表单提交事件
-       * 根据 currentMode 判断是新增还是编辑操作
-       * 新增 API：POST /user/add
-       *   提交字段：username, password, email, mobile, status
-       * 编辑 API：POST /user/edit/:id
-       *   提交字段：email, mobile, status（不含密码和用户名）
-       */
-      form.on('submit(formSubmit)', function(data) {
-        const field = data.field;
-        /* switch 组件：on 转为 1，否则为 0 */
-        field.status = field.status === 'on' ? 1 : 0;
-
-        if (currentMode === 'add') {
-          /* 新增模式：调用新增接口，包含密码字段 */
-          request.post('/user/add', field).then(function(res) {
-            layer.msg('新增成功', { icon: 1 });
-            layer.close(formIndex);
-            tableIns.reload();
-          }).catch(function(err) {
-            layer.msg(err.message || '新增失败', { icon: 2 });
-          });
-        } else {
-          /* 编辑模式：调用编辑接口，不含密码字段 */
-          const id = field.id;
-          delete field.id;
-          /* 编辑时移除用户名字段，用户名不可修改 */
-          delete field.username;
-          request.post('/user/edit/' + id, field).then(function(res) {
-            layer.msg('编辑成功', { icon: 1 });
-            layer.close(formIndex);
-            tableIns.reload();
-          }).catch(function(err) {
-            layer.msg(err.message || '编辑失败', { icon: 2 });
-          });
-        }
+      form.on('submit(addSubmit)', function(data) {
+        const f = Object.assign({}, data.field);
+        f.status = parseInt(f.status, 10) || 0;
+        request.post('/user/add', f).then(function() {
+          layer.msg('添加成功', { icon: 1 });
+          layer.close(addIndex);
+          tableIns.reload();
+        }).catch(function(err) { layer.msg(err.message || '添加失败', { icon: 2 }); });
         return false;
+      });
+
+      /* ---------- 查看/编辑用户 ---------- */
+      function openView(row) {
+        editing = false;
+        request.get('/user/detail/' + row.id).then(function(res) {
+          const d = res.data || {};
+          currentUser = d;
+          viewIndex = layer.open({
+            type: 1, title: '用户详情', area: ['720px', '700px'],
+            content: $('#viewTpl').html(),
+            success: function() {
+              form.val('viewForm', {
+                id: d.id,
+                username: d.username || '',
+                nickname: d.nickname || '',
+                realname: d.realname || '',
+                email: d.email || '',
+                mobile: d.mobile || '',
+                phone: d.phone || '',
+                tel: d.tel || '',
+                gender: String(d.gender == null ? (d.sex == null ? 0 : d.sex) : d.gender),
+                birthyear: d.birthyear || '',
+                birthmonth: d.birthmonth || '',
+                birthday: d.birthday || '',
+                idcard: d.idcard || '',
+                studentid: d.studentid || '',
+                grade: d.grade || '',
+                address: d.address || '',
+                zipcode: d.zipcode || '',
+                nationality: d.nationality || '',
+                resideprovince: d.resideprovince || '',
+                residecity: d.residecity || '',
+                residedist: d.residedist || '',
+                status: Number(d.status == null ? 1 : d.status) === 1,
+                create_time: d.create_time || '-',
+                update_time: d.update_time || '-'
+              });
+              form.render(null, 'viewForm');
+              setReadonly(true);
+              $('#ulEditBtn').show(); $('#ulSaveBtn, #ulCancelBtn').hide();
+            }
+          });
+        }).catch(function(err) { layer.msg(err.message || '加载用户详情失败', { icon: 2 }); });
+      }
+
+      function setReadonly(ro) {
+        const $f = $('form[lay-filter="viewForm"]');
+        $f.find('input, textarea').each(function() {
+          if ($(this).attr('name') === 'create_time' || $(this).attr('name') === 'update_time' || $(this).attr('name') === 'username') return;
+          $(this).prop('disabled', ro);
+        });
+        $f.find('select').prop('disabled', ro);
+        form.render(null, 'viewForm');
+      }
+
+      function collectViewForm() {
+        const out = {};
+        $('form[lay-filter="viewForm"]').find('input[name], select[name]').each(function() {
+          const $el = $(this);
+          const name = $el.attr('name');
+          if (!name) return;
+          if ($el.attr('type') === 'checkbox') out[name] = $el.is(':checked') ? 1 : 0;
+          else out[name] = $el.val();
+        });
+        return out;
+      }
+
+      $(document).on('click', '#ulEditBtn', function() {
+        editing = true;
+        editBackup = collectViewForm();
+        setReadonly(false);
+        $(this).hide(); $('#ulSaveBtn, #ulCancelBtn').show();
+      });
+      $(document).on('click', '#ulCancelBtn', function() {
+        editing = false;
+        form.val('viewForm', editBackup);
+        setReadonly(true);
+        $('#ulEditBtn').show(); $('#ulSaveBtn, #ulCancelBtn').hide();
+      });
+      $(document).on('click', '#ulSaveBtn', function() {
+        const f = collectViewForm();
+        const payload = Object.assign({}, f);
+        payload.id = parseInt(f.id, 10);
+        payload.status = Number(f.status) ? 1 : 0;
+        payload.gender = parseInt(f.gender, 10) || 0;
+        request.post('/user/edit/' + payload.id, payload).then(function() {
+          layer.msg('保存成功', { icon: 1 });
+          editing = false;
+          setReadonly(true);
+          $('#ulEditBtn').show(); $('#ulSaveBtn, #ulCancelBtn').hide();
+          tableIns.reload();
+        }).catch(function(err) { layer.msg(err.message || '保存失败', { icon: 2 }); });
+      });
+
+      /* ---------- 改密 ---------- */
+      function openPwd(row) {
+        currentUser = row;
+        pwdIndex = layer.open({
+          type: 1, title: '修改会员密码', area: ['450px', '320px'],
+          content: $('#pwdTpl').html(),
+          success: function() {
+            $('#ulPwdUser').text((row.username || '') + ' (' + (row.nickname || '-') + ')');
+            form.render(null, 'pwdForm');
+          }
+        });
+      }
+      form.verify({
+        pwdLen: function(value) { if (value && value.length < 6) return '密码长度不能少于6位'; },
+        confirmPwd: function(value) { if (value !== $('input[name="new_password"]').val()) return '两次输入的密码不一致'; }
+      });
+      form.on('submit(pwdSubmit)', function(data) {
+        request.post('/user/changePassword/' + currentUser.id, { new_password: data.field.new_password }).then(function() {
+          layer.msg('密码修改成功', { icon: 1 });
+          layer.close(pwdIndex);
+        }).catch(function(err) { layer.msg(err.message || '修改失败', { icon: 2 }); });
+        return false;
+      });
+
+      /* ---------- 微信粉丝 ---------- */
+      function loadUserWechatFan(userId) {
+        return request.get('/user/' + userId + '/wechat-fan').then(function(res) {
+          currentFan = (res.data && res.data.bound) ? (res.data.wechat_user || null) : null;
+          return currentFan;
+        }).catch(function() { currentFan = null; return null; });
+      }
+
+      function openWechat(row) {
+        currentUser = row;
+        loadUserWechatFan(row.id).then(function(fan) {
+          if (fan) showFanDialog(fan);
+          else openBindFanDialog();
+        });
+      }
+
+      function showFanDialog(fan) {
+        const html = '<div class="ul-fan-header">'
+          + (fan.headimgurl ? '<img src="' + esc(fan.headimgurl) + '" referrerpolicy="no-referrer">' : '<div class="ul-fan-noimg">' + esc((fan.nickname || '?').charAt(0)) + '</div>')
+          + '<div><h3 style="margin:0 0 6px;">' + esc(fan.nickname || '-') + '</h3>'
+          + '<span class="layui-badge ' + (Number(fan.status) === 1 ? 'layui-bg-green' : 'layui-bg-gray') + '">' + esc(fan.status_text || '') + '</span></div></div>'
+          + '<hr style="border:none;border-top:1px solid #eef1f6;margin:10px 0;">'
+          + '<div class="ul-fan-row"><span class="lb">OpenID：</span><span class="openid" id="ulFanOpenid">' + esc(fan.openid) + '</span></div>'
+          + (fan.unionid ? '<div class="ul-fan-row"><span class="lb">UnionID：</span>' + esc(fan.unionid) + '</div>' : '')
+          + '<div class="ul-fan-row"><span class="lb">性别：</span>' + esc(fan.sex_text || '-') + '</div>'
+          + ((fan.province || fan.city) ? '<div class="ul-fan-row"><span class="lb">地区：</span>' + esc((fan.country || '') + ' ' + (fan.province || '') + ' ' + (fan.city || '')) + '</div>' : '')
+          + '<div class="ul-fan-row"><span class="lb">关注时间：</span>' + esc(fan.subscribe_time || '-') + '</div>';
+        fanIndex = layer.open({
+          type: 1, title: '微信粉丝信息', area: ['600px', '480px'],
+          content: '<div style="padding: 16px 20px;" id="ulFanBox">' + html + '</div>',
+          btn: ['关闭', '解除关联'],
+          yes: function(index) { layer.close(index); },
+          btn2: function(index) { unbindFan(index); return false; }
+        });
+      }
+      $(document).on('click', '#ulFanOpenid', function() { copyText($(this).text()); });
+
+      function unbindFan(index) {
+        if (!currentUser || !currentFan) return;
+        const userName = currentUser.nickname || currentUser.username;
+        layer.confirm('确定要解除用户 "' + userName + '" 与微信粉丝 "' + (currentFan.nickname || '') + '" 的关联吗？', { icon: 3, title: '确认解绑' }, function(i) {
+          request.post('/user/' + currentUser.id + '/unbind-fan').then(function(res) {
+            layer.msg((res && res.message) || '解绑成功', { icon: 1 });
+            layer.close(i); layer.close(index);
+            currentFan = null;
+            tableIns.reload();
+          }).catch(function(err) { layer.msg(err.message || '解绑失败', { icon: 2 }); });
+        });
+      }
+
+      function openBindFanDialog() {
+        if (fanIndex) layer.close(fanIndex);
+        fanIndex = null;
+        bindIndex = layer.open({
+          type: 1, title: '为用户关联微信粉丝', area: ['600px', '480px'],
+          content: $('#bindFanTpl').html(),
+          success: function() {
+            $('#ulBindUserName').text((currentUser && (currentUser.nickname || currentUser.username)) || '');
+            $('#ulFanResults').html('<div style="color:#909399;padding:10px 0;">输入关键词搜索微信粉丝</div>');
+          }
+        });
+      }
+
+      $(document).on('input', '#ulFanKeyword', function() {
+        const kw = $(this).val();
+        clearTimeout(fanSearchTimer);
+        fanSearchTimer = setTimeout(function() {
+          if (!kw) { $('#ulFanResults').html(''); return; }
+          request.get('/user/search-fans', { params: { keyword: kw, limit: 20 } }).then(function(res) {
+            const list = (res.data && res.data.list) || [];
+            if (!list.length) { $('#ulFanResults').html('<div style="color:#909399;padding:10px 0;">未找到匹配的微信粉丝</div>'); return; }
+            let html = '<table class="layui-table" style="margin:0;"><thead><tr><th style="width:50px;">ID</th><th>OpenID</th><th>昵称</th><th style="width:70px;">状态</th></tr></thead><tbody>';
+            list.forEach(function(u, i) {
+              html += '<tr class="ul-fan-item" data-index="' + i + '">'
+                + '<td>' + u.id + '</td><td>' + esc(u.openid) + '</td><td>' + esc(u.nickname || '-') + '</td>'
+                + '<td>' + (u.is_bound ? '<span class="layui-badge layui-bg-orange">已关联</span>' : '<span class="layui-badge layui-bg-green">可用</span>') + '</td></tr>';
+            });
+            html += '</tbody></table>';
+            $('#ulFanResults').html(html).data('fans', list);
+          }).catch(function(err) {
+            $('#ulFanResults').html('<div style="color:#f56c6c;padding:10px 0;">' + esc(err.message || '搜索失败') + '</div>');
+          });
+        }, 300);
+      });
+
+      $(document).on('click', '.ul-fan-item', function() {
+        const fans = $('#ulFanResults').data('fans') || [];
+        const fan = fans[parseInt($(this).attr('data-index'), 10)];
+        if (!fan || !currentUser) return;
+        const userName = currentUser.nickname || currentUser.username;
+        layer.confirm('确定要将用户 "' + userName + '" 关联到粉丝 "' + (fan.nickname || fan.openid) + '" 吗？', { icon: 3, title: '确认关联' }, function(i) {
+          request.post('/user/' + currentUser.id + '/bind-fan', { wechat_user_id: fan.id }).then(function(res) {
+            layer.msg((res && res.message) || '关联成功', { icon: 1 });
+            layer.close(i); layer.close(bindIndex);
+            tableIns.reload();
+            loadUserWechatFan(currentUser.id).then(function(f) { if (f) showFanDialog(f); });
+          }).catch(function(err) { layer.msg(err.message || '关联失败', { icon: 2 }); });
+        });
+      });
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function() { layer.msg('已复制到剪贴板', { icon: 1 }); }).catch(function() { layer.msg('复制失败，请手动选择复制', { icon: 0 }); });
+        } else { layer.msg('复制失败，请手动选择复制', { icon: 0 }); }
+      }
+
+      /* 先确认是否显示微信功能，再渲染表格 */
+      checkWechatPlugin().then(function(ok) {
+        showWechat = ok;
+        renderTable();
       });
     });
   </script>

@@ -27,6 +27,13 @@ class UserGroup extends Model
     protected $updateTime = 'update_time';
 
     /**
+     * 追加到 toArray() / JSON 输出的计算字段
+     * 前端列表（/admin/ 与 admin-layui）需要 level_text、price_format、
+     * duration_text、status_text、user_count 这几个展示字段
+     */
+    protected $append = ['level_text', 'price_format', 'duration_text', 'status_text', 'user_count'];
+
+    /**
      * 获取状态文本
      * 
      * @param mixed $value 字段值

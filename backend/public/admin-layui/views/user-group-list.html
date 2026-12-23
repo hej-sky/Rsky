@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -9,135 +9,146 @@
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
 </head>
 <body>
+  <!--
+    会员组管理页（对齐 /admin/ 的 UserGroupList.vue）
+    功能：
+      - 搜索：关键词（名称/描述）、状态
+      - 列表：ID / 会员组名称 / 等级 / 价格 / 有效期 / 描述 / 用户数 / 排序 / 状态
+      - 新增/编辑会员组：会员组名称、会员组描述、会员等级、价格(元)、有效期(天，0 表示永久)、状态、排序
+      - 批量删除、启用/禁用切换、删除
+    API接口：
+      - GET  /user-group/list（page、limit、keyword、status）
+      - POST /user-group/add | /edit/:id | /delete/:id | /batch-delete（ids）| /update-status/:id（status）
+  -->
   <div class="page-container">
-    <!-- 会员组管理页面：管理会员分组，支持增删改查、批量删除、状态切换 -->
-
-    <!-- 搜索区域 -->
     <div class="layui-card">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">会员组管理</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">管理会员组、等级和价格配置</span>
+      </div>
       <div class="layui-card-body">
         <form class="layui-form" lay-filter="searchForm">
-          <div class="layui-form-item">
+          <div class="layui-form-item" style="margin-bottom: 0;">
             <div class="layui-inline">
-              <label class="layui-form-label">关键词</label>
-              <div class="layui-input-inline" style="width: 200px;">
-                <input type="text" name="keyword" placeholder="会员组名称" autocomplete="off" class="layui-input">
+              <div class="layui-input-inline" style="width: 240px;">
+                <input type="text" name="keyword" placeholder="搜索会员组名称或描述" autocomplete="off" class="layui-input">
               </div>
             </div>
             <div class="layui-inline">
-              <label class="layui-form-label">状态</label>
-              <div class="layui-input-inline" style="width: 150px;">
+              <div class="layui-input-inline" style="width: 110px;">
                 <select name="status">
-                  <option value="">全部</option>
+                  <option value="">状态</option>
                   <option value="1">启用</option>
                   <option value="0">禁用</option>
                 </select>
               </div>
             </div>
             <div class="layui-inline">
-              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
-              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 搜索</button>
+              <button type="reset" class="layui-btn layui-btn-primary">重置</button>
             </div>
           </div>
         </form>
-      </div>
-    </div>
-
-    <!-- 数据表格区域 -->
-    <div class="layui-card" style="margin-top: 15px;">
-      <div class="layui-card-body">
         <table id="groupTable" lay-filter="groupTable"></table>
       </div>
     </div>
   </div>
 
-  <!-- 表格顶部工具栏模板 -->
+  <!-- 工具栏 -->
   <script type="text/html" id="toolbarTpl">
     <div class="layui-btn-container">
       <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增会员组</button>
-      <button class="layui-btn layui-btn-sm layui-btn-danger" lay-event="batchDel"><i class="layui-icon layui-icon-delete"></i> 批量删除</button>
+      <button class="layui-btn layui-btn-sm layui-btn-danger" lay-event="batchDelete">批量删除</button>
     </div>
   </script>
 
-  <!-- 状态列模板：1=启用(绿色), 0=禁用(灰色) -->
+  <!-- 等级列：按 level 分色（与 /admin/ 的 getLevelTagType 一致） -->
+  <script type="text/html" id="levelTpl">
+    {{# var lv = Number(d.level) || 0; var cls = 'layui-bg-gray'; if (lv >= 30) cls = 'layui-bg-orange'; else if (lv >= 20) cls = 'layui-bg-green'; else if (lv >= 10) cls = 'layui-bg-blue'; }}
+    <span class="layui-badge {{ cls }}">{{ d.level_text || ('等级' + lv) }}</span>
+  </script>
+
+  <!-- 有效期列 -->
+  <script type="text/html" id="durationTpl">
+    {{ d.duration_text || (Number(d.duration_days) > 0 ? d.duration_days + '天' : '永久') }}
+  </script>
+
+  <!-- 状态列 -->
   <script type="text/html" id="statusTpl">
-    {{# if(d.status === 1){ }}
-      <span class="layui-badge layui-bg-green">启用</span>
+    {{# if(Number(d.status) === 1){ }}
+      <span class="layui-badge layui-bg-green">{{ d.status_text || '启用' }}</span>
     {{# } else { }}
-      <span class="layui-badge layui-bg-gray">禁用</span>
+      <span class="layui-badge layui-bg-gray">{{ d.status_text || '禁用' }}</span>
     {{# } }}
   </script>
 
-  <!-- 操作列模板 -->
+  <!-- 操作列 -->
   <script type="text/html" id="operateTpl">
-    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
-    <button class="layui-btn layui-btn-xs layui-btn-warm" lay-event="toggleStatus">
-      {{# if(d.status === 1){ }}
-      <i class="layui-icon layui-icon-pause"></i> 禁用
-      {{# } else { }}
-      <i class="layui-icon layui-icon-play"></i> 启用
-      {{# } }}
-    </button>
-    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+    <button class="layui-btn layui-btn-xs" lay-event="edit">编辑</button>
+    {{# if(Number(d.status) === 1){ }}
+      <button class="layui-btn layui-btn-xs layui-btn-warm" lay-event="toggle">禁用</button>
+    {{# } else { }}
+      <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="toggle">启用</button>
+    {{# } }}
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
   </script>
 
-  <!-- 新增/编辑会员组弹窗表单模板 -->
+  <!-- 新增/编辑会员组表单 -->
   <script type="text/html" id="formTpl">
     <form class="layui-form" lay-filter="groupForm" style="padding: 20px;">
       <input type="hidden" name="id">
-      <!-- 会员组名称 -->
       <div class="layui-form-item">
-        <label class="layui-form-label">组名称<span style="color: red;">*</span></label>
+        <label class="layui-form-label">会员组名称</label>
         <div class="layui-input-block">
-          <input type="text" name="name" lay-verify="required" placeholder="如：VIP会员、普通会员" autocomplete="off" class="layui-input">
+          <input type="text" name="name" lay-verify="required" lay-reqtext="请输入会员组名称" placeholder="请输入会员组名称" autocomplete="off" class="layui-input">
         </div>
       </div>
-      <!-- 会员等级，数值越大等级越高 -->
-      <div class="layui-form-item">
-        <label class="layui-form-label">等级<span style="color: red;">*</span></label>
-        <div class="layui-input-block">
-          <input type="number" name="level" lay-verify="required" placeholder="数值越大等级越高" autocomplete="off" class="layui-input" style="max-width: 200px;">
-        </div>
-      </div>
-      <!-- 会员价格，单位元 -->
-      <div class="layui-form-item">
-        <label class="layui-form-label">价格(元)</label>
-        <div class="layui-input-block">
-          <input type="number" name="price" step="0.01" value="0" placeholder="会员组价格，0为免费" autocomplete="off" class="layui-input" style="max-width: 200px;">
-        </div>
-      </div>
-      <!-- 有效期天数，0为永久 -->
-      <div class="layui-form-item">
-        <label class="layui-form-label">有效期(天)</label>
-        <div class="layui-input-block">
-          <input type="number" name="duration_days" value="0" placeholder="0表示永久有效" autocomplete="off" class="layui-input" style="max-width: 200px;">
-          <div class="layui-form-mid layui-word-aux">0表示永久有效</div>
-        </div>
-      </div>
-      <!-- 会员组描述 -->
       <div class="layui-form-item layui-form-text">
-        <label class="layui-form-label">描述</label>
+        <label class="layui-form-label">会员组描述</label>
         <div class="layui-input-block">
-          <textarea name="description" placeholder="请输入会员组描述" class="layui-textarea"></textarea>
+          <textarea name="description" placeholder="请输入会员组描述" class="layui-textarea" style="min-height: 70px;"></textarea>
         </div>
       </div>
-      <!-- 排序值 -->
       <div class="layui-form-item">
-        <label class="layui-form-label">排序</label>
-        <div class="layui-input-block">
-          <input type="number" name="sort" value="0" placeholder="数字越小越靠前" autocomplete="off" class="layui-input" style="max-width: 200px;">
+        <div class="layui-inline" style="width: 31%;">
+          <label class="layui-form-label" style="width: 80px;">会员等级</label>
+          <div class="layui-input-inline" style="width: 140px;">
+            <input type="number" name="level" value="0" min="0" max="100" autocomplete="off" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-inline" style="width: 31%;">
+          <label class="layui-form-label" style="width: 80px;">价格(元)</label>
+          <div class="layui-input-inline" style="width: 140px;">
+            <input type="number" name="price" value="0" min="0" step="0.01" autocomplete="off" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-inline" style="width: 34%;">
+          <label class="layui-form-label" style="width: 90px;">有效期(天)</label>
+          <div class="layui-input-inline" style="width: 140px;">
+            <input type="number" name="duration_days" value="0" min="0" autocomplete="off" class="layui-input">
+            <div class="layui-word-aux" style="margin-top: 2px;">0表示永久</div>
+          </div>
         </div>
       </div>
-      <!-- 状态开关 -->
       <div class="layui-form-item">
-        <label class="layui-form-label">状态</label>
-        <div class="layui-input-block">
-          <input type="checkbox" name="status" lay-skin="switch" lay-text="启用|禁用" value="1" checked>
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">状态</label>
+          <div class="layui-input-inline" style="width: 200px;">
+            <input type="radio" name="status" value="1" title="启用" checked>
+            <input type="radio" name="status" value="0" title="禁用">
+          </div>
+        </div>
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">排序</label>
+          <div class="layui-input-inline" style="width: 160px;">
+            <input type="number" name="sort" value="0" min="0" max="999" autocomplete="off" class="layui-input">
+          </div>
         </div>
       </div>
       <div class="layui-form-item">
         <div class="layui-input-block">
           <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
-          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+          <button type="button" class="layui-btn layui-btn-primary" onclick="layui.layer.closeAll()">取消</button>
         </div>
       </div>
     </form>
@@ -155,23 +166,17 @@
       const $ = layui.$;
       const { request } = RskyCMSAdmin;
 
-      /**
-       * 渲染会员组数据表格
-       * API: GET /user-group/list
-       * 参数: page, pageSize, keyword, status
-       */
+      let formIndex = null;
+
       const tableIns = table.render({
         elem: '#groupTable',
         url: RskyCMSAdmin.config.apiBaseURL + '/user-group/list',
-        headers: {
-          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
-        },
+        headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
         toolbar: '#toolbarTpl',
-        defaultToolbar: ['filter', 'exports', 'print'],
+        defaultToolbar: ['filter', 'print'],
         page: true,
         limit: 10,
-        limits: [10, 20, 50, 100],
-        /* 解析后端返回数据，适配layui表格格式 */
+        limits: [10, 20, 50],
         parseData: function(res) {
           return {
             code: (res.code === 200 || res.code === 0) ? 0 : -1,
@@ -182,160 +187,114 @@
         },
         cols: [[
           { type: 'checkbox', fixed: 'left' },
-          { field: 'id', title: 'ID', width: 80, sort: true },
-          { field: 'name', title: '组名称', minWidth: 120 },
-          { field: 'level', title: '等级', width: 80, sort: true },
-          { field: 'price', title: '价格(元)', width: 100 },
-          { field: 'duration_days', title: '有效期(天)', width: 110 },
-          { field: 'description', title: '描述', minWidth: 150 },
-          { field: 'user_count', title: '会员数', width: 90 },
-          { field: 'sort', title: '排序', width: 80, sort: true },
-          { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
-          { title: '操作', width: 220, fixed: 'right', toolbar: '#operateTpl' }
+          { field: 'id', title: 'ID', width: 70, align: 'center' },
+          { field: 'name', title: '会员组名称', minWidth: 150 },
+          { title: '等级', width: 100, align: 'center', templet: '#levelTpl' },
+          { field: 'price_format', title: '价格', width: 100, align: 'center' },
+          { title: '有效期', width: 120, align: 'center', templet: '#durationTpl' },
+          { field: 'description', title: '描述', minWidth: 200 },
+          { field: 'user_count', title: '用户数', width: 90, align: 'center' },
+          { field: 'sort', title: '排序', width: 80, align: 'center' },
+          { title: '状态', width: 90, align: 'center', templet: '#statusTpl' },
+          { title: '操作', width: 200, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
         ]]
       });
 
-      /* 搜索表单提交，重载表格到第一页 */
-      let searchParams = {};
       form.on('submit(searchSubmit)', function(data) {
-        searchParams = data.field;
-        tableIns.reload({
-          page: { curr: 1 },
-          where: searchParams
-        });
+        tableIns.reload({ page: { curr: 1 }, where: data.field });
         return false;
       });
 
-      /* 工具栏事件：新增会员组、批量删除 */
+      function checkedIds() {
+        return table.checkStatus('groupTable').data.map(function(r) { return r.id; });
+      }
+
       table.on('toolbar(groupTable)', function(obj) {
         if (obj.event === 'add') {
           openForm('新增会员组');
-        } else if (obj.event === 'batchDel') {
-          // 获取选中的行数据
-          const checkStatus = table.checkStatus('groupTable');
-          const data = checkStatus.data;
-          if (data.length === 0) {
-            layer.msg('请选择要删除的会员组', { icon: 0 });
-            return;
-          }
-          layer.confirm('确定要删除选中的 ' + data.length + ' 个会员组吗？删除后不可恢复！', { icon: 3, title: '批量删除确认' }, function(index) {
-            // 收集选中的ID数组
-            const ids = data.map(function(item) { return item.id; });
-            // API: POST /user-group/batch-delete
+        } else if (obj.event === 'batchDelete') {
+          const ids = checkedIds();
+          if (!ids.length) { layer.msg('请先选择要删除的会员组', { icon: 0 }); return; }
+          layer.confirm('确定要删除选中的 ' + ids.length + ' 个会员组吗？', { icon: 3, title: '提示' }, function(index) {
             request.post('/user-group/batch-delete', { ids: ids }).then(function(res) {
-              layer.msg('批量删除成功', { icon: 1 });
+              layer.msg((res && res.message) || '批量删除成功', { icon: 1 });
               tableIns.reload();
-            }).catch(function(err) {
-              layer.msg(err.message || '批量删除失败', { icon: 2 });
-            });
+            }).catch(function(err) { layer.msg(err.message || '批量删除失败', { icon: 2 }); });
             layer.close(index);
           });
         }
       });
 
-      /* 行操作事件处理 */
       table.on('tool(groupTable)', function(obj) {
         const data = obj.data;
-
-        switch (obj.event) {
-          case 'edit':
-            openForm('编辑会员组', data);
-            break;
-
-          case 'toggleStatus':
-            /**
-             * 切换会员组启用/禁用状态
-             * API: POST /user-group/update-status/:id
-             */
-            var statusText = data.status === 1 ? '禁用' : '启用';
-            layer.confirm('确定要' + statusText + '会员组【' + data.name + '】吗？', { icon: 3, title: '确认操作' }, function(index) {
-              request.post('/user-group/update-status/' + data.id).then(function(res) {
-                layer.msg(statusText + '成功', { icon: 1 });
-                tableIns.reload();
-              }).catch(function(err) {
-                layer.msg(err.message || '操作失败', { icon: 2 });
-              });
-              layer.close(index);
-            });
-            break;
-
-          case 'del':
-            /**
-             * 删除会员组
-             * API: POST /user-group/delete/:id
-             */
-            layer.confirm('确定要删除会员组【' + data.name + '】吗？删除后不可恢复！', { icon: 3, title: '确认删除' }, function(index) {
-              request.post('/user-group/delete/' + data.id).then(function(res) {
-                layer.msg('删除成功', { icon: 1 });
-                obj.del();
-              }).catch(function(err) {
-                layer.msg(err.message || '删除失败', { icon: 2 });
-              });
-              layer.close(index);
-            });
-            break;
+        if (obj.event === 'edit') {
+          openForm('编辑会员组', data);
+        } else if (obj.event === 'toggle') {
+          const newStatus = Number(data.status) === 1 ? 0 : 1;
+          const actionText = newStatus === 1 ? '启用' : '禁用';
+          layer.confirm('确定要' + actionText + '该会员组吗？', { icon: 3, title: '提示' }, function(index) {
+            request.post('/user-group/update-status/' + data.id, { status: newStatus }).then(function() {
+              layer.msg(actionText + '成功', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '操作失败', { icon: 2 }); });
+            layer.close(index);
+          });
+        } else if (obj.event === 'del') {
+          layer.confirm('确定要删除该会员组吗？删除后无法恢复。', { icon: 3, title: '提示' }, function(index) {
+            request.post('/user-group/delete/' + data.id).then(function() {
+              layer.msg('删除成功', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '删除失败', { icon: 2 }); });
+            layer.close(index);
+          });
         }
       });
 
-      /** 弹窗索引，用于关闭弹窗 */
-      let formIndex = null;
-
-      /**
-       * 打开新增/编辑会员组弹窗
-       * @param {string} title - 弹窗标题
-       * @param {object} data - 编辑时传入的行数据，新增时为空
-       */
       function openForm(title, data) {
         formIndex = layer.open({
           type: 1,
           title: title,
           content: $('#formTpl').html(),
-          area: ['650px', '550px'],
-          success: function(layero, index) {
-            form.render(null, 'groupForm');
-            // 编辑模式：填充表单数据
+          area: ['700px', '560px'],
+          success: function() {
             if (data) {
               form.val('groupForm', {
                 id: data.id,
-                name: data.name,
-                level: data.level,
-                price: data.price,
-                duration_days: data.duration_days,
-                description: data.description,
-                sort: data.sort,
-                status: data.status === 1 ? true : false
+                name: data.name || '',
+                description: data.description || '',
+                level: data.level == null ? 0 : data.level,
+                price: data.price == null ? 0 : data.price,
+                duration_days: data.duration_days == null ? 0 : data.duration_days,
+                status: String(data.status == null ? 1 : data.status),
+                sort: data.sort == null ? 0 : data.sort
               });
+            } else {
+              form.val('groupForm', { level: 0, price: 0, duration_days: 0, status: '1', sort: 0 });
             }
+            form.render(null, 'groupForm');
           }
         });
       }
 
-      /**
-       * 表单提交处理
-       * 新增: POST /user-group/add
-       * 编辑: POST /user-group/edit/:id
-       */
       form.on('submit(formSubmit)', function(data) {
-        const field = data.field;
-        // 处理状态开关：layui switch未选中时不提交字段
-        field.status = field.status === 'on' ? 1 : 0;
-        // 处理数字字段
-        field.level = Number(field.level) || 0;
-        field.price = Number(field.price) || 0;
-        field.duration_days = Number(field.duration_days) || 0;
-        field.sort = Number(field.sort) || 0;
-
-        const isEdit = !!field.id;
-        const apiUrl = isEdit ? '/user-group/edit/' + field.id : '/user-group/add';
-
-        request.post(apiUrl, field).then(function(res) {
-          layer.msg(isEdit ? '编辑成功' : '新增成功', { icon: 1 });
+        const f = Object.assign({}, data.field);
+        const payload = {
+          id: f.id || undefined,
+          name: f.name,
+          description: f.description || '',
+          level: parseInt(f.level, 10) || 0,
+          price: parseFloat(f.price) || 0,
+          duration_days: parseInt(f.duration_days, 10) || 0,
+          status: parseInt(f.status, 10) || 0,
+          sort: parseInt(f.sort, 10) || 0
+        };
+        if (!payload.id) delete payload.id;
+        const url = payload.id ? '/user-group/edit/' + payload.id : '/user-group/add';
+        request.post(url, payload).then(function() {
+          layer.msg('操作成功', { icon: 1 });
           layer.close(formIndex);
           tableIns.reload();
-        }).catch(function(err) {
-          layer.msg(err.message || '操作失败', { icon: 2 });
-        });
-
+        }).catch(function(err) { layer.msg(err.message || '保存失败', { icon: 2 }); });
         return false;
       });
     });
