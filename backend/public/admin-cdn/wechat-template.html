@@ -6,6 +6,9 @@
   <title>微信模板消息 - RskyCMS Admin</title>
   <link rel="stylesheet" href="/static/libs/element-plus/index.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="js/admin-port/admin.css">
+  <link rel="stylesheet" href="js/admin-port/style.css">
+  <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.classList.add("admin-dark");}catch(e){}</script>
 </head>
 <body>
   <!-- 首屏加载骨架：布局挂载后由 layout.js 移除 -->
@@ -15,7 +18,7 @@
     <div style="font-size:13px;color:#8a93a6;">加载中…</div>
   </div>
   <script>window.addEventListener('load',function(){setTimeout(function(){var s=document.getElementById('boot-splash');if(s){s.style.opacity='0';setTimeout(function(){s.remove()},180);}},3500);});</script>
-  
+
   <div id="app">
     <div id="layout-container"></div>
   </div>
@@ -27,294 +30,17 @@
   <script src="js/store.js"></script>
   <script src="js/request.js"></script>
   <script src="js/layout.js"></script>
-  <script>
-    const { createApp, ref, reactive, onMounted } = Vue;
-    const { ElMessage, ElMessageBox } = ElementPlus;
-    const { store, request } = RskyCMSAdmin;
-
-    function initPage(contentContainer) {
-      createApp({
-        template: `
-          <div class="page-container">
-            <el-card>
-              <el-tabs v-model="activeTab">
-                <el-tab-pane label="模板列表" name="list">
-                  <div style="margin-bottom: 12px;">
-                    <el-button type="primary" @click="handleAddTemplate"><el-icon><Plus /></el-icon> 添加模板</el-button>
-                    <el-button @click="loadTemplates"><el-icon><Refresh /></el-icon> 刷新列表</el-button>
-                  </div>
-                  <el-table :data="templateData" v-loading="templateLoading" border stripe>
-                    <el-table-column prop="id" label="ID" width="80" align="center" />
-                    <el-table-column prop="template_id" label="模板ID" min-width="190" show-overflow-tooltip />
-                    <el-table-column prop="title" label="标题" min-width="150" show-overflow-tooltip />
-                    <el-table-column prop="status" label="状态" width="90" align="center">
-                      <template #default="{ row }">
-                        <el-tag :type="row.status === 1 ? 'success' : 'info'" effect="dark" round>{{ row.status === 1 ? '启用' : '禁用' }}</el-tag>
-                      </template>
-                    </el-table-column>
-                    <el-table-column prop="create_time" label="创建时间" width="170" />
-                    <el-table-column label="操作" width="160" align="center" fixed="right">
-                      <template #default="{ row }">
-                        <el-button type="primary" size="small" link @click="handleEditTemplate(row)">编辑</el-button>
-                        <el-button type="success" size="small" link @click="handleUseTemplate(row)">使用</el-button>
-                        <el-button type="danger" size="small" link @click="handleDeleteTemplate(row)">删除</el-button>
-                      </template>
-                    </el-table-column>
-                  </el-table>
-                  <div class="pagination-container">
-                    <el-pagination v-model:current-page="templateQuery.page" v-model:page-size="templateQuery.limit"
-                      :page-sizes="[10, 20, 50]" :total="templateTotal"
-                      layout="total, sizes, prev, pager, next, jumper"
-                      @current-change="loadTemplates" @size-change="loadTemplates" />
-                  </div>
-                </el-tab-pane>
-
-                <el-tab-pane label="发送记录" name="log">
-                  <el-form :inline="true" :model="logQueryForm" style="margin-bottom: 10px;">
-                    <el-form-item>
-                      <el-input v-model="logQueryForm.openid" placeholder="搜索OpenID" clearable style="width: 180px" />
-                    </el-form-item>
-                    <el-form-item>
-                      <el-input v-model="logQueryForm.template_id" placeholder="搜索模板ID" clearable style="width: 180px" />
-                    </el-form-item>
-                    <el-form-item>
-                      <el-button type="primary" @click="loadSendLog"><el-icon><Search /></el-icon> 搜索</el-button>
-                      <el-button @click="resetLogQuery"><el-icon><Refresh /></el-icon> 重置</el-button>
-                    </el-form-item>
-                  </el-form>
-                  <el-table :data="logData" v-loading="logLoading" border stripe>
-                    <el-table-column prop="id" label="ID" width="80" align="center" />
-                    <el-table-column prop="openid" label="OpenID" min-width="180" show-overflow-tooltip />
-                    <el-table-column prop="template_id" label="模板ID" min-width="180" show-overflow-tooltip />
-                    <el-table-column prop="url" label="跳转链接" min-width="180" show-overflow-tooltip />
-                    <el-table-column prop="status" label="状态" width="90" align="center">
-                      <template #default="{ row }">
-                        <el-tag :type="row.status === 1 ? 'success' : 'danger'" effect="dark" round>{{ row.status === 1 ? '成功' : '失败' }}</el-tag>
-                      </template>
-                    </el-table-column>
-                    <el-table-column prop="send_time" label="发送时间" width="170" />
-                  </el-table>
-                  <div class="pagination-container">
-                    <el-pagination v-model:current-page="logQueryForm.page" v-model:page-size="logQueryForm.limit"
-                      :page-sizes="[10, 20, 50]" :total="logTotal"
-                      layout="total, sizes, prev, pager, next, jumper"
-                      @current-change="loadSendLog" @size-change="loadSendLog" />
-                  </div>
-                </el-tab-pane>
-
-                <el-tab-pane label="发送模板" name="send">
-                  <el-form :model="sendForm" label-width="110px" style="max-width: 680px;">
-                    <el-form-item label="粉丝OpenID">
-                      <el-input v-model="sendForm.openid" placeholder="请输入粉丝openid" clearable />
-                    </el-form-item>
-                    <el-form-item label="模板ID">
-                      <el-select v-model="sendForm.template_id" placeholder="请选择模板" clearable filterable style="width: 100%">
-                        <el-option v-for="tpl in templateOptions" :key="tpl.id" :label="tpl.title + ' (' + tpl.template_id + ')'" :value="tpl.template_id" />
-                      </el-select>
-                    </el-form-item>
-                    <el-form-item label="模板数据">
-                      <el-input v-model="sendForm.data_json" type="textarea" :rows="6"
-                        placeholder='请输入JSON格式数据，如：{"keyword1":{"value":"测试"},"keyword2":{"value":"进行中"}}' />
-                      <div style="font-size: 12px; color: #909399;">JSON格式：每个字段的value为必填，color可选</div>
-                    </el-form-item>
-                    <el-form-item label="跳转链接">
-                      <el-input v-model="sendForm.url" placeholder="请输入跳转链接（可选）" clearable />
-                    </el-form-item>
-                    <el-form-item>
-                      <el-button type="primary" :loading="sendLoading" @click="handleSendTemplate"><el-icon><Promotion /></el-icon> 发送</el-button>
-                      <el-button @click="resetSendForm"><el-icon><Refresh /></el-icon> 重置</el-button>
-                    </el-form-item>
-                  </el-form>
-                </el-tab-pane>
-              </el-tabs>
-            </el-card>
-
-            <el-dialog v-model="templateDialogVisible" :title="templateDialogTitle" width="580px" destroy-on-close>
-              <el-form :model="templateForm" :rules="templateRules" ref="templateFormRef" label-width="100px">
-                <el-form-item label="模板ID" prop="template_id">
-                  <el-input v-model="templateForm.template_id" placeholder="请输入微信模板ID" />
-                </el-form-item>
-                <el-form-item label="标题" prop="title">
-                  <el-input v-model="templateForm.title" placeholder="请输入模板标题" />
-                </el-form-item>
-                <el-form-item label="内容" prop="content">
-                  <el-input v-model="templateForm.content" type="textarea" :rows="4" placeholder="请输入模板内容说明" />
-                </el-form-item>
-                <el-form-item label="示例" prop="example">
-                  <el-input v-model="templateForm.example" type="textarea" :rows="3" placeholder="请输入使用示例" />
-                </el-form-item>
-              </el-form>
-              <template #footer>
-                <el-button @click="templateDialogVisible = false">取消</el-button>
-                <el-button type="primary" @click="handleTemplateSubmit">确定</el-button>
-              </template>
-            </el-dialog>
-          </div>
-        `,
-        setup() {
-          const activeTab = ref('list');
-          const templateData = ref([]);
-          const templateTotal = ref(0);
-          const templateOptions = ref([]);
-          const templateLoading = ref(false);
-          const templateQuery = reactive({ page: 1, limit: 20 });
-          const logData = ref([]);
-          const logTotal = ref(0);
-          const logLoading = ref(false);
-          const logQueryForm = reactive({ page: 1, limit: 10, openid: '', template_id: '' });
-          const sendForm = reactive({ openid: '', template_id: '', data_json: '', url: '' });
-          const sendLoading = ref(false);
-          const templateDialogVisible = ref(false);
-          const templateDialogTitle = ref('添加模板');
-          const templateFormRef = ref(null);
-          const isEditTemplate = ref(false);
-          const editTemplateId = ref(null);
-          const templateForm = reactive({ template_id: '', title: '', content: '', example: '' });
-          const templateRules = {
-            template_id: [{ required: true, message: '请输入微信模板ID', trigger: 'blur' }],
-            title: [{ required: true, message: '请输入模板标题', trigger: 'blur' }]
-          };
-
-          const loadTemplates = async () => {
-            templateLoading.value = true;
-            try {
-              const res = await request.get('/wechat/template/list', { params: { ...templateQuery } });
-              if ((res.code === 200 || res.code === 0)) {
-                templateData.value = res.data?.list || res.data || [];
-                templateTotal.value = res.data?.total || templateData.value.length;
-                templateOptions.value = templateData.value;
-              }
-            } catch (e) {
-              ElMessage.error('加载模板列表失败');
-            } finally {
-              templateLoading.value = false;
-            }
-          };
-
-          const loadSendLog = async () => {
-            logLoading.value = true;
-            try {
-              const res = await request.get('/wechat/template/sendLog', { params: { ...logQueryForm } });
-              if ((res.code === 200 || res.code === 0)) {
-                logData.value = res.data?.list || res.data || [];
-                logTotal.value = res.data?.total || logData.value.length;
-              }
-            } catch (e) {
-              ElMessage.error('加载发送记录失败');
-            } finally {
-              logLoading.value = false;
-            }
-          };
-
-          const resetLogQuery = () => {
-            logQueryForm.page = 1;
-            logQueryForm.openid = '';
-            logQueryForm.template_id = '';
-            loadSendLog();
-          };
-
-          const handleAddTemplate = () => {
-            isEditTemplate.value = false;
-            templateDialogTitle.value = '添加模板';
-            Object.assign(templateForm, { template_id: '', title: '', content: '', example: '' });
-            templateDialogVisible.value = true;
-          };
-
-          const handleEditTemplate = (row) => {
-            isEditTemplate.value = true;
-            templateDialogTitle.value = '编辑模板';
-            editTemplateId.value = row.id;
-            Object.assign(templateForm, { template_id: row.template_id, title: row.title, content: row.content || '', example: row.example || '', status: row.status });
-            templateDialogVisible.value = true;
-          };
-
-          const handleTemplateSubmit = async () => {
-            if (!templateForm.template_id || !templateForm.title) {
-              ElMessage.warning('模板ID与标题为必填');
-              return;
-            }
-            try {
-              const res = isEditTemplate.value
-                ? await request.post('/wechat/template/edit', { id: editTemplateId.value, ...templateForm })
-                : await request.post('/wechat/template/add', { template_id: templateForm.template_id, title: templateForm.title, content: templateForm.content, example: templateForm.example });
-              if ((res.code === 200 || res.code === 0)) {
-                ElMessage.success(isEditTemplate.value ? '更新成功' : '添加成功');
-                templateDialogVisible.value = false;
-                loadTemplates();
-              } else {
-                ElMessage.error(res.message || '保存失败');
-              }
-            } catch (e) {
-              ElMessage.error((e && e.message) || '保存失败');
-            }
-          };
-
-          const handleDeleteTemplate = async (row) => {
-            try {
-              await ElMessageBox.confirm('确定要删除模板 "' + row.title + '" 吗？', '确认删除', { type: 'warning' });
-            } catch (e) { return; }
-            try {
-              const res = await request.post('/wechat/template/delete', { id: row.id });
-              if ((res.code === 200 || res.code === 0)) {
-                ElMessage.success('删除成功');
-                loadTemplates();
-              } else {
-                ElMessage.error(res.message || '删除失败');
-              }
-            } catch (e) {
-              ElMessage.error((e && e.message) || '删除失败');
-            }
-          };
-
-          const handleUseTemplate = (row) => {
-            activeTab.value = 'send';
-            sendForm.template_id = row.template_id;
-          };
-
-          const resetSendForm = () => {
-            Object.assign(sendForm, { openid: '', template_id: '', data_json: '', url: '' });
-          };
-
-          const handleSendTemplate = async () => {
-            if (!sendForm.openid || !sendForm.template_id || !sendForm.data_json) {
-              ElMessage.warning('OpenID、模板ID、模板数据为必填');
-              return;
-            }
-            let data;
-            try {
-              data = JSON.parse(sendForm.data_json);
-            } catch (e) {
-              ElMessage.error('模板数据必须是合法的 JSON');
-              return;
-            }
-            sendLoading.value = true;
-            try {
-              const payload = { openid: sendForm.openid, template_id: sendForm.template_id, data: data };
-              if (sendForm.url) payload.url = sendForm.url;
-              const res = await request.post('/wechat/template/send', payload);
-              if ((res.code === 200 || res.code === 0)) {
-                ElMessage.success('发送成功');
-                resetSendForm();
-              } else {
-                ElMessage.error(res.message || '发送失败');
-              }
-            } catch (e) {
-              ElMessage.error((e && e.message) || '发送失败');
-            } finally {
-              sendLoading.value = false;
-            }
-          };
-
-          onMounted(() => { loadTemplates(); loadSendLog(); });
-          return { activeTab, templateData, templateTotal, templateOptions, templateLoading, templateQuery, logData, logTotal, logLoading, logQueryForm, sendForm, sendLoading, templateDialogVisible, templateDialogTitle, templateFormRef, templateForm, templateRules, loadTemplates, loadSendLog, resetLogQuery, handleAddTemplate, handleEditTemplate, handleTemplateSubmit, handleDeleteTemplate, handleUseTemplate, resetSendForm, handleSendTemplate };
-        }
-      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
-    }
-
-    store.checkAuth();
-    store.fetchUserInfo();
-    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
-      initPage(contentContainer);
+  <script type="importmap">{"imports":{"vue":"./js/admin-port/shims/vue.js","element-plus":"./js/admin-port/shims/element-plus.js","@element-plus/icons-vue":"./js/admin-port/shims/icons.js","vue-router":"./js/admin-port/shims/vue-router.js"}}</script>
+  <!-- 页面组件由 admin/src/views 下的 Vue 页面编译而来（tool/admin-port/build.mjs），与 /admin/ 保持同一份模板/样式/功能 -->
+  <script type="module">
+    import View from './js/admin-port/views/WechatTemplate.js';
+    import { mountAdminView } from './js/admin-port/runtime.js';
+    RskyCMSAdmin.store.checkAuth();
+    RskyCMSAdmin.layout.injectLayout().then(function (ctx) {
+      /* 先拿到登录信息（含权限编码）再挂载，保证 v-permission 判断与 /admin/ 一致 */
+      RskyCMSAdmin.store.fetchUserInfo().catch(function () {}).then(function () {
+        mountAdminView(View, ctx.contentContainer);
+      });
     });
   </script>
 </body>

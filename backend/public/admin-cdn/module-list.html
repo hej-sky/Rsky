@@ -6,6 +6,9 @@
   <title>模块管理 - RskyCMS Admin</title>
   <link rel="stylesheet" href="/static/libs/element-plus/index.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="js/admin-port/admin.css">
+  <link rel="stylesheet" href="js/admin-port/style.css">
+  <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.classList.add("admin-dark");}catch(e){}</script>
 </head>
 <body>
   <!-- 首屏加载骨架：布局挂载后由 layout.js 移除 -->
@@ -15,7 +18,7 @@
     <div style="font-size:13px;color:#8a93a6;">加载中…</div>
   </div>
   <script>window.addEventListener('load',function(){setTimeout(function(){var s=document.getElementById('boot-splash');if(s){s.style.opacity='0';setTimeout(function(){s.remove()},180);}},3500);});</script>
-  
+
   <div id="app">
     <div id="layout-container"></div>
   </div>
@@ -27,144 +30,17 @@
   <script src="js/store.js"></script>
   <script src="js/request.js"></script>
   <script src="js/layout.js"></script>
-  <script>
-    const { createApp, ref, reactive, computed, onMounted } = Vue;
-    const { ElMessage, ElMessageBox } = ElementPlus;
-    const { store, request } = RskyCMSAdmin;
-
-    function initPage(contentContainer) {
-      createApp({
-        template: `
-          <div class="page-container">
-            <el-card>
-              <div class="search-bar">
-                <el-form :inline="true" :model="searchForm">
-                  <el-form-item label="模块名称">
-                    <el-input v-model="searchForm.name" placeholder="请输入模块名称" clearable />
-                  </el-form-item>
-                  <el-form-item>
-                    <el-button type="primary" @click="loadData">
-                      <el-icon><Search /></el-icon> 查询
-                    </el-button>
-                    <el-button type="success" @click="handleSync">
-                      <el-icon><Refresh /></el-icon> 同步模块
-                    </el-button>
-                  </el-form-item>
-                </el-form>
-              </div>
-              <el-table :data="filteredList" v-loading="loading" border stripe>
-                <el-table-column prop="id" label="ID" width="70" />
-                <el-table-column prop="name" label="模块名称" min-width="140" />
-                <el-table-column prop="code" label="模块标识" width="120" />
-                <el-table-column prop="version" label="版本" width="90" />
-                <el-table-column prop="description" label="描述" min-width="220" show-overflow-tooltip />
-                <el-table-column label="安装状态" width="110">
-                  <template #default="{ row }">
-                    <el-tag :type="Number(row.is_installed) === 1 ? 'success' : 'info'">
-                      {{ Number(row.is_installed) === 1 ? '已安装' : '未安装' }}
-                    </el-tag>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="install_time" label="安装时间" width="180" />
-                <el-table-column label="操作" width="170" fixed="right">
-                  <template #default="{ row }">
-                    <el-button
-                      v-if="Number(row.is_installed) !== 1"
-                      type="primary"
-                      size="small"
-                      @click="handleInstall(row)"
-                    >安装</el-button>
-                    <el-button
-                      v-else
-                      type="danger"
-                      size="small"
-                      :disabled="Number(row.is_system) === 1"
-                      @click="handleUninstall(row)"
-                    >卸载</el-button>
-                  </template>
-                </el-table-column>
-              </el-table>
-            </el-card>
-          </div>
-        `,
-        setup() {
-          const loading = ref(false);
-          const tableData = ref([]);
-          const searchForm = reactive({ name: '' });
-
-          const filteredList = computed(() => {
-            const kw = searchForm.name.trim().toLowerCase();
-            if (!kw) return tableData.value;
-            return tableData.value.filter((m) =>
-              (m.name || '').toLowerCase().includes(kw) || (m.code || '').toLowerCase().includes(kw)
-            );
-          });
-
-          const loadData = async () => {
-            loading.value = true;
-            try {
-              const res = await request.get('/module/list');
-              if ((res.code === 200 || res.code === 0)) {
-                tableData.value = Array.isArray(res.data) ? res.data : (res.data.list || []);
-              }
-            } catch (e) {
-              ElMessage.error('加载数据失败');
-            } finally {
-              loading.value = false;
-            }
-          };
-
-          const handleInstall = async (row) => {
-            try {
-              const res = await request.post('/module/install/' + row.code);
-              if ((res.code === 200 || res.code === 0)) {
-                ElMessage.success('安装成功');
-                loadData();
-              }
-            } catch (e) {
-              ElMessage.error('安装失败');
-            }
-          };
-
-          const handleUninstall = async (row) => {
-            try {
-              await ElMessageBox.confirm('确定要卸载模块「' + row.name + '」吗？', '卸载确认', {
-                confirmButtonText: '确定',
-                cancelButtonText: '取消',
-                type: 'warning'
-              });
-              const res = await request.post('/module/uninstall/' + row.code);
-              if ((res.code === 200 || res.code === 0)) {
-                ElMessage.success('卸载成功');
-                loadData();
-              }
-            } catch (e) {
-              if (e !== 'cancel' && e !== 'close') ElMessage.error('卸载失败');
-            }
-          };
-
-          const handleSync = async () => {
-            try {
-              const res = await request.post('/module/sync');
-              if ((res.code === 200 || res.code === 0)) {
-                ElMessage.success('同步成功');
-                loadData();
-              }
-            } catch (e) {
-              ElMessage.error('同步失败');
-            }
-          };
-
-          onMounted(() => { loadData(); });
-          return { loading, tableData, searchForm, filteredList, loadData, handleInstall, handleUninstall, handleSync };
-        }
-      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
-    }
-
-    store.checkAuth();
-    store.fetchUserInfo();
-    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
-      initPage(contentContainer);
+  <script type="importmap">{"imports":{"vue":"./js/admin-port/shims/vue.js","element-plus":"./js/admin-port/shims/element-plus.js","@element-plus/icons-vue":"./js/admin-port/shims/icons.js","vue-router":"./js/admin-port/shims/vue-router.js"}}</script>
+  <!-- 页面组件由 admin/src/views 下的 Vue 页面编译而来（tool/admin-port/build.mjs），与 /admin/ 保持同一份模板/样式/功能 -->
+  <script type="module">
+    import View from './js/admin-port/views/ModuleList.js';
+    import { mountAdminView } from './js/admin-port/runtime.js';
+    RskyCMSAdmin.store.checkAuth();
+    RskyCMSAdmin.layout.injectLayout().then(function (ctx) {
+      /* 先拿到登录信息（含权限编码）再挂载，保证 v-permission 判断与 /admin/ 一致 */
+      RskyCMSAdmin.store.fetchUserInfo().catch(function () {}).then(function () {
+        mountAdminView(View, ctx.contentContainer);
+      });
     });
   </script>
 </body>

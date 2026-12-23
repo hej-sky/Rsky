@@ -6,6 +6,9 @@
   <title>微信诊断 - RskyCMS Admin</title>
   <link rel="stylesheet" href="/static/libs/element-plus/index.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="js/admin-port/admin.css">
+  <link rel="stylesheet" href="js/admin-port/style.css">
+  <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.classList.add("admin-dark");}catch(e){}</script>
 </head>
 <body>
   <!-- 首屏加载骨架：布局挂载后由 layout.js 移除 -->
@@ -15,7 +18,7 @@
     <div style="font-size:13px;color:#8a93a6;">加载中…</div>
   </div>
   <script>window.addEventListener('load',function(){setTimeout(function(){var s=document.getElementById('boot-splash');if(s){s.style.opacity='0';setTimeout(function(){s.remove()},180);}},3500);});</script>
-  
+
   <div id="app">
     <div id="layout-container"></div>
   </div>
@@ -27,95 +30,17 @@
   <script src="js/store.js"></script>
   <script src="js/request.js"></script>
   <script src="js/layout.js"></script>
-  <script>
-    const { createApp, ref, onMounted } = Vue;
-    const { ElMessage } = ElementPlus;
-    const { store, request } = RskyCMSAdmin;
-
-    function initPage(contentContainer) {
-      createApp({
-        template: `
-          <div class="page-container">
-            <el-card>
-              <template #header>
-                <div class="card-header">
-                  <span>微信诊断</span>
-                  <el-button type="primary" @click="runDiagnose" :loading="loading">
-                    <el-icon><Refresh /></el-icon> 运行诊断
-                  </el-button>
-                </div>
-              </template>
-              <div v-if="ran">
-                <el-alert
-                  :type="allOk ? 'success' : 'warning'"
-                  :closable="false"
-                  show-icon
-                  :title="allOk ? '数据表检查通过' : '部分数据表缺失'"
-                  :description="'当前数据库：' + database"
-                  style="margin-bottom: 16px;"
-                />
-                <el-table :data="tables" border stripe>
-                  <el-table-column prop="table" label="数据表" min-width="200" />
-                  <el-table-column label="是否存在" width="120">
-                    <template #default="{ row }">
-                      <el-tag :type="row.exists ? 'success' : 'danger'">
-                        {{ row.exists ? '存在' : '缺失' }}
-                      </el-tag>
-                    </template>
-                  </el-table-column>
-                  <el-table-column prop="count" label="记录数" width="120" />
-                  <el-table-column prop="error" label="错误信息" min-width="200" show-overflow-tooltip>
-                    <template #default="{ row }">{{ row.error || '-' }}</template>
-                  </el-table-column>
-                </el-table>
-              </div>
-              <el-empty v-else description="点击运行诊断按钮开始检测" />
-            </el-card>
-          </div>
-        `,
-        setup() {
-          const loading = ref(false);
-          const ran = ref(false);
-          const database = ref('');
-          const tables = ref([]);
-          const allOk = ref(true);
-
-          const runDiagnose = async () => {
-            loading.value = true;
-            try {
-              const res = await request.get('/wechat/check-database');
-              if ((res.code === 200 || res.code === 0)) {
-                const data = res.data || {};
-                database.value = data.database || '';
-                const raw = data.tables || {};
-                tables.value = Object.keys(raw).map((k) => ({
-                  table: k,
-                  exists: !!raw[k].exists,
-                  count: raw[k].count || 0,
-                  error: raw[k].error || ''
-                }));
-                allOk.value = tables.value.every((t) => t.exists);
-                ran.value = true;
-              } else {
-                ElMessage.error(res.message || '诊断失败');
-              }
-            } catch (e) {
-              ElMessage.error('诊断失败');
-            } finally {
-              loading.value = false;
-            }
-          };
-
-          onMounted(() => { runDiagnose(); });
-          return { loading, ran, database, tables, allOk, runDiagnose };
-        }
-      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
-    }
-
-    store.checkAuth();
-    store.fetchUserInfo();
-    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
-      initPage(contentContainer);
+  <script type="importmap">{"imports":{"vue":"./js/admin-port/shims/vue.js","element-plus":"./js/admin-port/shims/element-plus.js","@element-plus/icons-vue":"./js/admin-port/shims/icons.js","vue-router":"./js/admin-port/shims/vue-router.js"}}</script>
+  <!-- 页面组件由 admin/src/views 下的 Vue 页面编译而来（tool/admin-port/build.mjs），与 /admin/ 保持同一份模板/样式/功能 -->
+  <script type="module">
+    import View from './js/admin-port/views/WechatDiagnostics.js';
+    import { mountAdminView } from './js/admin-port/runtime.js';
+    RskyCMSAdmin.store.checkAuth();
+    RskyCMSAdmin.layout.injectLayout().then(function (ctx) {
+      /* 先拿到登录信息（含权限编码）再挂载，保证 v-permission 判断与 /admin/ 一致 */
+      RskyCMSAdmin.store.fetchUserInfo().catch(function () {}).then(function () {
+        mountAdminView(View, ctx.contentContainer);
+      });
     });
   </script>
 </body>

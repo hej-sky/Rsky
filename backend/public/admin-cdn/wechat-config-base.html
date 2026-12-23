@@ -6,6 +6,9 @@
   <title>微信基础配置 - RskyCMS Admin</title>
   <link rel="stylesheet" href="/static/libs/element-plus/index.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="js/admin-port/admin.css">
+  <link rel="stylesheet" href="js/admin-port/style.css">
+  <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.classList.add("admin-dark");}catch(e){}</script>
 </head>
 <body>
   <!-- 首屏加载骨架：布局挂载后由 layout.js 移除 -->
@@ -15,7 +18,7 @@
     <div style="font-size:13px;color:#8a93a6;">加载中…</div>
   </div>
   <script>window.addEventListener('load',function(){setTimeout(function(){var s=document.getElementById('boot-splash');if(s){s.style.opacity='0';setTimeout(function(){s.remove()},180);}},3500);});</script>
-  
+
   <div id="app">
     <div id="layout-container"></div>
   </div>
@@ -27,96 +30,17 @@
   <script src="js/store.js"></script>
   <script src="js/request.js"></script>
   <script src="js/layout.js"></script>
-  <script>
-    const { createApp, ref, reactive, onMounted } = Vue;
-    const { ElMessage } = ElementPlus;
-    const { store, request } = RskyCMSAdmin;
-
-    function initPage(contentContainer) {
-      createApp({
-        template: `
-          <div class="page-container">
-            <el-card>
-              <template #header>
-                <div class="card-header">
-                  <div class="card-title-area">
-                    <span class="card-title">微信基础配置</span>
-                    <span class="card-desc">配置微信公众号基础参数</span>
-                  </div>
-                </div>
-              </template>
-              <el-form :model="formData" label-width="160px" style="max-width: 700px;">
-                <el-form-item label="启用微信公众号服务">
-                  <el-switch v-model="formData.wechat_service_enabled" :active-value="'1'" :inactive-value="'0'" />
-                  <span style="margin-left:10px;color:#909399;">开启后，前端所有微信功能可用</span>
-                </el-form-item>
-                <el-form-item label="启用微信快捷登录">
-                  <el-switch v-model="formData.wechat_login_enabled" :active-value="'1'" :inactive-value="'0'" />
-                  <span style="margin-left:10px;color:#909399;">开启后，前端登录页显示微信快捷登录</span>
-                </el-form-item>
-                <el-form-item label="AppID" prop="wechat_appid">
-                  <el-input v-model="formData.wechat_appid" placeholder="请输入微信公众号AppID" />
-                </el-form-item>
-                <el-form-item label="AppSecret" prop="wechat_appsecret">
-                  <el-input v-model="formData.wechat_appsecret" placeholder="请输入微信公众号AppSecret" show-password />
-                </el-form-item>
-                <el-form-item label="Token" prop="wechat_token">
-                  <el-input v-model="formData.wechat_token" placeholder="请输入微信公众号Token" />
-                </el-form-item>
-                <el-form-item label="EncodingAESKey" prop="wechat_encoding_aes_key">
-                  <el-input v-model="formData.wechat_encoding_aes_key" placeholder="请输入EncodingAESKey" />
-                </el-form-item>
-                <el-form-item>
-                  <el-button type="primary" @click="handleSubmit">保存配置</el-button>
-                </el-form-item>
-              </el-form>
-            </el-card>
-          </div>
-        `,
-        setup() {
-          const formData = reactive({
-            wechat_service_enabled: '0',
-            wechat_login_enabled: '0',
-            wechat_appid: '',
-            wechat_appsecret: '',
-            wechat_token: '',
-            wechat_encoding_aes_key: ''
-          });
-
-          const loadConfig = async () => {
-            try {
-              const res = await request.get('/wechat/settings');
-              if (res.data) {
-                Object.keys(res.data).forEach(key => {
-                  if (key in formData) {
-                    formData[key] = res.data[key];
-                  }
-                });
-              }
-            } catch (e) {
-              console.error('加载配置失败:', e);
-            }
-          };
-
-          const handleSubmit = async () => {
-            try {
-              await request.post('/wechat/saveSettings', formData);
-              ElMessage.success('保存成功');
-            } catch (e) {
-              ElMessage.error('保存失败');
-            }
-          };
-
-          onMounted(() => { loadConfig(); });
-          return { formData, handleSubmit };
-        }
-      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
-    }
-
-    store.checkAuth();
-    store.fetchUserInfo();
-    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
-      initPage(contentContainer);
+  <script type="importmap">{"imports":{"vue":"./js/admin-port/shims/vue.js","element-plus":"./js/admin-port/shims/element-plus.js","@element-plus/icons-vue":"./js/admin-port/shims/icons.js","vue-router":"./js/admin-port/shims/vue-router.js"}}</script>
+  <!-- 页面组件由 admin/src/views 下的 Vue 页面编译而来（tool/admin-port/build.mjs），与 /admin/ 保持同一份模板/样式/功能 -->
+  <script type="module">
+    import View from './js/admin-port/views/ModuleConfig.js';
+    import { mountAdminView } from './js/admin-port/runtime.js';
+    RskyCMSAdmin.store.checkAuth();
+    RskyCMSAdmin.layout.injectLayout().then(function (ctx) {
+      /* 先拿到登录信息（含权限编码）再挂载，保证 v-permission 判断与 /admin/ 一致 */
+      RskyCMSAdmin.store.fetchUserInfo().catch(function () {}).then(function () {
+        mountAdminView(View, ctx.contentContainer);
+      });
     });
   </script>
 </body>

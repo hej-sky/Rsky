@@ -6,6 +6,9 @@
   <title>API输出规则 - RskyCMS Admin</title>
   <link rel="stylesheet" href="/static/libs/element-plus/index.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="js/admin-port/admin.css">
+  <link rel="stylesheet" href="js/admin-port/style.css">
+  <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.classList.add("admin-dark");}catch(e){}</script>
 </head>
 <body>
   <!-- 首屏加载骨架：布局挂载后由 layout.js 移除 -->
@@ -15,7 +18,7 @@
     <div style="font-size:13px;color:#8a93a6;">加载中…</div>
   </div>
   <script>window.addEventListener('load',function(){setTimeout(function(){var s=document.getElementById('boot-splash');if(s){s.style.opacity='0';setTimeout(function(){s.remove()},180);}},3500);});</script>
-  
+
   <div id="app">
     <div id="layout-container"></div>
   </div>
@@ -27,241 +30,17 @@
   <script src="js/store.js"></script>
   <script src="js/request.js"></script>
   <script src="js/layout.js"></script>
-  <script>
-    /**
-     * API输出规则列表页面
-     * 功能说明：
-     *   - 分页展示API输出规则列表
-     *   - 支持按关键词和状态搜索筛选
-     *   - 支持操作：编辑（跳转表单页）、复制规则、切换启用/禁用状态、删除
-     *   - 新增按钮跳转到规则表单页面
-     * API接口：
-     *   GET  /content/api-rules                  —— 分页查询规则列表（参数：page, pageSize, keyword, status）
-     *   POST /content/api-rules/toggleStatus/:id —— 切换规则启用/禁用状态
-     *   POST /content/api-rules/copy/:id         —— 复制规则
-     *   POST /content/api-rules/delete/:id       —— 删除规则
-     */
-    const { createApp, ref, reactive, onMounted } = Vue;
-    const { ElMessage, ElMessageBox } = ElementPlus;
-    const { store, request } = RskyCMSAdmin;
-
-    function initPage(contentContainer) {
-      createApp({
-        template: `
-          <div class="page-container">
-            <el-card>
-              <!-- 搜索栏与操作按钮 -->
-              <div class="search-bar">
-                <el-form :inline="true" :model="searchForm">
-                  <el-form-item label="关键词">
-                    <el-input v-model="searchForm.keyword" placeholder="规则名称/规则Key" clearable @keyup.enter="loadData" />
-                  </el-form-item>
-                  <el-form-item label="状态">
-                    <el-select v-model="searchForm.status" placeholder="全部状态" clearable style="width: 120px;">
-                      <el-option label="启用" :value="1" />
-                      <el-option label="禁用" :value="0" />
-                    </el-select>
-                  </el-form-item>
-                  <el-form-item>
-                    <el-button type="primary" @click="loadData">
-                      <el-icon><Search /></el-icon> 查询
-                    </el-button>
-                    <el-button type="success" @click="handleAdd">
-                      <el-icon><Plus /></el-icon> 新增
-                    </el-button>
-                  </el-form-item>
-                </el-form>
-              </div>
-              <!-- 规则列表表格 -->
-              <el-table :data="tableData" v-loading="loading" border stripe>
-                <el-table-column prop="id" label="ID" width="80" />
-                <el-table-column prop="name" label="规则名称" min-width="160" />
-                <el-table-column prop="rule_key" label="规则Key" min-width="160" />
-                <el-table-column prop="table_name" label="数据表名" min-width="140" />
-                <el-table-column label="状态" width="100">
-                  <template #default="{ row }">
-                    <el-switch
-                      :model-value="row.status === 1"
-                      @change="handleToggleStatus(row)"
-                      active-text="启用"
-                      inactive-text="禁用"
-                      inline-prompt
-                    />
-                  </template>
-                </el-table-column>
-                <el-table-column prop="sort" label="排序" width="80" />
-                <el-table-column prop="update_time" label="更新时间" width="180" />
-                <el-table-column label="操作" width="240" fixed="right">
-                  <template #default="{ row }">
-                    <!-- 编辑：跳转到表单页面 -->
-                    <el-button type="primary" size="small" @click="handleEdit(row)">编辑</el-button>
-                    <!-- 复制规则 -->
-                    <el-button type="warning" size="small" @click="handleCopy(row)">复制</el-button>
-                    <!-- 删除 -->
-                    <el-popconfirm title="确定要删除该规则吗？" @confirm="handleDelete(row)">
-                      <template #reference>
-                        <el-button type="danger" size="small">删除</el-button>
-                      </template>
-                    </el-popconfirm>
-                  </template>
-                </el-table-column>
-              </el-table>
-              <!-- 分页组件 -->
-              <div class="pagination-container">
-                <el-pagination
-                  v-model:current-page="pagination.page"
-                  v-model:page-size="pagination.pageSize"
-                  :page-sizes="[10, 20, 50, 100]"
-                  :total="pagination.total"
-                  layout="total, sizes, prev, pager, next, jumper"
-                  @size-change="loadData"
-                  @current-change="loadData"
-                />
-              </div>
-            </el-card>
-          </div>
-        `,
-        setup() {
-          /** 表格数据 */
-          const tableData = ref([]);
-          /** 表格加载状态 */
-          const loading = ref(false);
-          /** 搜索表单 */
-          const searchForm = reactive({
-            keyword: '',  /** 搜索关键词，匹配规则名称或规则Key */
-            status: ''    /** 状态筛选：1=启用，0=禁用，空=全部 */
-          });
-          /** 分页参数 */
-          const pagination = reactive({
-            page: 1,      /** 当前页码 */
-            pageSize: 10, /** 每页条数 */
-            total: 0      /** 总记录数 */
-          });
-
-          /**
-           * 加载规则列表数据
-           * 调用 GET /content/api-rules 接口
-           * 传入分页参数和搜索条件
-           */
-          const loadData = async () => {
-            loading.value = true;
-            try {
-              const params = {
-                page: pagination.page,
-                pageSize: pagination.pageSize,
-                keyword: searchForm.keyword,
-                status: searchForm.status
-              };
-              const res = await request.get('/content/api-rules', { params });
-              if ((res.code === 200 || res.code === 0)) {
-                tableData.value = res.data.list || [];
-                pagination.total = res.data.total || 0;
-              }
-            } catch (e) {
-              ElMessage.error('加载数据失败');
-            } finally {
-              loading.value = false;
-            }
-          };
-
-          /**
-           * 新增规则
-           * 跳转到规则表单页面（无id参数表示新增模式）
-           */
-          const handleAdd = () => {
-            window.location.href = 'content-api-rule-form.html';
-          };
-
-          /**
-           * 编辑规则
-           * 跳转到规则表单页面，携带规则id参数
-           * @param {Object} row - 当前行数据
-           */
-          const handleEdit = (row) => {
-            window.location.href = 'content-api-rule-form.html?id=' + row.id;
-          };
-
-          /**
-           * 切换规则启用/禁用状态
-           * 调用 POST /content/api-rules/toggleStatus/:id
-           * @param {Object} row - 当前行数据
-           */
-          const handleToggleStatus = async (row) => {
-            try {
-              const res = await request.post('/content/api-rules/toggleStatus/' + row.id);
-              if ((res.code === 200 || res.code === 0)) {
-                ElMessage.success('状态切换成功');
-                loadData();
-              } else {
-                ElMessage.error(res.message || '状态切换失败');
-              }
-            } catch (e) {
-              ElMessage.error('状态切换失败');
-            }
-          };
-
-          /**
-           * 复制规则
-           * 弹出确认框，确认后调用 POST /content/api-rules/copy/:id
-           * @param {Object} row - 当前行数据
-           */
-          const handleCopy = async (row) => {
-            try {
-              await ElMessageBox.confirm(
-                '确定要复制规则「' + row.name + '」吗？复制后将生成一条新的规则记录。',
-                '复制确认',
-                { type: 'warning' }
-              );
-              const res = await request.post('/content/api-rules/copy/' + row.id);
-              if ((res.code === 200 || res.code === 0)) {
-                ElMessage.success('复制成功');
-                loadData();
-              } else {
-                ElMessage.error(res.message || '复制失败');
-              }
-            } catch (e) {
-              /** 用户取消操作时不提示 */
-              if (e !== 'cancel') {
-                ElMessage.error('复制失败');
-              }
-            }
-          };
-
-          /**
-           * 删除规则
-           * 调用 POST /content/api-rules/delete/:id
-           * @param {Object} row - 当前行数据
-           */
-          const handleDelete = async (row) => {
-            try {
-              const res = await request.post('/content/api-rules/delete/' + row.id);
-              if ((res.code === 200 || res.code === 0)) {
-                ElMessage.success('删除成功');
-                loadData();
-              } else {
-                ElMessage.error(res.message || '删除失败');
-              }
-            } catch (e) {
-              ElMessage.error('删除失败');
-            }
-          };
-
-          /** 页面挂载时加载数据 */
-          onMounted(() => { loadData(); });
-          return {
-            tableData, loading, searchForm, pagination,
-            loadData, handleAdd, handleEdit, handleToggleStatus, handleCopy, handleDelete
-          };
-        }
-      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
-    }
-
-    /** 权限校验与用户信息获取 */
-    store.checkAuth();
-    store.fetchUserInfo();
-    /** 注入布局并初始化页面 */
-    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
-      initPage(contentContainer);
+  <script type="importmap">{"imports":{"vue":"./js/admin-port/shims/vue.js","element-plus":"./js/admin-port/shims/element-plus.js","@element-plus/icons-vue":"./js/admin-port/shims/icons.js","vue-router":"./js/admin-port/shims/vue-router.js"}}</script>
+  <!-- 页面组件由 admin/src/views 下的 Vue 页面编译而来（tool/admin-port/build.mjs），与 /admin/ 保持同一份模板/样式/功能 -->
+  <script type="module">
+    import View from './js/admin-port/views/ApiRuleList.js';
+    import { mountAdminView } from './js/admin-port/runtime.js';
+    RskyCMSAdmin.store.checkAuth();
+    RskyCMSAdmin.layout.injectLayout().then(function (ctx) {
+      /* 先拿到登录信息（含权限编码）再挂载，保证 v-permission 判断与 /admin/ 一致 */
+      RskyCMSAdmin.store.fetchUserInfo().catch(function () {}).then(function () {
+        mountAdminView(View, ctx.contentContainer);
+      });
     });
   </script>
 </body>

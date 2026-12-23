@@ -6,6 +6,9 @@
   <title>微信助手 - RskyCMS Admin</title>
   <link rel="stylesheet" href="/static/libs/element-plus/index.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="js/admin-port/admin.css">
+  <link rel="stylesheet" href="js/admin-port/style.css">
+  <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.classList.add("admin-dark");}catch(e){}</script>
 </head>
 <body>
   <!-- 首屏加载骨架：布局挂载后由 layout.js 移除 -->
@@ -15,7 +18,7 @@
     <div style="font-size:13px;color:#8a93a6;">加载中…</div>
   </div>
   <script>window.addEventListener('load',function(){setTimeout(function(){var s=document.getElementById('boot-splash');if(s){s.style.opacity='0';setTimeout(function(){s.remove()},180);}},3500);});</script>
-  
+
   <div id="app">
     <div id="layout-container"></div>
   </div>
@@ -27,241 +30,17 @@
   <script src="js/store.js"></script>
   <script src="js/request.js"></script>
   <script src="js/layout.js"></script>
-  <script>
-    const { createApp, ref } = Vue;
-    const { ElMessage, ElMessageBox } = ElementPlus;
-    const { store, request } = RskyCMSAdmin;
-
-    function initPage(contentContainer) {
-      createApp({
-        template: `
-          <div class="page-container">
-            <el-row :gutter="15">
-              <el-col :xs="24" :md="12">
-                <el-card style="margin-bottom: 15px;">
-                  <template #header>
-                    <div style="display: flex; flex-direction: column; gap: 3px;">
-                      <span style="font-size: 16px; font-weight: 600;">健康检查</span>
-                      <span style="font-size: 12px; color: #909399;">检测微信API各项服务状态</span>
-                    </div>
-                  </template>
-                  <div v-if="healthResult" style="text-align: center; padding: 10px 0;">
-                    <el-result :icon="healthResult.success ? 'success' : 'error'"
-                      :title="healthResult.success ? '健康状态正常' : '检测到异常'">
-                      <template #sub-title>
-                        <el-descriptions :column="1" border size="small" style="text-align: left;">
-                          <el-descriptions-item label="配置状态">
-                            <el-tag :type="healthResult.configOk ? 'success' : 'danger'" effect="dark" round>{{ healthResult.configOk ? '已配置' : '未配置' }}</el-tag>
-                          </el-descriptions-item>
-                          <el-descriptions-item label="access_token">
-                            <el-tag :type="healthResult.tokenOk ? 'success' : 'warning'" effect="dark" round>{{ healthResult.tokenOk ? '有效' : '无效/过期' }}</el-tag>
-                          </el-descriptions-item>
-                          <el-descriptions-item label="API配额">
-                            <el-tag :type="healthResult.quotaOk ? 'success' : 'warning'" effect="dark" round>{{ healthResult.quotaOk ? '充足' : '已达上限' }}</el-tag>
-                          </el-descriptions-item>
-                        </el-descriptions>
-                      </template>
-                    </el-result>
-                  </div>
-                  <el-empty v-else description="点击下方按钮执行检查" :image-size="80" />
-                  <div style="margin-top: 12px;">
-                    <el-button type="primary" :loading="healthLoading" @click="handleCheckHealth"><el-icon><Monitor /></el-icon> 执行检查</el-button>
-                  </div>
-                </el-card>
-              </el-col>
-              <el-col :xs="24" :md="12">
-                <el-card style="margin-bottom: 15px;">
-                  <template #header>
-                    <div style="display: flex; flex-direction: column; gap: 3px;">
-                      <span style="font-size: 16px; font-weight: 600;">清除API配额</span>
-                      <span style="font-size: 12px; color: #909399;">清除公众号的API调用次数限制</span>
-                    </div>
-                  </template>
-                  <el-alert title="注意：清除配额后，公众号的API调用次数将重新计算。每个自然月可清除一次，请谨慎操作。" type="warning" :closable="false" show-icon />
-                  <div style="margin-top: 14px;">
-                    <el-button type="warning" :loading="clearQuotaLoading" @click="handleClearQuota"><el-icon><Delete /></el-icon> 清除配额</el-button>
-                  </div>
-                </el-card>
-              </el-col>
-              <el-col :xs="24" :md="12">
-                <el-card style="margin-bottom: 15px;">
-                  <template #header>
-                    <div style="display: flex; flex-direction: column; gap: 3px;">
-                      <span style="font-size: 16px; font-weight: 600;">获取服务器IP</span>
-                      <span style="font-size: 12px; color: #909399;">用于配置防火墙白名单</span>
-                    </div>
-                  </template>
-                  <div v-if="ipList.length > 0">
-                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
-                      <el-button size="small" @click="handleCopyIps"><el-icon><CopyDocument /></el-icon> 一键复制所有IP</el-button>
-                      <span style="color: #909399; font-size: 13px;">共 {{ ipList.length }} 个IP</span>
-                    </div>
-                    <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-                      <el-tag v-for="ip in ipList" :key="ip" size="small" effect="plain" style="cursor: pointer;" @click="handleCopyIp(ip)">{{ ip }}</el-tag>
-                    </div>
-                  </div>
-                  <el-empty v-else description="点击下方按钮获取IP列表" :image-size="80" />
-                  <div style="margin-top: 12px;">
-                    <el-button type="success" :loading="getIpLoading" @click="handleGetCallbackIp"><el-icon><List /></el-icon> 获取IP列表</el-button>
-                  </div>
-                </el-card>
-              </el-col>
-              <el-col :xs="24" :md="12">
-                <el-card style="margin-bottom: 15px;">
-                  <template #header>
-                    <div style="display: flex; flex-direction: column; gap: 3px;">
-                      <span style="font-size: 16px; font-weight: 600;">长链接转短链接</span>
-                      <span style="font-size: 12px; color: #909399;">将长URL转换为微信短链接</span>
-                    </div>
-                  </template>
-                  <el-input v-model="longUrl" placeholder="请输入需要转换的长链接，以 http:// 或 https:// 开头" clearable type="textarea" :rows="3" />
-                  <div v-if="shortUrl" style="margin-top: 12px;">
-                    <el-divider content-position="left">转换结果</el-divider>
-                    <el-input v-model="shortUrl" readonly>
-                      <template #append>
-                        <el-button @click="handleCopyShortUrl"><el-icon><CopyDocument /></el-icon> 复制</el-button>
-                      </template>
-                    </el-input>
-                  </div>
-                  <div style="margin-top: 12px;">
-                    <el-button type="primary" :loading="shortUrlLoading" :disabled="!longUrl" @click="handleCreateShortUrl"><el-icon><Link /></el-icon> 转换</el-button>
-                  </div>
-                </el-card>
-              </el-col>
-            </el-row>
-          </div>
-        `,
-        setup() {
-          const healthLoading = ref(false);
-          const healthResult = ref(null);
-          const clearQuotaLoading = ref(false);
-          const getIpLoading = ref(false);
-          const ipList = ref([]);
-          const longUrl = ref('');
-          const shortUrl = ref('');
-          const shortUrlLoading = ref(false);
-
-          const handleCheckHealth = async () => {
-            healthLoading.value = true;
-            try {
-              const res = await request.get('/wechat/helper/checkHealth');
-              if ((res.code === 200 || res.code === 0)) {
-                const data = res.data || {};
-                const checks = data.checks || {};
-                healthResult.value = {
-                  success: data.status === 'healthy',
-                  configOk: checks.config?.status === 'ok',
-                  tokenOk: checks.access_token?.status === 'ok',
-                  quotaOk: checks.quota?.status === 'ok'
-                };
-                if (healthResult.value.success) {
-                  ElMessage.success('微信API健康检查通过');
-                } else {
-                  ElMessage.warning('微信API存在异常，请检查配置');
-                }
-              } else {
-                ElMessage.error(res.message || '健康检查失败');
-              }
-            } catch (e) {
-              ElMessage.error((e && e.message) || '健康检查失败');
-            } finally {
-              healthLoading.value = false;
-            }
-          };
-
-          const handleClearQuota = async () => {
-            try {
-              await ElMessageBox.confirm('确定要清除公众号的API调用配额吗？清除后本月无法再次清除。', '确认清除配额', { type: 'warning' });
-            } catch (e) { return; }
-            clearQuotaLoading.value = true;
-            try {
-              const res = await request.post('/wechat/helper/clearQuota');
-              if ((res.code === 200 || res.code === 0)) {
-                ElMessage.success(res.message || '配额已清除');
-              } else {
-                ElMessage.error(res.message || '清除配额失败');
-              }
-            } catch (e) {
-              ElMessage.error((e && e.message) || '清除配额失败');
-            } finally {
-              clearQuotaLoading.value = false;
-            }
-          };
-
-          const handleGetCallbackIp = async () => {
-            getIpLoading.value = true;
-            try {
-              const res = await request.get('/wechat/helper/callbackIp');
-              if ((res.code === 200 || res.code === 0)) {
-                ipList.value = res.data?.ip_list || [];
-                if (ipList.value.length > 0) {
-                  ElMessage.success('获取到 ' + ipList.value.length + ' 个服务器IP');
-                } else {
-                  ElMessage.warning('未获取到IP列表');
-                }
-              } else {
-                ElMessage.error(res.message || '获取IP列表失败');
-              }
-            } catch (e) {
-              ElMessage.error((e && e.message) || '获取IP列表失败');
-            } finally {
-              getIpLoading.value = false;
-            }
-          };
-
-          const handleCreateShortUrl = async () => {
-            const url = (longUrl.value || '').trim();
-            if (!/^https?:\/\//i.test(url)) {
-              ElMessage.warning('请输入以 http:// 或 https:// 开头的链接');
-              return;
-            }
-            shortUrlLoading.value = true;
-            try {
-              const res = await request.post('/wechat/helper/createShortUrl', { long_url: url });
-              if ((res.code === 200 || res.code === 0)) {
-                shortUrl.value = res.data?.short_url || res.data?.url || '';
-                if (shortUrl.value) ElMessage.success('转换成功');
-                else ElMessage.warning('未返回短链接');
-              } else {
-                ElMessage.error(res.message || '转换失败');
-              }
-            } catch (e) {
-              ElMessage.error((e && e.message) || '转换失败');
-            } finally {
-              shortUrlLoading.value = false;
-            }
-          };
-
-          const copyText = async (text) => {
-            try {
-              await navigator.clipboard.writeText(text);
-              ElMessage.success('已复制到剪贴板');
-            } catch (e) {
-              const textarea = document.createElement('textarea');
-              textarea.value = text;
-              textarea.style.position = 'fixed';
-              textarea.style.opacity = '0';
-              document.body.appendChild(textarea);
-              textarea.select();
-              document.execCommand('copy');
-              document.body.removeChild(textarea);
-              ElMessage.success('已复制到剪贴板');
-            }
-          };
-
-          const handleCopyIp = (ip) => copyText(ip);
-          const handleCopyIps = () => copyText(ipList.value.join('\n'));
-          const handleCopyShortUrl = () => copyText(shortUrl.value);
-
-          return { healthLoading, healthResult, clearQuotaLoading, getIpLoading, ipList, longUrl, shortUrl, shortUrlLoading, handleCheckHealth, handleClearQuota, handleGetCallbackIp, handleCreateShortUrl, handleCopyIp, handleCopyIps, handleCopyShortUrl };
-        }
-      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
-    }
-
-    store.checkAuth();
-    store.fetchUserInfo();
-    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
-      initPage(contentContainer);
+  <script type="importmap">{"imports":{"vue":"./js/admin-port/shims/vue.js","element-plus":"./js/admin-port/shims/element-plus.js","@element-plus/icons-vue":"./js/admin-port/shims/icons.js","vue-router":"./js/admin-port/shims/vue-router.js"}}</script>
+  <!-- 页面组件由 admin/src/views 下的 Vue 页面编译而来（tool/admin-port/build.mjs），与 /admin/ 保持同一份模板/样式/功能 -->
+  <script type="module">
+    import View from './js/admin-port/views/WechatHelper.js';
+    import { mountAdminView } from './js/admin-port/runtime.js';
+    RskyCMSAdmin.store.checkAuth();
+    RskyCMSAdmin.layout.injectLayout().then(function (ctx) {
+      /* 先拿到登录信息（含权限编码）再挂载，保证 v-permission 判断与 /admin/ 一致 */
+      RskyCMSAdmin.store.fetchUserInfo().catch(function () {}).then(function () {
+        mountAdminView(View, ctx.contentContainer);
+      });
     });
   </script>
 </body>

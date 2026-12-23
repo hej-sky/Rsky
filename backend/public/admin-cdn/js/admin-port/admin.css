@@ -1,0 +1,578 @@
+/**
+ * RskyCMS 后台全局样式
+ *
+ * 设计语言：轻量卡片化 + 柔和阴影 + 主题变量驱动
+ * 参考主流 Element Plus 后台（vue-pure-admin / Geeker-Admin）的视觉规范：
+ * - 统一的圆角、间距、阴影层级
+ * - 以 CSS 变量承载主题，组件样式尽量通过 --el-* 变量适配（避免依赖加载顺序）
+ * - 页面切换、卡片、表格、表单保持一致的节奏感
+ *
+ * 说明：主题色/明暗色由 src/theme/index.ts 在运行时写入 :root，
+ * 本文件只提供结构与兜底值。
+ */
+
+/* ==========================================================================
+   1. 设计令牌（兜底值，运行时会主题系统覆盖）
+   ========================================================================== */
+:root {
+  /* 圆角 */
+  --rs-radius-xs: 6px;
+  --rs-radius-sm: 8px;
+  --rs-radius-md: 10px;
+  --rs-radius-lg: 14px;
+  --rs-radius-xl: 18px;
+
+  /* 间距 */
+  --rs-space-1: 4px;
+  --rs-space-2: 8px;
+  --rs-space-3: 12px;
+  --rs-space-4: 16px;
+  --rs-space-5: 20px;
+  --rs-space-6: 24px;
+
+  /* 阴影层级 */
+  --rs-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --rs-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --rs-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --rs-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
+  --rs-shadow-primary: 0 6px 18px rgba(102, 126, 234, 0.28);
+
+  /* 布局尺寸 */
+  --rs-sidebar-width: 232px;
+  --rs-sidebar-collapsed-width: 68px;
+  --rs-header-height: 60px;
+  --rs-tabs-height: 44px;
+
+  /* 主内容背景（浅色） */
+  --rs-main-bg: #f5f7fb;
+  --rs-main-gradient: radial-gradient(1200px 600px at 0% 0%, rgba(102, 126, 234, 0.08), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(118, 75, 162, 0.06), transparent 55%);
+}
+
+/* ==========================================================================
+   2. 基础重置与排版
+   ========================================================================== */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans',
+    'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: var(--rs-font-size, 14px);
+  color: var(--rs-text-primary, #1f2937);
+  background: var(--rs-main-bg, #f5f7fb);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: var(--rs-primary, #667eea);
+  text-decoration: none;
+}
+
+::selection {
+  background: var(--rs-primary-light, rgba(102, 126, 234, 0.2));
+}
+
+/* 滚动条：更细、更轻 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--rs-text-placeholder, #c0c4cc);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--rs-text-secondary, #909399);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ==========================================================================
+   3. Element Plus 变量适配（与加载顺序无关）
+   ========================================================================== */
+:root {
+  --el-border-radius-base: var(--rs-radius-sm);
+  --el-border-radius-small: var(--rs-radius-xs);
+  --el-border-radius-round: 999px;
+  --el-box-shadow-light: var(--rs-shadow-md);
+  --el-box-shadow-lighter: var(--rs-shadow-sm);
+  --el-font-size-base: var(--rs-font-size, 14px);
+}
+
+/* ==========================================================================
+   4. 通用布局组件
+   ========================================================================== */
+/* 页面根容器 */
+.page-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rs-space-4);
+  animation: page-enter 0.24s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* 兼容既有页面的 .page 容器：统一入场动画 */
+.page {
+  animation: page-enter 0.24s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* 页面标题区（可选使用） */
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--rs-space-4);
+  padding: 2px 2px 0;
+}
+
+.page-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--rs-text-primary, #111827);
+  letter-spacing: 0.2px;
+}
+
+.page-desc {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--rs-text-secondary, #6b7280);
+}
+
+/* 工具条 */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rs-space-2);
+}
+
+/* 卡片 */
+.el-card {
+  border-radius: var(--rs-radius-lg) !important;
+  border: 1px solid var(--rs-border-light, #eef1f6) !important;
+  box-shadow: var(--rs-shadow-sm) !important;
+  background: var(--rs-card-bg, #fff) !important;
+  transition: box-shadow 0.24s ease, transform 0.24s ease, border-color 0.24s ease;
+}
+
+.el-card:hover {
+  box-shadow: var(--rs-shadow-md) !important;
+  border-color: var(--rs-border, #e4e7ed) !important;
+}
+
+.el-card__header {
+  padding: 16px 20px !important;
+  border-bottom: 1px solid var(--rs-border-light, #eef1f6) !important;
+  font-weight: 600;
+}
+
+.el-card__body {
+  padding: 20px !important;
+}
+
+/* ==========================================================================
+   5. 表格
+   ========================================================================== */
+.el-table {
+  --el-table-bg-color: var(--rs-card-bg, #fff);
+  --el-table-tr-bg-color: var(--rs-card-bg, #fff);
+  --el-table-header-bg-color: var(--rs-main-bg, #f8fafc);
+  --el-table-row-hover-bg-color: var(--rs-primary-light, rgba(102, 126, 234, 0.06));
+  --el-table-text-color: var(--rs-text-regular, #4b5563);
+  --el-table-header-text-color: var(--rs-text-secondary, #6b7280);
+  --el-table-border-color: var(--rs-border-light, #eef1f6);
+  border-radius: var(--rs-radius-md);
+}
+
+.el-table th.el-table__cell {
+  background-color: var(--rs-main-bg, #f8fafc) !important;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.2px;
+}
+
+.el-table td.el-table__cell {
+  font-size: 13px;
+}
+
+.el-table .el-table__row {
+  transition: background-color 0.16s ease;
+}
+
+/* 表格内操作按钮更紧凑 */
+.el-table .el-button.is-link {
+  padding: 4px 6px !important;
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   6. 表单与输入
+   ========================================================================== */
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  border-radius: var(--rs-radius-sm) !important;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.el-input__wrapper:hover,
+.el-select__wrapper:hover {
+  box-shadow: 0 0 0 1px var(--rs-border, #dcdfe6) inset !important;
+}
+
+.el-form-item__label {
+  font-weight: 500;
+  color: var(--rs-text-regular, #4b5563);
+}
+
+/* ==========================================================================
+   7. 按钮
+   ========================================================================== */
+.el-button {
+  border-radius: var(--rs-radius-sm) !important;
+  font-weight: 500;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+}
+
+.el-button--primary {
+  border: none !important;
+  background: linear-gradient(135deg, var(--rs-primary, #667eea), var(--rs-primary-dark, #764ba2)) !important;
+  box-shadow: var(--rs-shadow-primary);
+}
+
+.el-button--primary:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px var(--rs-primary-light, rgba(102, 126, 234, 0.4)) !important;
+}
+
+.el-button--primary:active {
+  transform: translateY(0);
+}
+
+.el-button--primary.is-link,
+.el-button--primary.is-text {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--rs-primary, #667eea) !important;
+}
+
+.el-button--primary.is-link:hover,
+.el-button--primary.is-text:hover {
+  background: var(--rs-primary-light, rgba(102, 126, 234, 0.08)) !important;
+  transform: none;
+}
+
+.el-button--danger.is-link,
+.el-button--success.is-link,
+.el-button--warning.is-link,
+.el-button--info.is-link {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* ==========================================================================
+   8. 标签、分页、弹层
+   ========================================================================== */
+.el-tag {
+  border-radius: var(--rs-radius-xs) !important;
+  font-weight: 500;
+}
+
+.el-pagination {
+  margin-top: var(--rs-space-4);
+  justify-content: flex-end;
+  --el-pagination-button-bg-color: transparent;
+}
+
+.el-pagination .el-pager li {
+  border-radius: var(--rs-radius-xs);
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.el-pagination .el-pager li.is-active {
+  background: var(--rs-primary, #667eea);
+  color: #fff;
+}
+
+/* 对话框：圆角 + 渐变头部（保留产品既有识别度） */
+.el-dialog {
+  border-radius: var(--rs-radius-lg) !important;
+  overflow: hidden;
+  box-shadow: var(--rs-shadow-lg) !important;
+  --el-dialog-bg-color: var(--rs-card-bg, #fff);
+}
+
+.el-dialog__header {
+  background: var(--rs-dialog-header-bg, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
+  padding: 14px 20px !important;
+  margin-right: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 50px;
+}
+
+.el-dialog__title {
+  color: var(--rs-dialog-header-text, #fff) !important;
+  font-size: 15px !important;
+  font-weight: 600;
+}
+
+.el-dialog__headerbtn {
+  position: static !important;
+  width: 30px !important;
+  height: 30px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.el-dialog__headerbtn .el-dialog__close {
+  color: rgba(255, 255, 255, 0.85) !important;
+  font-size: 18px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.el-dialog__headerbtn:hover .el-dialog__close {
+  color: #fff !important;
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.el-dialog__body {
+  padding: 24px !important;
+}
+
+.el-dialog__footer {
+  padding: 12px 24px 20px !important;
+}
+
+.el-drawer {
+  border-radius: var(--rs-radius-lg) 0 0 var(--rs-radius-lg);
+}
+
+.el-dropdown-menu__item {
+  border-radius: var(--rs-radius-xs);
+  margin: 2px 6px;
+}
+
+.el-message {
+  border-radius: var(--rs-radius-md) !important;
+  box-shadow: var(--rs-shadow-md) !important;
+}
+
+/* ==========================================================================
+   9. 页面切换动画
+   ========================================================================== */
+@keyframes page-enter {
+  /* 仅轻微位移入场，不降透明度：opacity 从 0 开始会让内容先隐身再显现，
+   * 与路由过渡叠在一起就是点击菜单看到的"闪白" */
+  from {
+    transform: translateY(8px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* 路由切换过渡（还原 fade-slide 淡入淡出观感，优化为“交叉过渡”）
+ * 之前用 mode="out-in"：旧页要完全淡出后才挂载新页（首次渲染还需耗时），
+ * 中间内容区全空 → 点击菜单出现大片白色空白；现在改为旧页原地淡出 + 新页同时淡入，
+ * 两页交叉重叠不出空白（离开页绝对定位不占布局，不会把新页挤下去） */
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.fade-slide-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.fade-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+/* 离开页：脱离文档流、垫在下层原地淡出（不占位，也不影响滚动高度） */
+.fade-slide-leave-active {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* 进入页：在上层淡入 */
+.fade-slide-enter-active {
+  position: relative;
+  z-index: 1;
+}
+
+/* 骨架屏微光 */
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: var(--rs-border-light, #eef1f6);
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* ==========================================================================
+   10. 暗黑模式
+   ========================================================================== */
+html.dark {
+  color-scheme: dark;
+  --rs-main-bg: #0f1115;
+  --rs-main-gradient: radial-gradient(1000px 500px at 0% 0%, rgba(102, 126, 234, 0.12), transparent 60%),
+    radial-gradient(800px 420px at 100% 0%, rgba(118, 75, 162, 0.1), transparent 55%);
+  --rs-card-bg: #171a21;
+  --rs-border: #2b3038;
+  --rs-border-light: #22262e;
+  --rs-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --rs-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --rs-shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --rs-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+
+  --el-bg-color: #171a21;
+  --el-bg-color-overlay: #1d2129;
+  --el-bg-color-page: #0f1115;
+  --el-text-color-primary: #e5eaf3;
+  --el-text-color-regular: #cfd3dc;
+  --el-text-color-secondary: #a3a6ad;
+  --el-text-color-placeholder: #6c6e72;
+  --el-border-color: #2b3038;
+  --el-border-color-light: #22262e;
+  --el-border-color-lighter: #1d2129;
+  --el-border-color-extra-light: #191d24;
+  --el-fill-color: #242a33;
+  --el-fill-color-light: #1d2129;
+  --el-fill-color-lighter: #171a21;
+  --el-fill-color-extra-light: #141821;
+  --el-fill-color-blank: transparent;
+  --el-mask-color: rgba(0, 0, 0, 0.8);
+  --el-box-shadow: 0 12px 32px 4px rgba(0, 0, 0, 0.36), 0 8px 20px rgba(0, 0, 0, 0.72);
+  --el-box-shadow-light: 0 0 12px rgba(0, 0, 0, 0.6);
+  --el-box-shadow-lighter: 0 0 6px rgba(0, 0, 0, 0.6);
+}
+
+html.dark .el-card {
+  border-color: var(--rs-border-light, #22262e) !important;
+}
+
+html.dark .el-table {
+  --el-table-header-bg-color: #1d2129;
+  --el-table-tr-bg-color: #171a21;
+  --el-table-row-hover-bg-color: rgba(102, 126, 234, 0.12);
+}
+
+/* ==========================================================================
+   11. 响应式
+   ========================================================================== */
+@media (max-width: 768px) {
+  .el-dialog {
+    width: 92% !important;
+    margin-top: 5vh !important;
+  }
+
+  .el-dialog__body {
+    padding: 16px !important;
+  }
+
+  .el-pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 480px) {
+  .el-dialog {
+    width: 96% !important;
+    margin-top: 2vh !important;
+    border-radius: var(--rs-radius-sm) !important;
+  }
+}
+
+/* 尊重「减少动态效果」偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+/* ==========================================================================
+   12. 偏好设置联动：关闭页面动效（在偏好设置抽屉中切换）
+   ========================================================================== */
+html.rs-no-animation .layout-container *,
+html.rs-no-animation .layout-container *::before,
+html.rs-no-animation .layout-container *::after {
+  transition-duration: 0.001ms !important;
+  animation-duration: 0.001ms !important;
+}
+
+/* 横向/折叠菜单弹出层：随主题适配（避免透明背景导致文字不可读） */
+.el-menu--popup {
+  background: var(--rs-card-bg, #fff) !important;
+  padding: 4px !important;
+}
+/* 弹出层菜单项收紧行距：默认高度偏大，统一压到 34px；EP 原生行高规则较多，需 !important 保证不被覆盖 */
+.el-menu--popup .el-menu-item,
+.el-menu--popup .el-sub-menu__title {
+  color: var(--rs-text-regular, #4b5563);
+  height: 34px !important;
+  line-height: 34px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-radius: 7px;
+}
+.el-menu--popup .el-menu-item:hover,
+.el-menu--popup .el-sub-menu__title:hover {
+  background: var(--rs-primary-light, rgba(102, 126, 234, 0.1)) !important;
+}
+.el-menu--popup .el-menu-item.is-active {
+  color: var(--rs-primary, #667eea) !important;
+  background: var(--rs-primary-light, rgba(102, 126, 234, 0.1)) !important;
+}

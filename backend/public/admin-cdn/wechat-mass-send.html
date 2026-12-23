@@ -6,6 +6,9 @@
   <title>群发消息 - RskyCMS Admin</title>
   <link rel="stylesheet" href="/static/libs/element-plus/index.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="js/admin-port/admin.css">
+  <link rel="stylesheet" href="js/admin-port/style.css">
+  <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.classList.add("admin-dark");}catch(e){}</script>
 </head>
 <body>
   <!-- 首屏加载骨架：布局挂载后由 layout.js 移除 -->
@@ -15,7 +18,7 @@
     <div style="font-size:13px;color:#8a93a6;">加载中…</div>
   </div>
   <script>window.addEventListener('load',function(){setTimeout(function(){var s=document.getElementById('boot-splash');if(s){s.style.opacity='0';setTimeout(function(){s.remove()},180);}},3500);});</script>
-  
+
   <div id="app">
     <div id="layout-container"></div>
   </div>
@@ -27,83 +30,17 @@
   <script src="js/store.js"></script>
   <script src="js/request.js"></script>
   <script src="js/layout.js"></script>
-  <script>
-    const { createApp, ref, reactive, onMounted } = Vue;
-    const { ElMessage, ElMessageBox } = ElementPlus;
-    const { store, request } = RskyCMSAdmin;
-
-    function initPage(contentContainer) {
-      createApp({
-        template: `
-          <div class="page-container">
-            <el-card>
-              <template #header>
-                <div class="card-header">
-                  <span>群发消息</span>
-                </div>
-              </template>
-              <el-form :model="formData" :rules="rules" ref="formRef" label-width="100px" style="max-width: 600px;">
-                <el-form-item label="标题" prop="title">
-                  <el-input v-model="formData.title" placeholder="请输入群发标题" />
-                </el-form-item>
-                <el-form-item label="发送对象" prop="target">
-                  <el-select v-model="formData.target" placeholder="请选择发送对象" style="width: 100%;">
-                    <el-option label="全部用户" value="all" />
-                    <el-option label="按标签" value="tag" />
-                    <el-option label="按分组" value="group" />
-                  </el-select>
-                </el-form-item>
-                <el-form-item label="内容" prop="content">
-                  <el-input v-model="formData.content" type="textarea" :rows="8" placeholder="请输入群发内容" />
-                </el-form-item>
-                <el-form-item>
-                  <el-button type="primary" @click="handleSubmit" :loading="submitting">发送</el-button>
-                </el-form-item>
-              </el-form>
-            </el-card>
-          </div>
-        `,
-        setup() {
-          const formRef = ref(null);
-          const submitting = ref(false);
-          const formData = reactive({ title: '', content: '', target: 'all' });
-          const rules = {
-            title: [{ required: true, message: '请输入群发标题', trigger: 'blur' }],
-            target: [{ required: true, message: '请选择发送对象', trigger: 'change' }],
-            content: [{ required: true, message: '请输入群发内容', trigger: 'blur' }]
-          };
-
-          const handleSubmit = async () => {
-            if (!formRef.value) return;
-            await formRef.value.validate(async (valid) => {
-              if (!valid) return;
-              submitting.value = true;
-              try {
-                const res = formData.id ? await request.post('/masssend/edit/' + formData.id, { ...formData }) : await request.post('/masssend/add', { ...formData });
-                if ((res.code === 200 || res.code === 0)) {
-                  ElMessage.success('群发任务已提交');
-                  window.location.href = 'wechat-mass-send-list.html';
-                } else {
-                  ElMessage.error(res.message || '发送失败');
-                }
-              } catch (e) {
-                ElMessage.error('发送失败');
-              } finally {
-                submitting.value = false;
-              }
-            });
-          };
-
-          onMounted(() => {});
-          return { formRef, submitting, formData, rules, handleSubmit };
-        }
-      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
-    }
-
-    store.checkAuth();
-    store.fetchUserInfo();
-    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
-      initPage(contentContainer);
+  <script type="importmap">{"imports":{"vue":"./js/admin-port/shims/vue.js","element-plus":"./js/admin-port/shims/element-plus.js","@element-plus/icons-vue":"./js/admin-port/shims/icons.js","vue-router":"./js/admin-port/shims/vue-router.js"}}</script>
+  <!-- 页面组件由 admin/src/views 下的 Vue 页面编译而来（tool/admin-port/build.mjs），与 /admin/ 保持同一份模板/样式/功能 -->
+  <script type="module">
+    import View from './js/admin-port/views/MassSend.js';
+    import { mountAdminView } from './js/admin-port/runtime.js';
+    RskyCMSAdmin.store.checkAuth();
+    RskyCMSAdmin.layout.injectLayout().then(function (ctx) {
+      /* 先拿到登录信息（含权限编码）再挂载，保证 v-permission 判断与 /admin/ 一致 */
+      RskyCMSAdmin.store.fetchUserInfo().catch(function () {}).then(function () {
+        mountAdminView(View, ctx.contentContainer);
+      });
     });
   </script>
 </body>

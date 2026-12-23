@@ -1,19 +1,24 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>仪表盘 - RskyCMS 管理后台</title>
-  <link rel="stylesheet" href="/static/libs/element-plus/index.css" />
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="/rsky-logo-override.css" />
-  <script>try{if(localStorage.getItem('admin_dark')==='1')document.documentElement.classList.add('admin-dark');}catch(e){}</script>
+  <link rel="stylesheet" href="/static/libs/element-plus/index.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="js/admin-port/admin.css">
+  <link rel="stylesheet" href="js/admin-port/style.css">
+  <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.classList.add("admin-dark");}catch(e){}</script>
 </head>
 <body>
+  <!-- 首屏加载骨架：布局挂载后由 layout.js 移除 -->
   <div id="boot-splash" style="position:fixed;inset:0;z-index:99998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#f0f2f5;transition:opacity .15s;">
-    <div style="width:36px;height:36px;border:3px solid #e2e6ef;border-top-color:#667eea;border-radius:50%;animation:bootSpin .8s linear infinite;"></div>
     <style>@keyframes bootSpin{to{transform:rotate(360deg)}}</style>
+    <div style="width:36px;height:36px;border:3px solid #e2e6ef;border-top-color:#667eea;border-radius:50%;animation:bootSpin .8s linear infinite;"></div>
+    <div style="font-size:13px;color:#8a93a6;">加载中…</div>
   </div>
+  <script>window.addEventListener('load',function(){setTimeout(function(){var s=document.getElementById('boot-splash');if(s){s.style.opacity='0';setTimeout(function(){s.remove()},180);}},3500);});</script>
+
   <div id="app">
     <div id="layout-container"></div>
   </div>
@@ -25,69 +30,18 @@
   <script src="js/store.js"></script>
   <script src="js/request.js"></script>
   <script src="js/layout.js"></script>
-  <script>
-    const { createApp, ref, reactive, onMounted, onUnmounted } = Vue;
-    const { store, request } = RskyCMSAdmin;
-    store.checkAuth();
-
-    function initDashboard(contentContainer) {
-      createApp({
-        template: `
-          <div>
-            <el-row :gutter="20">
-              <el-col :span="6"><el-card class="stat-card"><div class="stat-label">内容总数</div><div class="stat-value">{{ stats.contentCount || 0 }}</div></el-card></el-col>
-              <el-col :span="6"><el-card class="stat-card"><div class="stat-label">用户总数</div><div class="stat-value">{{ stats.userCount || 0 }}</div></el-card></el-col>
-              <el-col :span="6"><el-card class="stat-card"><div class="stat-label">留言数</div><div class="stat-value">{{ stats.guestbookCount || 0 }}</div></el-card></el-col>
-              <el-col :span="6"><el-card class="stat-card"><div class="stat-label">反馈数</div><div class="stat-value">{{ stats.feedbackCount || 0 }}</div></el-card></el-col>
-            </el-row>
-            <el-row :gutter="20" style="margin-top: 20px;">
-              <el-col :span="12">
-                <el-card><template #header>快捷操作</template>
-                  <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-                    <el-button @click="go('content-list.html')">内容管理</el-button>
-                    <el-button @click="go('user-list.html')">用户管理</el-button>
-                    <el-button @click="go('category-list.html')">分类管理</el-button>
-                    <el-button @click="go('guestbook-list.html')">留言管理</el-button>
-                    <el-button @click="go('config-list.html')">系统配置</el-button>
-                  </div>
-                </el-card>
-              </el-col>
-              <el-col :span="12">
-                <el-card><template #header>系统信息</template>
-                  <div>
-                    <div class="detail-row"><span class="detail-label">系统版本</span><span class="detail-value">RskyCMS v1.0</span></div>
-                    <div class="detail-row"><span class="detail-label">运行环境</span><span class="detail-value">PHP + MySQL</span></div>
-                    <div class="detail-row"><span class="detail-label">服务器时间</span><span class="detail-value">{{ currentTime }}</span></div>
-                  </div>
-                </el-card>
-              </el-col>
-            </el-row>
-          </div>
-        `,
-        setup() {
-          const stats = reactive({ contentCount: 0, userCount: 0, guestbookCount: 0, feedbackCount: 0 });
-          const currentTime = ref(new Date().toLocaleString());
-          let timer = null;
-          const loadStats = async () => {
-            try { const res = await request.get('/dashboard/stats'); Object.assign(stats, res.data || {}); }
-            catch (error) { console.error('加载统计数据失败:', error); }
-          };
-          const go = (page) => {
-            if (window.parent !== window && typeof window.parent.openFrameTab === 'function') {
-              const path = window.parent.RskyCMSAdmin?.layout?.FILE_PATH_MAP?.[page];
-              window.parent.openFrameTab(page, path);
-            } else {
-              window.location.href = page;
-            }
-          };
-          onMounted(() => { loadStats(); timer = setInterval(() => { currentTime.value = new Date().toLocaleString(); }, 1000); });
-          onUnmounted(() => { if (timer) clearInterval(timer); });
-          return { stats, currentTime, go };
-        }
-      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
-    }
-
-    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => { initDashboard(contentContainer); });
+  <script type="importmap">{"imports":{"vue":"./js/admin-port/shims/vue.js","element-plus":"./js/admin-port/shims/element-plus.js","@element-plus/icons-vue":"./js/admin-port/shims/icons.js","vue-router":"./js/admin-port/shims/vue-router.js"}}</script>
+  <!-- 页面组件由 admin/src/views 下的 Vue 页面编译而来（tool/admin-port/build.mjs），与 /admin/ 保持同一份模板/样式/功能 -->
+  <script type="module">
+    import View from './js/admin-port/views/Dashboard.js';
+    import { mountAdminView } from './js/admin-port/runtime.js';
+    RskyCMSAdmin.store.checkAuth();
+    RskyCMSAdmin.layout.injectLayout().then(function (ctx) {
+      /* 先拿到登录信息（含权限编码）再挂载，保证 v-permission 判断与 /admin/ 一致 */
+      RskyCMSAdmin.store.fetchUserInfo().catch(function () {}).then(function () {
+        mountAdminView(View, ctx.contentContainer);
+      });
+    });
   </script>
 </body>
 </html>

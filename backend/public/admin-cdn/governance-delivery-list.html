@@ -6,6 +6,9 @@
   <title>交付报告管理 - RskyCMS Admin</title>
   <link rel="stylesheet" href="/static/libs/element-plus/index.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="js/admin-port/admin.css">
+  <link rel="stylesheet" href="js/admin-port/style.css">
+  <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.classList.add("admin-dark");}catch(e){}</script>
 </head>
 <body>
   <!-- 首屏加载骨架：布局挂载后由 layout.js 移除 -->
@@ -15,8 +18,10 @@
     <div style="font-size:13px;color:#8a93a6;">加载中…</div>
   </div>
   <script>window.addEventListener('load',function(){setTimeout(function(){var s=document.getElementById('boot-splash');if(s){s.style.opacity='0';setTimeout(function(){s.remove()},180);}},3500);});</script>
-  
-  <div id="app"><div id="layout-container"></div></div>
+
+  <div id="app">
+    <div id="layout-container"></div>
+  </div>
   <script src="/static/libs/vue/3.5.34/vue.global.prod.js"></script>
   <script src="/static/libs/element-plus/index.full.js"></script>
   <script src="/static/libs/element-plus-icons/index.iife.min.js"></script>
@@ -25,113 +30,18 @@
   <script src="js/store.js"></script>
   <script src="js/request.js"></script>
   <script src="js/layout.js"></script>
-  <script>
-    const { createApp, ref, reactive, onMounted } = Vue;
-    const { ElMessage, ElMessageBox } = ElementPlus;
-    const { store, request } = RskyCMSAdmin;
-
-    function initPage(contentContainer) {
-      createApp({
-        template: `
-          <div class="page-container">
-            <el-card>
-              <div class="search-bar">
-                <el-form :inline="true">
-                  <el-form-item>
-                    <el-button type="primary" @click="handleRunGate">执行质量门禁</el-button>
-                    <el-button @click="loadData"><el-icon><Refresh /></el-icon> 刷新</el-button>
-                  </el-form-item>
-                </el-form>
-              </div>
-              <el-table :data="tableData" v-loading="loading" border stripe>
-                <el-table-column prop="id" label="ID" width="80" />
-                <el-table-column prop="version" label="版本号" width="120" />
-                <el-table-column label="门禁结果" width="120">
-                  <template #default="{ row }">
-                    <el-tag :type="row.gate_result === 'pass' ? 'success' : 'danger'">{{ row.gate_result === 'pass' ? '通过' : '未通过' }}</el-tag>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="score" label="质量评分" width="100" />
-                <el-table-column prop="defect_count" label="缺陷数" width="100" />
-                <el-table-column prop="vulnerability_count" label="漏洞数" width="100" />
-                <el-table-column prop="created_at" label="生成时间" width="180" />
-                <el-table-column label="操作" width="150" fixed="right">
-                  <template #default="{ row }">
-                    <el-button type="primary" size="small" @click="handleDetail(row)">详情</el-button>
-                    <el-popconfirm title="确定要删除吗？" @confirm="handleDelete(row)">
-                      <template #reference><el-button type="danger" size="small">删除</el-button></template>
-                    </el-popconfirm>
-                  </template>
-                </el-table-column>
-              </el-table>
-              <div class="pagination-container">
-                <el-pagination v-model:current-page="pagination.page" v-model:page-size="pagination.pageSize" :page-sizes="[10,20,50,100]" :total="pagination.total" layout="total,sizes,prev,pager,next,jumper" @size-change="loadData" @current-change="loadData" />
-              </div>
-            </el-card>
-            <el-dialog v-model="detailVisible" title="报告详情" width="700px">
-              <el-descriptions :column="2" border>
-                <el-descriptions-item label="版本号">{{ detailData.version }}</el-descriptions-item>
-                <el-descriptions-item label="门禁结果">{{ detailData.gate_result === 'pass' ? '通过' : '未通过' }}</el-descriptions-item>
-                <el-descriptions-item label="质量评分">{{ detailData.score }}</el-descriptions-item>
-                <el-descriptions-item label="缺陷数">{{ detailData.defect_count }}</el-descriptions-item>
-                <el-descriptions-item label="漏洞数">{{ detailData.vulnerability_count }}</el-descriptions-item>
-                <el-descriptions-item label="生成时间">{{ detailData.created_at }}</el-descriptions-item>
-              </el-descriptions>
-              <el-divider content-position="left">详细信息</el-divider>
-              <pre style="white-space:pre-wrap;font-size:13px">{{ JSON.stringify(detailData.details || {}, null, 2) }}</pre>
-            </el-dialog>
-          </div>
-        `,
-        setup() {
-          const loading = ref(false);
-          const tableData = ref([]);
-          const pagination = reactive({ page: 1, pageSize: 10, total: 0 });
-          const detailVisible = ref(false);
-          const detailData = reactive({});
-
-          const loadData = async () => {
-            loading.value = true;
-            try {
-              const params = { page: pagination.page, pageSize: pagination.pageSize };
-              const res = await request.get('/governance/delivery/reports', { params });
-              if ((res.code === 200 || res.code === 0)) { tableData.value = res.data.list || res.data || []; pagination.total = res.data.total || 0; }
-            } catch (e) { ElMessage.error('加载数据失败'); } finally { loading.value = false; }
-          };
-
-          const handleRunGate = () => {
-            ElMessageBox.confirm('确定要执行质量门禁检查吗？', '提示', { type: 'warning' }).then(async () => {
-              try {
-                const res = await request.post('/governance/delivery/gate');
-                if ((res.code === 200 || res.code === 0)) { ElMessage.success('门禁检查完成'); loadData(); }
-                else { ElMessage.error(res.message || '执行失败'); }
-              } catch (e) { ElMessage.error('执行失败'); }
-            }).catch(() => {});
-          };
-
-          const handleDetail = async (row) => {
-            try {
-              const res = await request.get('/governance/delivery/reports/' + row.id);
-              if ((res.code === 200 || res.code === 0)) { Object.assign(detailData, res.data); detailVisible.value = true; }
-            } catch (e) { ElMessage.error('加载详情失败'); }
-          };
-
-          const handleDelete = async (row) => {
-            try {
-              const res = await request.post('/governance/delivery/reports/delete/' + row.id);
-              if ((res.code === 200 || res.code === 0)) { ElMessage.success('删除成功'); loadData(); }
-              else { ElMessage.error(res.message || '删除失败'); }
-            } catch (e) { ElMessage.error('删除失败'); }
-          };
-
-          onMounted(() => { loadData(); });
-          return { loading, tableData, pagination, detailVisible, detailData, loadData, handleRunGate, handleDetail, handleDelete };
-        }
-      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
-    }
-
-    store.checkAuth();
-    store.fetchUserInfo();
-    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => { initPage(contentContainer); });
+  <script type="importmap">{"imports":{"vue":"./js/admin-port/shims/vue.js","element-plus":"./js/admin-port/shims/element-plus.js","@element-plus/icons-vue":"./js/admin-port/shims/icons.js","vue-router":"./js/admin-port/shims/vue-router.js"}}</script>
+  <!-- 页面组件由 admin/src/views 下的 Vue 页面编译而来（tool/admin-port/build.mjs），与 /admin/ 保持同一份模板/样式/功能 -->
+  <script type="module">
+    import View from './js/admin-port/views/ReportList.js';
+    import { mountAdminView } from './js/admin-port/runtime.js';
+    RskyCMSAdmin.store.checkAuth();
+    RskyCMSAdmin.layout.injectLayout().then(function (ctx) {
+      /* 先拿到登录信息（含权限编码）再挂载，保证 v-permission 判断与 /admin/ 一致 */
+      RskyCMSAdmin.store.fetchUserInfo().catch(function () {}).then(function () {
+        mountAdminView(View, ctx.contentContainer);
+      });
+    });
   </script>
 </body>
 </html>

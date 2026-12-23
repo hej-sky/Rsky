@@ -39,8 +39,15 @@ window.RskyCMSAdmin = window.RskyCMSAdmin || {};
         } catch (e) {
           // 存储空间不足时忽略
         }
+        // 同步权限编码到 admin_permissions（与 /admin/ 保持一致，供 v-permission 指令使用）
+        try {
+          if (Array.isArray(info.permissions)) {
+            localStorage.setItem('admin_permissions', JSON.stringify(info.permissions));
+          }
+        } catch (e) { /* ignore */ }
       } else {
         localStorage.removeItem('userInfo');
+        localStorage.removeItem('admin_permissions');
       }
     },
 
@@ -49,6 +56,7 @@ window.RskyCMSAdmin = window.RskyCMSAdmin || {};
       this._userInfo = null;
       localStorage.removeItem('token');
       localStorage.removeItem('userInfo');
+      localStorage.removeItem('admin_permissions');
       sessionStorage.removeItem('admin_menu_tree');
     },
 

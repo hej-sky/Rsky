@@ -6,6 +6,9 @@
   <title>内容分类管理 - RskyCMS Admin</title>
   <link rel="stylesheet" href="/static/libs/element-plus/index.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="js/admin-port/admin.css">
+  <link rel="stylesheet" href="js/admin-port/style.css">
+  <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.classList.add("admin-dark");}catch(e){}</script>
 </head>
 <body>
   <!-- 首屏加载骨架：布局挂载后由 layout.js 移除 -->
@@ -15,7 +18,7 @@
     <div style="font-size:13px;color:#8a93a6;">加载中…</div>
   </div>
   <script>window.addEventListener('load',function(){setTimeout(function(){var s=document.getElementById('boot-splash');if(s){s.style.opacity='0';setTimeout(function(){s.remove()},180);}},3500);});</script>
-  
+
   <div id="app">
     <div id="layout-container"></div>
   </div>
@@ -27,317 +30,17 @@
   <script src="js/store.js"></script>
   <script src="js/request.js"></script>
   <script src="js/layout.js"></script>
-  <script>
-    /**
-     * 内容分类管理页面
-     * 功能说明：
-     *   - 支持树形展示模式和平铺列表模式切换
-     *   - 关键词搜索分类
-     *   - 新增/编辑/删除分类
-     *   - 编辑弹窗中父级分类从树形数据中选择
-     * API接口：
-     *   GET  /category/list            —— 分页列表查询（参数：page, pageSize, keyword）
-     *   GET  /category/tree            —— 获取树形结构数据
-     *   GET  /category/all             —— 获取全部分类（用于父级选择）
-     *   POST /category/add             —— 新增分类
-     *   POST /category/edit/:id        —— 编辑分类
-     *   POST /category/delete/:id      —— 删除分类
-     */
-    const { createApp, ref, reactive, onMounted, computed } = Vue;
-    const { ElMessage, ElMessageBox } = ElementPlus;
-    const { store, request } = RskyCMSAdmin;
-
-    function initPage(contentContainer) {
-      createApp({
-        template: `
-          <div class="page-container">
-            <el-card>
-              <!-- 搜索栏与操作按钮 -->
-              <div class="search-bar">
-                <el-form :inline="true" :model="searchForm">
-                  <el-form-item label="分类名称">
-                    <el-input v-model="searchForm.keyword" placeholder="请输入分类名称" clearable @keyup.enter="loadData" />
-                  </el-form-item>
-                  <el-form-item>
-                    <el-button type="primary" @click="loadData">
-                      <el-icon><Search /></el-icon> 查询
-                    </el-button>
-                    <el-button type="success" @click="handleAdd">
-                      <el-icon><Plus /></el-icon> 新增
-                    </el-button>
-                  </el-form-item>
-                  <!-- 显示模式切换按钮 -->
-                  <el-form-item style="float: right;">
-                    <el-radio-group v-model="displayMode" @change="loadData">
-                      <el-radio-button label="tree">树形模式</el-radio-button>
-                      <el-radio-button label="list">列表模式</el-radio-button>
-                    </el-radio-group>
-                  </el-form-item>
-                </el-form>
-              </div>
-              <!-- 数据表格：树形模式使用 row-key + tree-props，列表模式使用普通表格 -->
-              <el-table
-                :data="tableData"
-                v-loading="loading"
-                border
-                stripe
-                :row-key="row => row.id"
-                :tree-props="displayMode === 'tree' ? { children: 'children' } : {}"
-                :default-expand-all="displayMode === 'tree'"
-              >
-                <el-table-column prop="id" label="ID" width="80" />
-                <el-table-column prop="name" label="分类名称" min-width="180" />
-                <el-table-column prop="parent_id" label="父级ID" width="100" />
-                <el-table-column prop="sort" label="排序" width="80" />
-                <el-table-column label="状态" width="100">
-                  <template #default="{ row }">
-                    <el-tag :type="row.status === 1 ? 'success' : 'info'">
-                      {{ row.status === 1 ? '启用' : '禁用' }}
-                    </el-tag>
-                  </template>
-                </el-table-column>
-                <el-table-column prop="created_at" label="创建时间" width="180" />
-                <el-table-column label="操作" width="180" fixed="right">
-                  <template #default="{ row }">
-                    <el-button type="primary" size="small" @click="handleEdit(row)">编辑</el-button>
-                    <el-popconfirm title="确定要删除该分类吗？" @confirm="handleDelete(row)">
-                      <template #reference>
-                        <el-button type="danger" size="small">删除</el-button>
-                      </template>
-                    </el-popconfirm>
-                  </template>
-                </el-table-column>
-              </el-table>
-              <!-- 分页组件：列表模式下显示 -->
-              <div class="pagination-container" v-if="displayMode === 'list'">
-                <el-pagination
-                  v-model:current-page="pagination.page"
-                  v-model:page-size="pagination.pageSize"
-                  :page-sizes="[10, 20, 50, 100]"
-                  :total="pagination.total"
-                  layout="total, sizes, prev, pager, next, jumper"
-                  @size-change="loadData"
-                  @current-change="loadData"
-                />
-              </div>
-            </el-card>
-            <!-- 新增/编辑分类弹窗 -->
-            <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px" @closed="resetForm">
-              <el-form :model="formData" :rules="rules" ref="formRef" label-width="100px">
-                <!-- 分类名称 -->
-                <el-form-item label="分类名称" prop="name">
-                  <el-input v-model="formData.name" placeholder="请输入分类名称" />
-                </el-form-item>
-                <!-- 父级分类：从树形数据中选择 -->
-                <el-form-item label="父级分类" prop="parent_id">
-                  <el-tree-select
-                    v-model="formData.parent_id"
-                    :data="categoryTreeOptions"
-                    :props="{ label: 'name', value: 'id', children: 'children' }"
-                    placeholder="请选择父级分类（不选则为顶级分类）"
-                    check-strictly
-                    clearable
-                    style="width: 100%;"
-                  />
-                </el-form-item>
-                <!-- 排序值 -->
-                <el-form-item label="排序" prop="sort">
-                  <el-input-number v-model="formData.sort" :min="0" placeholder="请输入排序值" />
-                </el-form-item>
-                <!-- 状态开关 -->
-                <el-form-item label="状态" prop="status">
-                  <el-switch v-model="formData.status" :active-value="1" :inactive-value="0" />
-                  <span style="margin-left:10px;color:#909399;">{{ formData.status === 1 ? '启用' : '禁用' }}</span>
-                </el-form-item>
-              </el-form>
-              <template #footer>
-                <el-button @click="dialogVisible = false">取消</el-button>
-                <el-button type="primary" @click="handleSubmit" :loading="submitting">确定</el-button>
-              </template>
-            </el-dialog>
-          </div>
-        `,
-        setup() {
-          /** 表格数据 */
-          const tableData = ref([]);
-          /** 表格加载状态 */
-          const loading = ref(false);
-          /** 保存按钮加载状态 */
-          const submitting = ref(false);
-          /** 显示模式：tree=树形模式，list=列表模式 */
-          const displayMode = ref('tree');
-          /** 搜索表单 */
-          const searchForm = reactive({ keyword: '' });
-          /** 分页参数 */
-          const pagination = reactive({ page: 1, pageSize: 10, total: 0 });
-          /** 弹窗是否可见 */
-          const dialogVisible = ref(false);
-          /** 弹窗标题 */
-          const dialogTitle = ref('新增分类');
-          /** 表单引用 */
-          const formRef = ref(null);
-          /** 表单数据 */
-          const formData = reactive({
-            id: '',       /** 分类ID，编辑时使用 */
-            name: '',     /** 分类名称 */
-            parent_id: 0, /** 父级分类ID，0表示顶级分类 */
-            sort: 0,      /** 排序值，越小越靠前 */
-            status: 1     /** 状态：1=启用，0=禁用 */
-          });
-          /** 表单校验规则 */
-          const rules = {
-            name: [{ required: true, message: '请输入分类名称', trigger: 'blur' }]
-          };
-          /** 父级分类树形选择器数据源 */
-          const categoryTreeOptions = ref([]);
-
-          /**
-           * 加载表格数据
-           * 树形模式调用 /category/tree 接口
-           * 列表模式调用 /category/list 接口（带分页和搜索参数）
-           */
-          const loadData = async () => {
-            loading.value = true;
-            try {
-              if (displayMode.value === 'tree') {
-                /** 树形模式：获取树形结构数据 */
-                const res = await request.get('/category/tree', { params: { keyword: searchForm.keyword } });
-                if ((res.code === 200 || res.code === 0)) {
-                  tableData.value = res.data || [];
-                }
-              } else {
-                /** 列表模式：获取分页列表数据 */
-                const params = {
-                  page: pagination.page,
-                  pageSize: pagination.pageSize,
-                  keyword: searchForm.keyword
-                };
-                const res = await request.get('/category/list', { params });
-                if ((res.code === 200 || res.code === 0)) {
-                  tableData.value = res.data.list || [];
-                  pagination.total = res.data.total || 0;
-                }
-              }
-            } catch (e) {
-              ElMessage.error('加载数据失败');
-            } finally {
-              loading.value = false;
-            }
-          };
-
-          /**
-           * 加载父级分类选择器数据
-           * 调用 GET /category/all 获取全部分类，用于弹窗中的父级选择
-           */
-          const loadCategoryOptions = async () => {
-            try {
-              const res = await request.get('/category/all');
-              if ((res.code === 200 || res.code === 0)) {
-                categoryTreeOptions.value = res.data || [];
-              }
-            } catch (e) {
-              console.error('加载分类选项失败:', e);
-            }
-          };
-
-          /**
-           * 点击新增按钮
-           * 重置表单数据，打开弹窗
-           */
-          const handleAdd = () => {
-            dialogTitle.value = '新增分类';
-            Object.assign(formData, { id: '', name: '', parent_id: 0, sort: 0, status: 1 });
-            loadCategoryOptions();
-            dialogVisible.value = true;
-          };
-
-          /**
-           * 点击编辑按钮
-           * @param {Object} row - 当前行数据
-           */
-          const handleEdit = (row) => {
-            dialogTitle.value = '编辑分类';
-            Object.assign(formData, { ...row });
-            loadCategoryOptions();
-            dialogVisible.value = true;
-          };
-
-          /**
-           * 弹窗关闭时重置表单
-           */
-          const resetForm = () => {
-            if (formRef.value) formRef.value.resetFields();
-          };
-
-          /**
-           * 提交表单（新增或编辑）
-           * 根据 formData.id 是否存在判断调用新增还是编辑接口
-           */
-          const handleSubmit = async () => {
-            if (!formRef.value) return;
-            await formRef.value.validate(async (valid) => {
-              if (!valid) return;
-              submitting.value = true;
-              try {
-                let res;
-                if (formData.id) {
-                  /** 编辑模式：调用 /category/edit/:id */
-                  res = await request.post('/category/edit/' + formData.id, { ...formData });
-                } else {
-                  /** 新增模式：调用 /category/add */
-                  res = await request.post('/category/add', { ...formData });
-                }
-                if ((res.code === 200 || res.code === 0)) {
-                  ElMessage.success('保存成功');
-                  dialogVisible.value = false;
-                  loadData();
-                } else {
-                  ElMessage.error(res.message || '保存失败');
-                }
-              } catch (e) {
-                ElMessage.error('保存失败');
-              } finally {
-                submitting.value = false;
-              }
-            });
-          };
-
-          /**
-           * 删除分类
-           * @param {Object} row - 当前行数据
-           * 调用 POST /category/delete/:id
-           */
-          const handleDelete = async (row) => {
-            try {
-              const res = await request.post('/category/delete/' + row.id);
-              if ((res.code === 200 || res.code === 0)) {
-                ElMessage.success('删除成功');
-                loadData();
-              } else {
-                ElMessage.error(res.message || '删除失败');
-              }
-            } catch (e) {
-              ElMessage.error('删除失败');
-            }
-          };
-
-          /** 页面挂载时加载数据 */
-          onMounted(() => { loadData(); });
-          return {
-            tableData, loading, submitting, displayMode, searchForm, pagination,
-            dialogVisible, dialogTitle, formRef, formData, rules, categoryTreeOptions,
-            loadData, handleAdd, handleEdit, resetForm, handleSubmit, handleDelete
-          };
-        }
-      }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
-    }
-
-    /** 权限校验与用户信息获取 */
-    store.checkAuth();
-    store.fetchUserInfo();
-    /** 注入布局并初始化页面 */
-    RskyCMSAdmin.layout.injectLayout().then(({ contentContainer }) => {
-      initPage(contentContainer);
+  <script type="importmap">{"imports":{"vue":"./js/admin-port/shims/vue.js","element-plus":"./js/admin-port/shims/element-plus.js","@element-plus/icons-vue":"./js/admin-port/shims/icons.js","vue-router":"./js/admin-port/shims/vue-router.js"}}</script>
+  <!-- 页面组件由 admin/src/views 下的 Vue 页面编译而来（tool/admin-port/build.mjs），与 /admin/ 保持同一份模板/样式/功能 -->
+  <script type="module">
+    import View from './js/admin-port/views/CategoryList.js';
+    import { mountAdminView } from './js/admin-port/runtime.js';
+    RskyCMSAdmin.store.checkAuth();
+    RskyCMSAdmin.layout.injectLayout().then(function (ctx) {
+      /* 先拿到登录信息（含权限编码）再挂载，保证 v-permission 判断与 /admin/ 一致 */
+      RskyCMSAdmin.store.fetchUserInfo().catch(function () {}).then(function () {
+        mountAdminView(View, ctx.contentContainer);
+      });
     });
   </script>
 </body>

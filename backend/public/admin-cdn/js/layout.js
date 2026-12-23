@@ -558,7 +558,10 @@ RskyCMSAdmin.PATH_FILE_MAP = {
           /* 首页页签只显示一个“首页”，避免出现“首页/首页” */
           if (crumb.length === 1 && crumb[0] === '首页') crumb = [];
           breadcrumb.value = crumb;
-          expandedMenus.value = computeExpandedMenus(menuTree.value, p);
+          /* 合并而非替换：切换页面时只补充目标页祖先菜单的展开，不折叠用户已展开的父菜单。
+           * 原实现直接替换，点击顶级菜单时 computeExpandedMenus 返回 [] 会把父菜单折叠（bug）。 */
+          const needExpand = computeExpandedMenus(menuTree.value, p);
+          expandedMenus.value = Array.from(new Set([...expandedMenus.value, ...needExpand]));
         };
         if (window.RSKY_FRAME === true) window.setFrameContext = setFrameContext;
 
