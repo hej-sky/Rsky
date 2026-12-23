@@ -14,6 +14,35 @@
 /* ==========================================================================
    1. 设计令牌（兜底值，运行时会主题系统覆盖）
    ========================================================================== */
+/* admin-cdn 无 /admin/ 的运行时主题系统（theme/index.ts），而编译出的 Element Plus
+ * 全量主题（admin-port/style.css）会在 ：root 重置 --el-color-primary 为默认蓝 #409eff。
+ * 这里用 ：root:root 提高优先级，不依赖样式表加载顺序地把主色板锁回 /admin/ 默认主题
+ * （默认蓝紫 #667eea），保证开关、链接、分页、页签等组件与按钮同色。 */
+:root:root {
+  --el-color-primary: #667eea;
+  --el-color-primary-light-3: #667eea20;
+  --el-color-primary-light-5: #667eea20;
+  --el-color-primary-light-7: #667eea20;
+  --el-color-primary-light-8: #667eea20;
+  --el-color-primary-light-9: #667eea20;
+  --el-color-primary-dark-2: #667eeacc;
+  /* 兕底：即使 Element Plus 基础样式未加载，var(--el-color-white) 也能解析 */
+  --el-color-white: #ffffff;
+  --el-color-black: #000000;
+
+  --rs-primary: #667eea;
+  --rs-primary-light: rgba(102, 126, 234, 0.12);
+  --rs-primary-dark: #764ba2;
+  --rs-text-primary: #1f2937;
+  --rs-text-regular: #4b5563;
+  --rs-text-secondary: #6b7280;
+  --rs-text-placeholder: #9ca3af;
+  --rs-border: #e5e7eb;
+  --rs-border-light: #eef1f6;
+  --rs-card-bg: #ffffff;
+  --rs-main-bg: #f5f7fb;
+}
+
 :root {
   /* 圆角 */
   --rs-radius-xs: 6px;
@@ -253,6 +282,34 @@ a {
   border: none !important;
   background: linear-gradient(135deg, var(--rs-primary, #667eea), var(--rs-primary-dark, #764ba2)) !important;
   box-shadow: var(--rs-shadow-primary);
+}
+
+/* 实心彩色按钮文字强制白色（admin-cdn 场景下 Element Plus 基础样式可能被缓存/拦截，
+ * 避免 gradient 背景上出现继承的深色文字）；link/text/plain 变体保持彩色文字 */
+.el-button--primary:not(.is-link):not(.is-text):not(.is-plain),
+.el-button--success:not(.is-link):not(.is-text):not(.is-plain),
+.el-button--warning:not(.is-link):not(.is-text):not(.is-plain),
+.el-button--danger:not(.is-link):not(.is-text):not(.is-plain),
+.el-button--info:not(.is-link):not(.is-text):not(.is-plain) {
+  color: #fff !important;
+}
+
+.el-button--primary:not(.is-link):not(.is-text):not(.is-plain):hover,
+.el-button--primary:not(.is-link):not(.is-text):not(.is-plain):focus,
+.el-button--primary:not(.is-link):not(.is-text):not(.is-plain):active,
+.el-button--success:not(.is-link):not(.is-text):not(.is-plain):hover,
+.el-button--success:not(.is-link):not(.is-text):not(.is-plain):focus,
+.el-button--success:not(.is-link):not(.is-text):not(.is-plain):active,
+.el-button--warning:not(.is-link):not(.is-text):not(.is-plain):hover,
+.el-button--warning:not(.is-link):not(.is-text):not(.is-plain):focus,
+.el-button--warning:not(.is-link):not(.is-text):not(.is-plain):active,
+.el-button--danger:not(.is-link):not(.is-text):not(.is-plain):hover,
+.el-button--danger:not(.is-link):not(.is-text):not(.is-plain):focus,
+.el-button--danger:not(.is-link):not(.is-text):not(.is-plain):active,
+.el-button--info:not(.is-link):not(.is-text):not(.is-plain):hover,
+.el-button--info:not(.is-link):not(.is-text):not(.is-plain):focus,
+.el-button--info:not(.is-link):not(.is-text):not(.is-plain):active {
+  color: #fff !important;
 }
 
 .el-button--primary:hover {
