@@ -577,7 +577,10 @@ html, body {
   justify-content: space-between;
 }
 
-.card-header span {
+/* 只作用于标题/描述文字，不能写成 .card-header span：
+ * Element Plus 按钮的内容也包在 <span> 里，宽泛选择器会把按钮文字染成深色（白字按钮变黑字） */
+.card-header .card-title,
+.card-header .card-desc {
   font-size: 16px;
   font-weight: 600;
   color: #303133;
