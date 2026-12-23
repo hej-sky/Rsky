@@ -226,5 +226,14 @@ async function runBuild() {
   log('vite build done')
 }
 
+function cleanOutput() {
+  // 清掉上一次构建产物（保留 runtime.js 与 shims 目录：前者手写，后者由 generateRuntimeShims 重写）
+  for (const name of ['views', 'chunks']) {
+    fs.rmSync(path.join(outDir, name), { recursive: true, force: true })
+  }
+  fs.rmSync(path.join(outDir, 'style.css'), { force: true })
+}
+
 generateRuntimeShims()
+cleanOutput()
 await runBuild()
