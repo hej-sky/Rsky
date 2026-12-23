@@ -72,7 +72,9 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   '/module/governance/standard/list': 'views/governance-standard-list.html',
   '/module/governance/defect/list': 'views/governance-defect-list.html',
   '/module/governance/vulnerability/list': 'views/governance-vulnerability-list.html',
-  '/module/governance/delivery/list': 'views/governance-delivery-list.html'
+  '/module/governance/delivery/list': 'views/governance-delivery-list.html',
+  '/module/governance/quality-gate': 'views/governance-quality-gate.html',   // 质量门禁（交付报告页跳转进入）
+  '/module/governance/report/list': 'views/governance-delivery-list.html'     // 质量门禁页「查看历史报告」与 /admin/ 路由别名
 };
 
 RskyCMSAdmin.BREADCRUMB_MAP = {
@@ -143,7 +145,8 @@ RskyCMSAdmin.BREADCRUMB_MAP = {
   'views/governance-standard-list.html': ['模块', '规范治理', '规范标准'],
   'views/governance-defect-list.html': ['模块', '规范治理', '缺陷清单'],
   'views/governance-vulnerability-list.html': ['模块', '规范治理', '漏洞清单'],
-  'views/governance-delivery-list.html': ['模块', '规范治理', '交付报告']
+  'views/governance-delivery-list.html': ['模块', '规范治理', '交付报告'],
+  'views/governance-quality-gate.html': ['模块', '规范治理', '质量门禁']
 };
 
 layui.define(['element', 'layer'], function(exports) {

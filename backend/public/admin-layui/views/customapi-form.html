@@ -7,118 +7,126 @@
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <style>
+    .cf-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; font-size: 13px; font-weight: 600; color: #4b5563; }
+    .cf-divider::before, .cf-divider::after { content: ''; flex: 1; height: 1px; background: #eef1f6; }
+    .cf-tip { margin-top: 4px; font-size: 12px; color: #909399; line-height: 1.6; }
+    .cf-tip code { background: #f5f7fa; padding: 1px 5px; border-radius: 3px; color: #409eff; }
+    .cf-field-tag { display: inline-block; margin: 0 6px 6px 0; padding: 2px 8px; font-size: 12px; border-radius: 3px; background: #f4f4f5; color: #606266; cursor: pointer; }
+    .cf-field-tag:hover { background: #ecf5ff; color: #409eff; }
+    .cf-field-tag .cmt { color: #909399; margin-left: 4px; }
+    .cf-example { background: #f7f8fa; border-radius: 4px; padding: 10px 12px; font-size: 12px; line-height: 1.9; color: #606266; }
+    .cf-example code { display: block; color: #409eff; }
+  </style>
 </head>
 <body>
+  <!--
+    万能API接口表单页（对齐 /admin/ 的 CustomApiRuleForm.vue）
+    功能：
+      - 基本信息：接口名称、接口标识（编辑时不可改）、接口描述
+      - SQL配置：SQL模板（支持 {{param}} 必填 / {{param|default}} 可选参数）、测试SQL（结果弹窗）、
+                 数据库表参考（选表 → 展示字段 → 点击字段插入到 SQL）
+      - 高级配置：最大返回行数、启用缓存、缓存时间（秒）、排序值、状态
+    API接口：
+      - GET  /custom-api-rule/detail/:id
+      - GET  /custom-api-rule/getTableList
+      - GET  /custom-api-rule/getTableFields?table_name=xxx
+      - GET  /custom-api-rule/testSql?sql=xxx
+      - POST /custom-api-rule/add | /custom-api-rule/edit/:id
+  -->
   <div class="page-container">
-    <!-- 万能API规则表单页面：新增/编辑万能API规则，支持动态选择数据表、SQL测试 -->
-
     <div class="layui-card">
-      <div class="layui-card-header" id="pageTitle">新增万能API规则</div>
-      <div class="layui-card-body" style="padding: 25px;">
-        <form class="layui-form" lay-filter="ruleForm">
+      <div class="layui-card-header"><span id="pageTitle" style="font-size: 16px; font-weight: 600;">新增接口</span></div>
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="ruleForm" style="padding: 10px 16px 20px; max-width: 860px;">
           <input type="hidden" name="id" id="ruleId">
 
-          <!-- 规则名称 -->
+          <div class="cf-divider"><span>基本信息</span></div>
           <div class="layui-form-item">
-            <label class="layui-form-label">规则名称<span style="color: red;">*</span></label>
-            <div class="layui-input-block">
-              <input type="text" name="name" lay-verify="required" placeholder="请输入规则名称" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            <label class="layui-form-label" style="width: 120px;">接口名称</label>
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <input type="text" name="name" lay-verify="required" lay-reqtext="请输入接口名称" placeholder="请输入接口名称" autocomplete="off" class="layui-input">
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 120px;">接口标识</label>
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <input type="text" name="rule_key" lay-verify="required" lay-reqtext="请输入接口标识" placeholder="请输入接口标识，如：hot_articles" autocomplete="off" class="layui-input">
+              <div class="cf-tip" id="ruleKeyTip" style="display:none;">编辑时接口标识不可修改</div>
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 120px;">接口描述</label>
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <textarea name="description" placeholder="请输入接口描述" class="layui-textarea" style="min-height: 60px;"></textarea>
             </div>
           </div>
 
-          <!-- 规则键名，用于API路由标识 -->
+          <div class="cf-divider"><span>SQL配置</span></div>
           <div class="layui-form-item">
-            <label class="layui-form-label">规则键名<span style="color: red;">*</span></label>
-            <div class="layui-input-block">
-              <input type="text" name="rule_key" lay-verify="required" placeholder="如: hot_news，仅允许英文字母、数字和下划线" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            <label class="layui-form-label" style="width: 120px;">SQL模板</label>
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <textarea name="sql_template" id="sqlTemplate" lay-verify="required" lay-reqtext="请输入SQL模板" class="layui-textarea" style="min-height: 160px; font-family: Consolas, Monaco, monospace;" placeholder="请输入SQL查询语句，支持 {{param}} 动态参数"></textarea>
+              <div style="margin-top: 8px;">
+                <button type="button" class="layui-btn layui-btn-sm" id="testSqlBtn" style="background:#67c23a;"><i class="layui-icon layui-icon-play"></i> 测试SQL</button>
+              </div>
+              <div class="cf-tip">支持动态参数：<code>{{param}}</code> 必填参数，<code>{{param|default}}</code> 可选参数（带默认值）</div>
+              <div class="cf-example" style="margin-top: 8px;">
+                <div style="font-weight:600;margin-bottom:4px;">SQL模板示例</div>
+                <code>SELECT content FROM content WHERE id= {{id|1}}</code>
+                <code>SELECT id, title, click FROM content WHERE status= {{status|1}} ORDER BY click DESC LIMIT 10</code>
+                <code>SELECT id, title, description FROM content WHERE catid= {{catid|0}} AND status= {{status|1}} ORDER BY inputtime DESC</code>
+                <div style="margin-top:6px;color:#909399;">参数格式：<code style="display:inline">{{参数名|默认值}}</code>，如 <code style="display:inline">{{id|1}}</code> 表示参数名id，默认值1</div>
+              </div>
             </div>
           </div>
-
-          <!-- 数据表选择，从后端动态获取表列表 -->
           <div class="layui-form-item">
-            <label class="layui-form-label">数据表<span style="color: red;">*</span></label>
-            <div class="layui-input-block">
-              <select name="table_name" id="tableNameSelect" lay-filter="tableNameSelect" lay-verify="required" style="max-width: 500px;">
-                <option value="">请选择数据表</option>
+            <label class="layui-form-label" style="width: 120px;">数据库表参考</label>
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <select id="tableSelect" lay-filter="tableSelect" style="width: 240px; display:inline-block; vertical-align: top;" lay-ignore>
+                <option value="">选择表查看字段</option>
               </select>
+              <div id="tableFields" style="margin-top: 10px;"></div>
             </div>
           </div>
 
-          <!-- SQL模板，支持参数化查询 -->
-          <div class="layui-form-item layui-form-text">
-            <label class="layui-form-label">SQL模板<span style="color: red;">*</span></label>
-            <div class="layui-input-block">
-              <textarea name="sql_template" id="sqlTemplate" lay-verify="required" placeholder="如: SELECT * FROM {table} WHERE status = 1 ORDER BY sort ASC LIMIT {max_rows}" class="layui-textarea" style="max-width: 600px; height: 150px; font-family: Consolas, monospace;"></textarea>
-              <div class="layui-form-mid layui-word-aux">
-                支持占位符：{table}=数据表名, {max_rows}=最大行数, {offset}=偏移量
-              </div>
-              <div style="margin-top:12px;padding:12px;background:#f5f7fa;border-radius:4px;font-size:12px;color:#606266;line-height:1.8;">
-                <div style="font-weight:bold;margin-bottom:6px;color:#303133;">SQL模板示例：</div>
-                <div>• 查询单个字段：<code>SELECT content FROM content WHERE id= {{id|1}}</code></div>
-                <div>• 查询多个字段：<code>SELECT id, title, content, click FROM content WHERE id= {{id|1}}</code></div>
-                <div>• 带排序和限制：<code>SELECT id, title, click, inputtime FROM content WHERE status= {{status|1}} ORDER BY click DESC LIMIT 10</code></div>
-                <div>• 多参数查询：<code>SELECT id, title, description FROM content WHERE catid= {{catid|0}} AND status= {{status|1}} ORDER BY inputtime DESC</code></div>
-                <div style="margin-top:6px;color:#909399;">参数格式：<code>{{参数名|默认值}}</code>，如 <code>{{id|1}}</code> 表示参数名id，默认值1</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 最大返回行数 -->
+          <div class="cf-divider"><span>高级配置</span></div>
           <div class="layui-form-item">
-            <label class="layui-form-label">最大行数</label>
-            <div class="layui-input-block">
-              <input type="number" name="max_rows" value="100" placeholder="API返回的最大数据行数" autocomplete="off" class="layui-input" style="max-width: 200px;">
-              <div class="layui-form-mid layui-word-aux">限制API返回的数据条数，防止大量数据拖慢性能</div>
+            <label class="layui-form-label" style="width: 120px;">最大返回行数</label>
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <input type="number" name="max_rows" value="1000" min="1" max="5000" autocomplete="off" class="layui-input" style="max-width: 200px;">
+              <div class="cf-tip">限制接口返回的最大数据行数，防止查询过多数据</div>
             </div>
           </div>
-
-          <!-- 缓存开关 -->
           <div class="layui-form-item">
-            <label class="layui-form-label">启用缓存</label>
-            <div class="layui-input-block">
-              <input type="checkbox" name="cache_enabled" lay-skin="switch" lay-text="开启|关闭" value="1">
+            <label class="layui-form-label" style="width: 120px;">启用缓存</label>
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <input type="checkbox" name="cache_enabled" lay-skin="switch" lay-text="开启|关闭" lay-filter="cacheSwitch" value="1">
             </div>
           </div>
-
-          <!-- 缓存有效期，单位秒 -->
-          <div class="layui-form-item">
-            <label class="layui-form-label">缓存时间</label>
-            <div class="layui-input-block">
-              <input type="number" name="cache_ttl" value="0" placeholder="缓存有效期，单位秒" autocomplete="off" class="layui-input" style="max-width: 200px;">
-              <div class="layui-form-mid layui-word-aux">单位：秒，0表示不缓存</div>
+          <div class="layui-form-item" id="cacheTtlRow" style="display:none;">
+            <label class="layui-form-label" style="width: 120px;">缓存时间（秒）</label>
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <input type="number" name="cache_ttl" value="300" min="0" max="86400" autocomplete="off" class="layui-input" style="max-width: 200px;">
             </div>
           </div>
-
-          <!-- 状态开关 -->
           <div class="layui-form-item">
-            <label class="layui-form-label">状态</label>
-            <div class="layui-input-block">
+            <label class="layui-form-label" style="width: 120px;">排序值</label>
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <input type="number" name="sort" value="0" min="0" max="9999" autocomplete="off" class="layui-input" style="max-width: 200px;">
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 120px;">状态</label>
+            <div class="layui-input-block" style="margin-left: 150px;">
               <input type="checkbox" name="status" lay-skin="switch" lay-text="启用|禁用" value="1" checked>
             </div>
           </div>
 
-          <!-- 排序值 -->
           <div class="layui-form-item">
-            <label class="layui-form-label">排序</label>
-            <div class="layui-input-block">
-              <input type="number" name="sort" value="0" placeholder="数字越小越靠前" autocomplete="off" class="layui-input" style="max-width: 200px;">
-            </div>
-          </div>
-
-          <!-- 规则描述 -->
-          <div class="layui-form-item layui-form-text">
-            <label class="layui-form-label">描述</label>
-            <div class="layui-input-block">
-              <textarea name="description" placeholder="请输入规则描述信息" class="layui-textarea" style="max-width: 600px; height: 100px;"></textarea>
-            </div>
-          </div>
-
-          <!-- 操作按钮区域 -->
-          <div class="layui-form-item" style="padding-top: 20px; border-top: 1px solid #f0f0f0; margin-top: 20px;">
-            <div class="layui-input-block">
-              <button class="layui-btn layui-btn-lg" lay-submit lay-filter="submitForm"><i class="layui-icon layui-icon-ok"></i> 保存</button>
-              <button type="button" class="layui-btn layui-btn-lg layui-btn-warm" id="testSqlBtn"><i class="layui-icon layui-icon-test"></i> 测试SQL</button>
-              <button type="button" class="layui-btn layui-btn-lg layui-btn-primary" id="backBtn"><i class="layui-icon layui-icon-return"></i> 返回列表</button>
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <button class="layui-btn" lay-submit lay-filter="submitForm">保存</button>
+              <button type="button" class="layui-btn layui-btn-primary" id="backBtn">返回列表</button>
             </div>
           </div>
         </form>
@@ -137,218 +145,163 @@
       const $ = layui.$;
       const { request } = RskyCMSAdmin;
 
-      /**
-       * 从URL查询参数中获取规则ID
-       * 有id则为编辑模式，无id则为新增模式
-       */
       const urlParams = new URLSearchParams(window.location.search);
       const ruleId = urlParams.get('id');
       const isEdit = !!ruleId;
-
-      // 编辑模式：更新页面标题
       if (isEdit) {
-        document.getElementById('pageTitle').textContent = '编辑万能API规则';
-        document.getElementById('ruleId').value = ruleId;
+        $('#pageTitle').text('编辑接口');
+        $('#ruleId').val(ruleId);
+        $('#ruleKeyTip').show();
       }
 
-      /**
-       * 加载数据库表列表，填充到下拉选择框
-       * API: GET /custom-api-rule/getTableList
-       * 返回: [{ table_name, table_comment }]
-       */
+      function esc(v) {
+        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      /* 表参考下拉 */
       function loadTableList() {
         request.get('/custom-api-rule/getTableList').then(function(res) {
-          const tables = res.data || [];
-          const selectEl = document.getElementById('tableNameSelect');
-          let optionsHtml = '<option value="">请选择数据表</option>';
-
-          tables.forEach(function(table) {
-            const comment = table.table_comment ? ' (' + table.table_comment + ')' : '';
-            optionsHtml += '<option value="' + table.table_name + '">' + table.table_name + comment + '</option>';
+          const list = res.data || [];
+          const sel = $('#tableSelect');
+          sel.empty().append('<option value="">选择表查看字段</option>');
+          list.forEach(function(t) {
+            const label = t.sensitive ? (t.table + ' (敏感)') : t.table;
+            sel.append('<option value="' + esc(t.table) + '"' + (t.sensitive ? ' disabled' : '') + '>' + esc(label) + '</option>');
           });
-
-          selectEl.innerHTML = optionsHtml;
-          form.render('select', 'ruleForm');
-
-          // 编辑模式：加载详情后再选中对应表
-          if (isEdit) {
-            loadRuleDetail();
-          }
-        }).catch(function(err) {
-          console.error('加载数据表列表失败:', err);
-          // 即使加载表列表失败，编辑模式仍需加载详情
-          if (isEdit) {
-            loadRuleDetail();
-          }
-        });
+        }).catch(function() {});
       }
 
-      /**
-       * 编辑模式下加载规则详情数据
-       * API: GET /custom-api-rule/detail/:id
-       * 返回: 规则详细信息对象
-       */
-      function loadRuleDetail() {
-        if (!isEdit) return;
+      /* 选择表 → 展示字段（点击字段插入到 SQL 模板光标处） */
+      $('#tableSelect').on('change', function() {
+        const name = $(this).val();
+        const box = $('#tableFields');
+        if (!name) { box.html(''); return; }
+        box.html('<span style="color:#909399;font-size:12px;">加载字段中...</span>');
+        request.get('/custom-api-rule/getTableFields', { params: { table_name: name } }).then(function(res) {
+          const fields = res.data || [];
+          if (!fields.length) { box.html('<span style="color:#909399;font-size:12px;">该表没有字段</span>'); return; }
+          let html = '';
+          fields.forEach(function(f) {
+            html += '<span class="cf-field-tag" data-field="' + esc(f.field) + '">' + esc(f.field)
+              + (f.comment ? '<span class="cmt">' + esc(f.comment) + '</span>' : '') + '</span>';
+          });
+          box.html(html).data('fields', fields);
+        }).catch(function(err) {
+          box.html('<span style="color:#f56c6c;font-size:12px;">' + esc(err.message || '加载字段失败') + '</span>');
+        });
+      });
 
+      /* 点击字段标签 → 插入到 SQL textarea 光标处（无光标则追加到末尾） */
+      $(document).on('click', '.cf-field-tag', function() {
+        const field = $(this).attr('data-field') || '';
+        const ta = document.getElementById('sqlTemplate');
+        const start = (typeof ta.selectionStart === 'number') ? ta.selectionStart : ta.value.length;
+        const end = (typeof ta.selectionEnd === 'number') ? ta.selectionEnd : ta.value.length;
+        const v = ta.value || '';
+        ta.value = v.substring(0, start) + field + v.substring(end);
+        ta.focus();
+        ta.selectionStart = ta.selectionEnd = start + field.length;
+      });
+
+      /* 编辑模式：加载详情 */
+      function loadDetail() {
         request.get('/custom-api-rule/detail/' + ruleId).then(function(res) {
-          const data = res.data || {};
-          // 填充表单数据
+          const d = res.data || {};
           form.val('ruleForm', {
-            id: data.id,
-            name: data.name,
-            rule_key: data.rule_key,
-            table_name: data.table_name,
-            sql_template: data.sql_template,
-            max_rows: data.max_rows,
-            cache_ttl: data.cache_ttl,
-            sort: data.sort,
-            description: data.description,
-            // 开关控件需要布尔值
-            status: data.status === 1 ? true : false,
-            cache_enabled: data.cache_enabled === 1 ? true : false
+            id: d.id || ruleId,
+            name: d.name || '',
+            rule_key: d.rule_key || '',
+            description: d.description || '',
+            sql_template: d.sql_template || '',
+            max_rows: d.max_rows == null ? 1000 : d.max_rows,
+            cache_enabled: Number(d.cache_enabled) === 1,
+            cache_ttl: d.cache_ttl == null ? 300 : d.cache_ttl,
+            sort: d.sort == null ? 0 : d.sort,
+            status: d.status == null ? true : (Number(d.status) === 1)
           });
+          form.render(null, 'ruleForm');
+          /* 编辑时接口标识不可改 */
+          $('input[name="rule_key"]').prop('readonly', true).css('background', '#f5f7fa');
+          $('#cacheTtlRow').toggle(Number(d.cache_enabled) === 1);
         }).catch(function(err) {
-          layer.msg('加载规则详情失败：' + (err.message || '未知错误'), { icon: 2 });
+          layer.msg(err.message || '加载接口详情失败', { icon: 2 });
         });
       }
 
-      /**
-       * 表单提交处理
-       * 新增: POST /custom-api-rule/add
-       * 编辑: POST /custom-api-rule/edit/:id
-       */
+      /* 启用缓存开关 → 显示/隐藏缓存时间 */
+      form.on('switch(cacheSwitch)', function(data) {
+        $('#cacheTtlRow').toggle(!!data.elem.checked);
+      });
+
+      /* 测试 SQL：GET /custom-api-rule/testSql?sql=xxx */
+      $('#testSqlBtn').on('click', function() {
+        const sql = $('#sqlTemplate').val().trim();
+        if (!sql) { layer.msg('请先输入SQL语句', { icon: 0 }); return; }
+        const idx = layer.load(1, { shade: [0.3, '#000'] });
+        request.get('/custom-api-rule/testSql', { params: { sql: sql } }).then(function(res) {
+          layer.close(idx);
+          const d = res.data || {};
+          const rows = d.data || [];
+          if (!rows.length) {
+            layer.open({ type: 1, title: 'SQL测试结果', area: ['600px', '260px'],
+              content: '<div style="padding:20px;"><div><span class="layui-badge layui-bg-green">查询成功</span> <span style="margin-left:8px;color:#909399;">返回 0 条数据（测试限制' + (d.test_limit || 10) + '条）</span></div></div>' });
+            return;
+          }
+          const cols = Object.keys(rows[0]);
+          let html = '<div style="padding:16px 18px;"><div style="margin-bottom:10px;"><span class="layui-badge layui-bg-green">查询成功</span>'
+            + '<span style="margin-left:8px;color:#909399;">返回 ' + rows.length + ' 条数据（测试限制' + (d.test_limit || 10) + '条）</span></div>'
+            + '<div style="max-height:400px; overflow:auto;"><table class="layui-table" style="margin:0;"><thead><tr>';
+          cols.forEach(function(c) { html += '<th>' + esc(c) + '</th>'; });
+          html += '</tr></thead><tbody>';
+          rows.forEach(function(r) {
+            html += '<tr>';
+            cols.forEach(function(c) { html += '<td>' + esc(r[c] == null ? '' : r[c]) + '</td>'; });
+            html += '</tr>';
+          });
+          html += '</tbody></table></div></div>';
+          layer.open({ type: 1, title: 'SQL测试结果', area: ['800px', '540px'], content: html });
+        }).catch(function(err) {
+          layer.close(idx);
+          layer.open({ type: 1, title: 'SQL测试结果', area: ['600px', '240px'],
+            content: '<div style="padding:20px;"><div style="padding:10px 14px;background:#fef0f0;color:#f56c6c;border-radius:4px;word-break:break-all;">' + esc(err.message || 'SQL测试失败') + '</div></div>' });
+        });
+      });
+
+      /* 保存：POST /custom-api-rule/add | /edit/:id */
       form.on('submit(submitForm)', function(data) {
-        const field = data.field;
-
-        // 处理开关字段：layui switch未选中时不提交字段
-        field.status = field.status === 'on' ? 1 : 0;
-        field.cache_enabled = field.cache_enabled === 'on' ? 1 : 0;
-
-        // 确定API地址
-        const apiUrl = isEdit ? '/custom-api-rule/edit/' + ruleId : '/custom-api-rule/add';
-
-        request.post(apiUrl, field).then(function(res) {
+        const f = Object.assign({}, data.field);
+        const payload = {
+          name: f.name,
+          rule_key: f.rule_key,
+          description: f.description || '',
+          sql_template: f.sql_template,
+          max_rows: parseInt(f.max_rows, 10) || 1,
+          cache_enabled: f.cache_enabled === 'on' ? 1 : 0,
+          cache_ttl: parseInt(f.cache_ttl, 10) || 0,
+          sort: parseInt(f.sort, 10) || 0,
+          status: f.status === 'on' ? 1 : 0
+        };
+        const url = isEdit ? '/custom-api-rule/edit/' + ruleId : '/custom-api-rule/add';
+        request.post(url, payload).then(function() {
           layer.msg('保存成功', { icon: 1 });
-          // 保存成功后延迟返回列表页
-          setTimeout(function() {
-            goBack();
-          }, 1000);
+          setTimeout(goBack, 800);
         }).catch(function(err) {
           layer.msg(err.message || '保存失败', { icon: 2 });
         });
-
         return false;
       });
 
-      /**
-       * 测试SQL按钮点击事件
-       * API: POST /custom-api-rule/testSql
-       * 提交: { table_name, sql_template, max_rows }
-       * 返回: { success: boolean, data: [], message: string, execution_time: number }
-       */
-      document.getElementById('testSqlBtn').addEventListener('click', function() {
-        const tableName = document.querySelector('[name="table_name"]').value;
-        const sqlTemplate = document.getElementById('sqlTemplate').value;
-        const maxRows = document.querySelector('[name="max_rows"]').value || 100;
-
-        // 验证必填字段
-        if (!tableName) {
-          layer.msg('请先选择数据表', { icon: 0 });
-          return;
-        }
-        if (!sqlTemplate) {
-          layer.msg('请先填写SQL模板', { icon: 0 });
-          return;
-        }
-
-        // 显示加载层
-        const loadIndex = layer.load(2, { shade: [0.3, '#000'] });
-
-        request.post('/custom-api-rule/testSql', {
-          table_name: tableName,
-          sql_template: sqlTemplate,
-          max_rows: Number(maxRows)
-        }).then(function(res) {
-          layer.close(loadIndex);
-
-          const result = res.data || {};
-          const success = result.success !== false;
-          const executionTime = result.execution_time || 0;
-          const resultData = result.data || [];
-          const message = result.message || '';
-
-          // 构建测试结果展示HTML
-          let resultHtml = '<div style="padding: 15px;">';
-
-          // 执行状态
-          if (success) {
-            resultHtml += '<div style="margin-bottom: 15px; padding: 10px; background: #f0f9eb; border-radius: 4px; color: #67c23a;">' +
-              '<i class="layui-icon layui-icon-ok-circle" style="margin-right: 5px;"></i> 执行成功' +
-              ' <span style="color: #909399; margin-left: 10px;">耗时: ' + executionTime + 'ms</span>' +
-              ' <span style="color: #909399; margin-left: 10px;">返回: ' + resultData.length + '行</span>' +
-              '</div>';
-          } else {
-            resultHtml += '<div style="margin-bottom: 15px; padding: 10px; background: #fef0f0; border-radius: 4px; color: #f56c6c;">' +
-              '<i class="layui-icon layui-icon-close-fill" style="margin-right: 5px;"></i> 执行失败: ' + escapeHtml(message) +
-              '</div>';
-          }
-
-          // 数据预览（最多显示前5行）
-          if (resultData.length > 0) {
-            resultHtml += '<div style="font-weight: bold; margin-bottom: 8px;">数据预览（前5行）：</div>';
-            resultHtml += '<pre style="background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 4px; overflow-x: auto; max-height: 300px; font-size: 12px; line-height: 1.5;">' +
-              escapeHtml(JSON.stringify(resultData.slice(0, 5), null, 2)) +
-              '</pre>';
-          }
-
-          resultHtml += '</div>';
-
-          layer.open({
-            type: 1,
-            title: 'SQL测试结果',
-            content: resultHtml,
-            area: ['700px', '500px'],
-            scrollbar: false
-          });
-        }).catch(function(err) {
-          layer.close(loadIndex);
-          layer.msg(err.message || '测试失败', { icon: 2 });
-        });
-      });
-
-      /**
-       * 返回列表页
-       * 通过父框架的openTab方法切换到万能API规则列表标签页
-       */
       function goBack() {
         if (parent && parent.layui && parent.layui.admin && parent.layui.admin.openTab) {
-          parent.layui.admin.openTab('万能API规则', 'views/customapi-list.html', '/custom-api-rule/list');
+          parent.layui.admin.openTab('万能API接口', 'customapi-list.html', '/module/customapi/list');
         } else {
           window.location.href = 'customapi-list.html';
         }
       }
+      $('#backBtn').on('click', goBack);
 
-      // 返回按钮点击事件
-      document.getElementById('backBtn').addEventListener('click', function() {
-        goBack();
-      });
-
-      /**
-       * HTML转义函数，防止XSS攻击
-       * @param {string} str - 需要转义的字符串
-       * @returns {string} 转义后的安全字符串
-       */
-      function escapeHtml(str) {
-        return str.replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#039;');
-      }
-
-      // 页面初始化：加载数据表列表
       loadTableList();
+      if (isEdit) loadDetail();
     });
   </script>
 </body>

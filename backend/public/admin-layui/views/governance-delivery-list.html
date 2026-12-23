@@ -3,77 +3,182 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>交付报告管理 - RskyCMS</title>
+  <title>交付检查报告 - RskyCMS</title>
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
 </head>
 <body>
+  <!--
+    交付检查报告页（对齐 /admin/ 的 governance/ReportList.vue）
+    功能：
+      - 搜索：总体结论（0 通过 1 有条件通过 2 失败）
+      - 列表：报告编号 / 检查范围 / 检查时间 / 总体结论
+      - 操作：详情（报告信息 + 检查项详情）、对比、删除
+      - 执行质量门禁（跳转到 governance-quality-gate.html）
+    API接口：
+      - GET  /governance/delivery/reports（page、limit、overall_result）
+      - GET  /governance/delivery/reports/:id（返回 { report, items }）
+      - POST /governance/delivery/reports/delete/:id
+      - GET  /governance/delivery/reports/:id/compare
+  -->
   <div class="page-container">
     <div class="layui-card">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">交付检查报告</span>
+      </div>
       <div class="layui-card-body">
-        <form class="layui-form" style="margin-bottom:15px">
-          <div class="layui-inline"><button class="layui-btn" id="btnGate">执行质量门禁</button><button class="layui-btn layui-btn-primary" id="btnRefresh">刷新</button></div>
+        <form class="layui-form" lay-filter="searchForm">
+          <div class="layui-form-item">
+            <div class="layui-inline">
+              <label class="layui-form-label" style="width:80px;">总体结论</label>
+              <div class="layui-input-inline" style="width: 150px;">
+                <select name="overall_result">
+                  <option value="">全部</option>
+                  <option value="0">通过</option>
+                  <option value="1">有条件通过</option>
+                  <option value="2">失败</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn layui-btn-sm" lay-submit lay-filter="searchSubmit">查询</button>
+              <button type="reset" class="layui-btn layui-btn-primary layui-btn-sm">重置</button>
+            </div>
+          </div>
         </form>
-        <table id="dataTable" lay-filter="dataTable"></table>
+        <table id="reportTable" lay-filter="reportTable"></table>
       </div>
     </div>
   </div>
+
+  <!-- 工具栏 -->
+  <script type="text/html" id="toolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="gate">执行质量门禁</button>
+    </div>
+  </script>
+
+  <!-- 总体结论 -->
+  <script type="text/html" id="resultTpl">
+    {{# var r = Number(d.overall_result); var map = {0:['通过','layui-bg-green'],1:['有条件通过','layui-bg-orange'],2:['失败','layui-bg-red']}; var it = map[r] || ['未知','layui-bg-gray']; }}
+    <span class="layui-badge {{ it[1] }}">{{ it[0] }}</span>
+  </script>
+
+  <!-- 操作 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs layui-btn-primary" lay-event="detail">详情</button>
+    <button class="layui-btn layui-btn-xs" lay-event="compare">对比</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
+  </script>
+
   <script src="/static/libs/layui/js/layui.js"></script>
   <script src="../js/config.js"></script>
   <script src="../js/store.js"></script>
   <script src="../js/request.js"></script>
   <script>
-    layui.use(['table','layer'], function() {
-      var table = layui.table, layer = layui.layer;
-      var request = RskyCMSAdmin.request;
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
 
-      table.render({
-        elem: '#dataTable', url: RskyCMSAdmin.config.apiBaseURL + '/governance/delivery/reports', method: 'get',
-        headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') },
-        parseData: function(res) { return { code: ((res.code === 200 || res.code === 0)) ? 0 : 1, msg: res.message || '', count: res.data.total || 0, data: res.data.list || res.data || [] }; },
+      const RESULT_LABEL = { 0: '通过', 1: '有条件通过', 2: '失败' };
+
+      function esc(v) {
+        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      const tableIns = table.render({
+        elem: '#reportTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/governance/delivery/reports',
+        headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+        toolbar: '#toolbarTpl',
+        defaultToolbar: ['filter', 'print'],
         page: true,
+        limit: 10,
+        limits: [10, 20, 50],
+        parseData: function(res) {
+          return {
+            code: (res.code === 200 || res.code === 0) ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
         cols: [[
-          {field: 'id', title: 'ID', width: 80}, {field: 'version', title: '版本号', width: 120},
-          {field: 'gate_result', title: '门禁结果', width: 120, templet: function(d) { return d.gate_result === 'pass' ? '<span class="layui-badge layui-bg-green">通过</span>' : '<span class="layui-badge layui-bg-red">未通过</span>'; }},
-          {field: 'score', title: '质量评分', width: 100}, {field: 'defect_count', title: '缺陷数', width: 100}, {field: 'vulnerability_count', title: '漏洞数', width: 100},
-          {field: 'created_at', title: '生成时间', width: 180}, {title: '操作', width: 150, toolbar: '#opBar'}
+          { field: 'code', title: '报告编号', width: 120 },
+          { field: 'scope', title: '检查范围', width: 100 },
+          { field: 'check_time', title: '检查时间', width: 160 },
+          { title: '总体结论', width: 100, templet: '#resultTpl' },
+          { title: '操作', width: 200, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
         ]]
       });
 
-      table.on('tool(dataTable)', function(obj) {
-        var data = obj.data;
-        if (obj.event === 'detail') {
-          request.get('/governance/delivery/reports/' + data.id).then(function(res) {
-            var d = res.data;
-            layer.open({
-              type: 1, title: '报告详情', area: ['500px','400px'],
-              content: '<div style="padding:20px;line-height:2">'
-                + '<p>版本号：' + (d.version||'') + '</p><p>门禁结果：' + (d.gate_result==='pass'?'通过':'未通过') + '</p>'
-                + '<p>质量评分：' + (d.score||'') + '</p><p>缺陷数：' + (d.defect_count||0) + '</p>'
-                + '<p>漏洞数：' + (d.vulnerability_count||0) + '</p><p>生成时间：' + (d.created_at||'') + '</p>'
-                + '</div>'
-            });
-          }).catch(function(e){ layer.msg(e.message || '加载失败', {icon:2}); });
-        }
-        else if (obj.event === 'del') {
-          layer.confirm('确定要删除吗？', function(idx) { layer.close(idx); request.post('/governance/delivery/reports/delete/' + data.id).then(function(res) { layer.msg('删除成功', {icon:1}); table.reload('dataTable'); }).catch(function(e){ layer.msg(e.message || '删除失败', {icon:2}); }); });
+      form.on('submit(searchSubmit)', function(data) {
+        tableIns.reload({ page: { curr: 1 }, where: data.field });
+        return false;
+      });
+
+      table.on('toolbar(reportTable)', function(obj) {
+        if (obj.event === 'gate') {
+          if (parent.layui && parent.layui.admin && parent.layui.admin.openTab) {
+            parent.layui.admin.openTab('质量门禁', 'governance-quality-gate.html');
+          } else {
+            window.location.href = 'governance-quality-gate.html';
+          }
         }
       });
 
-      document.getElementById('btnGate').addEventListener('click', function() {
-        layer.confirm('确定要执行质量门禁检查吗？', function(idx) {
-          layer.close(idx);
-          var loadIdx = layer.load(1);
-          request.post('/governance/delivery/gate').then(function(res) { layer.close(loadIdx); layer.msg('门禁检查完成', {icon:1}); table.reload('dataTable'); }).catch(function(e){ layer.close(loadIdx); layer.msg(e.message || '执行失败', {icon:2}); });
-        });
+      table.on('tool(reportTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'detail') {
+          request.get('/governance/delivery/reports/' + data.id).then(function(res) {
+            const d = res.data || {};
+            const report = d.report || {};
+            const items = d.items || [];
+            let html = '<div style="padding: 16px 20px;">'
+              + '<table class="layui-table" style="margin:0;"><tbody>'
+              + '<tr><td style="width:110px;">报告编号</td><td>' + esc(report.code || '') + '</td></tr>'
+              + '<tr><td>检查范围</td><td>' + esc(report.scope || '') + '</td></tr>'
+              + '<tr><td>检查时间</td><td>' + esc(report.check_time || '') + '</td></tr>'
+              + '<tr><td>总体结论</td><td>' + esc(RESULT_LABEL[Number(report.overall_result)] || '未知') + '</td></tr>'
+              + '</tbody></table>';
+            if (items.length) {
+              html += '<div style="margin:14px 0 8px;font-weight:600;">检查项详情</div>';
+              items.forEach(function(it) {
+                const pass = Number(it.result) === 0;
+                html += '<div style="margin-bottom:10px;padding:10px;border:1px solid #e4e7ed;border-radius:4px;">'
+                  + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">'
+                  + '<span>' + esc(it.item_name || '') + '</span>'
+                  + '<span class="layui-badge ' + (pass ? 'layui-bg-green' : 'layui-bg-red') + '">' + (pass ? '通过' : '不通过') + '</span></div>'
+                  + (it.evidence ? '<div style="color:#606266;font-size:13px;">证据：' + esc(it.evidence) + '</div>' : '')
+                  + '</div>';
+              });
+            }
+            html += '</div>';
+            layer.open({ type: 1, title: '报告详情', area: ['800px', '620px'], content: html });
+          }).catch(function(err) { layer.msg(err.message || '加载报告详情失败', { icon: 2 }); });
+        } else if (obj.event === 'compare') {
+          request.get('/governance/delivery/reports/' + data.id + '/compare').then(function(res) {
+            layer.msg('对比完成', { icon: 1 });
+            layer.open({
+              type: 1, title: '对比结果', area: ['700px', '520px'],
+              content: '<pre style="padding:16px;margin:0;white-space:pre-wrap;word-break:break-all;font-size:12px;">' + esc(JSON.stringify(res.data || {}, null, 2)) + '</pre>'
+            });
+          }).catch(function(err) { layer.msg(err.message || '对比失败', { icon: 2 }); });
+        } else if (obj.event === 'del') {
+          layer.confirm('确定要删除该报告吗？', { icon: 3, title: '提示' }, function(index) {
+            request.post('/governance/delivery/reports/delete/' + data.id).then(function() {
+              layer.msg('删除成功', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '删除失败', { icon: 2 }); });
+            layer.close(index);
+          });
+        }
       });
-      document.getElementById('btnRefresh').addEventListener('click', function() { table.reload('dataTable'); });
     });
-  </script>
-  <script type="text/html" id="opBar">
-    <button class="layui-btn layui-btn-xs" lay-event="detail">详情</button>
-    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
   </script>
 </body>
 </html>

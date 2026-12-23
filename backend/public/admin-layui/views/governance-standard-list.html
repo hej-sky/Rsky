@@ -3,83 +3,306 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>规范标准管理 - RskyCMS</title>
+  <title>规范条款管理 - RskyCMS</title>
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
 </head>
 <body>
+  <!--
+    规范条款管理页（对齐 /admin/ 的 governance/StandardList.vue）
+    功能：
+      - 搜索：关键词（标题/编号）、状态（0 待确认 1 生效 2 废弃）、适用范围（all/backend/frontend/database）
+      - 列表：条款编号 / 条款标题 / 适用范围 / 状态 / 创建人 / 创建时间
+      - 添加/编辑条款：条款编号（编辑时不可改）、条款标题、适用范围、条款内容、正面示例、反面示例、条款依据、状态
+      - 详情、编辑、删除
+    API接口：
+      - GET  /governance/standards/list（page、limit、keyword、status、scope）
+      - GET  /governance/standards/detail/:id
+      - POST /governance/standards/add | /edit/:id | /delete/:id
+  -->
   <div class="page-container">
     <div class="layui-card">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">规范条款管理</span>
+      </div>
       <div class="layui-card-body">
-        <form class="layui-form" style="margin-bottom:15px">
-          <div class="layui-inline"><input type="text" name="name" placeholder="标准名称" class="layui-input" style="width:150px"></div>
-          <div class="layui-inline"><input type="text" name="code" placeholder="标准编码" class="layui-input" style="width:150px"></div>
-          <div class="layui-inline"><button class="layui-btn" lay-submit lay-filter="search">查询</button><button class="layui-btn layui-btn-normal" id="btnAdd">新增</button></div>
+        <form class="layui-form" lay-filter="searchForm">
+          <div class="layui-form-item">
+            <div class="layui-inline">
+              <label class="layui-form-label" style="width:70px;">关键词</label>
+              <div class="layui-input-inline" style="width: 180px;">
+                <input type="text" name="keyword" placeholder="标题/编号" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <label class="layui-form-label" style="width:50px;">状态</label>
+              <div class="layui-input-inline" style="width: 110px;">
+                <select name="status">
+                  <option value="">全部</option>
+                  <option value="0">待确认</option>
+                  <option value="1">生效</option>
+                  <option value="2">废弃</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-inline">
+              <label class="layui-form-label" style="width:80px;">适用范围</label>
+              <div class="layui-input-inline" style="width: 120px;">
+                <select name="scope">
+                  <option value="">全部</option>
+                  <option value="all">全部</option>
+                  <option value="backend">后端</option>
+                  <option value="frontend">前端</option>
+                  <option value="database">数据库</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn layui-btn-sm" lay-submit lay-filter="searchSubmit">查询</button>
+              <button type="reset" class="layui-btn layui-btn-primary layui-btn-sm">重置</button>
+            </div>
+          </div>
         </form>
-        <table id="dataTable" lay-filter="dataTable"></table>
+        <table id="standardTable" lay-filter="standardTable"></table>
       </div>
     </div>
   </div>
+
+  <!-- 工具栏 -->
+  <script type="text/html" id="toolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="add">添加条款</button>
+    </div>
+  </script>
+
+  <!-- 适用范围 -->
+  <script type="text/html" id="scopeTpl">
+    {{# var s = d.scope || ''; var map = {all:['全部','layui-bg-gray'], backend:['后端','layui-bg-blue'], frontend:['前端','layui-bg-green'], database:['数据库','layui-bg-orange']}; var it = map[s] || [s, 'layui-bg-gray']; }}
+    <span class="layui-badge {{ it[1] }}">{{ it[0] }}</span>
+  </script>
+
+  <!-- 状态 -->
+  <script type="text/html" id="statusTpl">
+    {{# var s = Number(d.status); var map = {0:['待确认','layui-bg-gray'], 1:['生效','layui-bg-green'], 2:['废弃','layui-bg-red']}; var it = map[s] || ['未知','layui-bg-gray']; }}
+    <span class="layui-badge {{ it[1] }}">{{ it[0] }}</span>
+  </script>
+
+  <!-- 操作 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs layui-btn-primary" lay-event="detail">详情</button>
+    <button class="layui-btn layui-btn-xs" lay-event="edit">编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
+  </script>
+
+  <!-- 新增/编辑条款表单 -->
+  <script type="text/html" id="formTpl">
+    <form class="layui-form" lay-filter="standardForm" style="padding: 16px 20px 0;">
+      <input type="hidden" name="id">
+      <div class="layui-form-item">
+        <label class="layui-form-label">条款编号</label>
+        <div class="layui-input-block">
+          <input type="text" name="code" lay-verify="required" lay-reqtext="请输入条款编号" placeholder="如：PSR-001" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">条款标题</label>
+        <div class="layui-input-block">
+          <input type="text" name="title" lay-verify="required" lay-reqtext="请输入条款标题" placeholder="请输入条款标题" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">适用范围</label>
+        <div class="layui-input-block">
+          <select name="scope">
+            <option value="all">全部</option>
+            <option value="backend">后端</option>
+            <option value="frontend">前端</option>
+            <option value="database">数据库</option>
+          </select>
+        </div>
+      </div>
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">条款内容</label>
+        <div class="layui-input-block">
+          <textarea name="content" lay-verify="required" lay-reqtext="请输入条款内容" placeholder="请输入条款内容" class="layui-textarea" style="min-height: 100px;"></textarea>
+        </div>
+      </div>
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">正面示例</label>
+        <div class="layui-input-block">
+          <textarea name="positive_example" placeholder="请输入正面示例代码" class="layui-textarea" style="min-height: 70px;"></textarea>
+        </div>
+      </div>
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">反面示例</label>
+        <div class="layui-input-block">
+          <textarea name="negative_example" placeholder="请输入反面示例代码" class="layui-textarea" style="min-height: 70px;"></textarea>
+        </div>
+      </div>
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">条款依据</label>
+        <div class="layui-input-block">
+          <textarea name="rationale" placeholder="请输入条款依据" class="layui-textarea" style="min-height: 70px;"></textarea>
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">状态</label>
+        <div class="layui-input-block">
+          <input type="radio" name="status" value="0" title="待确认" checked>
+          <input type="radio" name="status" value="1" title="生效">
+          <input type="radio" name="status" value="2" title="废弃">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
+          <button type="button" class="layui-btn layui-btn-primary" onclick="layui.layer.closeAll()">取消</button>
+        </div>
+      </div>
+    </form>
+  </script>
+
   <script src="/static/libs/layui/js/layui.js"></script>
   <script src="../js/config.js"></script>
   <script src="../js/store.js"></script>
   <script src="../js/request.js"></script>
   <script>
-    layui.use(['table','form','layer'], function() {
-      var table = layui.table, form = layui.form, layer = layui.layer;
-      var request = RskyCMSAdmin.request;
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
 
-      table.render({
-        elem: '#dataTable', url: RskyCMSAdmin.config.apiBaseURL + '/governance/standards/list', method: 'get',
-        headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') },
-        parseData: function(res) { return { code: ((res.code === 200 || res.code === 0)) ? 0 : 1, msg: res.message || '', count: res.data.total || 0, data: res.data.list || res.data || [] }; },
+      let formIndex = null;
+
+      function esc(v) {
+        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      const tableIns = table.render({
+        elem: '#standardTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/governance/standards/list',
+        headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+        toolbar: '#toolbarTpl',
+        defaultToolbar: ['filter', 'print'],
         page: true,
+        limit: 10,
+        limits: [10, 20, 50],
+        parseData: function(res) {
+          return {
+            code: (res.code === 200 || res.code === 0) ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: res.data?.list || []
+          };
+        },
         cols: [[
-          {field: 'id', title: 'ID', width: 80}, {field: 'code', title: '标准编码', width: 150}, {field: 'name', title: '标准名称', minWidth: 200}, {field: 'category', title: '分类', width: 120},
-          {field: 'status', title: '状态', width: 100, templet: function(d) { return d.status === 1 ? '<span class="layui-badge layui-bg-green">启用</span>' : '<span class="layui-badge layui-bg-gray">禁用</span>'; }},
-          {field: 'updated_at', title: '更新时间', width: 180}, {title: '操作', width: 220, toolbar: '#opBar'}
+          { field: 'code', title: '条款编号', width: 120 },
+          { field: 'title', title: '条款标题', minWidth: 180 },
+          { title: '适用范围', width: 100, templet: '#scopeTpl' },
+          { title: '状态', width: 100, templet: '#statusTpl' },
+          { field: 'creator_id', title: '创建人', width: 100 },
+          { field: 'create_time', title: '创建时间', width: 160 },
+          { title: '操作', width: 200, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
         ]]
       });
 
-      table.on('tool(dataTable)', function(obj) {
-        var data = obj.data;
-        if (obj.event === 'edit') { openForm(data); }
-        else if (obj.event === 'toggleStatus') {
-          request.post('/governance/standards/update-status/' + data.id, { status: data.status === 1 ? 0 : 1 }).then(function(res) { layer.msg('操作成功', {icon:1}); table.reload('dataTable'); }).catch(function(e){ layer.msg(e.message || '操作失败', {icon:2}); });
-        }
-        else if (obj.event === 'del') {
-          layer.confirm('确定要删除吗？', function(idx) { layer.close(idx); request.post('/governance/standards/delete/' + data.id).then(function(res) { layer.msg('删除成功', {icon:1}); table.reload('dataTable'); }).catch(function(e){ layer.msg(e.message || '删除失败', {icon:2}); }); });
+      form.on('submit(searchSubmit)', function(data) {
+        tableIns.reload({ page: { curr: 1 }, where: data.field });
+        return false;
+      });
+
+      table.on('toolbar(standardTable)', function(obj) {
+        if (obj.event === 'add') openForm('添加规范条款');
+      });
+
+      table.on('tool(standardTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'detail') {
+          request.get('/governance/standards/detail/' + data.id).then(function(res) {
+            const d = res.data || {};
+            const scopeLabel = { all: '全部', backend: '后端', frontend: '前端', database: '数据库' }[d.scope] || d.scope || '';
+            const stLabel = { 0: '待确认', 1: '生效', 2: '废弃' }[Number(d.status)] || '未知';
+            const html = '<div style="padding: 16px 20px;">'
+              + '<table class="layui-table" style="margin:0;"><tbody>'
+              + '<tr><td style="width:110px;">条款编号</td><td>' + esc(d.code || '') + '</td></tr>'
+              + '<tr><td>条款标题</td><td>' + esc(d.title || '') + '</td></tr>'
+              + '<tr><td>适用范围</td><td>' + esc(scopeLabel) + '</td></tr>'
+              + '<tr><td>状态</td><td>' + esc(stLabel) + '</td></tr>'
+              + '<tr><td>条款内容</td><td><pre style="margin:0;white-space:pre-wrap;word-break:break-word;">' + esc(d.content || '-') + '</pre></td></tr>'
+              + '<tr><td>正面示例</td><td><pre style="margin:0;white-space:pre-wrap;word-break:break-word;">' + esc(d.positive_example || '-') + '</pre></td></tr>'
+              + '<tr><td>反面示例</td><td><pre style="margin:0;white-space:pre-wrap;word-break:break-word;">' + esc(d.negative_example || '-') + '</pre></td></tr>'
+              + '<tr><td>条款依据</td><td>' + esc(d.rationale || '-') + '</td></tr>'
+              + '<tr><td>创建人</td><td>' + esc(d.creator_id || '-') + '</td></tr>'
+              + '<tr><td>创建时间</td><td>' + esc(d.create_time || '-') + '</td></tr>'
+              + '</tbody></table></div>';
+            layer.open({ type: 1, title: '规范条款详情', area: ['800px', '640px'], content: html });
+          }).catch(function(err) { layer.msg(err.message || '加载条款详情失败', { icon: 2 }); });
+        } else if (obj.event === 'edit') {
+          openForm('编辑规范条款', data);
+        } else if (obj.event === 'del') {
+          layer.confirm('确定要删除该规范条款吗？', { icon: 3, title: '提示' }, function(index) {
+            request.post('/governance/standards/delete/' + data.id).then(function() {
+              layer.msg('删除成功', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '删除失败', { icon: 2 }); });
+            layer.close(index);
+          });
         }
       });
 
-      function openForm(data) {
-        var isEdit = !!data;
-        layer.open({
-          type: 1, title: isEdit ? '编辑标准' : '新增标准', area: ['500px','400px'],
-          content: '<form class="layui-form" style="padding:20px" id="dataForm">'
-            + '<div class="layui-form-item"><label class="layui-form-label">标准编码</label><div class="layui-input-block"><input name="code" class="layui-input" value="' + (data?data.code:'') + '" ' + (isEdit?'disabled':'') + '></div></div>'
-            + '<div class="layui-form-item"><label class="layui-form-label">标准名称</label><div class="layui-input-block"><input name="name" class="layui-input" value="' + (data?data.name:'') + '"></div></div>'
-            + '<div class="layui-form-item"><label class="layui-form-label">分类</label><div class="layui-input-block"><input name="category" class="layui-input" value="' + (data?data.category:'') + '"></div></div>'
-            + '<div class="layui-form-item"><label class="layui-form-label">描述</label><div class="layui-input-block"><textarea name="description" class="layui-textarea" rows="3">' + (data?data.description:'') + '</textarea></div></div>'
-            + '<div class="layui-form-item"><div class="layui-input-block"><button class="layui-btn" lay-submit lay-filter="submitForm">提交</button></div></div></form>',
-          success: function() { form.render(); }, end: function() { table.reload('dataTable'); }
-        });
-        form.on('submit(submitForm)', function(d) {
-          var url = isEdit ? '/governance/standards/edit/' + data.id : '/governance/standards/add';
-          request.post(url, d.field).then(function(res) { layer.msg('保存成功', {icon:1}); layer.closeAll('page'); }).catch(function(e){ layer.msg(e.message || '保存失败', {icon:2}); });
-          return false;
+      function openForm(title, row) {
+        formIndex = layer.open({
+          type: 1, title: title, area: ['800px', '720px'],
+          content: $('#formTpl').html(),
+          success: function() {
+            if (row) {
+              form.val('standardForm', {
+                id: row.id,
+                code: row.code || '',
+                title: row.title || '',
+                scope: row.scope || 'all',
+                content: row.content || '',
+                positive_example: row.positive_example || '',
+                negative_example: row.negative_example || '',
+                rationale: row.rationale || '',
+                status: String(row.status == null ? 0 : row.status)
+              });
+              /* 编辑时条款编号不可改（与 /admin/ 一致） */
+              $('input[name="code"]').prop('readonly', true).css('background', '#f5f7fa');
+            } else {
+              form.val('standardForm', { scope: 'all', status: '0' });
+            }
+            form.render(null, 'standardForm');
+          }
         });
       }
 
-      document.getElementById('btnAdd').addEventListener('click', function() { openForm(null); });
-      form.on('submit(search)', function(d) { table.reload('dataTable', { where: d.field, page: { curr: 1 } }); return false; });
+      form.on('submit(formSubmit)', function(data) {
+        const f = Object.assign({}, data.field);
+        const payload = {
+          id: f.id || undefined,
+          code: f.code,
+          title: f.title,
+          scope: f.scope || 'all',
+          content: f.content || '',
+          positive_example: f.positive_example || '',
+          negative_example: f.negative_example || '',
+          rationale: f.rationale || '',
+          status: parseInt(f.status, 10) || 0
+        };
+        if (!payload.id) delete payload.id;
+        const url = payload.id ? '/governance/standards/edit/' + payload.id : '/governance/standards/add';
+        request.post(url, payload).then(function() {
+          layer.msg('操作成功', { icon: 1 });
+          layer.close(formIndex);
+          tableIns.reload();
+        }).catch(function(err) { layer.msg(err.message || '保存失败', { icon: 2 }); });
+        return false;
+      });
     });
-  </script>
-  <script type="text/html" id="opBar">
-    <button class="layui-btn layui-btn-xs" lay-event="edit">编辑</button>
-    <button class="layui-btn layui-btn-xs {{ d.status === 1 ? 'layui-btn-warm' : 'layui-btn-normal' }}" lay-event="toggleStatus">{{ d.status === 1 ? '禁用' : '启用' }}</button>
-    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
   </script>
 </body>
 </html>

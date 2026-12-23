@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -7,70 +7,96 @@
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <style>
+    .cg-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; font-size: 13px; font-weight: 600; color: #4b5563; }
+    .cg-divider::before, .cg-divider::after { content: ''; flex: 1; height: 1px; background: #eef1f6; }
+    .cg-tip { margin-top: 4px; font-size: 12px; color: #909399; }
+    .cg-field-card { border: 1px solid #e6e6e6; border-radius: 4px; padding: 10px 12px; margin-bottom: 10px; background: #fcfcfd; }
+    .cg-field-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; color: #909399; }
+    .cg-field-head .cg-idx { font-weight: 600; color: #303133; }
+    .cg-field-head .cg-actions { margin-left: auto; display: flex; gap: 6px; }
+    .cg-row { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 6px; }
+    .cg-item { display: flex; flex-direction: column; }
+    .cg-item label { font-size: 12px; color: #909399; margin-bottom: 2px; }
+    .cg-item .layui-input, .cg-item select { height: 30px; line-height: 30px; font-size: 12px; }
+    .cg-item .layui-input { width: 150px; }
+    .cg-item select { width: 150px; height: 30px; border: 1px solid #eee; border-radius: 2px; background: #fff; padding: 0 4px; font-size: 12px; color: #333; }
+    .cg-check { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #606266; height: 30px; }
+    .cg-opts { border-top: 1px dashed #eef1f6; margin-top: 8px; padding-top: 8px; }
+    .cg-opt-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .cg-opt-row .layui-input { height: 28px; line-height: 28px; font-size: 12px; width: 170px; }
+    .cg-link { color: #1e9fff; cursor: pointer; font-size: 12px; }
+    .cg-link.cg-danger { color: #ff5722; }
+    .cg-empty { color: #909399; font-size: 12px; padding: 10px 0; }
+  </style>
 </head>
 <body>
+  <!--
+    代码生成器新增/编辑页（对齐 /admin/ 的 CodegenAdd.vue）
+    功能：
+      - 基本信息：插件中文名、插件英文名（编辑时不可改；新增时自动生成数据表名 rsky_{英文名}）、描述、图标、数据表名、表注释
+      - 字段配置：添加字段（字段名、字段类型、字段长度、默认值、允许为空、字段注释、主键、自增、是否搜索、
+                 表单类型、是否必填、列表显示、列表宽度、排序；select/radio/checkbox 支持选项配置）
+                 字段上移/下移/删除
+      - 保存：POST /codegen/add | /codegen/edit/:id
+    API接口：
+      - GET  /codegen/detail/:id
+  -->
   <div class="page-container">
-    <!-- 代码生成器添加/编辑页面：从URL参数读取id判断新增或编辑模式 -->
-
     <div class="layui-card">
-      <div class="layui-card-header" id="pageTitle">新增代码模块</div>
-      <div class="layui-card-body" style="padding: 25px;">
-        <form class="layui-form" lay-filter="codegenForm">
-          <input type="hidden" name="id" id="moduleId">
+      <div class="layui-card-header"><span id="pageTitle" style="font-size: 16px; font-weight: 600;">添加代码生成器</span></div>
+      <div class="layui-card-body">
+        <form class="layui-form" lay-filter="codegenForm" style="padding: 10px 16px 20px;">
+          <input type="hidden" name="id" id="editId">
 
-          <!-- 中文名称，用于后台显示 -->
+          <div class="cg-divider"><span>基本信息</span></div>
           <div class="layui-form-item">
-            <label class="layui-form-label">中文名称<span style="color: red;">*</span></label>
-            <div class="layui-input-block">
-              <input type="text" name="name_zh" lay-verify="required" placeholder="如：文章管理" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            <label class="layui-form-label" style="width: 120px;">插件中文名</label>
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <input type="text" name="name_zh" lay-verify="required" lay-reqtext="请输入插件中文名" placeholder="请输入插件中文名" maxlength="50" autocomplete="off" class="layui-input" style="max-width: 400px;">
             </div>
           </div>
-
-          <!-- 英文名称，用于代码生成标识 -->
           <div class="layui-form-item">
-            <label class="layui-form-label">英文名称<span style="color: red;">*</span></label>
-            <div class="layui-input-block">
-              <input type="text" name="name_en" lay-verify="required" placeholder="如：article，仅允许英文字母和下划线" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            <label class="layui-form-label" style="width: 120px;">插件英文名</label>
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <input type="text" name="name_en" lay-verify="required|enName" lay-reqtext="请输入插件英文名" placeholder="请输入插件英文名" maxlength="50" autocomplete="off" class="layui-input" style="max-width: 400px;">
             </div>
           </div>
-
-          <!-- 数据表名，对应数据库中的表 -->
           <div class="layui-form-item">
-            <label class="layui-form-label">数据表名<span style="color: red;">*</span></label>
-            <div class="layui-input-block">
-              <input type="text" name="table_name" lay-verify="required" placeholder="如：rsky_article，对应数据库表名" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            <label class="layui-form-label" style="width: 120px;">描述</label>
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <textarea name="description" placeholder="请输入描述" class="layui-textarea" style="max-width: 400px; min-height: 70px;"></textarea>
             </div>
           </div>
-
-          <!-- 表注释，描述数据表的用途 -->
           <div class="layui-form-item">
-            <label class="layui-form-label">表注释</label>
-            <div class="layui-input-block">
-              <input type="text" name="table_comment" placeholder="如：文章内容表" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            <label class="layui-form-label" style="width: 120px;">图标</label>
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <input type="text" name="icon" placeholder="请输入 Element Plus 图标名" autocomplete="off" class="layui-input" style="max-width: 400px;">
             </div>
           </div>
-
-          <!-- 模块代码，用于生成代码时的模块标识 -->
           <div class="layui-form-item">
-            <label class="layui-form-label">模块代码<span style="color: red;">*</span></label>
-            <div class="layui-input-block">
-              <input type="text" name="module_code" lay-verify="required" placeholder="如：content，用于代码命名空间和目录结构" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            <label class="layui-form-label" style="width: 120px;">数据表名</label>
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <input type="text" name="table_name" placeholder="自动根据英文名生成" autocomplete="off" class="layui-input" style="max-width: 400px;">
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 120px;">表注释</label>
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <input type="text" name="table_comment" placeholder="请输入表注释" autocomplete="off" class="layui-input" style="max-width: 400px;">
             </div>
           </div>
 
-          <!-- 模块描述 -->
-          <div class="layui-form-item layui-form-text">
-            <label class="layui-form-label">描述</label>
-            <div class="layui-input-block">
-              <textarea name="description" placeholder="请输入模块描述信息" class="layui-textarea" style="max-width: 600px; height: 120px;"></textarea>
-            </div>
+          <div class="cg-divider"><span>字段配置</span></div>
+          <div style="margin-bottom: 12px;">
+            <button type="button" class="layui-btn layui-btn-sm" id="addFieldBtn">添加字段</button>
           </div>
+          <div id="fieldsBox"></div>
 
-          <!-- 操作按钮区域 -->
-          <div class="layui-form-item" style="padding-top: 20px; border-top: 1px solid #f0f0f0; margin-top: 20px;">
-            <div class="layui-input-block">
-              <button class="layui-btn layui-btn-lg" lay-submit lay-filter="submitForm"><i class="layui-icon layui-icon-ok"></i> 保存</button>
-              <button type="button" class="layui-btn layui-btn-lg layui-btn-primary" id="backBtn"><i class="layui-icon layui-icon-return"></i> 返回列表</button>
+          <div class="layui-form-item" style="padding-top: 16px; margin-top: 16px; border-top: 1px solid #eef1f6;">
+            <div class="layui-input-block" style="margin-left: 150px;">
+              <button class="layui-btn" lay-submit lay-filter="submitForm">保存</button>
+              <button type="button" class="layui-btn layui-btn-primary" id="backBtn">返回</button>
             </div>
           </div>
         </form>
@@ -86,90 +112,275 @@
     layui.use(['form', 'layer'], function() {
       const form = layui.form;
       const layer = layui.layer;
+      const $ = layui.$;
       const { request } = RskyCMSAdmin;
 
-      /**
-       * 从URL查询参数中获取模块ID
-       * 有id则为编辑模式，无id则为新增模式
-       */
       const urlParams = new URLSearchParams(window.location.search);
-      const moduleId = urlParams.get('id');
-      const isEdit = !!moduleId;
-
-      // 编辑模式：更新页面标题
+      const editId = urlParams.get('id');
+      const isEdit = !!editId;
       if (isEdit) {
-        document.getElementById('pageTitle').textContent = '编辑代码模块';
-        document.getElementById('moduleId').value = moduleId;
+        $('#pageTitle').text('编辑代码生成器');
+        $('#editId').val(editId);
       }
 
-      /**
-       * 编辑模式下加载模块详情数据
-       * API: GET /codegen/detail/:id
-       * 返回: 模块详细信息对象
-       */
-      function loadModuleDetail() {
-        if (!isEdit) return;
+      const TABLE_PREFIX = 'rsky_';
+      const FIELD_TYPES = ['varchar', 'int', 'bigint', 'tinyint', 'smallint', 'decimal', 'text', 'longtext', 'datetime', 'date', 'timestamp', 'enum'];
+      const FORM_TYPES = [
+        ['text', '文本框'], ['textarea', '文本域'], ['number', '数字'], ['date', '日期'],
+        ['datetime', '日期时间'], ['select', '下拉选择'], ['radio', '单选'], ['checkbox', '多选'],
+        ['image', '图片'], ['file', '文件'], ['other', '其他']
+      ];
+      const TYPE_DEFAULT_LEN = { varchar: '255', int: '11', tinyint: '1', smallint: '6', bigint: '20', decimal: '10,2' };
 
-        request.get('/codegen/detail/' + moduleId).then(function(res) {
-          const data = res.data || {};
-          // 填充表单数据
-          form.val('codegenForm', {
-            id: data.id,
-            name_zh: data.name_zh,
-            name_en: data.name_en,
-            table_name: data.table_name,
-            table_comment: data.table_comment,
-            module_code: data.module_code,
-            description: data.description
+      function esc(v) {
+        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+      function showFormOptions(t) { return ['select', 'radio', 'checkbox'].indexOf(t) !== -1; }
+
+      /* 字段状态（与 /admin/ 的 createField 结构一致） */
+      let fields = [];
+
+      function createField() {
+        return {
+          field_name: '', field_type: 'varchar', field_length: '255', field_default: '',
+          is_null: true, field_comment: '', is_primary: false, is_auto_increment: false,
+          is_searchable: false, form_type: 'text', form_options: [], is_required: false,
+          is_list_column: true, list_width: '', sort: 0
+        };
+      }
+
+      /* 渲染字段编辑器 */
+      function renderFields() {
+        const $box = $('#fieldsBox');
+        if (!fields.length) {
+          $box.html('<div class="cg-empty">暂无字段：点「添加字段」新增</div>');
+          return;
+        }
+        let html = '';
+        fields.forEach(function(f, i) {
+          html += '<div class="cg-field-card" data-index="' + i + '">'
+            + '<div class="cg-field-head"><span class="cg-idx">字段 ' + (i + 1) + '</span>'
+            + '<span style="margin-left:auto;"></span>'
+            + '<span class="cg-actions">'
+            + '<button type="button" class="layui-btn layui-btn-xs layui-btn-primary cg-f-up"' + (i === 0 ? ' disabled' : '') + '>上移</button>'
+            + '<button type="button" class="layui-btn layui-btn-xs layui-btn-primary cg-f-down"' + (i === fields.length - 1 ? ' disabled' : '') + '>下移</button>'
+            + '<button type="button" class="layui-btn layui-btn-xs layui-btn-danger cg-f-del">删除</button>'
+            + '</span></div>'
+
+            + '<div class="cg-row">'
+            + '<div class="cg-item"><label>字段名</label><input type="text" class="layui-input f-name" placeholder="field_name" value="' + esc(f.field_name) + '"></div>'
+            + '<div class="cg-item"><label>字段类型</label><select class="f-type">' + FIELD_TYPES.map(function(t) {
+                return '<option value="' + t + '"' + (f.field_type === t ? ' selected' : '') + '>' + t + '</option>';
+              }).join('') + '</select></div>'
+            + '<div class="cg-item"><label>字段长度</label><input type="text" class="layui-input f-length" placeholder="长度" value="' + esc(f.field_length) + '"></div>'
+            + '<div class="cg-item"><label>默认值</label><input type="text" class="layui-input f-default" placeholder="默认值" value="' + esc(f.field_default) + '"></div>'
+            + '<label class="cg-check"><input type="checkbox" class="f-null"' + (f.is_null ? ' checked' : '') + '> 允许为空</label>'
+            + '</div>'
+
+            + '<div class="cg-row">'
+            + '<div class="cg-item"><label>字段注释</label><input type="text" class="layui-input f-comment" placeholder="字段注释" value="' + esc(f.field_comment) + '"></div>'
+            + '<label class="cg-check"><input type="checkbox" class="f-primary"' + (f.is_primary ? ' checked' : '') + '> 主键</label>'
+            + '<label class="cg-check"><input type="checkbox" class="f-autoinc"' + (f.is_auto_increment ? ' checked' : '') + '> 自增</label>'
+            + '<label class="cg-check"><input type="checkbox" class="f-search"' + (f.is_searchable ? ' checked' : '') + '> 是否搜索</label>'
+            + '</div>'
+
+            + '<div class="cg-row">'
+            + '<div class="cg-item"><label>表单类型</label><select class="f-formtype">' + FORM_TYPES.map(function(t) {
+                return '<option value="' + t[0] + '"' + (f.form_type === t[0] ? ' selected' : '') + '>' + t[1] + '</option>';
+              }).join('') + '</select></div>'
+            + '<label class="cg-check"><input type="checkbox" class="f-required"' + (f.is_required ? ' checked' : '') + '> 是否必填</label>'
+            + '<label class="cg-check"><input type="checkbox" class="f-listcol"' + (f.is_list_column ? ' checked' : '') + '> 列表显示</label>'
+            + '<div class="cg-item"><label>列表宽度</label><input type="text" class="layui-input f-listwidth" placeholder="如 120" value="' + esc(f.list_width) + '"></div>'
+            + '<div class="cg-item"><label>排序</label><input type="number" class="layui-input f-sort" min="0" value="' + esc(f.sort) + '"></div>'
+            + '</div>';
+
+          /* 选项配置（select / radio / checkbox） */
+          if (showFormOptions(f.form_type)) {
+            html += '<div class="cg-opts"><div style="font-size:12px;color:#303133;font-weight:500;margin-bottom:6px;">选项配置（键值对）</div>';
+            (f.form_options || []).forEach(function(opt, oi) {
+              html += '<div class="cg-opt-row" data-opt="' + oi + '">'
+                + '<input type="text" class="layui-input o-label" placeholder="显示值" value="' + esc(opt.label) + '">'
+                + '<input type="text" class="layui-input o-value" placeholder="存储值" value="' + esc(opt.value) + '">'
+                + '<span class="cg-link cg-danger o-del">删除</span></div>';
+            });
+            html += '<button type="button" class="layui-btn layui-btn-primary layui-btn-xs o-add">添加选项</button></div>';
+          }
+
+          html += '</div>';
+        });
+        $box.html(html);
+      }
+
+      /* 从 DOM 回读字段状态 */
+      function syncFields() {
+        $('#fieldsBox .cg-field-card').each(function() {
+          const i = parseInt($(this).attr('data-index'), 10);
+          const f = fields[i];
+          if (!f) return;
+          f.field_name = $(this).find('.f-name').val() || '';
+          f.field_type = $(this).find('.f-type').val() || 'varchar';
+          f.field_length = $(this).find('.f-length').val() || '';
+          f.field_default = $(this).find('.f-default').val() || '';
+          f.is_null = $(this).find('.f-null').is(':checked');
+          f.field_comment = $(this).find('.f-comment').val() || '';
+          f.is_primary = $(this).find('.f-primary').is(':checked');
+          f.is_auto_increment = $(this).find('.f-autoinc').is(':checked');
+          f.is_searchable = $(this).find('.f-search').is(':checked');
+          f.form_type = $(this).find('.f-formtype').val() || 'text';
+          f.is_required = $(this).find('.f-required').is(':checked');
+          f.is_list_column = $(this).find('.f-listcol').is(':checked');
+          f.list_width = $(this).find('.f-listwidth').val() || '';
+          f.sort = parseInt($(this).find('.f-sort').val(), 10) || 0;
+          const opts = [];
+          $(this).find('.cg-opt-row').each(function() {
+            opts.push({ label: $(this).find('.o-label').val() || '', value: $(this).find('.o-value').val() || '' });
           });
-        }).catch(function(err) {
-          layer.msg('加载模块详情失败：' + (err.message || '未知错误'), { icon: 2 });
+          if ($(this).find('.cg-opts').length) f.form_options = opts;
         });
       }
 
-      /**
-       * 表单提交处理
-       * 新增: POST /codegen/add
-       * 编辑: POST /codegen/edit/:id
-       */
+      /* 字段操作 */
+      $('#addFieldBtn').on('click', function() {
+        syncFields();
+        fields.push(createField());
+        renderFields();
+      });
+      $(document).on('click', '.cg-f-del', function() {
+        syncFields();
+        fields.splice(parseInt($(this).closest('.cg-field-card').attr('data-index'), 10), 1);
+        renderFields();
+      });
+      $(document).on('click', '.cg-f-up', function() {
+        syncFields();
+        const i = parseInt($(this).closest('.cg-field-card').attr('data-index'), 10);
+        if (i > 0) { const t = fields[i - 1]; fields[i - 1] = fields[i]; fields[i] = t; renderFields(); }
+      });
+      $(document).on('click', '.cg-f-down', function() {
+        syncFields();
+        const i = parseInt($(this).closest('.cg-field-card').attr('data-index'), 10);
+        if (i < fields.length - 1) { const t = fields[i + 1]; fields[i + 1] = fields[i]; fields[i] = t; renderFields(); }
+      });
+      /* 字段类型切换：带出默认长度（与 /admin/ 的 onFieldTypeChange 一致） */
+      $(document).on('change', '#fieldsBox .f-type', function() {
+        const card = $(this).closest('.cg-field-card');
+        const defLen = TYPE_DEFAULT_LEN[$(this).val()] || '';
+        card.find('.f-length').val(defLen);
+      });
+      /* 表单类型切换：非 select/radio/checkbox 清空选项并重渲染（与 /admin/ 一致） */
+      $(document).on('change', '#fieldsBox .f-formtype', function() {
+        syncFields();
+        const i = parseInt($(this).closest('.cg-field-card').attr('data-index'), 10);
+        if (fields[i] && !showFormOptions(fields[i].form_type)) fields[i].form_options = [];
+        renderFields();
+      });
+      $(document).on('click', '.o-add', function() {
+        syncFields();
+        const i = parseInt($(this).closest('.cg-field-card').attr('data-index'), 10);
+        fields[i].form_options = fields[i].form_options || [];
+        fields[i].form_options.push({ label: '', value: '' });
+        renderFields();
+      });
+      $(document).on('click', '.o-del', function() {
+        syncFields();
+        const card = $(this).closest('.cg-field-card');
+        const i = parseInt(card.attr('data-index'), 10);
+        const oi = parseInt($(this).closest('.cg-opt-row').attr('data-opt'), 10);
+        fields[i].form_options.splice(oi, 1);
+        renderFields();
+      });
+
+      /* 英文名自动生成数据表名（仅新增模式） */
+      $('input[name="name_en"]').on('input', function() {
+        let v = String($(this).val() || '').replace(/[^a-zA-Z0-9_]/g, '');
+        $(this).val(v);
+        if (!isEdit) $('input[name="table_name"]').val(TABLE_PREFIX + v);
+      });
+
+      form.verify({
+        enName: function(value) {
+          if (value && !/^[a-zA-Z0-9_]+$/.test(value)) return '只能输入英文、数字和下划线';
+        }
+      });
+
+      /* 编辑模式加载详情 */
+      function loadData() {
+        request.get('/codegen/detail/' + editId).then(function(res) {
+          const d = res.data || {};
+          form.val('codegenForm', {
+            id: editId,
+            name_zh: d.name_zh || '',
+            name_en: d.name_en || '',
+            description: d.description || '',
+            icon: d.icon || '',
+            table_name: d.table_name || '',
+            table_comment: d.table_comment || ''
+          });
+          if (isEdit) $('input[name="name_en"]').prop('readonly', true).css('background', '#f5f7fa');
+          if (Array.isArray(d.fields)) {
+            fields = d.fields.map(function(f) {
+              return {
+                field_name: f.field_name || '',
+                field_type: f.field_type || 'varchar',
+                field_length: f.field_length || '',
+                field_default: f.field_default || '',
+                is_null: !!f.is_null,
+                field_comment: f.field_comment || '',
+                is_primary: !!f.is_primary,
+                is_auto_increment: !!f.is_auto_increment,
+                is_searchable: !!f.is_searchable,
+                form_type: f.form_type || 'text',
+                form_options: Array.isArray(f.form_options) ? f.form_options : [],
+                is_required: !!f.is_required,
+                is_list_column: f.is_list_column !== false,
+                list_width: f.list_width || '',
+                sort: f.sort || 0
+              };
+            });
+          }
+          renderFields();
+        }).catch(function(err) {
+          layer.msg(err.message || '加载模块详情失败', { icon: 2 });
+        });
+      }
+
+      /* 保存 */
       form.on('submit(submitForm)', function(data) {
-        const field = data.field;
-
-        // 确定API地址
-        const apiUrl = isEdit ? '/codegen/edit/' + moduleId : '/codegen/add';
-
-        request.post(apiUrl, field).then(function(res) {
+        const f = Object.assign({}, data.field);
+        syncFields();
+        if (!fields.length) { layer.msg('请至少添加一个字段', { icon: 0 }); return false; }
+        for (let i = 0; i < fields.length; i++) {
+          if (!fields[i].field_name) { layer.msg('字段名不能为空', { icon: 0 }); return false; }
+        }
+        const submitData = {
+          name_zh: f.name_zh,
+          name_en: f.name_en,
+          description: f.description || '',
+          icon: f.icon || '',
+          table_name: f.table_name || '',
+          table_comment: f.table_comment || '',
+          fields: fields
+        };
+        const url = isEdit ? '/codegen/edit/' + editId : '/codegen/add';
+        request.post(url, submitData).then(function() {
           layer.msg('保存成功', { icon: 1 });
-          // 保存成功后延迟返回列表页
-          setTimeout(function() {
-            goBack();
-          }, 1000);
+          setTimeout(goBack, 800);
         }).catch(function(err) {
           layer.msg(err.message || '保存失败', { icon: 2 });
         });
-
         return false;
       });
 
-      /**
-       * 返回列表页
-       * 通过父框架的openTab方法切换到代码生成器列表标签页
-       */
       function goBack() {
         if (parent && parent.layui && parent.layui.admin && parent.layui.admin.openTab) {
-          parent.layui.admin.openTab('代码生成器', 'views/codegen-list.html', '/codegen/list');
+          parent.layui.admin.openTab('代码生成器', 'views/codegen-list.html', '/module/codegen/list');
         } else {
           window.location.href = 'codegen-list.html';
         }
       }
+      $('#backBtn').on('click', goBack);
 
-      // 返回按钮点击事件
-      document.getElementById('backBtn').addEventListener('click', function() {
-        goBack();
-      });
-
-      // 页面初始化：编辑模式加载详情
-      loadModuleDetail();
+      renderFields();
+      if (isEdit) loadData();
     });
   </script>
 </body>

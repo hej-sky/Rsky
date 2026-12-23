@@ -7,44 +7,219 @@
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <style>
+    .pc-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; font-size: 13px; font-weight: 600; color: #4b5563; }
+    .pc-divider::before, .pc-divider::after { content: ''; flex: 1; height: 1px; background: #eef1f6; }
+    .pc-tip { font-size: 12px; color: #909399; margin-left: 8px; }
+    .pc-tip-line { margin-top: 4px; font-size: 12px; color: #909399; line-height: 1.6; }
+  </style>
 </head>
 <body>
+  <!--
+    支付配置页（对齐 /admin/ 的 PaymentConfig.vue）
+    功能：
+      - 微信支付配置：启用微信支付、AppID、MchID(商户号)、API 密钥、APIv3 密钥、证书序列号、私钥文件、支付回调地址（只读）
+      - 支付宝配置：启用支付宝、AppID、应用私钥、支付宝公钥、签名类型（RSA2 / RSA）
+      - 通用配置：订单超时时间（分钟）
+      - 保存配置 / 重置
+    API接口：
+      - GET  /orderpayment/getPayConfig
+      - POST /orderpayment/savePayConfig
+  -->
   <div class="page-container">
     <div class="layui-card">
-      <div class="layui-card-header">支付配置</div>
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">支付配置</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">配置订单系统的支付接口参数</span>
+      </div>
       <div class="layui-card-body">
-        <form class="layui-form" style="max-width:600px" lay-filter="configForm">
-          <div class="layui-form-item"><label class="layui-form-label" style="width:160px">微信商户号</label><div class="layui-input-block" style="margin-left:170px"><input name="wechat_mch_id" class="layui-input" placeholder="商户号"></div></div>
-          <div class="layui-form-item"><label class="layui-form-label" style="width:160px">微信API密钥</label><div class="layui-input-block" style="margin-left:170px"><input name="wechat_api_key" type="password" class="layui-input" placeholder="API密钥"></div></div>
-          <div class="layui-form-item"><label class="layui-form-label" style="width:160px">微信应用ID</label><div class="layui-input-block" style="margin-left:170px"><input name="wechat_app_id" class="layui-input" placeholder="应用ID"></div></div>
-          <div class="layui-form-item"><label class="layui-form-label" style="width:160px">支付宝应用ID</label><div class="layui-input-block" style="margin-left:170px"><input name="alipay_app_id" class="layui-input" placeholder="支付宝应用ID"></div></div>
-          <div class="layui-form-item"><label class="layui-form-label" style="width:160px">支付宝私钥</label><div class="layui-input-block" style="margin-left:170px"><textarea name="alipay_private_key" class="layui-textarea" rows="3" placeholder="支付宝私钥"></textarea></div></div>
-          <div class="layui-form-item"><label class="layui-form-label" style="width:160px">支付宝公钥</label><div class="layui-input-block" style="margin-left:170px"><textarea name="alipay_public_key" class="layui-textarea" rows="3" placeholder="支付宝公钥"></textarea></div></div>
-          <div class="layui-form-item"><label class="layui-form-label" style="width:160px">回调域名</label><div class="layui-input-block" style="margin-left:170px"><input name="callback_domain" class="layui-input" placeholder="如：https://cms.rsky.com"></div></div>
-          <div class="layui-form-item"><div class="layui-input-block" style="margin-left:170px"><button class="layui-btn" lay-submit lay-filter="saveConfig">保存配置</button></div></div>
+        <form class="layui-form" lay-filter="payForm" style="padding: 10px 16px 20px; max-width: 860px;">
+          <div class="pc-divider"><span>微信支付配置</span></div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 170px;">启用微信支付</label>
+            <div class="layui-input-block" style="margin-left: 200px;">
+              <input type="checkbox" name="wechat_enabled" lay-skin="switch" lay-text="开启|关闭" value="1">
+              <span class="pc-tip">关闭后前台将不显示微信支付选项</span>
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 170px;">AppID</label>
+            <div class="layui-input-block" style="margin-left: 200px;">
+              <input type="text" name="wechat_appid" lay-verify="required" lay-reqtext="请输入微信 AppID" placeholder="请输入微信公众号/小程序 AppID" autocomplete="off" class="layui-input" style="max-width: 400px;">
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 170px;">MchID(商户号)</label>
+            <div class="layui-input-block" style="margin-left: 200px;">
+              <input type="text" name="wechat_mchid" lay-verify="required" lay-reqtext="请输入商户号" placeholder="请输入微信支付商户号" autocomplete="off" class="layui-input" style="max-width: 400px;">
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 170px;">API 密钥</label>
+            <div class="layui-input-block" style="margin-left: 200px;">
+              <input type="password" name="wechat_apikey" lay-verify="required" lay-reqtext="请输入 API 密钥" placeholder="请输入 API 密钥" autocomplete="off" class="layui-input" style="max-width: 400px;">
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 170px;">APIv3 密钥</label>
+            <div class="layui-input-block" style="margin-left: 200px;">
+              <input type="password" name="wechat_apiv3_key" placeholder="请输入 APIv3 密钥" autocomplete="off" class="layui-input" style="max-width: 400px;">
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 170px;">证书序列号</label>
+            <div class="layui-input-block" style="margin-left: 200px;">
+              <input type="text" name="wechat_serial_no" placeholder="请输入商户证书序列号" autocomplete="off" class="layui-input" style="max-width: 400px;">
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 170px;">私钥文件</label>
+            <div class="layui-input-block" style="margin-left: 200px;">
+              <textarea name="wechat_private_key" placeholder="请粘贴 apiclient_key.pem 私钥内容" class="layui-textarea" style="max-width: 500px; min-height: 90px;"></textarea>
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 170px;">支付回调地址</label>
+            <div class="layui-input-block" style="margin-left: 200px;">
+              <input type="text" id="payNotifyUrl" readonly class="layui-input" style="max-width: 500px; background:#f5f7fa; color:#606266;">
+              <div class="pc-tip-line">请在微信商户后台配置支付回调地址,或直接使用: <b id="payNotifyUrlText"></b></div>
+            </div>
+          </div>
+
+          <div class="pc-divider"><span>支付宝配置</span></div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 170px;">启用支付宝</label>
+            <div class="layui-input-block" style="margin-left: 200px;">
+              <input type="checkbox" name="alipay_enabled" lay-skin="switch" lay-text="开启|关闭" value="1">
+              <span class="pc-tip">关闭后前台将不显示支付宝支付选项</span>
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 170px;">AppID</label>
+            <div class="layui-input-block" style="margin-left: 200px;">
+              <input type="text" name="alipay_appid" lay-verify="required" lay-reqtext="请输入支付宝 AppID" placeholder="请输入支付宝应用 AppID" autocomplete="off" class="layui-input" style="max-width: 400px;">
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 170px;">应用私钥</label>
+            <div class="layui-input-block" style="margin-left: 200px;">
+              <input type="password" name="alipay_private_key" placeholder="请输入应用私钥" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 170px;">支付宝公钥</label>
+            <div class="layui-input-block" style="margin-left: 200px;">
+              <input type="password" name="alipay_public_key" placeholder="请输入支付宝公钥" autocomplete="off" class="layui-input" style="max-width: 500px;">
+            </div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 170px;">签名类型</label>
+            <div class="layui-input-block" style="margin-left: 200px;">
+              <input type="radio" name="alipay_sign_type" value="RSA2" title="RSA2(推荐)" checked>
+              <input type="radio" name="alipay_sign_type" value="RSA" title="RSA">
+            </div>
+          </div>
+
+          <div class="pc-divider"><span>通用配置</span></div>
+          <div class="layui-form-item">
+            <label class="layui-form-label" style="width: 170px;">订单超时时间</label>
+            <div class="layui-input-block" style="margin-left: 200px;">
+              <input type="number" name="order_timeout" value="30" min="5" max="1440" autocomplete="off" class="layui-input" style="max-width: 200px;">
+              <span class="pc-tip">分钟,默认 30 分钟</span>
+            </div>
+          </div>
+
+          <div class="layui-form-item">
+            <div class="layui-input-block" style="margin-left: 200px;">
+              <button class="layui-btn" lay-submit lay-filter="savePayConfig">保存配置</button>
+              <button type="button" class="layui-btn layui-btn-primary" id="payResetBtn">重置</button>
+            </div>
+          </div>
         </form>
       </div>
     </div>
   </div>
+
   <script src="/static/libs/layui/js/layui.js"></script>
   <script src="../js/config.js"></script>
   <script src="../js/store.js"></script>
   <script src="../js/request.js"></script>
   <script>
-    layui.use(['form','layer'], function() {
-      var form = layui.form, layer = layui.layer;
-      var request = RskyCMSAdmin.request;
+    layui.use(['form', 'layer'], function() {
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
 
-      request.get('/order/getConfig').then(function(res) {
-        form.val('configForm', res.data || {});
-      }).catch(function(e){ layer.msg('加载配置失败', {icon:2}); });
+      /* 支付回调地址（与 /admin/ 的 publicUrl('/order/index/notify') 一致） */
+      const notifyUrl = window.location.origin + '/order/index/notify';
+      $('#payNotifyUrl').val(notifyUrl);
+      $('#payNotifyUrlText').text(notifyUrl);
 
-      form.on('submit(saveConfig)', function(d) {
-        request.post('/order/saveConfig', d.field).then(function(res) {
-          layer.msg('保存成功', {icon:1});
-        }).catch(function(e){ layer.msg(e.message || '保存失败', {icon:2}); });
+      let original = null;
+
+      function applyForm(data) {
+        data = data || {};
+        form.val('payForm', {
+          wechat_enabled: Number(data.wechat_enabled) === 1,
+          wechat_appid: data.wechat_appid || '',
+          wechat_mchid: data.wechat_mchid || '',
+          wechat_apikey: data.wechat_apikey || '',
+          wechat_apiv3_key: data.wechat_apiv3_key || '',
+          wechat_serial_no: data.wechat_serial_no || '',
+          wechat_private_key: data.wechat_private_key || '',
+          alipay_enabled: Number(data.alipay_enabled) === 1,
+          alipay_appid: data.alipay_appid || '',
+          alipay_private_key: data.alipay_private_key || '',
+          alipay_public_key: data.alipay_public_key || '',
+          alipay_sign_type: data.alipay_sign_type || 'RSA2',
+          order_timeout: data.order_timeout == null ? 30 : data.order_timeout
+        });
+        form.render(null, 'payForm');
+      }
+
+      function loadConfig() {
+        request.get('/orderpayment/getPayConfig').then(function(res) {
+          original = res.data || {};
+          applyForm(original);
+        }).catch(function(err) {
+          layer.msg(err.message || '加载配置失败', { icon: 2 });
+        });
+      }
+
+      form.on('submit(savePayConfig)', function(data) {
+        const f = Object.assign({}, data.field);
+        const payload = {
+          wechat_enabled: f.wechat_enabled === 'on' ? 1 : 0,
+          wechat_appid: f.wechat_appid || '',
+          wechat_mchid: f.wechat_mchid || '',
+          wechat_apikey: f.wechat_apikey || '',
+          wechat_apiv3_key: f.wechat_apiv3_key || '',
+          wechat_serial_no: f.wechat_serial_no || '',
+          wechat_private_key: f.wechat_private_key || '',
+          alipay_enabled: f.alipay_enabled === 'on' ? 1 : 0,
+          alipay_appid: f.alipay_appid || '',
+          alipay_private_key: f.alipay_private_key || '',
+          alipay_public_key: f.alipay_public_key || '',
+          alipay_sign_type: f.alipay_sign_type || 'RSA2',
+          order_timeout: parseInt(f.order_timeout, 10) || 30
+        };
+        request.post('/orderpayment/savePayConfig', payload).then(function() {
+          layer.msg('配置保存成功', { icon: 1 });
+          original = payload;
+        }).catch(function(err) {
+          layer.msg(err.message || '保存失败', { icon: 2 });
+        });
         return false;
       });
+
+      /* 重置：恢复为服务器配置 */
+      $('#payResetBtn').on('click', function() {
+        if (original) applyForm(original);
+        layer.msg('已恢复为服务器配置', { icon: 1, time: 800 });
+      });
+
+      loadConfig();
     });
   </script>
 </body>

@@ -7,113 +7,362 @@
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <style>
+    .pd-price { color: #f56c6c; font-weight: 600; }
+    .pd-thumb-box { display: flex; align-items: center; gap: 10px; }
+    .pd-thumb-box img { width: 100px; height: 70px; object-fit: cover; border-radius: 4px; }
+  </style>
 </head>
 <body>
+  <!--
+    商品管理页（对齐 /admin/ 的 ProductList.vue）
+    功能：
+      - 搜索：关键词（商品名称、编号）、商品状态（上架/下架）
+      - 列表：ID / 商品图片 / 商品名称 / 商品编号 / 价格 / 库存 / 销量 / 状态 / 排序 / 创建时间
+      - 新增/编辑商品：商品名称、商品编号、价格、库存、状态（上架/下架）、排序、商品图片（上传）、商品描述、商品详情
+      - 批量删除、删除
+    API接口：
+      - GET  /orderproduct/list（page、limit、keyword、status）
+      - POST /orderproduct/add | /edit/:id | /delete/:id | /batchDelete（ids）
+      - POST /upload/image（multipart，字段 file）
+  -->
   <div class="page-container">
     <div class="layui-card">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">商品管理</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">管理订单系统中的商品信息</span>
+      </div>
       <div class="layui-card-body">
-        <form class="layui-form" style="margin-bottom:15px">
-          <div class="layui-inline">
-            <input type="text" name="name" placeholder="商品名称" class="layui-input" style="width:150px">
-          </div>
-          <div class="layui-inline">
-            <select name="status">
-              <option value="">全部状态</option>
-              <option value="1">上架</option>
-              <option value="0">下架</option>
-            </select>
-          </div>
-          <div class="layui-inline">
-            <button class="layui-btn" lay-submit lay-filter="search">查询</button>
-            <button class="layui-btn layui-btn-normal" id="btnAdd">新增</button>
+        <form class="layui-form" lay-filter="searchForm">
+          <div class="layui-form-item" style="margin-bottom: 0;">
+            <div class="layui-inline">
+              <div class="layui-input-inline" style="width: 240px;">
+                <input type="text" name="keyword" placeholder="搜索商品名称、编号" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <div class="layui-input-inline" style="width: 120px;">
+                <select name="status">
+                  <option value="">商品状态</option>
+                  <option value="1">上架</option>
+                  <option value="0">下架</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 搜索</button>
+              <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
           </div>
         </form>
-        <table id="dataTable" lay-filter="dataTable"></table>
+        <table id="productTable" lay-filter="productTable"></table>
       </div>
     </div>
   </div>
+
+  <!-- 工具栏 -->
+  <script type="text/html" id="toolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增商品</button>
+      <button class="layui-btn layui-btn-sm layui-btn-danger" lay-event="batchDelete">批量删除</button>
+    </div>
+  </script>
+
+  <!-- 商品图片 -->
+  <script type="text/html" id="thumbTpl">
+    {{# if(d.thumb){ }}<img src="{{ d.thumb }}" style="width:50px;height:50px;object-fit:cover;border-radius:4px;" referrerpolicy="no-referrer">{{# } else { }}<span style="color:#c0c4cc;">-</span>{{# } }}
+  </script>
+
+  <!-- 价格 -->
+  <script type="text/html" id="priceTpl">
+    <span class="pd-price">¥{{ (Number(d.price) || 0).toFixed(2) }}</span>
+  </script>
+
+  <!-- 状态 -->
+  <script type="text/html" id="statusTpl">
+    {{# if(Number(d.status) === 1){ }}
+      <span class="layui-badge layui-bg-green">上架</span>
+    {{# } else { }}
+      <span class="layui-badge layui-bg-gray">下架</span>
+    {{# } }}
+  </script>
+
+  <!-- 操作 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs" lay-event="edit">编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
+  </script>
+
+  <!-- 新增/编辑商品表单 -->
+  <script type="text/html" id="formTpl">
+    <form class="layui-form" lay-filter="productForm" style="padding: 16px 20px 0;">
+      <input type="hidden" name="id">
+      <input type="hidden" name="thumb">
+      <div class="layui-form-item">
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">商品名称</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <input type="text" name="name" lay-verify="required" lay-reqtext="请输入商品名称" placeholder="请输入商品名称" autocomplete="off" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">商品编号</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <input type="text" name="product_no" placeholder="请输入商品编号" autocomplete="off" class="layui-input">
+          </div>
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">商品价格</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <input type="number" name="price" value="0" min="0" step="0.01" autocomplete="off" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">库存数量</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <input type="number" name="stock" value="0" min="0" step="1" autocomplete="off" class="layui-input">
+          </div>
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">商品状态</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <input type="radio" name="status" value="1" title="上架" checked>
+            <input type="radio" name="status" value="0" title="下架">
+          </div>
+        </div>
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">排序</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <input type="number" name="listorder" value="0" min="0" max="255" autocomplete="off" class="layui-input">
+          </div>
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">商品图片</label>
+        <div class="layui-input-block">
+          <div class="pd-thumb-box">
+            <img id="pdThumbImg" src="" alt="" style="display:none;">
+            <button type="button" class="layui-btn layui-btn-sm" id="pdThumbPick">上传商品图片</button>
+            <button type="button" class="layui-btn layui-btn-primary layui-btn-sm" id="pdThumbRemove">移除</button>
+            <span style="color:#909399;font-size:12px;">支持 jpg, png, gif, webp 格式,最大 10MB</span>
+          </div>
+          <input type="file" id="pdThumbFile" accept="image/*" style="display:none;">
+        </div>
+      </div>
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">商品描述</label>
+        <div class="layui-input-block">
+          <textarea name="description" placeholder="请输入商品描述" class="layui-textarea" style="min-height: 70px;"></textarea>
+        </div>
+      </div>
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">商品详情</label>
+        <div class="layui-input-block">
+          <textarea name="content" placeholder="请输入商品详情（支持 HTML）" class="layui-textarea" style="min-height: 140px;"></textarea>
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
+          <button type="button" class="layui-btn layui-btn-primary" onclick="layui.layer.closeAll()">取消</button>
+        </div>
+      </div>
+    </form>
+  </script>
+
   <script src="/static/libs/layui/js/layui.js"></script>
   <script src="../js/config.js"></script>
   <script src="../js/store.js"></script>
   <script src="../js/request.js"></script>
   <script>
-    layui.use(['table','form','layer'], function() {
-      var table = layui.table, form = layui.form, layer = layui.layer;
-      var request = RskyCMSAdmin.request;
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
 
-      table.render({
-        elem: '#dataTable',
+      let formIndex = null;
+
+      function fmtTime(v) {
+        if (!v) return '-';
+        const s = String(v).trim();
+        if (/^\d+$/.test(s)) {
+          const n = parseInt(s, 10);
+          const d = (s.length === 10) ? new Date(n * 1000) : new Date(n);
+          if (isNaN(d.getTime())) return '-';
+          const p = function(x) { return String(x).padStart(2, '0'); };
+          return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+        }
+        return s;
+      }
+
+      const tableIns = table.render({
+        elem: '#productTable',
         url: RskyCMSAdmin.config.apiBaseURL + '/orderproduct/list',
-        method: 'get',
-        headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') },
-        parseData: function(res) {
-          return { code: ((res.code === 200 || res.code === 0)) ? 0 : 1, msg: res.message || '', count: res.data.total || 0, data: res.data.list || res.data || [] };
-        },
+        headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+        toolbar: '#toolbarTpl',
+        defaultToolbar: ['filter', 'print'],
         page: true,
+        limit: 10,
+        limits: [10, 20, 50],
+        parseData: function(res) {
+          return {
+            code: (res.code === 200 || res.code === 0) ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: (res.data?.list || []).map(function(row) { row._create_text = fmtTime(row.create_time); return row; })
+          };
+        },
         cols: [[
-          {field: 'id', title: 'ID', width: 80},
-          {field: 'name', title: '商品名称', minWidth: 200},
-          {field: 'price', title: '价格', width: 120},
-          {field: 'stock', title: '库存', width: 100},
-          {field: 'status', title: '状态', width: 100, templet: function(d) { return d.status === 1 ? '<span class="layui-badge layui-bg-green">上架</span>' : '<span class="layui-badge layui-bg-gray">下架</span>'; }},
-          {field: 'created_at', title: '创建时间', width: 180},
-          {title: '操作', width: 220, toolbar: '#opBar'}
+          { type: 'checkbox', width: 50 },
+          { field: 'id', title: 'ID', width: 70, align: 'center' },
+          { title: '商品图片', width: 100, align: 'center', templet: '#thumbTpl' },
+          { field: 'name', title: '商品名称', minWidth: 200 },
+          { field: 'product_no', title: '商品编号', width: 120 },
+          { title: '价格', width: 100, align: 'right', templet: '#priceTpl' },
+          { field: 'stock', title: '库存', width: 90, align: 'center' },
+          { field: 'sales', title: '销量', width: 90, align: 'center' },
+          { title: '状态', width: 90, align: 'center', templet: '#statusTpl' },
+          { field: 'listorder', title: '排序', width: 80, align: 'center' },
+          { field: '_create_text', title: '创建时间', width: 170 },
+          { title: '操作', width: 200, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
         ]]
       });
 
-      table.on('tool(dataTable)', function(obj) {
-        var data = obj.data;
-        if (obj.event === 'edit') { openForm(data); }
-        else if (obj.event === 'toggleStatus') {
-          request.post('/orderproduct/updateStatus/' + data.id, { status: data.status === 1 ? 0 : 1 }).then(function(res) {
-            layer.msg('操作成功', {icon:1}); table.reload('dataTable');
-          }).catch(function(e){ layer.msg(e.message || '操作失败', {icon:2}); });
-        }
-        else if (obj.event === 'del') {
-          layer.confirm('确定要删除吗？', function(idx) {
-            layer.close(idx);
-            request.post('/orderproduct/delete/' + data.id).then(function(res) {
-              layer.msg('删除成功', {icon:1}); table.reload('dataTable');
-            }).catch(function(e){ layer.msg(e.message || '删除失败', {icon:2}); });
+      form.on('submit(searchSubmit)', function(data) {
+        tableIns.reload({ page: { curr: 1 }, where: data.field });
+        return false;
+      });
+
+      function checkedIds() {
+        return table.checkStatus('productTable').data.map(function(r) { return r.id; });
+      }
+
+      table.on('toolbar(productTable)', function(obj) {
+        if (obj.event === 'add') {
+          openForm(true);
+        } else if (obj.event === 'batchDelete') {
+          const ids = checkedIds();
+          if (!ids.length) { layer.msg('请先选择要删除的商品', { icon: 0 }); return; }
+          layer.confirm('确定要删除选中的 ' + ids.length + ' 个商品吗？', { icon: 3, title: '提示' }, function(index) {
+            request.post('/orderproduct/batchDelete', { ids: ids }).then(function() {
+              layer.msg('批量删除成功', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '批量删除失败', { icon: 2 }); });
+            layer.close(index);
           });
         }
       });
 
-      function openForm(data) {
-        var isEdit = !!data;
-        layer.open({
-          type: 1, title: isEdit ? '编辑商品' : '新增商品', area: ['500px','400px'],
-          content: '<form class="layui-form" style="padding:20px" id="dataForm">'
-            + '<div class="layui-form-item"><label class="layui-form-label">商品名称</label><div class="layui-input-block"><input name="name" class="layui-input" value="' + (data?data.name:'') + '"></div></div>'
-            + '<div class="layui-form-item"><label class="layui-form-label">价格</label><div class="layui-input-block"><input name="price" class="layui-input" value="' + (data?data.price:0) + '"></div></div>'
-            + '<div class="layui-form-item"><label class="layui-form-label">库存</label><div class="layui-input-block"><input name="stock" class="layui-input" value="' + (data?data.stock:0) + '"></div></div>'
-            + '<div class="layui-form-item"><label class="layui-form-label">描述</label><div class="layui-input-block"><textarea name="description" class="layui-textarea">' + (data?data.description:'') + '</textarea></div></div>'
-            + '<div class="layui-form-item"><div class="layui-input-block"><button class="layui-btn" lay-submit lay-filter="submitForm">提交</button></div></div>'
-            + '</form>',
-          success: function() { form.render(); },
-          end: function() { table.reload('dataTable'); }
-        });
-        form.on('submit(submitForm)', function(d) {
-          var url = isEdit ? '/orderproduct/edit/' + data.id : '/orderproduct/add';
-          request.post(url, d.field).then(function(res) {
-            layer.msg('保存成功', {icon:1}); layer.closeAll('page');
-          }).catch(function(e){ layer.msg(e.message || '保存失败', {icon:2}); });
-          return false;
+      table.on('tool(productTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'edit') {
+          openForm(false, data);
+        } else if (obj.event === 'del') {
+          layer.confirm('确定要删除该商品吗？', { icon: 3, title: '提示' }, function(index) {
+            request.post('/orderproduct/delete/' + data.id).then(function() {
+              layer.msg('删除成功', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '删除失败', { icon: 2 }); });
+            layer.close(index);
+          });
+        }
+      });
+
+      function renderThumb(url) {
+        if (url) $('#pdThumbImg').attr('src', url).show();
+        else $('#pdThumbImg').hide();
+      }
+
+      /* 图片上传：POST /upload/image（multipart，字段 file） */
+      $(document).on('click', '#pdThumbPick', function() { $('#pdThumbFile').val('').trigger('click'); });
+      $(document).on('change', '#pdThumbFile', function() {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        if (!/^image\//.test(file.type)) { layer.msg('只能上传图片文件！', { icon: 0 }); return; }
+        if (file.size / 1024 / 1024 >= 10) { layer.msg('图片大小不能超过 10MB！', { icon: 0 }); return; }
+        const fd = new FormData();
+        fd.append('file', file);
+        const headers = {};
+        if (RskyCMSAdmin.store.token) headers['Authorization'] = 'Bearer ' + RskyCMSAdmin.store.token;
+        fetch(RskyCMSAdmin.config.apiBaseURL + '/upload/image', { method: 'POST', headers: headers, body: fd, credentials: 'include' })
+          .then(function(r) { return r.json().catch(function() { return {}; }); })
+          .then(function(res) {
+            if (res && (res.code === 200 || res.code === 0)) {
+              const url = (res.data && res.data.url) || '';
+              $('input[name="thumb"]').val(url);
+              renderThumb(url);
+              layer.msg('商品图片上传成功', { icon: 1 });
+            } else {
+              layer.msg((res && res.message) || '上传失败', { icon: 2 });
+            }
+          }).catch(function() { layer.msg('上传失败，请重试', { icon: 2 }); });
+        this.value = '';
+      });
+      $(document).on('click', '#pdThumbRemove', function() {
+        $('input[name="thumb"]').val('');
+        renderThumb('');
+      });
+
+      function openForm(isAdd, row) {
+        formIndex = layer.open({
+          type: 1,
+          title: isAdd ? '新增商品' : '编辑商品',
+          content: $('#formTpl').html(),
+          area: ['800px', '720px'],
+          success: function() {
+            if (row) {
+              form.val('productForm', {
+                id: row.id,
+                name: row.name || '',
+                product_no: row.product_no || '',
+                price: row.price == null ? 0 : row.price,
+                stock: row.stock == null ? 0 : row.stock,
+                status: String(row.status == null ? 1 : row.status),
+                listorder: row.listorder == null ? 0 : row.listorder,
+                description: row.description || '',
+                content: row.content || ''
+              });
+              $('input[name="thumb"]').val(row.thumb || '');
+              renderThumb(row.thumb || '');
+            } else {
+              form.val('productForm', { price: 0, stock: 0, status: '1', listorder: 0 });
+              renderThumb('');
+            }
+            form.render(null, 'productForm');
+          }
         });
       }
 
-      document.getElementById('btnAdd').addEventListener('click', function() { openForm(null); });
-
-      form.on('submit(search)', function(d) {
-        table.reload('dataTable', { where: d.field, page: { curr: 1 } });
+      form.on('submit(formSubmit)', function(data) {
+        const f = Object.assign({}, data.field);
+        const payload = {
+          id: f.id || undefined,
+          name: f.name,
+          product_no: f.product_no || '',
+          price: parseFloat(f.price) || 0,
+          stock: parseInt(f.stock, 10) || 0,
+          status: parseInt(f.status, 10) || 0,
+          listorder: parseInt(f.listorder, 10) || 0,
+          thumb: f.thumb || '',
+          description: f.description || '',
+          content: f.content || ''
+        };
+        if (!payload.id) delete payload.id;
+        const url = payload.id ? '/orderproduct/edit/' + payload.id : '/orderproduct/add';
+        request.post(url, payload).then(function() {
+          layer.msg('操作成功', { icon: 1 });
+          layer.close(formIndex);
+          tableIns.reload();
+        }).catch(function(err) { layer.msg(err.message || '保存失败', { icon: 2 }); });
         return false;
       });
     });
-  </script>
-  <script type="text/html" id="opBar">
-    <button class="layui-btn layui-btn-xs" lay-event="edit">编辑</button>
-    <button class="layui-btn layui-btn-xs {{ d.status === 1 ? 'layui-btn-warm' : 'layui-btn-normal' }}" lay-event="toggleStatus">{{ d.status === 1 ? '下架' : '上架' }}</button>
-    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
   </script>
 </body>
 </html>

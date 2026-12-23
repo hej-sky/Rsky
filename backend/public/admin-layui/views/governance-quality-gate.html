@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>质量门禁 - RskyCMS</title>
+  <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <style>
+    .qg-alert { padding: 12px 16px; border-radius: 4px; font-size: 13px; line-height: 1.8; }
+    .qg-alert-0 { background: #f0f9eb; color: #67c23a; }
+    .qg-alert-1 { background: #fdf6ec; color: #e6a23c; }
+    .qg-alert-2 { background: #fef0f0; color: #f56c6c; }
+    .qg-item { margin-bottom: 12px; padding: 12px 14px; border: 1px solid #e4e7ed; border-radius: 4px; }
+    .qg-item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .qg-item-name { font-weight: 600; }
+    .qg-item-details { color: #606266; font-size: 13px; line-height: 1.8; }
+    .qg-actions { margin-top: 16px; text-align: right; }
+  </style>
+</head>
+<body>
+  <!--
+    质量门禁页（对齐 /admin/ 的 governance/QualityGate.vue）
+    功能：执行检查（scope=all）→ 展示总体结论、检查时间/范围、各检查项结果（通过/不通过 + 符合率/高危数/问题数）；
+          保存报告、查看历史报告（跳转 governance-delivery-list.html）
+    API接口：
+      - POST /governance/delivery/gate（{ scope: 'all' }）
+      - POST /governance/delivery/gate/save（{ scope: 'all' }）
+  -->
+  <div class="page-container">
+    <div class="layui-card">
+      <div class="layui-card-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size: 16px; font-weight: 600;">质量门禁</span>
+        <button type="button" class="layui-btn layui-btn-sm" id="executeBtn">执行检查</button>
+      </div>
+      <div class="layui-card-body">
+        <div id="gateResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/store.js"></script>
+  <script src="../js/request.js"></script>
+  <script>
+    layui.use(['layer'], function() {
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
+
+      const RESULT_TITLE = { 0: '检查通过', 1: '有条件通过', 2: '检查失败' };
+
+      function esc(v) {
+        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function render(r) {
+        if (!r) return;
+        const overall = Number(r.overall_result);
+        let html = '<div class="qg-alert qg-alert-' + (RESULT_TITLE[overall] ? overall : 0) + '">'
+          + '<div style="font-weight:600;margin-bottom:4px;">' + esc(RESULT_TITLE[overall] || '未知') + '</div>'
+          + '<div>检查时间：' + esc(r.check_time || '-') + '</div>'
+          + '<div>检查范围：' + esc(r.scope || '-') + '</div>'
+          + '</div>';
+
+        const results = r.results || {};
+        const keys = Object.keys(results);
+        if (keys.length) {
+          html += '<div style="margin-top: 16px;">';
+          keys.forEach(function(k) {
+            const it = results[k] || {};
+            const pass = Number(it.result) === 0;
+            html += '<div class="qg-item">'
+              + '<div class="qg-item-head"><span class="qg-item-name">' + esc(it.name || k) + '</span>'
+              + '<span class="layui-badge ' + (pass ? 'layui-bg-green' : 'layui-bg-red') + '">' + (pass ? '通过' : '不通过') + '</span></div>'
+              + '<div class="qg-item-details">';
+            if (it.compliant !== undefined) {
+              html += '<div>规范符合率：' + esc(it.compliant) + '/' + esc(it.total) + ' (' + esc(it.pass_rate) + '%)</div>';
+            }
+            if (it.high_risk_count !== undefined) {
+              html += '<div>高危漏洞：' + esc(it.high_risk_count) + ' 个</div>';
+            }
+            if (it.total_issues !== undefined) {
+              html += '<div>问题数量：' + esc(it.total_issues) + ' 个</div>';
+            }
+            html += '</div></div>';
+          });
+          html += '</div>';
+        }
+
+        html += '<div class="qg-actions">'
+          + '<button type="button" class="layui-btn layui-btn-sm" id="saveReportBtn" style="background:#67c23a;">保存报告</button>'
+          + '<button type="button" class="layui-btn layui-btn-sm" id="viewReportsBtn">查看历史报告</button>'
+          + '</div>';
+        $('#gateResult').html(html);
+      }
+
+      /* 执行检查：POST /governance/delivery/gate { scope: 'all' } */
+      $('#executeBtn').on('click', function() {
+        const $btn = $(this).prop('disabled', true).addClass('layui-btn-disabled');
+        const idx = layer.load(1, { shade: [0.3, '#000'] });
+        request.post('/governance/delivery/gate', { scope: 'all' }).then(function(res) {
+          layer.close(idx);
+          render(res.data || {});
+          layer.msg('检查完成', { icon: 1 });
+        }).catch(function(err) {
+          layer.close(idx);
+          layer.msg(err.message || '检查失败', { icon: 2 });
+        }).finally(function() {
+          $btn.prop('disabled', false).removeClass('layui-btn-disabled');
+        });
+      });
+
+      /* 保存报告 */
+      $(document).on('click', '#saveReportBtn', function() {
+        request.post('/governance/delivery/gate/save', { scope: 'all' }).then(function() {
+          layer.msg('报告已保存', { icon: 1 });
+        }).catch(function(err) {
+          layer.msg(err.message || '保存失败', { icon: 2 });
+        });
+      });
+
+      /* 查看历史报告 */
+      $(document).on('click', '#viewReportsBtn', function() {
+        if (parent.layui && parent.layui.admin && parent.layui.admin.openTab) {
+          parent.layui.admin.openTab('交付报告', 'governance-delivery-list.html');
+        } else {
+          window.location.href = 'governance-delivery-list.html';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

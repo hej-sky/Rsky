@@ -7,102 +7,251 @@
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <style>
+    .od-price { color: #f56c6c; font-weight: 600; }
+    .od-item-info { margin-bottom: 4px; font-size: 13px; }
+    .od-detail-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .od-detail-table td { border: 1px solid #ebeef5; padding: 8px 10px; }
+    .od-detail-table td.od-lb { width: 120px; background: #fafafa; color: #606266; }
+    .od-total { margin-top: 14px; padding: 10px 12px; background: #f8f9fb; border-radius: 6px; text-align: right; font-size: 14px; }
+  </style>
 </head>
 <body>
+  <!--
+    订单管理页（对齐 /admin/ 的 OrderList.vue）
+    功能：
+      - 搜索：订单号、关键词（用户姓名/手机号）、订单状态（0 待支付 / 1 已支付 / 2 已取消 / 3 已退款）、下单日期范围
+      - 列表：ID / 订单号 / 用户姓名 / 手机号 / 商品信息 / 订单金额 / 实付金额 / 状态 / 支付方式 / 下单时间
+      - 行操作：详情（订单详情 + 商品明细 + 商品总额）、删除
+    API接口：
+      - GET  /order/list（page、limit、order_no、keyword、status、start_date、end_date）
+      - GET  /order/detail/:id
+      - POST /order/delete/:id
+  -->
   <div class="page-container">
     <div class="layui-card">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">订单管理</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">管理用户提交的订单信息</span>
+      </div>
       <div class="layui-card-body">
-        <form class="layui-form" style="margin-bottom:15px">
-          <div class="layui-inline"><input type="text" name="order_no" placeholder="订单号" class="layui-input" style="width:180px"></div>
-          <div class="layui-inline">
-            <select name="status">
-              <option value="">全部状态</option>
-              <option value="pending">待支付</option>
-              <option value="paid">已支付</option>
-              <option value="cancelled">已取消</option>
-              <option value="refunded">已退款</option>
-            </select>
+        <form class="layui-form" lay-filter="searchForm">
+          <div class="layui-form-item" style="margin-bottom: 0;">
+            <div class="layui-inline">
+              <div class="layui-input-inline" style="width: 180px;">
+                <input type="text" name="order_no" placeholder="搜索订单号" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <div class="layui-input-inline" style="width: 180px;">
+                <input type="text" name="keyword" placeholder="搜索用户姓名、手机号" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <div class="layui-input-inline" style="width: 120px;">
+                <select name="status">
+                  <option value="">订单状态</option>
+                  <option value="0">待支付</option>
+                  <option value="1">已支付</option>
+                  <option value="2">已取消</option>
+                  <option value="3">已退款</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-inline">
+              <label class="layui-form-label" style="width: 70px;">下单日期</label>
+              <div class="layui-input-inline" style="width: 220px;">
+                <input type="text" name="date_range" id="dateRange" readonly placeholder="开始日期 至 结束日期" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 搜索</button>
+              <button type="reset" class="layui-btn layui-btn-primary" id="searchReset">重置</button>
+            </div>
           </div>
-          <div class="layui-inline"><button class="layui-btn" lay-submit lay-filter="search">查询</button></div>
         </form>
-        <table id="dataTable" lay-filter="dataTable"></table>
+        <table id="orderTable" lay-filter="orderTable"></table>
       </div>
     </div>
   </div>
+
+  <!-- 操作列 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs" lay-event="detail">详情</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
+  </script>
+
   <script src="/static/libs/layui/js/layui.js"></script>
   <script src="../js/config.js"></script>
   <script src="../js/store.js"></script>
   <script src="../js/request.js"></script>
   <script>
-    layui.use(['table','form','layer'], function() {
-      var table = layui.table, form = layui.form, layer = layui.layer;
-      var request = RskyCMSAdmin.request;
+    layui.use(['table', 'form', 'layer', 'laydate'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const laydate = layui.laydate;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
 
-      var statusText = { pending:'待支付', paid:'已支付', cancelled:'已取消', refunded:'已退款' };
-      var statusClass = { pending:'layui-bg-orange', paid:'layui-bg-green', cancelled:'layui-bg-gray', refunded:'layui-bg-red' };
+      const STATUS_TEXT = { 0: '待支付', 1: '已支付', 2: '已取消', 3: '已退款' };
+      const PAY_TYPE_TEXT = { wechat: '微信支付', alipay: '支付宝', balance: '余额支付' };
 
-      table.render({
-        elem: '#dataTable',
+      function esc(v) {
+        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+      function money(v) { return '¥' + (Number(v) || 0).toFixed(2); }
+      function payText(t) { return PAY_TYPE_TEXT[t] || t || '-'; }
+
+      /* 时间戳显示（与 /admin/ 的 formatTimestamp 一致：10 位按秒、13 位按毫秒、或正常日期字符串） */
+      function fmtTime(v) {
+        if (v == null || v === '' || v === 0 || v === '0') return '-';
+        const s = String(v).trim();
+        let d = null;
+        if (/^\d+$/.test(s)) {
+          const n = parseInt(s, 10);
+          d = (s.length === 10) ? new Date(n * 1000) : new Date(n);
+        } else {
+          const p = new Date(s.replace(/-/g, '/'));
+          if (!isNaN(p.getTime())) return s;
+          return '-';
+        }
+        if (!d || isNaN(d.getTime())) return '-';
+        const p2 = function(x) { return String(x).padStart(2, '0'); };
+        return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+      }
+
+      /* 日期范围 → start_date / end_date */
+      let dateStart = '', dateEnd = '';
+      laydate.render({
+        elem: '#dateRange',
+        range: '至',
+        done: function(value) {
+          if (value) {
+            const parts = value.split('至');
+            dateStart = (parts[0] || '').trim();
+            dateEnd = (parts[1] || '').trim();
+          } else { dateStart = ''; dateEnd = ''; }
+        }
+      });
+
+      const tableIns = table.render({
+        elem: '#orderTable',
         url: RskyCMSAdmin.config.apiBaseURL + '/order/list',
-        method: 'get',
-        headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') },
-        parseData: function(res) {
-          return { code: ((res.code === 200 || res.code === 0)) ? 0 : 1, msg: res.message || '', count: res.data.total || 0, data: res.data.list || res.data || [] };
-        },
+        headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+        defaultToolbar: ['filter', 'print'],
         page: true,
+        limit: 10,
+        limits: [10, 20, 50],
+        parseData: function(res) {
+          return {
+            code: (res.code === 200 || res.code === 0) ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: (res.data?.list || []).map(function(row) {
+              row._status_text = STATUS_TEXT[Number(row.status)] || '未知状态';
+              row._pay_text = payText(row.pay_type);
+              row._create_text = fmtTime(row.create_time);
+              row._items_text = (row.items || []).map(function(it) {
+                return (it.product_name || '') + ' × ' + (it.quantity || 0);
+              }).join('\n');
+              row._total_fmt = money(row.total_amount);
+              row._pay_fmt = money(row.pay_amount);
+              return row;
+            })
+          };
+        },
         cols: [[
-          {field: 'id', title: 'ID', width: 80},
-          {field: 'order_no', title: '订单号', minWidth: 180},
-          {field: 'product_name', title: '商品', minWidth: 150},
-          {field: 'amount', title: '金额', width: 120},
-          {field: 'status', title: '状态', width: 100, templet: function(d) { return '<span class="layui-badge ' + (statusClass[d.status]||'layui-bg-gray') + '">' + (statusText[d.status]||d.status) + '</span>'; }},
-          {field: 'created_at', title: '创建时间', width: 180},
-          {title: '操作', width: 200, toolbar: '#opBar'}
+          { field: 'id', title: 'ID', width: 70, align: 'center' },
+          { field: 'order_no', title: '订单号', width: 180 },
+          { field: 'user_name', title: '用户姓名', width: 120 },
+          { field: 'mobile', title: '手机号', width: 120 },
+          { title: '商品信息', minWidth: 250, templet: function(d) {
+              return (d.items || []).map(function(it) {
+                return '<div class="od-item-info">' + esc(it.product_name || '') + ' × ' + esc(it.quantity || 0) + '</div>';
+              }).join('') || '-';
+            } },
+          { title: '订单金额', width: 110, align: 'right', templet: function(d) { return '<span class="od-price">' + d._total_fmt + '</span>'; } },
+          { title: '实付金额', width: 110, align: 'right', templet: function(d) { return '<span class="od-price">' + d._pay_fmt + '</span>'; } },
+          { title: '状态', width: 100, align: 'center', templet: function(d) {
+              const cls = { 0: 'layui-bg-orange', 1: 'layui-bg-green', 2: 'layui-bg-gray', 3: 'layui-bg-red' }[Number(d.status)] || 'layui-bg-gray';
+              return '<span class="layui-badge ' + cls + '">' + d._status_text + '</span>';
+            } },
+          { field: '_pay_text', title: '支付方式', width: 100, align: 'center' },
+          { field: '_create_text', title: '下单时间', width: 170 },
+          { title: '操作', width: 150, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
         ]]
       });
 
-      table.on('tool(dataTable)', function(obj) {
-        var data = obj.data;
-        if (obj.event === 'detail') {
-          request.get('/order/detail/' + data.id).then(function(res) {
-            var d = res.data;
-            layer.open({
-              type: 1, title: '订单详情', area: ['500px','400px'],
-              content: '<div style="padding:20px">'
-                + '<p>订单号：' + (d.order_no||'') + '</p>'
-                + '<p>状态：' + (statusText[d.status]||d.status) + '</p>'
-                + '<p>商品：' + (d.product_name||'') + '</p>'
-                + '<p>金额：' + (d.amount||'') + '</p>'
-                + '<p>下单时间：' + (d.created_at||'') + '</p>'
-                + '<p>支付时间：' + (d.paid_at||'-') + '</p>'
-                + '</div>'
-            });
-          }).catch(function(e){ layer.msg(e.message || '加载失败', {icon:2}); });
-        }
-        else if (obj.event === 'refund') {
-          layer.confirm('确定要退款吗？', function(idx) {
-            layer.close(idx);
-            request.post('/order/refund/' + data.id).then(function(res) { layer.msg('退款成功', {icon:1}); table.reload('dataTable'); }).catch(function(e){ layer.msg(e.message || '退款失败', {icon:2}); });
-          });
-        }
-        else if (obj.event === 'cancel') {
-          layer.confirm('确定要取消此订单吗？', function(idx) {
-            layer.close(idx);
-            request.post('/order/cancel/' + data.id).then(function(res) { layer.msg('取消成功', {icon:1}); table.reload('dataTable'); }).catch(function(e){ layer.msg(e.message || '取消失败', {icon:2}); });
-          });
-        }
-      });
-
-      form.on('submit(search)', function(d) {
-        table.reload('dataTable', { where: d.field, page: { curr: 1 } });
+      form.on('submit(searchSubmit)', function(data) {
+        const where = Object.assign({}, data.field);
+        delete where.date_range;
+        if (dateStart) where.start_date = dateStart;
+        if (dateEnd) where.end_date = dateEnd;
+        tableIns.reload({ page: { curr: 1 }, where: where });
         return false;
       });
+      $('#searchReset').on('click', function() {
+        dateStart = ''; dateEnd = '';
+        setTimeout(function() {
+          tableIns.reload({ page: { curr: 1 }, where: { order_no: '', keyword: '', status: '', start_date: '', end_date: '' } });
+        }, 0);
+      });
+
+      table.on('tool(orderTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'detail') {
+          request.get('/order/detail/' + data.id).then(function(res) {
+            const d = res.data || {};
+            const statusText = STATUS_TEXT[Number(d.status)] || '未知状态';
+            const items = d.items || [];
+            let html = '<div style="padding: 16px;">';
+            html += '<table class="od-detail-table">'
+              + '<tr><td class="od-lb">订单号</td><td>' + esc(d.order_no || '') + '</td><td class="od-lb">订单状态</td><td>' + esc(statusText) + '</td></tr>'
+              + '<tr><td class="od-lb">用户姓名</td><td>' + esc(d.user_name || '') + '</td><td class="od-lb">手机号</td><td>' + esc(d.mobile || '') + '</td></tr>'
+              + '<tr><td class="od-lb">收货地址</td><td colspan="3">' + esc(d.address || '-') + '</td></tr>'
+              + '<tr><td class="od-lb">订单备注</td><td colspan="3">' + esc(d.remark || '-') + '</td></tr>'
+              + '<tr><td class="od-lb">订单金额</td><td><span class="od-price">' + money(d.total_amount) + '</span></td><td class="od-lb">实付金额</td><td><span class="od-price">' + money(d.pay_amount) + '</span></td></tr>'
+              + '<tr><td class="od-lb">支付方式</td><td>' + esc(payText(d.pay_type)) + '</td><td class="od-lb">支付时间</td><td>' + esc(fmtTime(d.pay_time)) + '</td></tr>'
+              + '<tr><td class="od-lb">下单时间</td><td>' + esc(fmtTime(d.create_time)) + '</td><td class="od-lb">更新时间</td><td>' + esc(fmtTime(d.update_time)) + '</td></tr>'
+              + '</table>';
+
+            html += '<div style="margin: 14px 0 8px; font-weight: 600; color: #303133;">商品信息</div>';
+            if (items.length) {
+              html += '<table class="layui-table" style="margin:0;"><thead><tr>'
+                + '<th style="min-width:180px;">商品名称</th><th style="width:90px;text-align:center;">商品图片</th>'
+                + '<th style="width:90px;text-align:right;">单价</th><th style="width:70px;text-align:center;">数量</th><th style="width:90px;text-align:right;">小计</th>'
+                + '</tr></thead><tbody>';
+              items.forEach(function(it) {
+                const price = Number(it.price) || 0;
+                const qty = Number(it.quantity) || 0;
+                html += '<tr><td>' + esc(it.product_name || '') + '</td>'
+                  + '<td style="text-align:center;">' + (it.product_thumb ? '<img src="' + esc(it.product_thumb) + '" style="width:50px;height:50px;border-radius:4px;object-fit:cover;" referrerpolicy="no-referrer">' : '-') + '</td>'
+                  + '<td style="text-align:right;"><span class="od-price">' + money(price) + '</span></td>'
+                  + '<td style="text-align:center;">' + qty + '</td>'
+                  + '<td style="text-align:right;"><span class="od-price">' + money(price * qty) + '</span></td></tr>';
+              });
+              html += '</tbody></table>';
+            } else {
+              html += '<div style="color:#909399;font-size:13px;">暂无商品信息</div>';
+            }
+            html += '<div class="od-total"><span style="color:#606266;margin-right:8px;">商品总额：</span><span class="od-price">' + money(d.total_amount) + '</span></div>';
+            html += '</div>';
+            layer.open({ type: 1, title: '订单详情', area: ['800px', '620px'], content: html });
+          }).catch(function(err) {
+            layer.msg(err.message || '加载订单详情失败', { icon: 2 });
+          });
+        } else if (obj.event === 'del') {
+          layer.confirm('确定要删除该订单吗?', { icon: 3, title: '提示' }, function(index) {
+            request.post('/order/delete/' + data.id).then(function() {
+              layer.msg('删除成功', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '删除失败', { icon: 2 }); });
+            layer.close(index);
+          });
+        }
+      });
     });
-  </script>
-  <script type="text/html" id="opBar">
-    <button class="layui-btn layui-btn-xs" lay-event="detail">详情</button>
-    {{# if(d.status === 'paid'){ }}}<button class="layui-btn layui-btn-xs layui-btn-warm" lay-event="refund">退款</button>{{# } }}
-    {{# if(d.status === 'pending'){ }}}<button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="cancel">取消</button>{{# } }}
   </script>
 </body>
 </html>
