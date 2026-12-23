@@ -3,47 +3,201 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>小程序配置 - RskyCMS</title>
+  <title>小程序模块配置 - RskyCMS</title>
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <style>
+    .cfg-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; font-size: 13px; font-weight: 600; color: #4b5563; }
+    .cfg-divider::before, .cfg-divider::after { content: ''; flex: 1; height: 1px; background: #eef1f6; }
+    .cfg-tip { margin-top: 4px; font-size: 12px; color: #909399; line-height: 1.6; }
+    .cfg-alert { padding: 10px 14px; border-radius: 4px; background: #fdf6ec; color: #e6a23c; font-size: 13px; }
+  </style>
 </head>
 <body>
+  <!--
+    微信小程序模块配置页（对齐 /admin/ 的 MiniappConfig.vue）
+    字段：
+      基本信息：模块名称、模块描述、作者、排序
+      微信小程序凭证：小程序名称、AppID、AppSecret
+      无界微前端：启用无界微前端
+      前端访问：前端域名（覆盖项，留空走全局）
+      业务域名提示
+    接口：
+      GET  /miniappconfig/getConfig
+      POST /miniappconfig/saveConfig  { name, description, author, sort, frontend_domain, config: { miniapp_name, miniapp_appid, miniapp_appsecret, use_wujie } }
+      GET  /config/getValue?key=frontend_domain&group=cms
+  -->
   <div class="page-container">
     <div class="layui-card">
-      <div class="layui-card-header">小程序配置</div>
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">模块配置</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">配置微信小程序模块的基本信息和微信凭证</span>
+      </div>
       <div class="layui-card-body">
-        <form class="layui-form" style="max-width:600px" lay-filter="configForm">
-          <div class="layui-form-item"><label class="layui-form-label">AppID</label><div class="layui-input-block"><input name="app_id" class="layui-input" placeholder="小程序AppID"></div></div>
-          <div class="layui-form-item"><label class="layui-form-label">AppSecret</label><div class="layui-input-block"><input name="app_secret" type="password" class="layui-input" placeholder="小程序AppSecret"></div></div>
-          <div class="layui-form-item"><label class="layui-form-label">原始ID</label><div class="layui-input-block"><input name="original_id" class="layui-input" placeholder="原始ID"></div></div>
-          <div class="layui-form-item"><label class="layui-form-label">分享标题</label><div class="layui-input-block"><input name="share_title" class="layui-input" placeholder="分享标题"></div></div>
-          <div class="layui-form-item"><label class="layui-form-label">分享描述</label><div class="layui-input-block"><textarea name="share_desc" class="layui-textarea" rows="2"></textarea></div></div>
-          <div class="layui-form-item"><label class="layui-form-label">分享图片URL</label><div class="layui-input-block"><input name="share_image" class="layui-input" placeholder="分享图片URL"></div></div>
-          <div class="layui-form-item"><div class="layui-input-block"><button class="layui-btn" lay-submit lay-filter="saveConfig">保存配置</button></div></div>
+        <form class="layui-form" lay-filter="mpForm" style="padding: 16px 20px; max-width: 820px;">
+          <div class="cfg-divider"><span>基本信息</span></div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">模块名称</label>
+            <div class="layui-input-block"><input type="text" name="name" lay-verify="required" lay-reqtext="请输入模块名称" placeholder="请输入模块名称" autocomplete="off" class="layui-input"></div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">模块描述</label>
+            <div class="layui-input-block"><input type="text" name="description" placeholder="请输入模块描述" autocomplete="off" class="layui-input"></div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">作者</label>
+            <div class="layui-input-block"><input type="text" name="author" placeholder="请输入作者名称" autocomplete="off" class="layui-input"></div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">排序</label>
+            <div class="layui-input-block"><input type="number" name="sort" placeholder="请输入排序数字" autocomplete="off" class="layui-input" style="max-width: 200px;"></div>
+          </div>
+
+          <div class="cfg-divider"><span>微信小程序凭证</span></div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">小程序名称</label>
+            <div class="layui-input-block"><input type="text" name="miniapp_name" placeholder="请输入小程序名称" autocomplete="off" class="layui-input"></div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">AppID</label>
+            <div class="layui-input-block"><input type="text" name="miniapp_appid" placeholder="请输入微信小程序 AppID" autocomplete="off" class="layui-input"></div>
+          </div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">AppSecret</label>
+            <div class="layui-input-block">
+              <div style="display:flex; gap:8px;">
+                <input type="password" name="miniapp_appsecret" id="mpSecret" placeholder="请输入微信小程序 AppSecret" autocomplete="off" class="layui-input">
+                <button type="button" class="layui-btn layui-btn-primary" id="mpSecretToggle">显示</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="cfg-divider"><span>无界微前端配置</span></div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">启用无界微前端</label>
+            <div class="layui-input-block">
+              <input type="checkbox" name="use_wujie" lay-skin="switch" lay-text="开启|关闭" value="1">
+              <div class="cfg-tip">开启后，H5 编译目标下将使用无界微前端嵌入 RskyCMS 前台页面，支持子应用保活和 props 通信；小程序端仍使用原生 web-view</div>
+            </div>
+          </div>
+
+          <div class="cfg-divider"><span>前端访问配置</span></div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">前端域名（覆盖项）</label>
+            <div class="layui-input-block">
+              <input type="text" name="frontend_domain" placeholder="" autocomplete="off" class="layui-input">
+              <div class="cfg-tip">留空则使用全局配置：<b id="mpGlobalDomain">（未配置）</b></div>
+            </div>
+          </div>
+
+          <div class="cfg-divider"><span>业务域名配置提示</span></div>
+          <div class="layui-form-item">
+            <label class="layui-form-label">业务域名</label>
+            <div class="layui-input-block">
+              <div class="cfg-alert">请在「微信公众平台 → 小程序后台 → 开发设置 → 业务域名」中配置 webview 允许的 H5 域名</div>
+            </div>
+          </div>
+
+          <div class="layui-form-item">
+            <div class="layui-input-block">
+              <button class="layui-btn" lay-submit lay-filter="mpSubmit">保存配置</button>
+              <button type="button" class="layui-btn layui-btn-primary" id="mpReset">重置</button>
+            </div>
+          </div>
         </form>
       </div>
     </div>
   </div>
+
   <script src="/static/libs/layui/js/layui.js"></script>
   <script src="../js/config.js"></script>
   <script src="../js/store.js"></script>
   <script src="../js/request.js"></script>
   <script>
-    layui.use(['form','layer'], function() {
-      var form = layui.form, layer = layui.layer;
-      var request = RskyCMSAdmin.request;
+    layui.use(['form', 'layer'], function() {
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
 
-      request.get('/miniappconfig/getConfig').then(function(res) {
-        form.val('configForm', res.data || {});
-      }).catch(function(e){ layer.msg('加载配置失败', {icon:2}); });
+      let original = null;
 
-      form.on('submit(saveConfig)', function(d) {
-        request.post('/miniappconfig/saveConfig', d.field).then(function(res) {
-          layer.msg('保存成功', {icon:1});
-        }).catch(function(e){ layer.msg(e.message || '保存失败', {icon:2}); });
+      function applyForm(data) {
+        data = data || {};
+        const cfg = data.config || {};
+        form.val('mpForm', {
+          name: data.name || '',
+          description: data.description || '',
+          author: data.author || '',
+          sort: data.sort == null ? 50 : data.sort,
+          miniapp_name: cfg.miniapp_name || '',
+          miniapp_appid: cfg.miniapp_appid || '',
+          miniapp_appsecret: cfg.miniapp_appsecret || '',
+          use_wujie: !!cfg.use_wujie,
+          frontend_domain: cfg.frontend_domain || ''
+        });
+        form.render(null, 'mpForm');
+      }
+
+      function loadGlobalDomain() {
+        return request.get('/config/getValue', { params: { key: 'frontend_domain', group: 'cms' } }).then(function(res) {
+          const d = res && res.data;
+          const v = (d && typeof d === 'object') ? d.value : d;
+          const domain = typeof v === 'string' ? v.trim() : '';
+          $('#mpGlobalDomain').text(domain || '（未配置）');
+          $('#mpForm input[name="frontend_domain"]').attr('placeholder', '留空使用全局配置：' + (domain || '（请到「系统配置 → 前端访问」设置）'));
+        }).catch(function() {
+          $('#mpGlobalDomain').text('（未配置）');
+        });
+      }
+
+      function loadConfig() {
+        request.get('/miniappconfig/getConfig').then(function(res) {
+          original = res.data || {};
+          applyForm(original);
+        }).catch(function(err) {
+          layer.msg(err.message || '加载配置失败', { icon: 2 });
+        });
+      }
+
+      /* AppSecret 显示/隐藏 */
+      $('#mpSecretToggle').on('click', function() {
+        const $inp = $('#mpSecret');
+        const isPwd = $inp.attr('type') === 'password';
+        $inp.attr('type', isPwd ? 'text' : 'password');
+        $(this).text(isPwd ? '隐藏' : '显示');
+      });
+
+      form.on('submit(mpSubmit)', function(data) {
+        const f = data.field;
+        if (!f.name) { layer.msg('请输入模块名称', { icon: 0 }); return false; }
+        request.post('/miniappconfig/saveConfig', {
+          name: f.name,
+          description: f.description || '',
+          author: f.author || '',
+          sort: parseInt(f.sort, 10) || 0,
+          frontend_domain: f.frontend_domain || '',
+          config: {
+            miniapp_name: f.miniapp_name || '',
+            miniapp_appid: f.miniapp_appid || '',
+            miniapp_appsecret: f.miniapp_appsecret || '',
+            use_wujie: f.use_wujie === 'on'
+          }
+        }).then(function() {
+          layer.msg('配置保存成功', { icon: 1 });
+        }).catch(function(err) {
+          layer.msg(err.message || '保存配置失败', { icon: 2 });
+        });
         return false;
       });
+
+      /* 重置：重新加载服务器配置 */
+      $('#mpReset').on('click', function() {
+        loadConfig();
+      });
+
+      Promise.all([loadGlobalDomain(), loadConfig()]);
     });
   </script>
 </body>

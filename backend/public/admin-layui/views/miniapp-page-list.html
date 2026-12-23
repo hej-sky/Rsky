@@ -3,86 +3,389 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>小程序页面管理 - RskyCMS</title>
+  <title>页面列表 - RskyCMS</title>
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
 </head>
 <body>
+  <!--
+    小程序页面列表（对齐 /admin/ 的 MiniappPageList.vue + MiniappPageConfig.vue）
+    功能：
+      - 搜索：关键词（标题）、状态
+      - 列表：ID / 标题 / 图标 / H5来源（原生页/单页/内容/自定义URL）/ webview URL / 排序 / 状态（开关）
+      - 批量删除
+      - 新增/编辑页面：标题、图标、原生页面路径、排序、需要登录、页面类型（纯原生/单页/内容/自定义URL）、目标选择/URL、分享标题/图片/描述
+    API接口：
+      - GET  /miniapppage/list（page、limit、keyword、status）
+      - POST /miniapppage/add | /edit/:id | /delete/:id | /batchDelete（ids）| /updateStatus/:id（status）
+      - GET  /page/list?limit=200、/content/list?limit=200
+  -->
   <div class="page-container">
     <div class="layui-card">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">页面列表</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">管理小程序中展示的页面，支持原生页和 H5 webview 页</span>
+      </div>
       <div class="layui-card-body">
-        <form class="layui-form" style="margin-bottom:15px">
-          <div class="layui-inline"><input type="text" name="title" placeholder="页面名称" class="layui-input" style="width:150px"></div>
-          <div class="layui-inline"><button class="layui-btn" lay-submit lay-filter="search">查询</button><button class="layui-btn layui-btn-normal" id="btnAdd">新增</button></div>
+        <form class="layui-form" lay-filter="searchForm">
+          <div class="layui-form-item" style="margin-bottom: 0;">
+            <div class="layui-inline">
+              <label class="layui-form-label" style="width: 70px;">关键词</label>
+              <div class="layui-input-inline" style="width: 200px;">
+                <input type="text" name="keyword" placeholder="搜索标题" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <label class="layui-form-label" style="width: 50px;">状态</label>
+              <div class="layui-input-inline" style="width: 120px;">
+                <select name="status">
+                  <option value="">全部</option>
+                  <option value="1">启用</option>
+                  <option value="0">禁用</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 搜索</button>
+              <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+          </div>
         </form>
-        <table id="dataTable" lay-filter="dataTable"></table>
+        <table id="mpPageTable" lay-filter="mpPageTable"></table>
       </div>
     </div>
   </div>
+
+  <!-- 工具栏：新增 + 批量删除 -->
+  <script type="text/html" id="toolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="add">新增页面</button>
+      <button class="layui-btn layui-btn-sm layui-btn-danger" lay-event="batchDelete">批量删除</button>
+    </div>
+  </script>
+
+  <!-- 图标列 -->
+  <script type="text/html" id="iconTpl">
+    {{# if(d.icon){ }}
+      <img src="{{ d.icon }}" style="width: 36px; height: 36px; object-fit: cover; border-radius: 3px;">
+    {{# } else { }}<span>-</span>{{# } }}
+  </script>
+
+  <!-- H5来源列 -->
+  <script type="text/html" id="webviewTpl">
+    {{# if(!d.webview_type){ }}
+      <span class="layui-badge layui-bg-gray">原生页</span>
+    {{# } else { }}
+      <span class="layui-badge layui-bg-blue">{{ d._webview_text || d.webview_type }}</span>
+    {{# } }}
+  </script>
+
+  <!-- 状态列：开关 -->
+  <script type="text/html" id="statusTpl">
+    <input type="checkbox" lay-skin="switch" lay-filter="statusSwitch" value="{{ d.id }}" {{ d.status === 1 ? 'checked' : '' }} lay-text="启用|禁用">
+  </script>
+
+  <!-- 操作列 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs" lay-event="edit">编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
+  </script>
+
+  <!-- 新增/编辑页面表单 -->
+  <script type="text/html" id="formTpl">
+    <form class="layui-form" lay-filter="mpPageForm" style="padding: 18px 22px;">
+      <input type="hidden" name="id">
+      <div style="font-weight:600;color:#303133;margin:4px 0 12px;">基本信息</div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">页面标题</label>
+        <div class="layui-input-block">
+          <input type="text" name="title" lay-verify="required" lay-reqtext="请输入页面标题" placeholder="请输入小程序端显示标题" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">图标</label>
+        <div class="layui-input-block">
+          <input type="text" name="icon" placeholder="请输入图标 URL" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">原生页面路径</label>
+        <div class="layui-input-block">
+          <input type="text" name="native_path" placeholder="如 pages/index/index" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">排序</label>
+        <div class="layui-input-block">
+          <input type="number" name="sort" value="0" min="0" max="9999" autocomplete="off" class="layui-input" style="max-width: 200px;">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">需要登录</label>
+        <div class="layui-input-block">
+          <input type="checkbox" name="require_login" lay-skin="switch" lay-text="是|否" value="1">
+        </div>
+      </div>
+
+      <div style="font-weight:600;color:#303133;margin:14px 0 12px;">H5 来源配置</div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">页面类型</label>
+        <div class="layui-input-block">
+          <input type="radio" name="webview_type" value="" title="纯原生页" lay-filter="wvType" checked>
+          <input type="radio" name="webview_type" value="page" title="单页" lay-filter="wvType">
+          <input type="radio" name="webview_type" value="content" title="内容" lay-filter="wvType">
+          <input type="radio" name="webview_type" value="custom" title="自定义 URL" lay-filter="wvType">
+        </div>
+      </div>
+      <div class="layui-form-item wv-page" style="display:none;">
+        <label class="layui-form-label">选择单页</label>
+        <div class="layui-input-block">
+          <select name="webview_target_page" lay-search><option value="">请选择单页</option></select>
+        </div>
+      </div>
+      <div class="layui-form-item wv-content" style="display:none;">
+        <label class="layui-form-label">选择内容</label>
+        <div class="layui-input-block">
+          <select name="webview_target_content" lay-search><option value="">请选择内容</option></select>
+        </div>
+      </div>
+      <div class="layui-form-item wv-custom" style="display:none;">
+        <label class="layui-form-label">自定义 URL</label>
+        <div class="layui-input-block">
+          <input type="text" name="webview_url" placeholder="请输入完整的 H5 页面 URL" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+
+      <div style="font-weight:600;color:#303133;margin:14px 0 12px;">分享设置</div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">分享标题</label>
+        <div class="layui-input-block">
+          <input type="text" name="share_title" placeholder="为空时使用页面标题" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">分享图片</label>
+        <div class="layui-input-block">
+          <input type="text" name="share_image" placeholder="为空时使用页面图标" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">分享描述</label>
+        <div class="layui-input-block">
+          <input type="text" name="share_desc" placeholder="请输入分享描述" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
+          <button type="button" class="layui-btn layui-btn-primary" onclick="layui.layer.closeAll()">取消</button>
+        </div>
+      </div>
+    </form>
+  </script>
+
   <script src="/static/libs/layui/js/layui.js"></script>
   <script src="../js/config.js"></script>
   <script src="../js/store.js"></script>
   <script src="../js/request.js"></script>
   <script>
-    layui.use(['table','form','layer'], function() {
-      var table = layui.table, form = layui.form, layer = layui.layer;
-      var request = RskyCMSAdmin.request;
+    layui.use(['table', 'form', 'layer'], function() {
+      const table = layui.table;
+      const form = layui.form;
+      const layer = layui.layer;
+      const $ = layui.$;
+      const { request } = RskyCMSAdmin;
 
-      table.render({
-        elem: '#dataTable', url: RskyCMSAdmin.config.apiBaseURL + '/miniapppage/list', method: 'get',
-        headers: { 'Authorization': 'Bearer ' + (localStorage.getItem('token') || '') },
-        parseData: function(res) { return { code: ((res.code === 200 || res.code === 0)) ? 0 : 1, msg: res.message || '', count: res.data.total || 0, data: res.data.list || res.data || [] }; },
+      const WV_TEXT = { page: '单页', content: '内容', custom: '自定义 URL' };
+      let formIndex = null;
+      let currentRow = null;
+      let pageOptions = [];
+      let contentOptions = [];
+
+      const tableIns = table.render({
+        elem: '#mpPageTable',
+        url: RskyCMSAdmin.config.apiBaseURL + '/miniapppage/list',
+        headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+        toolbar: '#toolbarTpl',
+        defaultToolbar: ['filter', 'exports', 'print'],
         page: true,
+        limit: 10,
+        limits: [10, 20, 50],
+        parseData: function(res) {
+          return {
+            code: (res.code === 200 || res.code === 0) ? 0 : -1,
+            msg: res.message || '',
+            count: res.data?.total || 0,
+            data: (res.data?.list || []).map(function(r) { r._webview_text = WV_TEXT[r.webview_type] || r.webview_type || ''; return r; })
+          };
+        },
         cols: [[
-          {field: 'id', title: 'ID', width: 80}, {field: 'title', title: '页面标题', minWidth: 200}, {field: 'path', title: '页面路径', minWidth: 150},
-          {field: 'status', title: '状态', width: 100, templet: function(d) { return d.status === 1 ? '<span class="layui-badge layui-bg-green">启用</span>' : '<span class="layui-badge layui-bg-gray">禁用</span>'; }},
-          {field: 'updated_at', title: '更新时间', width: 180}, {title: '操作', width: 220, toolbar: '#opBar'}
+          { type: 'checkbox', width: 50 },
+          { field: 'id', title: 'ID', width: 70 },
+          { field: 'title', title: '标题', minWidth: 150 },
+          { title: '图标', width: 80, templet: '#iconTpl' },
+          { title: 'H5来源', width: 110, templet: '#webviewTpl' },
+          { field: 'webview_url_cached', title: 'webview URL', minWidth: 200 },
+          { field: 'sort', title: '排序', width: 70 },
+          { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
+          { title: '操作', width: 180, fixed: 'right', toolbar: '#operateTpl' }
         ]]
       });
 
-      table.on('tool(dataTable)', function(obj) {
-        var data = obj.data;
-        if (obj.event === 'edit') { openForm(data); }
-        else if (obj.event === 'toggleStatus') {
-          request.post('/miniapppage/updateStatus/' + data.id, { status: data.status === 1 ? 0 : 1 }).then(function(res) { layer.msg('操作成功', {icon:1}); table.reload('dataTable'); }).catch(function(e){ layer.msg(e.message || '操作失败', {icon:2}); });
-        }
-        else if (obj.event === 'del') {
-          layer.confirm('确定要删除吗？', function(idx) { layer.close(idx); request.post('/miniapppage/delete/' + data.id).then(function(res) { layer.msg('删除成功', {icon:1}); table.reload('dataTable'); }).catch(function(e){ layer.msg(e.message || '删除失败', {icon:2}); }); });
+      /* 搜索 */
+      form.on('submit(searchSubmit)', function(data) {
+        tableIns.reload({ page: { curr: 1 }, where: data.field });
+        return false;
+      });
+
+      /* 状态开关切换 */
+      form.on('switch(statusSwitch)', function(obj) {
+        const id = obj.value;
+        const status = obj.elem.checked ? 1 : 0;
+        request.post('/miniapppage/updateStatus/' + id, { status: status }).then(function() {
+          layer.msg('状态更新成功', { icon: 1 });
+          tableIns.reload();
+        }).catch(function(err) {
+          layer.msg(err.message || '状态更新失败', { icon: 2 });
+          tableIns.reload();
+        });
+      });
+
+      /* 工具栏 */
+      table.on('toolbar(mpPageTable)', function(obj) {
+        if (obj.event === 'add') {
+          openForm(null);
+        } else if (obj.event === 'batchDelete') {
+          const ids = table.checkStatus('mpPageTable').data.map(function(r) { return r.id; });
+          if (!ids.length) { layer.msg('请先选择要删除的页面', { icon: 0 }); return; }
+          layer.confirm('确定要删除选中的 ' + ids.length + ' 条页面吗？', { icon: 3, title: '提示' }, function(index) {
+            request.post('/miniapppage/batchDelete', { ids: ids }).then(function() {
+              layer.msg('批量删除成功', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '批量删除失败', { icon: 2 }); });
+            layer.close(index);
+          });
         }
       });
 
-      function openForm(data) {
-        var isEdit = !!data;
-        if (isEdit) {
-          request.get('/miniapppage/detail/' + data.id).then(function(res) { showForm(res.data); }).catch(function(e){ layer.msg('加载失败', {icon:2}); });
-        } else { showForm({}); }
-        function showForm(d) {
-          layer.open({
-            type: 1, title: isEdit ? '编辑页面' : '新增页面', area: ['500px','450px'],
-            content: '<form class="layui-form" style="padding:20px" id="dataForm">'
-              + '<div class="layui-form-item"><label class="layui-form-label">页面标题</label><div class="layui-input-block"><input name="title" class="layui-input" value="' + (d.title||'') + '"></div></div>'
-              + '<div class="layui-form-item"><label class="layui-form-label">页面路径</label><div class="layui-input-block"><input name="path" class="layui-input" value="' + (d.path||'') + '" placeholder="如：pages/index/index"></div></div>'
-              + '<div class="layui-form-item"><label class="layui-form-label">页面内容</label><div class="layui-input-block"><textarea name="content" class="layui-textarea" rows="6" placeholder="JSON配置">' + (d.content||'') + '</textarea></div></div>'
-              + '<div class="layui-form-item"><div class="layui-input-block"><button class="layui-btn" lay-submit lay-filter="submitForm">提交</button></div></div></form>',
-            success: function() { form.render(); }, end: function() { table.reload('dataTable'); }
-          });
-          form.on('submit(submitForm)', function(fd) {
-            var url = isEdit ? '/miniapppage/edit/' + data.id : '/miniapppage/add';
-            request.post(url, fd.field).then(function(res) { layer.msg('保存成功', {icon:1}); layer.closeAll('page'); }).catch(function(e){ layer.msg(e.message || '保存失败', {icon:2}); });
-            return false;
+      /* 行操作 */
+      table.on('tool(mpPageTable)', function(obj) {
+        const data = obj.data;
+        if (obj.event === 'edit') {
+          openForm(data);
+        } else if (obj.event === 'del') {
+          layer.confirm('确定删除该页面？', { icon: 3, title: '提示' }, function(index) {
+            request.post('/miniapppage/delete/' + data.id).then(function() {
+              layer.msg('删除成功', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '删除失败', { icon: 2 }); });
+            layer.close(index);
           });
         }
+      });
+
+      /* 切换页面类型时显示对应字段 */
+      function toggleWvType(type) {
+        $('.wv-page').toggle(type === 'page');
+        $('.wv-content').toggle(type === 'content');
+        $('.wv-custom').toggle(type === 'custom');
+      }
+      form.on('radio(wvType)', function(data) {
+        toggleWvType(data.value);
+        if (data.value === 'page') loadPageOptions();
+        if (data.value === 'content') loadContentOptions();
+      });
+
+      function loadPageOptions() {
+        if (pageOptions.length) return;
+        request.get('/page/list', { params: { limit: 200 } }).then(function(res) {
+          pageOptions = (res.data && res.data.list) || [];
+          const sel = $('select[name="webview_target_page"]');
+          sel.empty().append('<option value="">请选择单页</option>');
+          pageOptions.forEach(function(p) { sel.append('<option value="' + p.id + '">' + p.title + '</option>'); });
+          form.render('select', 'mpPageForm');
+        }).catch(function() {});
+      }
+      function loadContentOptions() {
+        if (contentOptions.length) return;
+        request.get('/content/list', { params: { limit: 200 } }).then(function(res) {
+          contentOptions = (res.data && res.data.list) || [];
+          const sel = $('select[name="webview_target_content"]');
+          sel.empty().append('<option value="">请选择内容</option>');
+          contentOptions.forEach(function(c) { sel.append('<option value="' + c.id + '">' + c.title + '</option>'); });
+          form.render('select', 'mpPageForm');
+        }).catch(function() {});
       }
 
-      document.getElementById('btnAdd').addEventListener('click', function() { openForm(null); });
-      form.on('submit(search)', function(d) { table.reload('dataTable', { where: d.field, page: { curr: 1 } }); return false; });
+      function openForm(row) {
+        currentRow = row || null;
+        formIndex = layer.open({
+          type: 1,
+          title: row ? '编辑页面' : '新增页面',
+          content: $('#formTpl').html(),
+          area: ['700px', '760px'],
+          success: function() {
+            const type = row && row.webview_type ? row.webview_type : '';
+            if (row) {
+              form.val('mpPageForm', {
+                id: row.id,
+                title: row.title || '',
+                icon: row.icon || '',
+                native_path: row.native_path || '',
+                sort: row.sort || 0,
+                require_login: !!row.require_login,
+                webview_type: type,
+                webview_url: row.webview_url || '',
+                share_title: row.share_title || '',
+                share_image: row.share_image || '',
+                share_desc: row.share_desc || ''
+              });
+            } else {
+              form.val('mpPageForm', { webview_type: '', sort: 0 });
+            }
+            if (type === 'page') { loadPageOptions(); }
+            if (type === 'content') { loadContentOptions(); }
+            if (row && row.webview_target_id) {
+              if (type === 'page') $('select[name="webview_target_page"]').val(String(row.webview_target_id));
+              if (type === 'content') $('select[name="webview_target_content"]').val(String(row.webview_target_id));
+            }
+            toggleWvType(type);
+            form.render(null, 'mpPageForm');
+          }
+        });
+      }
+
+      form.on('submit(formSubmit)', function(data) {
+        const f = Object.assign({}, data.field);
+        const type = f.webview_type || '';
+        const payload = {
+          title: f.title,
+          icon: f.icon || '',
+          native_path: f.native_path || '',
+          sort: parseInt(f.sort, 10) || 0,
+          require_login: !!f.require_login,
+          webview_type: type || null,
+          webview_target_id: null,
+          webview_url: '',
+          share_title: f.share_title || '',
+          share_image: f.share_image || '',
+          share_desc: f.share_desc || '',
+          status: currentRow && currentRow.status != null ? currentRow.status : 1
+        };
+        if (type === 'page') payload.webview_target_id = parseInt(f.webview_target_page, 10) || null;
+        if (type === 'content') payload.webview_target_id = parseInt(f.webview_target_content, 10) || null;
+        if (type === 'custom') payload.webview_url = f.webview_url || '';
+
+        const url = f.id ? '/miniapppage/edit/' + f.id : '/miniapppage/add';
+        request.post(url, payload).then(function() {
+          layer.msg(currentRow ? '编辑成功' : '添加成功', { icon: 1 });
+          layer.close(formIndex);
+          tableIns.reload();
+        }).catch(function(err) { layer.msg(err.message || '保存失败', { icon: 2 }); });
+        return false;
+      });
     });
-  </script>
-  <script type="text/html" id="opBar">
-    <button class="layui-btn layui-btn-xs" lay-event="edit">编辑</button>
-    <button class="layui-btn layui-btn-xs {{ d.status === 1 ? 'layui-btn-warm' : 'layui-btn-normal' }}" lay-event="toggleStatus">{{ d.status === 1 ? '禁用' : '启用' }}</button>
-    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
   </script>
 </body>
 </html>
