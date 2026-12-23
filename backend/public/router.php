@@ -91,7 +91,13 @@ if ($realPath !== false && is_file($realPath)) {
 
     /* 静态文件带 ETag/Last-Modified：同一次开发会话内浏览器只需 304 协商，
      * 不再重复下载 element-plus 等数 MB 的大文件，避免多 iframe 页签下的连接/缓冲压力 */
-    header('Cache-Control: no-cache');
+    // 带 hash 的构建产物（chunks/*.js）与版本化目录的库（vue/3.5.34/）内容不变、URL 永久有效，
+    // 直接让浏览器长期缓存且不再发协商请求：多页签 iframe 场景下重复打开页面几乎零静态请求，
+    // 避免 Windows 下 PHP 内置服务器高频建连导致 net::ERR_NO_BUFFER_SPACE。
+    // views/*.js、shims、config/layout/style 等未带 hash 的文件保持 no-cache，改完刷新即生效。
+    $isImmutable = strpos($requestUri, '/admin-cdn/js/admin-port/chunks/') === 0
+        || strpos($requestUri, '/static/libs/vue/') === 0;
+    header('Cache-Control: ' . ($isImmutable ? 'public, max-age=31536000, immutable' : 'no-cache'));
     header('ETag: ' . $etag);
     header('Last-Modified: ' . $lastModified);
 

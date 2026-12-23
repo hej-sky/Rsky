@@ -212,6 +212,17 @@ async function runBuild() {
         preserveEntrySignatures: 'exports-only',
         output: {
           format: 'es',
+          // 把几十个碎 chunk 合并成少数几个聚合包（quill/分享弹窗/vendor/应用代码），
+          // 每页只需加载 3-5 个 JS。此前每页 15+ 个小 chunk 并发请求，PHP 内置服务器
+          // 并发能力有限，Windows 下会出现 net::ERR_NO_BUFFER_SPACE 导致模块加载失败。
+          codeSplitting: {
+            groups: [
+              { name: 'quill', test: /[\/](@vueup[\/]vue-quill|quill)[\/]/ },
+              { name: 'share-dialog', test: /[\/]ShareQrcodeDialog/ },
+              { name: 'vendor', test: /[\/]node_modules[\/]/ },
+              { name: 'app' },
+            ],
+          },
           entryFileNames: 'views/[name].js',
           chunkFileNames: 'chunks/[name]-[hash].js',
           assetFileNames: (info) => {
