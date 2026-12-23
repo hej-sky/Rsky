@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -10,111 +10,179 @@
 </head>
 <body>
   <!--
-    页面说明：前台栏目管理页面
-    功能描述：管理前台导航栏目的增删改查，支持树形栏目结构（父子栏目），
-             每个栏目包含名称(name)和路径(path)，支持启用/禁用栏目状态。
-    所属模块：前台栏目管理
-    业务场景：用于配置网站前台导航菜单，如"关于我们"、"产品中心"等栏目
+    栏目管理页（对齐 /admin/ 的 NavList.vue）
+    功能：
+      - 栏目树表格：栏目名称（子级带 ├─）、栏目目录、副标题、排序、显示、打开方式、PC链接
+      - 新增/编辑栏目：上级栏目、栏目名称、栏目目录、副标题、栏目图片、SEO标题、排序、显示、打开方式、类型、PC链接、SEO关键词、SEO描述
+      - 行操作：子类（仅顶级可用）、编辑、删除（有子栏目时一并删除）
+    API接口：
+      - GET  /nav/tree          栏目树
+      - POST /nav/add           新增栏目
+      - POST /nav/edit/:catid   编辑栏目
+      - POST /nav/delete/:catid 删除栏目
   -->
   <div class="page-container">
-
-    <!-- 搜索栏区域：目前仅提供刷新功能，后续可扩展关键字搜索 -->
     <div class="layui-card">
-      <div class="layui-card-body">
-        <form class="layui-form" lay-filter="searchForm">
-          <div class="layui-form-item">
-            <div class="layui-inline">
-              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
-              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
-            </div>
-          </div>
-        </form>
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">栏目管理</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">管理前端导航栏目结构</span>
       </div>
-    </div>
-
-    <!-- 数据表格区域：展示栏目列表 -->
-    <div class="layui-card" style="margin-top: 15px;">
       <div class="layui-card-body">
         <table id="navTable" lay-filter="navTable"></table>
       </div>
     </div>
   </div>
 
-  <!-- 工具栏模板：新增栏目按钮 -->
+  <!-- 工具栏 -->
   <script type="text/html" id="toolbarTpl">
     <div class="layui-btn-container">
-      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增栏目</button>
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增</button>
     </div>
   </script>
 
-  <!-- 状态列模板：根据 display 字段显示不同颜色的徽章 -->
-  <script type="text/html" id="statusTpl">
+  <!-- 栏目名称：子级带 ├─ -->
+  <script type="text/html" id="nameTpl">
+    {{# if(d.parentid === 0){ }}{{ d.catname }}{{# } else { }}├─ {{ d.catname }}{{# } }}
+  </script>
+
+  <!-- 显示列 -->
+  <script type="text/html" id="displayTpl">
     {{# if(d.display === 1){ }}
-      <span class="layui-badge layui-bg-green">启用</span>
+      <span class="layui-badge layui-bg-green">是</span>
     {{# } else { }}
-      <span class="layui-badge">禁用</span>
+      <span class="layui-badge">否</span>
     {{# } }}
   </script>
 
-  <!-- 操作列模板：编辑和删除按钮 -->
-  <script type="text/html" id="operateTpl">
-    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
-    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  <!-- 打开方式列 -->
+  <script type="text/html" id="targetTpl">
+    {{# if(d.target === 1){ }}
+      <span class="layui-badge layui-bg-orange">新窗口</span>
+    {{# } else { }}
+      <span class="layui-badge layui-bg-gray">当前</span>
+    {{# } }}
   </script>
 
-  <!-- 新增/编辑表单弹窗模板 -->
+  <!-- 操作列 -->
+  <script type="text/html" id="operateTpl">
+    {{# if(d.parentid === 0){ }}
+      <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="addChild">子类</button>
+    {{# } else { }}
+      <button class="layui-btn layui-btn-xs layui-btn-disabled" disabled>子类</button>
+    {{# } }}
+    <button class="layui-btn layui-btn-xs" lay-event="edit">编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
+  </script>
+
+  <!-- 新增/编辑栏目表单 -->
   <script type="text/html" id="formTpl">
-    <form class="layui-form" lay-filter="navForm" style="padding: 20px;">
-      <!-- 隐藏字段：编辑时存放栏目ID -->
-      <input type="hidden" name="id">
-
-      <!-- 栏目名称：必填项，显示在前台导航上的文字 -->
+    <form class="layui-form" lay-filter="navForm" style="padding: 16px 20px;">
+      <input type="hidden" name="catid">
+      <div style="padding: 10px 12px; margin-bottom: 14px; background: #ecf5ff; border-radius: 4px; font-size: 13px; line-height: 1.7; color: #409eff;">
+        <strong>字段使用规则</strong><br>
+        1. 类型决定行为：列表(0) 跳转至文章列表页；单页(1) 跳转至静态单页；外链(2) 跳转至 PC链接 中填写的网址，此时打开方式生效。<br>
+        2. 栏目目录：用于生成 SEO 友好的短链接（如 /news），建议使用英文字母。
+      </div>
       <div class="layui-form-item">
-        <label class="layui-form-label">栏目名称<span style="color: red;">*</span></label>
-        <div class="layui-input-block">
-          <input type="text" name="catname" lay-verify="required" placeholder="请输入栏目名称" autocomplete="off" class="layui-input">
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">上级栏目</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <select name="parentid"></select>
+          </div>
+        </div>
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">栏目名称</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <input type="text" name="catname" lay-verify="required" lay-reqtext="请输入栏目名称" placeholder="请输入栏目名称" autocomplete="off" class="layui-input">
+          </div>
         </div>
       </div>
-
-      <!-- 链接：栏目对应的前台访问URL路径，如 /about、/products -->
       <div class="layui-form-item">
-        <label class="layui-form-label">链接<span style="color: red;">*</span></label>
-        <div class="layui-input-block">
-          <input type="text" name="pclink" lay-verify="required" placeholder="请输入链接，如 /about" autocomplete="off" class="layui-input">
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">栏目目录</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <input type="text" name="catdir" lay-verify="required" lay-reqtext="请输入栏目目录" placeholder="SEO路径，如 /about" autocomplete="off" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">副标题</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <input type="text" name="subtitle" placeholder="可选" autocomplete="off" class="layui-input">
+          </div>
         </div>
       </div>
-
-      <!-- 上级栏目：下拉选择，数据从 /nav/all 接口动态加载 -->
       <div class="layui-form-item">
-        <label class="layui-form-label">上级栏目</label>
-        <div class="layui-input-block">
-          <select name="parentid" lay-filter="parentIdSelect">
-            <option value="0">无（顶级栏目）</option>
-          </select>
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">栏目图片</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <input type="text" name="catimg" placeholder="请输入栏目图片URL" autocomplete="off" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">SEO标题</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <input type="text" name="seo_title" placeholder="请输入SEO标题" autocomplete="off" class="layui-input">
+          </div>
         </div>
       </div>
-
-      <!-- 排序值：数值越小越靠前，控制前台导航栏的显示顺序 -->
       <div class="layui-form-item">
-        <label class="layui-form-label">排序</label>
-        <div class="layui-input-block">
-          <input type="number" name="listorder" value="0" placeholder="数值越小越靠前" autocomplete="off" class="layui-input">
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">排序</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <input type="number" name="listorder" min="0" value="0" autocomplete="off" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">显示</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <input type="radio" name="display" value="1" title="是" checked>
+            <input type="radio" name="display" value="0" title="否">
+          </div>
         </div>
       </div>
-
-      <!-- 状态开关：启用/禁用，禁用后前台不显示该栏目 -->
       <div class="layui-form-item">
-        <label class="layui-form-label">状态</label>
-        <div class="layui-input-block">
-          <input type="checkbox" name="display" lay-skin="switch" lay-text="启用|禁用" value="1" checked>
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">打开方式</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <input type="radio" name="target" value="0" title="当前窗口" checked>
+            <input type="radio" name="target" value="1" title="新窗口">
+          </div>
+        </div>
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">类型</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <select name="type">
+              <option value="0">列表</option>
+              <option value="1">单页</option>
+              <option value="2">外链</option>
+            </select>
+          </div>
         </div>
       </div>
-
-      <!-- 提交按钮 -->
+      <div class="layui-form-item">
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">PC链接</label>
+          <div class="layui-input-inline" style="width: 220px;">
+            <input type="text" name="pclink" placeholder="请输入PC链接" autocomplete="off" class="layui-input">
+          </div>
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">SEO关键词</label>
+        <div class="layui-input-block">
+          <input type="text" name="seo_keywords" placeholder="请输入SEO关键词" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">SEO描述</label>
+        <div class="layui-input-block">
+          <textarea name="seo_description" placeholder="请输入SEO描述" class="layui-textarea" style="min-height: 60px;"></textarea>
+        </div>
+      </div>
       <div class="layui-form-item">
         <div class="layui-input-block">
           <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
-          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+          <button type="button" class="layui-btn layui-btn-primary" onclick="layui.layer.closeAll()">取消</button>
         </div>
       </div>
     </form>
@@ -125,220 +193,142 @@
   <script src="../js/store.js"></script>
   <script src="../js/request.js"></script>
   <script>
-    layui.use(['table', 'form', 'layer'], function() {
+    layui.use(['table', 'form', 'layer', 'treeTable'], function() {
       const table = layui.table;
       const form = layui.form;
       const layer = layui.layer;
       const $ = layui.$;
       const { request } = RskyCMSAdmin;
 
-      /**
-       * 栏目列表数据缓存
-       * 用于在编辑弹窗中填充"上级栏目"下拉选项
-       * 数据来源：GET /nav/all 接口
-       */
-      let navAllList = [];
+      let treeData = [];
+      let formIndex = null;
 
-      /**
-       * 渲染栏目数据表格
-       * API接口：GET /nav/list
-       * 请求参数：page（页码）、pageSize（每页条数）
-       * 返回数据结构：{ code, data: { total, list } }
-       */
-      const tableIns = table.render({
-        elem: '#navTable',
-        url: RskyCMSAdmin.config.apiBaseURL + '/nav/list',
-        headers: {
-          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
-        },
-        toolbar: '#toolbarTpl',
-        defaultToolbar: ['filter', 'exports', 'print'],
-        page: true,
-        limit: 10,
-        limits: [10, 20, 50, 100],
-        /* 解析后端返回数据，适配 layui table 所需格式 */
-        parseData: function(res) {
-          return {
-            code: (res.code === 200 || res.code === 0) ? 0 : -1,
-            msg: res.message || '',
-            count: res.data?.total || 0,
-            data: res.data?.list || []
-          };
-        },
-        cols: [[
-          { type: 'checkbox', fixed: 'left' },
-          { field: 'catid', title: 'ID', width: 80, sort: true },
-          { field: 'catname', title: '栏目名称', minWidth: 160 },
-          { field: 'pclink', title: '链接', width: 180 },
-          { field: 'parentid', title: '上级栏目', width: 120, templet: function(d) {
-            /* 根据 parentid 查找上级栏目名称，0 表示顶级栏目 */
-            if (d.parentid === 0 || !d.parentid) return '<span style="color:#909399;">顶级栏目</span>';
-            const parent = navAllList.find(function(item) { return item.catid === d.parentid; });
-            return parent ? parent.catname : d.parentid;
-          }},
-          { field: 'listorder', title: '排序', width: 100, sort: true },
-          { field: 'display', title: '状态', width: 100, templet: '#statusTpl' },
-          { title: '操作', width: 150, fixed: 'right', toolbar: '#operateTpl' }
-        ]]
-      });
-
-      /**
-       * 加载全部栏目数据（用于上级栏目下拉选项）
-       * API接口：GET /nav/all
-       * 该接口返回不分页的完整栏目列表
-       */
-      function loadNavAll() {
-        request.get('/nav/all').then(function(res) {
-          navAllList = res.data || [];
-        }).catch(function(err) {
-          console.error('加载栏目列表失败:', err);
+      function toTreeData(nodes) {
+        return (nodes || []).map(function(item) {
+          const hasChildren = item.children && item.children.length > 0;
+          const node = Object.assign({}, item, { isParent: hasChildren });
+          if (hasChildren) node.children = toTreeData(item.children);
+          return node;
         });
       }
-      /* 页面初始化时加载一次全部栏目数据 */
-      loadNavAll();
 
-      /**
-       * 搜索表单提交事件
-       * 重新从第一页加载表格数据
-       */
-      form.on('submit(searchSubmit)', function(data) {
-        tableIns.reload({
-          page: { curr: 1 }
+      /* 平铺栏目树（带层级），用于上级栏目下拉 */
+      function flattenTree(nodes, level, out) {
+        level = level || 0; out = out || [];
+        (nodes || []).forEach(function(n) {
+          out.push({ catid: n.catid, catname: n.catname, level: level });
+          if (n.children && n.children.length) flattenTree(n.children, level + 1, out);
         });
-        return false;
-      });
+        return out;
+      }
 
-      /**
-       * 工具栏事件监听
-       * 支持操作：新增栏目
-       */
+      function loadData() {
+        request.get('/nav/tree').then(function(res) {
+          treeData = res.data || [];
+          table.render({
+            elem: '#navTable',
+            data: toTreeData(treeData),
+            toolbar: '#toolbarTpl',
+            defaultToolbar: ['filter', 'print'],
+            tree: {
+              customName: { children: 'children', isParent: 'isParent' },
+              view: { showIcon: false, indent: 20 },
+              data: { simpleMode: false }
+            },
+            cols: [[
+              { title: '栏目名称', minWidth: 200, templet: '#nameTpl' },
+              { field: 'catdir', title: '栏目目录', width: 120 },
+              { field: 'subtitle', title: '副标题', width: 120 },
+              { field: 'listorder', title: '排序', width: 80, align: 'center' },
+              { field: 'display', title: '显示', width: 80, align: 'center', templet: '#displayTpl' },
+              { field: 'target', title: '打开方式', width: 100, align: 'center', templet: '#targetTpl' },
+              { field: 'pclink', title: 'PC链接', minWidth: 150 },
+              { title: '操作', width: 220, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
+            ]]
+          });
+        }).catch(function(err) {
+          layer.msg(err.message || '加载栏目失败', { icon: 2 });
+        });
+      }
+
       table.on('toolbar(navTable)', function(obj) {
-        if (obj.event === 'add') {
-          openForm('新增栏目');
-        }
+        if (obj.event === 'add') openForm('新增栏目', null, 0);
       });
 
-      /**
-       * 表格行操作事件监听
-       * 支持操作：编辑、删除
-       */
       table.on('tool(navTable)', function(obj) {
         const data = obj.data;
-        if (obj.event === 'edit') {
+        if (obj.event === 'addChild') {
+          openForm('新增子栏目（' + data.catname + '）', null, data.catid);
+        } else if (obj.event === 'edit') {
           openForm('编辑栏目', data);
         } else if (obj.event === 'del') {
-          layer.confirm('确定要删除栏目「' + data.catname + '」吗？删除后不可恢复。', { icon: 3, title: '提示' }, function(index) {
-            /**
-             * 删除栏目
-             * API接口：POST /nav/delete/:id
-             * 路径参数：id（栏目ID）
-             */
-            request.post('/nav/delete/' + data.catid).then(function(res) {
+          const hasChildren = data.children && data.children.length > 0;
+          layer.confirm('确定要删除吗？' + (hasChildren ? '该栏目下有子栏目，将一并删除。' : ''), { icon: 3, title: '提示' }, function(index) {
+            request.post('/nav/delete/' + data.catid).then(function() {
               layer.msg('删除成功', { icon: 1 });
-              obj.del();
-              /* 重新加载全部栏目数据，保持下拉选项同步 */
-              loadNavAll();
-            }).catch(function(err) {
-              layer.msg(err.message || '删除失败', { icon: 2 });
-            });
+              loadData();
+            }).catch(function(err) { layer.msg(err.message || '删除失败', { icon: 2 }); });
             layer.close(index);
           });
         }
       });
 
-      /**
-       * 当前弹窗索引，用于关闭弹窗
-       */
-      let formIndex = null;
-
-      /**
-       * 打开新增/编辑表单弹窗
-       * @param {string} title - 弹窗标题
-       * @param {object} [data] - 编辑时传入的行数据，新增时不传
-       */
-      function openForm(title, data) {
+      function openForm(title, data, presetParentId) {
         formIndex = layer.open({
           type: 1,
           title: title,
           content: $('#formTpl').html(),
-          area: ['550px', '480px'],
-          success: function(layero, index) {
-            /* 渲染表单组件 */
-            form.render(null, 'navForm');
-
-            /* 动态填充上级栏目下拉选项 */
-            const $select = layero.find('select[name="parentid"]');
-            /* 清除旧选项，保留默认的"无"选项 */
-            $select.find('option:not(:first)').remove();
-            /* 遍历全部栏目数据，生成下拉选项 */
-            navAllList.forEach(function(item) {
-              /* 编辑时排除自身，避免将栏目设为自己的子栏目 */
-              if (data && item.catid === data.catid) return;
-              $select.append('<option value="' + item.catid + '">' + item.catname + '</option>');
+          area: ['820px', '660px'],
+          success: function() {
+            const selectEl = $('select[name="parentid"]');
+            selectEl.empty().append('<option value="0">顶级栏目（不选则为顶级）</option>');
+            flattenTree(treeData).forEach(function(n) {
+              const indent = '\u00A0\u00A0\u00A0\u00A0'.repeat(n.level);
+              selectEl.append('<option value="' + n.catid + '">' + indent + (n.level > 0 ? '└─ ' : '') + n.catname + '</option>');
             });
 
-            /* 编辑模式：回填表单数据 */
             if (data) {
               form.val('navForm', {
-                id: data.catid,
-                catname: data.catname,
-                pclink: data.pclink,
+                catid: data.catid,
                 parentid: data.parentid || 0,
-                listorder: data.listorder,
-                display: data.display === 1 ? true : false
+                catname: data.catname || '',
+                catdir: data.catdir || '',
+                subtitle: data.subtitle || '',
+                catimg: data.catimg || '',
+                seo_title: data.seo_title || '',
+                listorder: data.listorder || 0,
+                display: data.display == null ? 1 : data.display,
+                target: data.target == null ? 0 : data.target,
+                type: data.type == null ? 0 : data.type,
+                pclink: data.pclink || '',
+                seo_keywords: data.seo_keywords || '',
+                seo_description: data.seo_description || ''
               });
+            } else {
+              form.val('navForm', { parentid: presetParentId || 0, display: '1', target: '0', type: '0', listorder: 0 });
             }
-
-            /* 重新渲染下拉框，使动态添加的选项生效 */
-            form.render('select', 'navForm');
+            form.render(null, 'navForm');
           }
         });
       }
 
-      /**
-       * 表单提交事件
-       * 根据是否存在 id 判断是新增还是编辑操作
-       * 新增 API：POST /nav/add
-       * 编辑 API：POST /nav/edit/:id
-       * 提交字段：catname, pclink, parentid, listorder, display
-       */
       form.on('submit(formSubmit)', function(data) {
-        const field = data.field;
-        /* switch 组件：on 转为 1，否则为 0 */
-        field.display = field.display === 'on' ? 1 : 0;
-        /* parentid 转为数字类型 */
-        field.parentid = parseInt(field.parentid) || 0;
-        /* listorder 转为数字类型 */
-        field.listorder = parseInt(field.listorder) || 0;
-
-        if (field.id) {
-          /* 编辑模式：调用编辑接口 */
-          const id = field.id;
-          delete field.id;
-          request.post('/nav/edit/' + id, field).then(function(res) {
-            layer.msg('编辑成功', { icon: 1 });
-            layer.close(formIndex);
-            tableIns.reload();
-            /* 编辑后重新加载全部栏目数据 */
-            loadNavAll();
-          }).catch(function(err) {
-            layer.msg(err.message || '编辑失败', { icon: 2 });
-          });
-        } else {
-          /* 新增模式：调用新增接口 */
-          delete field.id;
-          request.post('/nav/add', field).then(function(res) {
-            layer.msg('新增成功', { icon: 1 });
-            layer.close(formIndex);
-            tableIns.reload();
-            /* 新增后重新加载全部栏目数据 */
-            loadNavAll();
-          }).catch(function(err) {
-            layer.msg(err.message || '新增失败', { icon: 2 });
-          });
-        }
+        const field = Object.assign({}, data.field);
+        field.parentid = parseInt(field.parentid, 10) || 0;
+        field.listorder = parseInt(field.listorder, 10) || 0;
+        field.display = parseInt(field.display, 10);
+        field.target = parseInt(field.target, 10) || 0;
+        field.type = parseInt(field.type, 10) || 0;
+        const url = field.catid ? '/nav/edit/' + field.catid : '/nav/add';
+        request.post(url, field).then(function() {
+          layer.msg('操作成功', { icon: 1 });
+          layer.close(formIndex);
+          loadData();
+        }).catch(function(err) { layer.msg(err.message || '保存失败', { icon: 2 }); });
         return false;
       });
+
+      loadData();
     });
   </script>
 </body>

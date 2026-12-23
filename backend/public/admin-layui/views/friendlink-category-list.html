@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>友链分类 - RskyCMS</title>
+  <title>链接分类管理 - RskyCMS</title>
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
@@ -12,6 +12,10 @@
   <div class="page-container">
     <!-- 友链分类数据表格 -->
     <div class="layui-card">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">链接分类管理</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">管理友情链接分类</span>
+      </div>
       <div class="layui-card-body">
         <table id="categoryTable" lay-filter="categoryTable"></table>
       </div>
@@ -23,6 +27,15 @@
     <div class="layui-btn-container">
       <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增分类</button>
     </div>
+  </script>
+
+  <!-- 状态列模板 -->
+  <script type="text/html" id="statusTpl">
+    {{# if(d.status === 1){ }}
+      <span class="layui-badge layui-bg-green">启用</span>
+    {{# } else { }}
+      <span class="layui-badge layui-bg-gray">禁用</span>
+    {{# } }}
   </script>
 
   <!-- 操作列模板：编辑和删除按钮 -->
@@ -47,6 +60,12 @@
         <div class="layui-input-block">
           <!-- 排序值越小越靠前，默认为0 -->
           <input type="number" name="sort" value="0" placeholder="数值越小越靠前" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">状态</label>
+        <div class="layui-input-block">
+          <input type="checkbox" name="status" lay-skin="switch" lay-text="启用|禁用" value="1" checked>
         </div>
       </div>
       <div class="layui-form-item">
@@ -100,7 +119,8 @@
           { field: 'id', title: 'ID', width: 80, sort: true },
           { field: 'name', title: '分类名称', minWidth: 250 },
           { field: 'sort', title: '排序', width: 120, sort: true },
-          { title: '操作', width: 150, fixed: 'right', toolbar: '#operateTpl' }
+          { field: 'status', title: '状态', width: 100, align: 'center', templet: '#statusTpl' },
+          { title: '操作', width: 160, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
         ]]
       });
 
@@ -141,7 +161,7 @@
           type: 1,
           title: title,
           content: $('#formTpl').html(),
-          area: ['500px', '280px'],
+          area: ['500px', '330px'],
           success: function(layero, index) {
             form.render(null, 'categoryForm');
             /* 编辑模式：回填表单数据 */
@@ -149,7 +169,8 @@
               form.val('categoryForm', {
                 id: data.id,
                 name: data.name,
-                sort: data.sort
+                sort: data.sort,
+                status: data.status === 1
               });
             }
           }
@@ -162,7 +183,9 @@
        * 编辑接口：POST /friendlinkcategory/edit/:id
        */
       form.on('submit(formSubmit)', function(data) {
-        const field = data.field;
+        const field = Object.assign({}, data.field);
+        field.status = field.status === 'on' ? 1 : 0;
+        field.sort = parseInt(field.sort, 10) || 0;
 
         let apiPromise;
         if (field.id) {

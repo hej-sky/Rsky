@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -9,53 +9,109 @@
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
 </head>
 <body>
+  <!--
+    广告管理列表页（对齐 /admin/ 的 AdvertList.vue）
+    功能：
+      - 搜索：广告位、广告类型、关键词、状态
+      - 列表：ID / 标题 / 广告位 / 类型 / 内容预览（图片缩略图、文字、代码）/ 跳转链接 / 点击 / 排序 / 状态
+      - 新增/编辑广告：广告位、标题、类型（图片/文字/代码，按类型切换内容输入）、跳转链接、打开方式、投放时间范围（转时间戳）、描述、排序、状态
+      - 广告位管理入口、删除广告
+    API接口：
+      - GET  /advert/list                广告列表（page、limit、position_id、keyword、status、type）
+      - GET  /advertposition/all         广告位下拉
+      - POST /advert/add | /edit/:id | /delete/:id
+  -->
   <div class="page-container">
-    <!-- 搜索区域：支持按关键词和状态筛选广告 -->
     <div class="layui-card">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">广告管理</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">管理广告内容，支持图片、文字、代码广告</span>
+      </div>
       <div class="layui-card-body">
         <form class="layui-form" lay-filter="searchForm">
-          <div class="layui-form-item">
+          <div class="layui-form-item" style="margin-bottom: 0;">
             <div class="layui-inline">
-              <label class="layui-form-label">关键词</label>
-              <div class="layui-input-inline" style="width: 200px;">
-                <input type="text" name="keyword" placeholder="请输入广告标题" autocomplete="off" class="layui-input">
+              <div class="layui-input-inline" style="width: 150px;">
+                <select name="position_id" id="searchPosition">
+                  <option value="">广告位</option>
+                </select>
               </div>
             </div>
             <div class="layui-inline">
-              <label class="layui-form-label">状态</label>
-              <div class="layui-input-inline" style="width: 150px;">
+              <div class="layui-input-inline" style="width: 130px;">
+                <select name="type">
+                  <option value="">广告类型</option>
+                  <option value="image">图片</option>
+                  <option value="text">文字</option>
+                  <option value="code">代码</option>
+                </select>
+              </div>
+            </div>
+            <div class="layui-inline">
+              <div class="layui-input-inline" style="width: 180px;">
+                <input type="text" name="keyword" placeholder="关键词" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <div class="layui-input-inline" style="width: 110px;">
                 <select name="status">
-                  <option value="">全部</option>
+                  <option value="">状态</option>
                   <option value="1">启用</option>
                   <option value="0">禁用</option>
                 </select>
               </div>
             </div>
             <div class="layui-inline">
-              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
-              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 搜索</button>
+              <button type="button" class="layui-btn layui-btn-primary" id="searchReset">重置</button>
             </div>
           </div>
         </form>
-      </div>
-    </div>
-
-    <!-- 广告数据表格 -->
-    <div class="layui-card" style="margin-top: 15px;">
-      <div class="layui-card-body">
         <table id="advertTable" lay-filter="advertTable"></table>
       </div>
     </div>
   </div>
 
-  <!-- 表格顶部工具栏：新增按钮 -->
+  <!-- 工具栏：广告位管理 + 新增广告 -->
   <script type="text/html" id="toolbarTpl">
     <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm layui-btn-primary" lay-event="positionManage"><i class="layui-icon layui-icon-set"></i> 广告位管理</button>
       <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增广告</button>
     </div>
   </script>
 
-  <!-- 状态列模板：启用显示绿色徽章，禁用显示灰色徽章 -->
+  <!-- 广告位列 -->
+  <script type="text/html" id="positionTpl">
+    {{ d.position && d.position.name ? d.position.name : '-' }}
+  </script>
+
+  <!-- 类型列 -->
+  <script type="text/html" id="typeTpl">
+    {{# if(d.type === 'image'){ }}
+      <span class="layui-badge layui-bg-green">图片</span>
+    {{# } else if(d.type === 'text'){ }}
+      <span class="layui-badge layui-bg-orange">文字</span>
+    {{# } else if(d.type === 'code'){ }}
+      <span class="layui-badge layui-bg-gray">代码</span>
+    {{# } else { }}
+      <span class="layui-badge layui-bg-gray">{{ d.type }}</span>
+    {{# } }}
+  </script>
+
+  <!-- 内容预览列 -->
+  <script type="text/html" id="contentTpl">
+    {{# if(d.type === 'image'){ }}
+      {{# if(d.content){ }}
+        <img src="{{ d.content }}" style="width: 60px; height: 30px; object-fit: cover; border-radius: 3px;">
+      {{# } else { }}<span>-</span>{{# } }}
+    {{# } else if(d.type === 'text'){ }}
+      {{ d.content || '-' }}
+    {{# } else { }}
+      代码内容
+    {{# } }}
+  </script>
+
+  <!-- 状态列 -->
   <script type="text/html" id="statusTpl">
     {{# if(d.status === 1){ }}
       <span class="layui-badge layui-bg-green">启用</span>
@@ -64,85 +120,98 @@
     {{# } }}
   </script>
 
-  <!-- 广告图片列模板：缩略图展示 -->
-  <script type="text/html" id="imageTpl">
-    {{# if(d.image){ }}
-      <img src="{{ d.image }}" style="max-height: 40px; max-width: 80px; cursor: pointer;" onclick="layui.layer.photos({ photos: { data: [{ alt: '广告图片', src: '{{ d.image }}' }] }, anim: 5 });">
-    {{# } else { }}
-      <span style="color: #999;">无图片</span>
-    {{# } }}
-  </script>
-
-  <!-- 操作列模板：编辑和删除按钮 -->
+  <!-- 操作列 -->
   <script type="text/html" id="operateTpl">
-    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
-    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+    <button class="layui-btn layui-btn-xs" lay-event="edit">编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
   </script>
 
-  <!-- 新增/编辑广告表单弹窗内容 -->
+  <!-- 新增/编辑广告表单 -->
   <script type="text/html" id="formTpl">
     <form class="layui-form" lay-filter="advertForm" style="padding: 20px;">
-      <!-- 隐藏字段：编辑时存储广告ID -->
       <input type="hidden" name="id">
       <div class="layui-form-item">
-        <label class="layui-form-label">广告标题<span style="color: red;">*</span></label>
+        <label class="layui-form-label">广告位</label>
         <div class="layui-input-block">
-          <input type="text" name="title" lay-verify="required" placeholder="请输入广告标题" autocomplete="off" class="layui-input">
-        </div>
-      </div>
-      <div class="layui-form-item">
-        <label class="layui-form-label">广告位<span style="color: red;">*</span></label>
-        <div class="layui-input-block">
-          <!-- 广告位下拉列表，数据从 /advert/position/all 接口动态加载 -->
-          <select name="position_id" lay-verify="required" lay-filter="positionSelect">
+          <select name="position_id" lay-verify="required" lay-reqtext="请选择广告位">
             <option value="">请选择广告位</option>
           </select>
         </div>
       </div>
       <div class="layui-form-item">
-        <label class="layui-form-label">广告图片</label>
+        <label class="layui-form-label">广告标题</label>
         <div class="layui-input-block">
-          <input type="text" name="image" placeholder="请输入图片URL" autocomplete="off" class="layui-input">
+          <input type="text" name="title" lay-verify="required" lay-reqtext="请输入广告标题" placeholder="请输入广告标题" autocomplete="off" class="layui-input">
         </div>
       </div>
       <div class="layui-form-item">
-        <label class="layui-form-label">链接地址</label>
+        <label class="layui-form-label">广告类型</label>
         <div class="layui-input-block">
-          <input type="text" name="link" placeholder="请输入跳转链接" autocomplete="off" class="layui-input">
+          <input type="radio" name="type" value="image" title="图片" lay-filter="typeRadio" checked>
+          <input type="radio" name="type" value="text" title="文字" lay-filter="typeRadio">
+          <input type="radio" name="type" value="code" title="代码" lay-filter="typeRadio">
+        </div>
+      </div>
+      <div class="layui-form-item type-image">
+        <label class="layui-form-label">图片URL</label>
+        <div class="layui-input-block" style="display:flex; gap:8px;">
+          <input type="text" name="content_image" id="imageUrlInput" placeholder="请输入图片URL或上传图片" autocomplete="off" class="layui-input">
+          <button type="button" class="layui-btn layui-btn-primary" id="imageUploadBtn">上传</button>
+        </div>
+      </div>
+      <div class="layui-form-item type-text" style="display: none;">
+        <label class="layui-form-label">文字内容</label>
+        <div class="layui-input-block">
+          <textarea name="content_text" id="textContentInput" placeholder="请输入文字内容" class="layui-textarea" style="min-height: 70px;"></textarea>
+        </div>
+      </div>
+      <div class="layui-form-item type-code" style="display: none;">
+        <label class="layui-form-label">代码内容</label>
+        <div class="layui-input-block">
+          <textarea name="content_code" id="codeContentInput" placeholder="请输入HTML或JS代码" class="layui-textarea" style="min-height: 120px;"></textarea>
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">跳转链接</label>
+        <div class="layui-input-block">
+          <input type="text" name="link" placeholder="请输入跳转链接，如 https://example.com" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">打开方式</label>
+        <div class="layui-input-block">
+          <input type="radio" name="target" value="_blank" title="新窗口" checked>
+          <input type="radio" name="target" value="_self" title="当前窗口">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">投放时间</label>
+        <div class="layui-input-block">
+          <input type="text" name="time_range" id="advertTimeRange" readonly placeholder="开始时间 至 结束时间" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">描述</label>
+        <div class="layui-input-block">
+          <textarea name="description" placeholder="请输入广告描述" class="layui-textarea" style="min-height: 60px;"></textarea>
         </div>
       </div>
       <div class="layui-form-item">
         <label class="layui-form-label">排序</label>
         <div class="layui-input-block">
-          <!-- 排序值越小越靠前，默认为0 -->
-          <input type="number" name="sort" value="0" placeholder="数值越小越靠前" autocomplete="off" class="layui-input">
+          <input type="number" name="sort" value="0" min="0" max="9999" autocomplete="off" class="layui-input" style="max-width: 200px;">
         </div>
       </div>
       <div class="layui-form-item">
         <label class="layui-form-label">状态</label>
         <div class="layui-input-block">
-          <!-- 开关控件：启用/禁用广告 -->
           <input type="checkbox" name="status" lay-skin="switch" lay-text="启用|禁用" value="1" checked>
-        </div>
-      </div>
-      <div class="layui-form-item">
-        <label class="layui-form-label">开始时间</label>
-        <div class="layui-input-block">
-          <!-- 日期选择器：广告投放开始时间 -->
-          <input type="text" name="start_time" id="startTime" placeholder="请选择开始时间" autocomplete="off" class="layui-input">
-        </div>
-      </div>
-      <div class="layui-form-item">
-        <label class="layui-form-label">结束时间</label>
-        <div class="layui-input-block">
-          <!-- 日期选择器：广告投放结束时间 -->
-          <input type="text" name="end_time" id="endTime" placeholder="请选择结束时间" autocomplete="off" class="layui-input">
         </div>
       </div>
       <div class="layui-form-item">
         <div class="layui-input-block">
           <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
-          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+          <button type="button" class="layui-btn layui-btn-primary" onclick="layui.layer.closeAll()">取消</button>
         </div>
       </div>
     </form>
@@ -161,186 +230,211 @@
       const $ = layui.$;
       const { request } = RskyCMSAdmin;
 
-      /**
-       * 缓存广告位列表数据，用于表单下拉框渲染
-       * 避免每次打开弹窗都请求接口
-       */
       let positionList = [];
+      let formIndex = null;
+      let tableIns = null;
 
-      /**
-       * 渲染广告数据表格
-       * 接口：GET /advert/list
-       * 参数：page, pageSize, keyword, status
-       */
-      const tableIns = table.render({
-        elem: '#advertTable',
-        url: RskyCMSAdmin.config.apiBaseURL + '/advert/list',
-        headers: {
-          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
-        },
-        toolbar: '#toolbarTpl',
-        defaultToolbar: ['filter', 'exports', 'print'],
-        page: true,
-        limit: 10,
-        limits: [10, 20, 50, 100],
-        /* 解析后端返回数据，适配 layui table 格式 */
-        parseData: function(res) {
-          return {
-            code: (res.code === 200 || res.code === 0) ? 0 : -1,
-            msg: res.message || '',
-            count: res.data?.total || 0,
-            data: res.data?.list || []
-          };
-        },
-        cols: [[
-          { type: 'checkbox', fixed: 'left' },
-          { field: 'id', title: 'ID', width: 80, sort: true },
-          { field: 'title', title: '广告标题', minWidth: 180 },
-          { field: 'position_id', title: '广告位ID', width: 100 },
-          { field: 'image', title: '广告图片', width: 120, templet: '#imageTpl' },
-          { field: 'link', title: '链接地址', width: 180 },
-          { field: 'sort', title: '排序', width: 80, sort: true },
-          { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
-          { field: 'start_time', title: '开始时间', width: 170 },
-          { field: 'end_time', title: '结束时间', width: 170 },
-          { title: '操作', width: 150, fixed: 'right', toolbar: '#operateTpl' }
-        ]]
-      });
-
-      /* 搜索表单提交：将搜索条件作为表格查询参数重新加载 */
-      let searchParams = {};
-      form.on('submit(searchSubmit)', function(data) {
-        searchParams = data.field;
-        tableIns.reload({
-          page: { curr: 1 },
-          where: searchParams
+      /* 加载广告位下拉 */
+      function loadPositions() {
+        return request.get('/advertposition/all').then(function(res) {
+          positionList = res.data || [];
+          const sel = $('#searchPosition');
+          sel.empty().append('<option value="">广告位</option>');
+          positionList.forEach(function(p) {
+            sel.append('<option value="' + p.id + '">' + p.name + '</option>');
+          });
+          form.render('select', 'searchForm');
         });
+      }
+
+      function renderTable() {
+        tableIns = table.render({
+          elem: '#advertTable',
+          url: RskyCMSAdmin.config.apiBaseURL + '/advert/list',
+          headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+          toolbar: '#toolbarTpl',
+          defaultToolbar: ['filter', 'exports', 'print'],
+          page: true,
+          limit: 10,
+          limits: [10, 20, 50, 100],
+          parseData: function(res) {
+            return {
+              code: (res.code === 200 || res.code === 0) ? 0 : -1,
+              msg: res.message || '',
+              count: res.data?.total || 0,
+              data: res.data?.list || []
+            };
+          },
+          cols: [[
+            { field: 'id', title: 'ID', width: 80, align: 'center', sort: true },
+            { field: 'title', title: '广告标题', minWidth: 150 },
+            { title: '广告位', width: 120, align: 'center', templet: '#positionTpl' },
+            { title: '类型', width: 100, align: 'center', templet: '#typeTpl' },
+            { title: '内容预览', minWidth: 150, templet: '#contentTpl' },
+            { field: 'link', title: '跳转链接', minWidth: 150 },
+            { field: 'clicks', title: '点击', width: 80, align: 'center' },
+            { field: 'sort', title: '排序', width: 80, align: 'center', sort: true },
+            { field: 'status', title: '状态', width: 100, align: 'center', templet: '#statusTpl' },
+            { title: '操作', width: 160, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
+          ]]
+        });
+      }
+
+      form.on('submit(searchSubmit)', function(data) {
+        tableIns.reload({ page: { curr: 1 }, where: data.field });
         return false;
       });
+      $('#searchReset').on('click', function() {
+        setTimeout(function() {
+          tableIns.reload({ page: { curr: 1 }, where: { position_id: '', keyword: '', status: '', type: '' } });
+        }, 0);
+      });
 
-      /* 工具栏事件：新增广告 */
       table.on('toolbar(advertTable)', function(obj) {
         if (obj.event === 'add') {
           openForm('新增广告');
+        } else if (obj.event === 'positionManage') {
+          if (parent.layui && parent.layui.admin && parent.layui.admin.openTab) {
+            parent.layui.admin.openTab('广告位管理', 'advert-position-list.html');
+          } else {
+            location.href = 'advert-position-list.html';
+          }
         }
       });
 
-      /* 行操作事件：编辑、删除 */
       table.on('tool(advertTable)', function(obj) {
         const data = obj.data;
         if (obj.event === 'edit') {
           openForm('编辑广告', data);
         } else if (obj.event === 'del') {
           layer.confirm('确定要删除该广告吗？', { icon: 3, title: '提示' }, function(index) {
-            /* 接口：POST /advert/delete/:id */
-            request.post('/advert/delete/' + data.id).then(function(res) {
+            request.post('/advert/delete/' + data.id).then(function() {
               layer.msg('删除成功', { icon: 1 });
-              obj.del();
-            }).catch(function(err) {
-              layer.msg(err.message || '删除失败', { icon: 2 });
-            });
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '删除失败', { icon: 2 }); });
             layer.close(index);
           });
         }
       });
 
-      /**
-       * 加载广告位列表数据
-       * 接口：GET /advert/position/all
-       * 返回所有广告位，用于表单中的下拉选择
-       */
-      function loadPositions() {
-        return request.get('/advert/position/all').then(function(res) {
-          positionList = res.data || [];
-        }).catch(function() {
-          positionList = [];
-        });
+      /* 切换广告类型：显示对应内容输入，并清空内容（与 /admin/ 行为一致） */
+      function toggleType(type) {
+        $('.type-image').toggle(type === 'image');
+        $('.type-text').toggle(type === 'text');
+        $('.type-code').toggle(type === 'code');
       }
+      form.on('radio(typeRadio)', function(data) {
+        $('#imageUrlInput, #textContentInput, #codeContentInput').val('');
+        toggleType(data.value);
+      });
 
-      /**
-       * 打开新增/编辑广告弹窗
-       * @param {string} title - 弹窗标题
-       * @param {object} data - 编辑时传入的行数据，新增时为空
-       */
-      let formIndex = null;
+      /* 图片上传按钮提示（与 /admin/ 一致：暂未接入上传服务） */
+      $(document).on('click', '#imageUploadBtn', function() {
+        layer.msg('图片上传功能开发中，请手动输入图片URL', { icon: 0 });
+      });
+
       function openForm(title, data) {
         formIndex = layer.open({
           type: 1,
           title: title,
           content: $('#formTpl').html(),
-          area: ['700px', '600px'],
-          success: function(layero, index) {
-            /* 渲染日期选择器 */
-            laydate.render({
-              elem: '#startTime',
-              type: 'datetime'
-            });
-            laydate.render({
-              elem: '#endTime',
-              type: 'datetime'
+          area: ['680px', '720px'],
+          success: function() {
+            const selectEl = $('select[name="position_id"]');
+            selectEl.empty().append('<option value="">请选择广告位</option>');
+            positionList.forEach(function(p) {
+              selectEl.append('<option value="' + p.id + '">' + p.name + '</option>');
             });
 
-            form.render(null, 'advertForm');
-
-            /* 填充广告位下拉列表 */
-            loadPositions().then(function() {
-              const selectEl = layero.find('select[name="position_id"]');
-              selectEl.empty().append('<option value="">请选择广告位</option>');
-              positionList.forEach(function(item) {
-                selectEl.append('<option value="' + item.id + '">' + item.name + '</option>');
-              });
-              /* 编辑模式下回填广告位选中值 */
-              if (data && data.position_id) {
-                selectEl.val(data.position_id);
-              }
-              form.render('select', 'advertForm');
-            });
-
-            /* 编辑模式：回填表单数据 */
+            const type = data ? (data.type || 'image') : 'image';
             if (data) {
               form.val('advertForm', {
                 id: data.id,
-                title: data.title,
-                image: data.image,
-                link: data.link,
-                sort: data.sort,
-                status: data.status === 1 ? true : false,
-                start_time: data.start_time,
-                end_time: data.end_time
+                position_id: data.position_id,
+                title: data.title || '',
+                type: type,
+                link: data.link || '',
+                target: data.target || '_blank',
+                description: data.description || '',
+                sort: data.sort || 0,
+                status: data.status === 1
               });
+              if (type === 'image') $('#imageUrlInput').val(data.content || '');
+              if (type === 'text') $('#textContentInput').val(data.content || '');
+              if (type === 'code') $('#codeContentInput').val(data.content || '');
+            } else {
+              form.val('advertForm', { type: 'image', target: '_blank', sort: 0, status: true });
             }
+            toggleType(type);
+            form.render(null, 'advertForm');
+
+            /* 投放时间范围：数据库值非 0 时回填 */
+            const fmt = function(t) { return (t && t !== '0000-00-00 00:00:00') ? t : ''; };
+            if (data) {
+              const st = fmt(data.start_time), et = fmt(data.end_time);
+              if (st || et) $('#advertTimeRange').val((st || '') + ' 至 ' + (et || ''));
+            }
+            laydate.render({
+              elem: '#advertTimeRange',
+              type: 'datetime',
+              range: '至'
+            });
           }
         });
       }
 
-      /**
-       * 表单提交事件
-       * 新增接口：POST /advert/add
-       * 编辑接口：POST /advert/edit/:id
-       */
-      form.on('submit(formSubmit)', function(data) {
-        const field = data.field;
-        /* switch 控件值转换：on -> 1, 空 -> 0 */
-        field.status = field.status === 'on' ? 1 : 0;
+      /* 把 "YYYY-MM-DD HH:mm:ss" 转 Unix 时间戳（秒） */
+      function toTimestamp(str) {
+        if (!str) return 0;
+        const d = new Date(String(str).replace(/-/g, '/'));
+        const t = d.getTime();
+        return isNaN(t) ? 0 : Math.floor(t / 1000);
+      }
 
-        let apiPromise;
-        if (field.id) {
-          /* 编辑模式：调用编辑接口 */
-          apiPromise = request.post('/advert/edit/' + field.id, field);
+      form.on('submit(formSubmit)', function(data) {
+        const field = Object.assign({}, data.field);
+        /* 取当前类型对应的内容 */
+        const type = field.type || 'image';
+        let content = '';
+        if (type === 'image') content = $('#imageUrlInput').val() || '';
+        else if (type === 'text') content = $('#textContentInput').val() || '';
+        else content = $('#codeContentInput').val() || '';
+
+        const payload = {
+          id: field.id,
+          position_id: parseInt(field.position_id, 10) || null,
+          title: field.title,
+          type: type,
+          content: content,
+          link: field.link || '',
+          target: field.target || '_blank',
+          description: field.description || '',
+          sort: parseInt(field.sort, 10) || 0,
+          status: field.status === 'on' ? 1 : 0
+        };
+
+        /* 投放时间范围 → start_time / end_time（时间戳秒） */
+        const range = String(field.time_range || '').trim();
+        if (range) {
+          const parts = range.split('至');
+          payload.start_time = toTimestamp((parts[0] || '').trim());
+          payload.end_time = toTimestamp((parts[1] || '').trim());
         } else {
-          /* 新增模式：调用新增接口 */
-          apiPromise = request.post('/advert/add', field);
+          payload.start_time = 0;
+          payload.end_time = 0;
         }
 
-        apiPromise.then(function(res) {
-          layer.msg('保存成功', { icon: 1 });
+        delete payload.time_range;
+        const url = field.id ? '/advert/edit/' + field.id : '/advert/add';
+        request.post(url, payload).then(function() {
+          layer.msg('操作成功', { icon: 1 });
           layer.close(formIndex);
           tableIns.reload();
-        }).catch(function(err) {
-          layer.msg(err.message || '保存失败', { icon: 2 });
-        });
+        }).catch(function(err) { layer.msg(err.message || '保存失败', { icon: 2 }); });
         return false;
       });
+
+      loadPositions().then(renderTable).catch(function() { renderTable(); });
     });
   </script>
 </body>

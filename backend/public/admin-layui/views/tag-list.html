@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -9,70 +9,112 @@
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
 </head>
 <body>
+  <!--
+    标签管理列表页（对齐 /admin/ 的 TagList.vue）
+    功能：标签列表（ID/名称/别名/值/描述/排序/状态）、新增/编辑（名称、别名、值、描述、排序、状态）、删除
+    API接口：
+      - GET  /tag/list          标签列表（page、limit，并兼容关键词搜索）
+      - POST /tag/add           新增标签
+      - POST /tag/edit/:id      编辑标签
+      - POST /tag/delete/:id    删除标签
+  -->
   <div class="page-container">
-    <!-- 搜索区域：支持按关键词筛选标签 -->
     <div class="layui-card">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">标签管理</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">管理全局自定义标签，在内容中使用 {标签别名} 格式，前端渲染时自动替换为对应的值</span>
+      </div>
       <div class="layui-card-body">
         <form class="layui-form" lay-filter="searchForm">
-          <div class="layui-form-item">
+          <div class="layui-form-item" style="margin-bottom: 0;">
             <div class="layui-inline">
-              <label class="layui-form-label">关键词</label>
-              <div class="layui-input-inline" style="width: 200px;">
-                <input type="text" name="keyword" placeholder="请输入标签名称" autocomplete="off" class="layui-input">
+              <div class="layui-input-inline" style="width: 220px;">
+                <input type="text" name="keyword" placeholder="搜索标签名称 / 别名" autocomplete="off" class="layui-input">
               </div>
             </div>
             <div class="layui-inline">
-              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
-              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 搜索</button>
+              <button type="reset" class="layui-btn layui-btn-primary">重置</button>
             </div>
           </div>
         </form>
-      </div>
-    </div>
-
-    <!-- 标签数据表格 -->
-    <div class="layui-card" style="margin-top: 15px;">
-      <div class="layui-card-body">
         <table id="tagTable" lay-filter="tagTable"></table>
       </div>
     </div>
   </div>
 
-  <!-- 表格顶部工具栏：新增标签按钮 -->
+  <!-- 工具栏 -->
   <script type="text/html" id="toolbarTpl">
     <div class="layui-btn-container">
       <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增标签</button>
     </div>
   </script>
 
-  <!-- 操作列模板：编辑和删除按钮 -->
-  <script type="text/html" id="operateTpl">
-    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
-    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  <!-- 标签别名列：{ slug } 形式 -->
+  <script type="text/html" id="slugTpl">
+    <span class="layui-badge layui-bg-gray">{ {{ d.slug }} }</span>
   </script>
 
-  <!-- 新增/编辑标签表单弹窗内容 -->
+  <!-- 状态列 -->
+  <script type="text/html" id="statusTpl">
+    {{# if(d.status === 1){ }}
+      <span class="layui-badge layui-bg-green">启用</span>
+    {{# } else { }}
+      <span class="layui-badge layui-bg-gray">禁用</span>
+    {{# } }}
+  </script>
+
+  <!-- 操作列 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs" lay-event="edit">编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
+  </script>
+
+  <!-- 新增/编辑表单 -->
   <script type="text/html" id="formTpl">
     <form class="layui-form" lay-filter="tagForm" style="padding: 20px;">
-      <!-- 隐藏字段：编辑时存储标签ID -->
       <input type="hidden" name="id">
       <div class="layui-form-item">
-        <label class="layui-form-label">标签名称<span style="color: red;">*</span></label>
+        <label class="layui-form-label">标签名称</label>
         <div class="layui-input-block">
-          <input type="text" name="name" lay-verify="required" placeholder="请输入标签名称" autocomplete="off" class="layui-input">
+          <input type="text" name="name" lay-verify="required" lay-reqtext="请输入标签名称" placeholder="请输入标签名称，如：网站名称" autocomplete="off" class="layui-input">
         </div>
       </div>
       <div class="layui-form-item">
         <label class="layui-form-label">标签别名</label>
         <div class="layui-input-block">
-          <!-- 别名用于URL友好显示，如 "前端开发" 的 slug 为 "frontend-dev" -->
-          <input type="text" name="slug" placeholder="请输入标签别名，如 frontend-dev" autocomplete="off" class="layui-input">
+          <input type="text" name="slug" lay-verify="required" lay-reqtext="请输入标签别名" placeholder="请输入标签别名，如：site_name" autocomplete="off" class="layui-input">
+          <div class="layui-word-aux" style="margin-top: 4px;">在内容中使用 <span class="layui-badge layui-bg-gray" id="slugTip">{ site_name }</span> 格式引用</div>
+        </div>
+      </div>
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">标签值</label>
+        <div class="layui-input-block">
+          <textarea name="value" placeholder="请输入标签对应的值，如：RskyCMS官网" class="layui-textarea" style="min-height: 80px;"></textarea>
+        </div>
+      </div>
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">描述</label>
+        <div class="layui-input-block">
+          <textarea name="description" placeholder="请输入描述" class="layui-textarea" style="min-height: 60px;"></textarea>
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">排序</label>
+        <div class="layui-input-block">
+          <input type="number" name="sort" value="0" min="0" max="9999" autocomplete="off" class="layui-input" style="max-width: 200px;">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">状态</label>
+        <div class="layui-input-block">
+          <input type="checkbox" name="status" lay-skin="switch" lay-text="启用|禁用" value="1" checked>
         </div>
       </div>
       <div class="layui-form-item">
         <div class="layui-input-block">
           <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
-          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+          <button type="button" class="layui-btn layui-btn-primary" onclick="layui.layer.closeAll()">取消</button>
         </div>
       </div>
     </form>
@@ -90,23 +132,15 @@
       const $ = layui.$;
       const { request } = RskyCMSAdmin;
 
-      /**
-       * 渲染标签数据表格
-       * 接口：GET /tag/list
-       * 参数：page, pageSize, keyword
-       */
       const tableIns = table.render({
         elem: '#tagTable',
         url: RskyCMSAdmin.config.apiBaseURL + '/tag/list',
-        headers: {
-          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
-        },
+        headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
         toolbar: '#toolbarTpl',
         defaultToolbar: ['filter', 'exports', 'print'],
         page: true,
         limit: 10,
         limits: [10, 20, 50, 100],
-        /* 解析后端返回数据，适配 layui table 格式 */
         parseData: function(res) {
           return {
             code: (res.code === 200 || res.code === 0) ? 0 : -1,
@@ -116,102 +150,82 @@
           };
         },
         cols: [[
-          { type: 'checkbox', fixed: 'left' },
-          { field: 'id', title: 'ID', width: 80, sort: true },
-          { field: 'name', title: '标签名称', minWidth: 200 },
-          { field: 'slug', title: '标签别名', width: 200 },
-          { field: 'count', title: '引用次数', width: 120, sort: true },
-          { title: '操作', width: 150, fixed: 'right', toolbar: '#operateTpl' }
+          { field: 'id', title: 'ID', width: 80, align: 'center', sort: true },
+          { field: 'name', title: '标签名称', width: 150 },
+          { field: 'slug', title: '标签别名', width: 150, templet: '#slugTpl' },
+          { field: 'value', title: '标签值', minWidth: 200 },
+          { field: 'description', title: '描述', width: 150 },
+          { field: 'sort', title: '排序', width: 80, align: 'center', sort: true },
+          { field: 'status', title: '状态', width: 80, align: 'center', templet: '#statusTpl' },
+          { title: '操作', width: 160, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
         ]]
       });
 
-      /* 搜索表单提交：将搜索条件作为表格查询参数重新加载 */
-      let searchParams = {};
+      /* 搜索 */
       form.on('submit(searchSubmit)', function(data) {
-        searchParams = data.field;
-        tableIns.reload({
-          page: { curr: 1 },
-          where: searchParams
-        });
+        tableIns.reload({ page: { curr: 1 }, where: data.field });
         return false;
       });
 
-      /* 工具栏事件：新增标签 */
       table.on('toolbar(tagTable)', function(obj) {
-        if (obj.event === 'add') {
-          openForm('新增标签');
-        }
+        if (obj.event === 'add') openForm('新增标签');
       });
 
-      /* 行操作事件：编辑、删除 */
       table.on('tool(tagTable)', function(obj) {
         const data = obj.data;
         if (obj.event === 'edit') {
           openForm('编辑标签', data);
         } else if (obj.event === 'del') {
-          layer.confirm('确定要删除该标签吗？删除后关联该标签的内容将取消标签关联。', { icon: 3, title: '提示' }, function(index) {
-            /* 接口：POST /tag/delete/:id */
-            request.post('/tag/delete/' + data.id).then(function(res) {
+          layer.confirm('确定要删除该标签吗？', { icon: 3, title: '提示' }, function(index) {
+            request.post('/tag/delete/' + data.id).then(function() {
               layer.msg('删除成功', { icon: 1 });
-              obj.del();
-            }).catch(function(err) {
-              layer.msg(err.message || '删除失败', { icon: 2 });
-            });
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '删除失败', { icon: 2 }); });
             layer.close(index);
           });
         }
       });
 
-      /**
-       * 打开新增/编辑标签弹窗
-       * @param {string} title - 弹窗标题
-       * @param {object} data - 编辑时传入的行数据，新增时为空
-       */
-      let formIndex = null;
+      /* 新增/编辑弹窗 */
       function openForm(title, data) {
-        formIndex = layer.open({
+        layer.open({
           type: 1,
           title: title,
           content: $('#formTpl').html(),
-          area: ['500px', '280px'],
-          success: function(layero, index) {
-            form.render(null, 'tagForm');
-            /* 编辑模式：回填表单数据 */
+          area: ['600px', '560px'],
+          success: function() {
             if (data) {
               form.val('tagForm', {
                 id: data.id,
                 name: data.name,
-                slug: data.slug
+                slug: data.slug,
+                value: data.value || '',
+                description: data.description || '',
+                sort: data.sort || 0,
+                status: data.status === 1
               });
+            } else {
+              form.val('tagForm', { sort: 0, status: true });
             }
+            form.render(null, 'tagForm');
+            /* 别名输入实时更新提示中的 { slug } */
+            const $slug = $('input[name="slug"]');
+            const updateTip = function() { $('#slugTip').text('{ ' + ($slug.val() || 'site_name') + ' }'); };
+            $slug.on('input', updateTip); updateTip();
           }
         });
       }
 
-      /**
-       * 表单提交事件
-       * 新增接口：POST /tag/add
-       * 编辑接口：POST /tag/edit/:id
-       */
       form.on('submit(formSubmit)', function(data) {
-        const field = data.field;
-
-        let apiPromise;
-        if (field.id) {
-          /* 编辑模式：调用编辑接口 */
-          apiPromise = request.post('/tag/edit/' + field.id, field);
-        } else {
-          /* 新增模式：调用新增接口 */
-          apiPromise = request.post('/tag/add', field);
-        }
-
-        apiPromise.then(function(res) {
-          layer.msg('保存成功', { icon: 1 });
-          layer.close(formIndex);
+        const field = Object.assign({}, data.field);
+        field.sort = parseInt(field.sort, 10) || 0;
+        field.status = field.status === 'on' ? 1 : 0;
+        const url = field.id ? '/tag/edit/' + field.id : '/tag/add';
+        request.post(url, field).then(function() {
+          layer.msg('操作成功', { icon: 1 });
+          layer.closeAll('page');
           tableIns.reload();
-        }).catch(function(err) {
-          layer.msg(err.message || '保存失败', { icon: 2 });
-        });
+        }).catch(function(err) { layer.msg(err.message || '保存失败', { icon: 2 }); });
         return false;
       });
     });

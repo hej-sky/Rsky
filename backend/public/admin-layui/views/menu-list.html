@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -6,133 +6,143 @@
   <title>菜单管理 - RskyCMS</title>
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
-  <style>
-    /* 树形表格缩进样式 */
-    .tree-table-indent {
-      display: inline-block;
-      width: 24px;
-    }
-    .tree-table-icon {
-      cursor: pointer;
-      margin-right: 5px;
-      color: #999;
-    }
-    .tree-table-icon:hover {
-      color: #667eea;
-    }
-  </style>
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
 </head>
 <body>
   <!--
-    菜单管理页面
-    功能：菜单树形表格展示、新增/编辑/删除菜单、拖拽排序
+    菜单管理页（对齐 /admin/ 的 MenuList.vue）
+    功能：菜单树表格（菜单名称/图标/链接类型/链接/排序/状态）、新增/编辑（内链/外链、路由路径、组件路径、外链地址、图标、父级菜单、排序、状态）、删除
     API接口：
-      - GET  /menu/list        获取菜单列表（平铺结构）
-      - GET  /menu/tree        获取菜单树形结构
-      - GET  /menu/detail/:id  获取菜单详情
+      - GET  /menu/list        全部菜单（平铺，前端按 parent_id 建树）
       - POST /menu/add         新增菜单
       - POST /menu/edit/:id    编辑菜单
       - POST /menu/delete/:id  删除菜单
-      - POST /menu/updateSort  更新菜单排序
   -->
   <div class="page-container">
-    <!-- 数据表格区域 -->
     <div class="layui-card">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">菜单管理</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">管理系统导航菜单，支持内链/外链、排序、无限子类</span>
+      </div>
       <div class="layui-card-body">
         <table id="menuTable" lay-filter="menuTable"></table>
       </div>
     </div>
   </div>
 
-  <!-- 表格顶部工具栏模板 -->
+  <!-- 工具栏：新增（另加展开/折叠，方便浏览层级） -->
   <script type="text/html" id="toolbarTpl">
     <div class="layui-btn-container">
-      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增菜单</button>
-      <button class="layui-btn layui-btn-sm layui-btn-normal" lay-event="expandAll"><i class="layui-icon layui-icon-spread-left"></i> 全部展开</button>
-      <button class="layui-btn layui-btn-sm layui-btn-warm" lay-event="collapseAll"><i class="layui-icon layui-icon-shrink-right"></i> 全部折叠</button>
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增</button>
+      <button class="layui-btn layui-btn-sm layui-btn-primary" lay-event="expandAll"><i class="layui-icon layui-icon-spread-left"></i> 全部展开</button>
+      <button class="layui-btn layui-btn-sm layui-btn-primary" lay-event="collapseAll"><i class="layui-icon layui-icon-shrink-right"></i> 全部折叠</button>
     </div>
   </script>
 
-  <!-- 状态列模板 -->
-  <script type="text/html" id="statusTpl">
-    {{# if(d.status === 1){ }}
-      <span class="layui-badge layui-bg-green">启用</span>
-    {{# } else { }}
-      <span class="layui-badge">禁用</span>
-    {{# } }}
-  </script>
-
-  <!-- 图标列模板：显示图标class和预览 -->
+  <!-- 图标列：显示图标名（无图标显示 -） -->
   <script type="text/html" id="iconTpl">
     {{# if(d.icon){ }}
-      <i class="layui-icon {{= d.icon }}" style="font-size: 16px; margin-right: 5px;"></i>
-      <span style="font-size: 12px; color: #999;">{{= d.icon }}</span>
+      <span class="layui-badge layui-bg-gray" title="Element Plus 图标名">{{ d.icon }}</span>
     {{# } else { }}
-      <span style="color: #ccc;">--</span>
+      <span style="color:#c0c4cc;">-</span>
     {{# } }}
   </script>
 
-  <!-- 操作列模板 -->
-  <script type="text/html" id="operateTpl">
-    <button class="layui-btn layui-btn-xs" lay-event="addChild"><i class="layui-icon layui-icon-add-1"></i> 子菜单</button>
-    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
-    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+  <!-- 链接类型列：内链 / 外链 -->
+  <script type="text/html" id="typeTpl">
+    {{# if(d.type === 'outer'){ }}
+      <span class="layui-badge layui-bg-orange">外链</span>
+    {{# } else { }}
+      <span class="layui-badge layui-bg-green">内链</span>
+    {{# } }}
   </script>
 
-  <!-- 新增/编辑菜单表单模板 -->
+  <!-- 链接列：外链显示 url，内链显示 path -->
+  <script type="text/html" id="linkTpl">
+    {{ d.type === 'outer' ? (d.url || '-') : (d.path || '-') }}
+  </script>
+
+  <!-- 状态列 -->
+  <script type="text/html" id="statusTpl">
+    {{# if(d.status === 1){ }}
+      <span class="layui-badge layui-bg-green">显示</span>
+    {{# } else { }}
+      <span class="layui-badge layui-bg-gray">隐藏</span>
+    {{# } }}
+  </script>
+
+  <!-- 操作列 -->
+  <script type="text/html" id="operateTpl">
+    <button class="layui-btn layui-btn-xs" lay-event="edit">编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
+  </script>
+
+  <!-- 新增/编辑表单 -->
   <script type="text/html" id="formTpl">
     <form class="layui-form" lay-filter="menuForm" style="padding: 20px;">
       <input type="hidden" name="id">
-      <!-- 上级菜单选择（下拉树形选择） -->
       <div class="layui-form-item">
-        <label class="layui-form-label">上级菜单</label>
+        <label class="layui-form-label">菜单名称</label>
         <div class="layui-input-block">
-          <select name="parent_id" lay-filter="parentIdSelect">
-            <option value="0">顶级菜单</option>
-          </select>
+          <input type="text" name="name" lay-verify="required" lay-reqtext="请输入菜单名称" placeholder="请输入菜单名称" autocomplete="off" class="layui-input">
         </div>
       </div>
-      <!-- 菜单名称 -->
       <div class="layui-form-item">
-        <label class="layui-form-label">菜单名称<span style="color: red;">*</span></label>
+        <label class="layui-form-label">链接类型</label>
         <div class="layui-input-block">
-          <input type="text" name="name" lay-verify="required" placeholder="请输入菜单名称" autocomplete="off" class="layui-input">
+          <input type="radio" name="type" value="inner" title="内链" lay-filter="typeRadio" checked>
+          <input type="radio" name="type" value="outer" title="外链" lay-filter="typeRadio">
         </div>
       </div>
-      <!-- 菜单路径 -->
-      <div class="layui-form-item">
-        <label class="layui-form-label">路径</label>
+      <div class="layui-form-item inner-item">
+        <label class="layui-form-label">路由路径</label>
         <div class="layui-input-block">
-          <input type="text" name="path" placeholder="请输入菜单路径，如 /system/admin" autocomplete="off" class="layui-input">
+          <input type="text" name="path" placeholder="请输入路由路径，如 /admin/list" autocomplete="off" class="layui-input">
         </div>
       </div>
-      <!-- 图标 -->
+      <div class="layui-form-item inner-item">
+        <label class="layui-form-label">组件路径</label>
+        <div class="layui-input-block">
+          <input type="text" name="component" placeholder="请输入组件路径，如 AdminList" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item outer-item" style="display: none;">
+        <label class="layui-form-label">外链地址</label>
+        <div class="layui-input-block">
+          <input type="text" name="url" placeholder="请输入外链地址，如 https://example.com" autocomplete="off" class="layui-input">
+        </div>
+      </div>
       <div class="layui-form-item">
         <label class="layui-form-label">图标</label>
         <div class="layui-input-block">
-          <input type="text" name="icon" placeholder="请输入图标class，如 layui-icon-set" autocomplete="off" class="layui-input">
+          <input type="text" name="icon" placeholder="请输入图标名称，如 Setting" autocomplete="off" class="layui-input">
         </div>
       </div>
-      <!-- 排序号 -->
+      <div class="layui-form-item">
+        <label class="layui-form-label">父级菜单</label>
+        <div class="layui-input-block">
+          <select name="parent_id">
+            <option value="0">无（顶级菜单）</option>
+          </select>
+        </div>
+      </div>
       <div class="layui-form-item">
         <label class="layui-form-label">排序</label>
         <div class="layui-input-block">
-          <input type="number" name="sort" value="0" placeholder="数字越小越靠前" autocomplete="off" class="layui-input">
+          <input type="number" name="sort" value="0" min="0" autocomplete="off" class="layui-input" style="max-width: 200px;">
         </div>
       </div>
-      <!-- 状态开关 -->
       <div class="layui-form-item">
         <label class="layui-form-label">状态</label>
         <div class="layui-input-block">
-          <input type="checkbox" name="status" lay-skin="switch" lay-text="启用|禁用" value="1" checked>
+          <input type="radio" name="status" value="1" title="显示" checked>
+          <input type="radio" name="status" value="0" title="隐藏">
         </div>
       </div>
-      <!-- 提交按钮 -->
       <div class="layui-form-item">
         <div class="layui-input-block">
           <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
-          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+          <button type="button" class="layui-btn layui-btn-primary" onclick="layui.layer.closeAll()">取消</button>
         </div>
       </div>
     </form>
@@ -150,187 +160,88 @@
       const $ = layui.$;
       const { request } = RskyCMSAdmin;
 
-      /**
-       * 菜单树数据缓存
-       * 用于上级菜单下拉选择和树形表格渲染
-       */
-      let menuTreeData = [];
+      /* 全部菜单（平铺） */
+      let menuAll = [];
+      let formIndex = null;
 
-      /**
-       * 菜单平铺列表缓存
-       * 用于上级菜单下拉选择（将树形结构平铺为一维数组）
-       */
-      let menuFlatList = [];
+      /* 按 parent_id 递归建树，同层按 sort 升序（与 /admin/ 的 buildTree 一致） */
+      function buildTree(data, parentId) {
+        const out = [];
+        (data || []).forEach(function(item) {
+          if (item.parent_id === parentId) {
+            const children = buildTree(data, item.id);
+            if (children.length) item.children = children;
+            out.push(item);
+          }
+        });
+        return out.sort(function(a, b) { return (a.sort || 0) - (b.sort || 0); });
+      }
 
-      /**
-       * 加载菜单数据并渲染树形表格
-       * 接口：GET /menu/tree
-       * 返回树形结构的菜单数据
-       */
-      function loadMenuTree() {
-        request.get('/menu/tree').then(function(res) {
-          menuTreeData = res.data || [];
-          /* 将树形结构平铺为一维列表，用于上级菜单下拉选择 */
-          menuFlatList = flattenMenu(menuTreeData);
-          renderTreeTable(menuTreeData);
+      /* 转成 layui treeTable 需要的结构（补 isParent） */
+      function toTreeData(nodes) {
+        return (nodes || []).map(function(item) {
+          const node = Object.assign({}, item);
+          const hasChildren = item.children && item.children.length > 0;
+          node.isParent = hasChildren;
+          if (hasChildren) node.children = toTreeData(item.children);
+          else delete node.children;
+          return node;
+        });
+      }
+
+      function loadData() {
+        request.get('/menu/list').then(function(res) {
+          menuAll = res.data || [];
+          const tree = buildTree(menuAll.slice(), 0);
+          table.render({
+            elem: '#menuTable',
+            data: toTreeData(tree),
+            toolbar: '#toolbarTpl',
+            defaultToolbar: ['filter', 'print'],
+            tree: {
+              customName: { children: 'children', isParent: 'isParent' },
+              view: { showIcon: false, indent: 20 },
+              data: { simpleMode: false }
+            },
+            cols: [[
+              { field: 'name', title: '菜单名称', minWidth: 180 },
+              { title: '图标', width: 110, align: 'center', templet: '#iconTpl' },
+              { title: '链接类型', width: 100, align: 'center', templet: '#typeTpl' },
+              { title: '链接', minWidth: 160, templet: '#linkTpl' },
+              { field: 'sort', title: '排序', width: 80, align: 'center' },
+              { field: 'status', title: '状态', width: 100, align: 'center', templet: '#statusTpl' },
+              { title: '操作', width: 160, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
+            ]]
+          });
         }).catch(function(err) {
           layer.msg(err.message || '加载菜单数据失败', { icon: 2 });
         });
       }
 
-      /**
-       * 将树形菜单数据平铺为一维数组
-       * 用于上级菜单的下拉选择列表
-       * @param {array} data - 树形菜单数据
-       * @param {number} level - 当前层级（用于缩进显示）
-       * @param {number} parentId - 父级ID
-       * @returns {array} 平铺后的一维数组
-       */
-      function flattenMenu(data, level, parentId) {
-        level = level || 0;
-        parentId = parentId || 0;
-        let result = [];
-        if (!Array.isArray(data)) return result;
-        data.forEach(function(item) {
-          result.push({
-            id: item.id,
-            name: item.name,
-            parent_id: item.parent_id || parentId,
-            level: level
-          });
-          if (item.children && item.children.length > 0) {
-            result = result.concat(flattenMenu(item.children, level + 1, item.id));
-          }
-        });
-        return result;
-      }
-
-      /**
-       * 渲染树形表格
-       * 使用Layui的treeTable模块渲染菜单层级结构
-       * @param {array} data - 树形菜单数据
-       */
-      function renderTreeTable(data) {
-        table.render({
-          elem: '#menuTable',
-          data: convertTreeData(data),
-          toolbar: '#toolbarTpl',
-          defaultToolbar: ['filter', 'print'],
-          tree: {
-            /* 树形表格配置 */
-            customName: {
-              children: 'children',
-              isParent: 'isParent'
-            },
-            view: {
-              showIcon: false,
-              indent: 20
-            },
-            data: {
-              simpleMode: false
-            }
-          },
-          cols: [[
-            { field: 'name', title: '菜单名称', minWidth: 200 },
-            { field: 'path', title: '路径', width: 200 },
-            { field: 'icon', title: '图标', width: 180, templet: '#iconTpl' },
-            { field: 'sort', title: '排序', width: 80, sort: true },
-            { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
-            { title: '操作', width: 220, fixed: 'right', toolbar: '#operateTpl' }
-          ]]
-        });
-      }
-
-      /**
-       * 将后端菜单数据转换为Layui treeTable所需格式
-       * 添加isParent标识字段
-       * @param {array} data - 后端返回的菜单树数据
-       * @returns {array} 转换后的数据
-       */
-      function convertTreeData(data) {
-        if (!Array.isArray(data)) return [];
-        return data.map(function(item) {
-          const hasChildren = item.children && item.children.length > 0;
-          const node = {
-            id: item.id,
-            name: item.name || '',
-            path: item.path || '',
-            icon: item.icon || '',
-            sort: item.sort || 0,
-            status: item.status,
-            parent_id: item.parent_id || 0,
-            isParent: hasChildren
-          };
-          if (hasChildren) {
-            node.children = convertTreeData(item.children);
-          }
-          return node;
-        });
-      }
-
-      /**
-       * 表格顶部工具栏事件
-       * add：新增顶级菜单
-       * expandAll：展开所有节点
-       * collapseAll：折叠所有节点
-       */
+      /* 工具栏事件 */
       table.on('toolbar(menuTable)', function(obj) {
         if (obj.event === 'add') {
-          openForm('新增菜单', null, 0);
-        } else if (obj.event === 'expandAll') {
-          /* 展开所有树节点 */
-          expandAllNodes(true);
-        } else if (obj.event === 'collapseAll') {
-          /* 折叠所有树节点 */
-          expandAllNodes(false);
+          openForm('新增菜单');
+        } else if (obj.event === 'expandAll' || obj.event === 'collapseAll') {
+          const wantExpand = obj.event === 'expandAll';
+          $('#menuTable').next().find('.layui-table-body tr').each(function() {
+            const icon = $(this).find('.layui-table-tree-flexIcon');
+            if (wantExpand && icon.hasClass('layui-icon-addition')) icon.click();
+            if (!wantExpand && icon.hasClass('layui-icon-subtraction')) icon.click();
+          });
         }
       });
 
-      /**
-       * 展开/折叠所有树节点
-       * @param {boolean} expanded - true=展开，false=折叠
-       */
-      function expandAllNodes(expanded) {
-        const trList = $('.layui-table-body tr');
-        trList.each(function() {
-          const dataIndex = $(this).attr('data-index');
-          if (dataIndex !== undefined) {
-            const treeIcon = $(this).find('.layui-table-tree-flexIcon');
-            if (expanded && treeIcon.hasClass('layui-icon-addition')) {
-              treeIcon.click();
-            } else if (!expanded && treeIcon.hasClass('layui-icon-subtraction')) {
-              treeIcon.click();
-            }
-          }
-        });
-      }
-
-      /**
-       * 表格行操作事件
-       * addChild：新增子菜单（自动设置parent_id）
-       * edit：编辑菜单
-       * del：删除菜单
-       */
+      /* 行操作：编辑 / 删除 */
       table.on('tool(menuTable)', function(obj) {
         const data = obj.data;
-
-        if (obj.event === 'addChild') {
-          /* 新增子菜单，parent_id为当前菜单ID */
-          openForm('新增子菜单', null, data.id);
-        } else if (obj.event === 'edit') {
-          /* 编辑菜单 */
-          openForm('编辑菜单', data, data.parent_id);
+        if (obj.event === 'edit') {
+          openForm('编辑菜单', data);
         } else if (obj.event === 'del') {
-          /* 删除菜单，接口：POST /menu/delete/:id */
-          /* 如果有子菜单，提示先删除子菜单 */
-          if (data.children && data.children.length > 0) {
-            layer.msg('请先删除子菜单', { icon: 0 });
-            return;
-          }
-          layer.confirm('确定要删除菜单【' + data.name + '】吗？', { icon: 3, title: '提示' }, function(index) {
-            request.post('/menu/delete/' + data.id).then(function(res) {
+          layer.confirm('确定要删除吗？', { icon: 3, title: '提示' }, function(index) {
+            request.post('/menu/delete/' + data.id).then(function() {
               layer.msg('删除成功', { icon: 1 });
-              loadMenuTree(); /* 重新加载菜单树 */
+              loadData();
             }).catch(function(err) {
               layer.msg(err.message || '删除失败', { icon: 2 });
             });
@@ -339,123 +250,70 @@
         }
       });
 
-      /**
-       * 表单弹窗索引
-       */
-      let formIndex = null;
+      /* 切换链接类型时显示/隐藏对应字段 */
+      form.on('radio(typeRadio)', function(data) {
+        toggleType(data.value);
+      });
+      function toggleType(type) {
+        const isOuter = type === 'outer';
+        $('.inner-item').toggle(!isOuter);
+        $('.outer-item').toggle(isOuter);
+      }
 
-      /**
-       * 打开新增/编辑菜单表单弹窗
-       * @param {string} title - 弹窗标题
-       * @param {object} data - 编辑时传入的菜单数据，新增时为null
-       * @param {number} parentId - 父级菜单ID，顶级菜单为0
-       */
-      function openForm(title, data, parentId) {
+      function openForm(title, data) {
         formIndex = layer.open({
           type: 1,
           title: title,
           content: $('#formTpl').html(),
-          area: ['600px', '520px'],
-          success: function(layero, index) {
-            form.render(null, 'menuForm');
+          area: ['560px', '620px'],
+          success: function() {
+            /* 父级菜单：只列顶级菜单（与 /admin/ 的 menuList = parent_id === 0 一致） */
+            const selectEl = $('select[name="parent_id"]');
+            selectEl.empty().append('<option value="0">无（顶级菜单）</option>');
+            menuAll.filter(function(m) { return m.parent_id === 0; }).forEach(function(m) {
+              selectEl.append('<option value="' + m.id + '">' + m.name + '</option>');
+            });
 
-            /* 加载上级菜单下拉列表 */
-            loadParentSelect(data ? data.id : null, parentId || 0);
-
-            /* 编辑模式：填充表单数据 */
+            const type = data ? (data.type || 'inner') : 'inner';
             if (data) {
               form.val('menuForm', {
                 id: data.id,
-                parent_id: data.parent_id || 0,
-                name: data.name,
+                name: data.name || '',
+                type: type,
                 path: data.path || '',
+                component: data.component || '',
+                url: data.url || '',
                 icon: data.icon || '',
+                parent_id: data.parent_id || 0,
                 sort: data.sort || 0,
-                status: data.status === 1 ? true : false
+                status: data.status
               });
             } else {
-              /* 新增模式：设置默认parent_id */
-              form.val('menuForm', {
-                parent_id: parentId || 0,
-                sort: 0
-              });
+              form.val('menuForm', { status: '1', parent_id: 0, sort: 0 });
             }
+            form.render(null, 'menuForm');
+            toggleType(type);
           }
         });
       }
 
-      /**
-       * 加载上级菜单下拉选择列表
-       * 将平铺的菜单列表转换为下拉选项，带层级缩进
-       * @param {number} excludeId - 需要排除的菜单ID（编辑时排除自身，防止设为自身的子菜单）
-       * @param {number} selectedId - 默认选中的parent_id
-       */
-      function loadParentSelect(excludeId, selectedId) {
-        const selectEl = $('select[name="parent_id"]');
-        selectEl.empty();
-        selectEl.append('<option value="0">顶级菜单</option>');
-
-        /* 遍历平铺菜单列表，生成带缩进的下拉选项 */
-        menuFlatList.forEach(function(item) {
-          /* 编辑时排除自身及其子菜单，避免循环引用 */
-          if (excludeId && item.id === excludeId) return;
-          /* 生成缩进效果 */
-          const indent = '\u00A0\u00A0\u00A0\u00A0'.repeat(item.level);
-          const selected = (item.id === selectedId) ? ' selected' : '';
-          selectEl.append('<option value="' + item.id + '"' + selected + '>' + indent + (item.level > 0 ? '└─ ' : '') + item.name + '</option>');
-        });
-
-        /* 重新渲染select组件 */
-        form.render('select');
-      }
-
-      /**
-       * 表单提交事件
-       * 新增：接口 POST /menu/add
-       * 编辑：接口 POST /menu/edit/:id
-       */
       form.on('submit(formSubmit)', function(data) {
-        const field = data.field;
-        /* 处理开关字段 */
-        field.status = field.status === 'on' ? 1 : 0;
-        /* 处理parent_id为数字类型 */
-        field.parent_id = parseInt(field.parent_id) || 0;
-        /* 处理排序号为数字类型 */
-        field.sort = parseInt(field.sort) || 0;
-
-        let apiUrl;
-        if (field.id) {
-          /* 编辑模式 */
-          apiUrl = '/menu/edit/' + field.id;
-        } else {
-          /* 新增模式 */
-          apiUrl = '/menu/add';
-          delete field.id;
-        }
-
-        request.post(apiUrl, field).then(function(res) {
-          layer.msg('保存成功', { icon: 1 });
+        const field = Object.assign({}, data.field);
+        field.parent_id = parseInt(field.parent_id, 10) || 0;
+        field.sort = parseInt(field.sort, 10) || 0;
+        field.status = parseInt(field.status, 10) || 0;
+        const url = field.id ? '/menu/edit/' + field.id : '/menu/add';
+        request.post(url, field).then(function() {
+          layer.msg('操作成功', { icon: 1 });
           layer.close(formIndex);
-          loadMenuTree(); /* 重新加载菜单树 */
+          loadData();
         }).catch(function(err) {
           layer.msg(err.message || '保存失败', { icon: 2 });
         });
         return false;
       });
 
-      /**
-       * 监听表格排序事件
-       * 当用户点击排序列头时，更新菜单排序
-       * 接口：POST /menu/updateSort
-       * 参数：sorts（菜单ID和排序号的映射数组）
-       */
-      table.on('sort(menuTable)', function(obj) {
-        /* 排序变更时可以调用更新排序接口 */
-        console.log('排序变更:', obj);
-      });
-
-      /* 页面加载时获取菜单树数据 */
-      loadMenuTree();
+      loadData();
     });
   </script>
 </body>
