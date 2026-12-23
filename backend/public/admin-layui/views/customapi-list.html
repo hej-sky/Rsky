@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>万能API规则列表 - RskyCMS</title>
+  <title>万能API接口管理 - RskyCMS</title>
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
@@ -14,13 +14,17 @@
 
     <!-- 搜索区域 -->
     <div class="layui-card">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">万能API接口管理</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">自定义SQL查询接口，通过配置SQL模板动态返回数据库数据</span>
+      </div>
       <div class="layui-card-body">
         <form class="layui-form" lay-filter="searchForm">
           <div class="layui-form-item">
             <div class="layui-inline">
               <label class="layui-form-label">关键词</label>
               <div class="layui-input-inline" style="width: 200px;">
-                <input type="text" name="keyword" placeholder="规则名称/规则键名" autocomplete="off" class="layui-input">
+                <input type="text" name="keyword" placeholder="搜索接口名称/标识" autocomplete="off" class="layui-input">
               </div>
             </div>
             <div class="layui-inline">
@@ -53,7 +57,7 @@
   <!-- 表格顶部工具栏模板 -->
   <script type="text/html" id="toolbarTpl">
     <div class="layui-btn-container">
-      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增规则</button>
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增接口</button>
     </div>
   </script>
 
@@ -126,9 +130,9 @@
         },
         cols: [[
           { field: 'id', title: 'ID', width: 80, sort: true },
-          { field: 'name', title: '规则名称', minWidth: 150 },
-          { field: 'rule_key', title: '规则键名', width: 140 },
-          { field: 'api_path', title: 'API地址', width: 200 },
+          { field: 'name', title: '接口名称', minWidth: 150 },
+          { field: 'rule_key', title: '接口标识', width: 150, templet: function(d) { return '<span class="layui-badge layui-bg-gray">' + (d.rule_key || '') + '</span>'; } },
+          { title: 'API地址', width: 220, templet: function(d) { return '<code>/api/v1/custom-api/' + (d.rule_key || '') + '</code>'; } },
           { field: 'max_rows', title: '最大行数', width: 100 },
           { field: 'cache_enabled', title: '缓存', width: 100, templet: '#cacheTpl' },
           { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },

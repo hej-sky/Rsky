@@ -43,7 +43,7 @@
   <!-- 表格顶部工具栏模板 -->
   <script type="text/html" id="toolbarTpl">
     <div class="layui-btn-container">
-      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增模块</button>
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增</button>
     </div>
   </script>
 
@@ -60,10 +60,10 @@
 
   <!-- 操作列模板：根据不同状态显示不同操作按钮 -->
   <script type="text/html" id="operateTpl">
-    <button class="layui-btn layui-btn-xs" lay-event="preview"><i class="layui-icon layui-icon-read"></i> 预览</button>
+    <button class="layui-btn layui-btn-xs" lay-event="preview"><i class="layui-icon layui-icon-read"></i> 预览代码</button>
     {{# if(d.status === 0){ }}
       <!-- 未生成状态：可生成代码 -->
-      <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="generate"><i class="layui-icon layui-icon-release"></i> 生成</button>
+      <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="generate"><i class="layui-icon layui-icon-release"></i> 生成代码</button>
     {{# } }}
     {{# if(d.status === 1){ }}
       <!-- 已生成状态：可卸载代码 -->
@@ -116,8 +116,8 @@
         },
         cols: [[
           { field: 'id', title: 'ID', width: 80, sort: true },
-          { field: 'name_zh', title: '中文名称', width: 140 },
-          { field: 'name_en', title: '英文名称', width: 140 },
+          { field: 'name_zh', title: '插件中文名', width: 140 },
+          { field: 'name_en', title: '插件英文名', width: 140 },
           { field: 'table_name', title: '数据表名', width: 160 },
           { field: 'table_comment', title: '表注释', minWidth: 150 },
           { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
