@@ -75,7 +75,7 @@
 
           const loadProfile = async () => {
             try {
-              const res = await request.get('/auth/info');
+              const res = await request.get('/admin/profile');
               if ((res.code === 200 || res.code === 0)) {
                 Object.assign(formData, res.data || {});
               }
@@ -89,7 +89,7 @@
             await formRef.value.validate(async (valid) => {
               if (!valid) return;
               try {
-                const res = await request.post('/auth/update', { ...formData });
+                const res = await request.post('/admin/edit/' + formData.id, { ...formData });
                 if ((res.code === 200 || res.code === 0)) {
                   ElMessage.success('保存成功');
                 } else {

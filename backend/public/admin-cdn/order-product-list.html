@@ -129,7 +129,7 @@
             await formRef.value.validate(async (valid) => {
               if (!valid) return;
               try {
-                const res = formData.id ? await request.put('/orderproduct/edit/' + formData.id, { ...formData }) : await request.post('/orderproduct/add', { ...formData });
+                const res = formData.id ? await request.post('/orderproduct/edit/' + formData.id, { ...formData }) : await request.post('/orderproduct/add', { ...formData });
                 if ((res.code === 200 || res.code === 0)) { ElMessage.success('保存成功'); dialogVisible.value = false; loadData(); }
                 else { ElMessage.error(res.message || '保存失败'); }
               } catch (e) { ElMessage.error('保存失败'); }

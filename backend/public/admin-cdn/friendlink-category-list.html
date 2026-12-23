@@ -112,7 +112,7 @@
             loading.value = true;
             try {
               const params = { page: pagination.page, pageSize: pagination.pageSize, ...searchForm };
-              const res = await request.get('/friendlink/category/list', { params });
+              const res = await request.get('/friendlinkcategory/list', { params });
               if ((res.code === 200 || res.code === 0)) {
                 tableData.value = res.data.list || [];
                 pagination.total = res.data.total || 0;
@@ -161,7 +161,7 @@
 
           const handleDelete = async (row) => {
             try {
-              const res = await request.post('/friendlink/category/delete/' + row.id);
+              const res = await request.post('/friendlinkcategory/delete/' + row.id);
               if ((res.code === 200 || res.code === 0)) {
                 ElMessage.success('删除成功');
                 loadData();
