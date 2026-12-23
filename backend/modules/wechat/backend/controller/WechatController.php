@@ -578,7 +578,12 @@ class WechatController extends \app\BaseController
             'wechat_scene',
             'wechat_material',
             'wechat_user',
-            'auto_reply'
+            'wechat_auto_reply',
+            'wechat_mass_send',
+            'wechat_tag',
+            'wechat_template',
+            'wechat_draft',
+            'wechat_publish'
         ];
 
         $db = \think\facade\Db::query('SELECT DATABASE() as db_name');
@@ -587,7 +592,9 @@ class WechatController extends \app\BaseController
         $results = [];
         foreach ($requiredTables as $table) {
             try {
-                $exists = \think\facade\Db::query("SHOW TABLES LIKE ?", [$table]);
+                // 表名来自内部固定清单（非用户输入），直接拼接即可；
+                // 注意 ThinkPHP 的 query 占位符绑定在 SHOW TABLES LIKE 上会报 1064 语法错误
+                $exists = \think\facade\Db::query("SHOW TABLES LIKE '" . $table . "'");
                 $results[$table] = [
                     'exists' => !empty($exists),
                     'count' => 0

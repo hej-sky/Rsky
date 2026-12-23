@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>微信消息管理 - RskyCMS</title>
+  <title>消息管理 - RskyCMS</title>
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
@@ -41,7 +41,7 @@
             <div class="layui-inline">
               <label class="layui-form-label">消息类型</label>
               <div class="layui-input-inline" style="width: 150px;">
-                <select name="msg_type">
+                <select name="type">
                   <option value="">全部</option>
                   <option value="text">文本</option>
                   <option value="image">图片</option>
@@ -64,6 +64,10 @@
 
     <!-- 消息数据表格 -->
     <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">消息管理</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">管理微信消息记录</span>
+      </div>
       <div class="layui-card-body">
         <table id="messageTable" lay-filter="messageTable"></table>
       </div>
@@ -176,13 +180,12 @@
           };
         },
         cols: [[
-          { type: 'checkbox', fixed: 'left' },
-          { field: 'id', title: 'ID', width: 80, sort: true },
-          { field: 'from_user_name', title: '发送者', width: 140 },
+          { field: 'id', title: 'ID', width: 80, align: 'center' },
+          { field: 'from_username', title: '发送者', width: 150 },
+          { field: 'msg_type', title: '消息类型', width: 120, align: 'center', templet: '#msgTypeTpl' },
           { field: 'content', title: '消息内容', minWidth: 300, templet: '#contentTpl' },
-          { field: 'msg_type', title: '消息类型', width: 100, templet: '#msgTypeTpl' },
-          { field: 'create_time', title: '接收时间', width: 170 },
-          { title: '操作', width: 100, fixed: 'right', toolbar: '#operateTpl' }
+          { field: 'create_time', title: '发送时间', width: 180 },
+          { title: '操作', width: 120, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
         ]]
       });
 
@@ -225,7 +228,7 @@
               /* 设置隐藏字段和展示原始消息 */
               form.val('replyForm', {
                 id: data.id,
-                to_user: data.from_user_name || ''
+                to_user: data.from_username || ''
               });
               $('#originalMsg').text(data.content || '无内容');
             }
@@ -243,8 +246,8 @@
         const field = data.field;
 
         request.post('/wechat/message/reply', {
-          id: field.id,
-          to_user: field.to_user,
+          openid: field.to_user,
+          msg_type: 'text',
           content: field.content
         }).then(function(res) {
           layer.msg('回复成功', { icon: 1 });

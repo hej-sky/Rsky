@@ -1,48 +1,66 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>自动回复管理 - RskyCMS</title>
+  <title>消息回复 - RskyCMS</title>
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <style>
+    .ar-tabs { margin-bottom: 12px; }
+    .ar-news-item { border: 1px solid #e6e6e6; border-radius: 4px; padding: 10px 12px; margin-bottom: 8px; }
+    .ar-news-item .ar-news-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; color: #909399; }
+    .ar-news-item .layui-form-item { margin-bottom: 8px; }
+    .ar-img-preview { margin-top: 8px; display: flex; align-items: center; gap: 10px; }
+    .ar-img-preview img { width: 80px; height: 80px; object-fit: cover; border-radius: 4px; }
+  </style>
 </head>
 <body>
   <!--
-    页面说明：微信自动回复管理页面
-    功能描述：管理微信公众号的自动回复规则，支持按关键词和回复类型筛选，
-             可新增、编辑、删除自动回复规则。每条规则包含关键词、回复类型、
-             回复内容、匹配方式和启用状态。
-    所属模块：微信管理 - 自动回复
-    业务场景：管理员配置自动回复规则后，当用户发送的消息匹配关键词时，
-             系统将自动回复对应内容，提升公众号的服务响应效率。
-    回复类型说明：
-      - text：文本回复
-      - image：图片回复
-      - news：图文回复
-    匹配方式说明：
-      - full：完全匹配（用户消息与关键词完全一致才触发）
-      - partial：部分匹配（用户消息包含关键词即触发）
+    消息回复页（对齐 /admin/ 的 AutoReplyList.vue）
+    功能：
+      - 三个标签：关注回复（keyword=subscribe）/ 默认回复（keyword=default）/ 关键词回复
+      - 关键词回复支持 关键词 + 回复类型 搜索
+      - 列表：关键词 / 回复类型 / 回复内容 / 状态 / 操作（编辑、删除）
+      - 新增/编辑：关键词、回复类型（文本 / 图片 / 图文）、匹配方式、状态
+          · 文本：回复内容
+          · 图片：从素材库选择 或 上传图片（media_id）
+          · 图文：关联内容（content/page/nav）或 自定义图文（标题/描述/封面/链接，存 JSON）
+    API接口：
+      - GET  /wechatautoreply/list（page、limit、keyword、reply_type；subscribe/default 时 keyword 固定为对应值）
+      - POST /wechatautoreply/add | /edit/:id | /delete/:id
+      - GET  /wechat/material/getMaterialList?type=image
+      - POST /wechat/material/upload（multipart）
+      - GET  /content/content/list、/page/page/list、/nav/list（关联内容下拉，limit=100）
   -->
   <div class="page-container">
-
-    <!-- 搜索栏区域：支持按关键词和回复类型筛选自动回复规则 -->
     <div class="layui-card">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">消息回复</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">管理微信公众号自动回复</span>
+      </div>
       <div class="layui-card-body">
-        <form class="layui-form" lay-filter="searchForm">
+        <div class="layui-tab layui-tab-brief ar-tabs" lay-filter="arTabs">
+          <ul class="layui-tab-title">
+            <li class="layui-this" data-tab="subscribe">关注回复</li>
+            <li data-tab="default">默认回复</li>
+            <li data-tab="keyword">关键词回复</li>
+          </ul>
+        </div>
+        <form class="layui-form" lay-filter="searchForm" id="searchForm" style="display:none;">
           <div class="layui-form-item">
             <div class="layui-inline">
-              <label class="layui-form-label">关键词</label>
-              <div class="layui-input-inline" style="width: 200px;">
-                <input type="text" name="keyword" placeholder="请输入关键词" autocomplete="off" class="layui-input">
+              <label class="layui-form-label" style="width:70px;">关键词</label>
+              <div class="layui-input-inline" style="width: 180px;">
+                <input type="text" name="keyword" placeholder="输入关键词搜索" autocomplete="off" class="layui-input">
               </div>
             </div>
             <div class="layui-inline">
-              <label class="layui-form-label">回复类型</label>
-              <div class="layui-input-inline" style="width: 150px;">
-                <select name="type">
-                  <option value="">全部</option>
+              <label class="layui-form-label" style="width:50px;">类型</label>
+              <div class="layui-input-inline" style="width: 120px;">
+                <select name="reply_type">
+                  <option value="">回复类型</option>
                   <option value="text">文本</option>
                   <option value="image">图片</option>
                   <option value="news">图文</option>
@@ -50,140 +68,136 @@
               </div>
             </div>
             <div class="layui-inline">
-              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
-              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit">搜索</button>
+              <button type="button" class="layui-btn layui-btn-primary" id="searchReset">重置</button>
             </div>
           </div>
         </form>
-      </div>
-    </div>
-
-    <!-- 自动回复数据表格 -->
-    <div class="layui-card" style="margin-top: 15px;">
-      <div class="layui-card-body">
-        <table id="autoReplyTable" lay-filter="autoReplyTable"></table>
+        <table id="arTable" lay-filter="arTable"></table>
       </div>
     </div>
   </div>
 
-  <!-- 工具栏模板：新增自动回复规则按钮 -->
+  <!-- 工具栏 -->
   <script type="text/html" id="toolbarTpl">
     <div class="layui-btn-container">
-      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增规则</button>
+      <button class="layui-btn layui-btn-sm" lay-event="add">添加</button>
     </div>
   </script>
 
-  <!-- 回复类型列模板：不同类型显示不同颜色标签 -->
-  <script type="text/html" id="replyTypeTpl">
-    {{# if(d.reply_type === 'text'){ }}
-      <span class="layui-badge layui-bg-blue">文本</span>
-    {{# } else if(d.reply_type === 'image'){ }}
-      <span class="layui-badge layui-bg-green">图片</span>
-    {{# } else if(d.reply_type === 'news'){ }}
-      <span class="layui-badge layui-bg-orange">图文</span>
-    {{# } else { }}
-      <span class="layui-badge">{{ d.reply_type || '未知' }}</span>
-    {{# } }}
+  <!-- 关键词列：subscribe/default 显示中文名 -->
+  <script type="text/html" id="keywordTpl">
+    {{ d.keyword === 'subscribe' ? '关注回复' : (d.keyword === 'default' ? '默认回复' : d.keyword) }}
   </script>
 
-  <!-- 匹配方式列模板：完全匹配/部分匹配 -->
-  <script type="text/html" id="matchTypeTpl">
-    {{# if(d.match_type === 'full'){ }}
-      <span class="layui-badge layui-bg-green">完全匹配</span>
-    {{# } else if(d.match_type === 'partial'){ }}
-      <span class="layui-badge layui-bg-blue">部分匹配</span>
-    {{# } else { }}
-      <span class="layui-badge">{{ d.match_type || '未知' }}</span>
-    {{# } }}
-  </script>
-
-  <!-- 状态列模板：启用/禁用状态徽章 -->
+  <!-- 状态列 -->
   <script type="text/html" id="statusTpl">
-    {{# if(d.status === 1){ }}
+    {{# if(d.status == 1){ }}
       <span class="layui-badge layui-bg-green">启用</span>
     {{# } else { }}
       <span class="layui-badge">禁用</span>
     {{# } }}
   </script>
 
-  <!-- 回复内容列模板：超长文本截断显示 -->
-  <script type="text/html" id="contentTpl">
-    {{# if(d.reply_content && d.reply_content.length > 30){ }}
-      <span title="{{ d.reply_content }}">{{ d.reply_content.substring(0, 30) }}...</span>
-    {{# } else { }}
-      <span>{{ d.reply_content || '' }}</span>
-    {{# } }}
-  </script>
-
-  <!-- 操作列模板：编辑、删除按钮 -->
+  <!-- 操作列 -->
   <script type="text/html" id="operateTpl">
-    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
-    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+    <button class="layui-btn layui-btn-xs" lay-event="edit">编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
   </script>
 
-  <!-- 新增/编辑自动回复规则表单弹窗模板 -->
+  <!-- 表单弹窗 -->
   <script type="text/html" id="formTpl">
-    <form class="layui-form" lay-filter="autoReplyForm" style="padding: 20px;">
-      <!-- 隐藏字段：编辑时存放规则ID -->
+    <form class="layui-form" lay-filter="arForm" style="padding: 18px 22px 0;">
       <input type="hidden" name="id">
-
-      <!-- 关键词：触发自动回复的关键词，用户发送的消息包含此关键词时触发 -->
+      <input type="hidden" name="media_id">
       <div class="layui-form-item">
-        <label class="layui-form-label">关键词<span style="color: red;">*</span></label>
+        <label class="layui-form-label">关键词</label>
         <div class="layui-input-block">
-          <input type="text" name="keyword" lay-verify="required" placeholder="请输入触发关键词" autocomplete="off" class="layui-input">
+          <input type="text" name="keyword" placeholder="输入关键词，如：hello" autocomplete="off" class="layui-input">
         </div>
       </div>
-
-      <!-- 回复类型：选择回复消息的类型 -->
       <div class="layui-form-item">
-        <label class="layui-form-label">回复类型<span style="color: red;">*</span></label>
+        <label class="layui-form-label">回复类型</label>
         <div class="layui-input-block">
-          <select name="reply_type" lay-verify="required">
-            <option value="">请选择回复类型</option>
-            <option value="text">文本</option>
-            <option value="image">图片</option>
-            <option value="news">图文</option>
-          </select>
+          <input type="radio" name="reply_type" value="text" title="文本" lay-filter="arReplyType" checked>
+          <input type="radio" name="reply_type" value="image" title="图片" lay-filter="arReplyType">
+          <input type="radio" name="reply_type" value="news" title="图文" lay-filter="arReplyType">
         </div>
       </div>
-
-      <!-- 回复内容：根据回复类型填写不同的内容 -->
-      <div class="layui-form-item">
-        <label class="layui-form-label">回复内容<span style="color: red;">*</span></label>
+      <div class="layui-form-item ar-type-text">
+        <label class="layui-form-label">回复内容</label>
         <div class="layui-input-block">
-          <textarea name="reply_content" lay-verify="required" placeholder="请输入回复内容（文本类型直接输入文字，图片/图文类型输入media_id或JSON）" class="layui-textarea" style="height: 120px;"></textarea>
+          <textarea name="reply_content" placeholder="请输入回复文本" class="layui-textarea" style="min-height: 90px;"></textarea>
         </div>
       </div>
-
-      <!-- 匹配方式：关键词匹配策略 -->
-      <div class="layui-form-item">
-        <label class="layui-form-label">匹配方式<span style="color: red;">*</span></label>
+      <div class="layui-form-item ar-type-image" style="display:none;">
+        <label class="layui-form-label">选择图片</label>
         <div class="layui-input-block">
-          <select name="match_type" lay-verify="required">
-            <option value="">请选择匹配方式</option>
-            <option value="full">完全匹配</option>
-            <option value="partial">部分匹配</option>
-          </select>
+          <button type="button" class="layui-btn layui-btn-primary layui-btn-sm" id="pickMaterialBtn">从素材库选择</button>
+          <button type="button" class="layui-btn layui-btn-sm" id="uploadMaterialBtn">上传图片</button>
+          <input type="file" id="arFileInput" accept="image/*" style="display:none;">
+          <div class="ar-img-preview" id="arImgPreview" style="display:none;">
+            <img id="arImgPreviewSrc" src="" alt="">
+            <div>
+              <div id="arImgTitle" style="font-size: 13px;"></div>
+              <button type="button" class="layui-btn layui-btn-danger layui-btn-xs" id="clearMaterialBtn">移除</button>
+            </div>
+          </div>
         </div>
       </div>
-
-      <!-- 状态开关：启用/禁用该自动回复规则 -->
+      <div class="ar-type-news" style="display:none;">
+        <div class="layui-form-item">
+          <label class="layui-form-label">关联内容</label>
+          <div class="layui-input-block">
+            <select name="link_type" lay-filter="arLinkType">
+              <option value="">自定义图文</option>
+              <option value="content">关联内容</option>
+              <option value="page">关联单页</option>
+              <option value="nav">关联导航</option>
+            </select>
+          </div>
+        </div>
+        <div class="layui-form-item ar-link-id" style="display:none;">
+          <label class="layui-form-label" id="arLinkLabel">选择</label>
+          <div class="layui-input-block">
+            <select name="link_id" lay-search><option value="0">请选择</option></select>
+          </div>
+        </div>
+        <div class="layui-form-item ar-custom-news">
+          <label class="layui-form-label">自定义图文</label>
+          <div class="layui-input-block">
+            <div id="arNewsList"></div>
+            <button type="button" class="layui-btn layui-btn-primary layui-btn-sm" id="addNewsBtn">添加</button>
+          </div>
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">匹配方式</label>
+        <div class="layui-input-block">
+          <input type="radio" name="match_type" value="0" title="精确匹配" checked>
+          <input type="radio" name="match_type" value="1" title="模糊匹配">
+        </div>
+      </div>
       <div class="layui-form-item">
         <label class="layui-form-label">状态</label>
         <div class="layui-input-block">
           <input type="checkbox" name="status" lay-skin="switch" lay-text="启用|禁用" value="1" checked>
         </div>
       </div>
-
-      <!-- 提交按钮 -->
       <div class="layui-form-item">
         <div class="layui-input-block">
-          <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
-          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+          <button class="layui-btn" lay-submit lay-filter="arSubmit">保存</button>
+          <button type="button" class="layui-btn layui-btn-primary" onclick="layui.layer.closeAll()">取消</button>
         </div>
       </div>
     </form>
+  </script>
+
+  <!-- 素材选择弹窗 -->
+  <script type="text/html" id="materialTpl">
+    <div style="padding: 16px 18px;">
+      <div id="arMaterialList" style="display:flex; flex-wrap:wrap; gap:10px; max-height:420px; overflow:auto;"></div>
+    </div>
   </script>
 
   <script src="/static/libs/layui/js/layui.js"></script>
@@ -191,38 +205,44 @@
   <script src="../js/store.js"></script>
   <script src="../js/request.js"></script>
   <script>
-    layui.use(['table', 'form', 'layer'], function() {
+    layui.use(['table', 'form', 'layer', 'element'], function() {
       const table = layui.table;
       const form = layui.form;
       const layer = layui.layer;
+      const element = layui.element;
       const $ = layui.$;
       const { request } = RskyCMSAdmin;
 
-      /**
-       * 当前操作模式标记
-       * 'add' 表示新增规则模式，'edit' 表示编辑规则模式
-       * 用于区分表单提交时调用不同的API接口
-       */
-      let currentMode = 'add';
+      const TABS = { subscribe: '关注回复', default: '默认回复', keyword: '关键词回复' };
+      const LINK_LABELS = { content: '选择内容', page: '选择单页', nav: '选择导航' };
 
-      /**
-       * 渲染自动回复规则数据表格
-       * API接口：GET /wechatautoreply/list
-       * 请求参数：page（页码）、pageSize（每页条数）、keyword（搜索关键词）、type（回复类型筛选）
-       * 返回数据结构：{ code, data: { total, list } }
-       */
-      const tableIns = table.render({
-        elem: '#autoReplyTable',
+      let activeTab = 'subscribe';
+      let formIndex = null;
+      let tableIns = null;
+      let currentData = null;      /* 当前编辑的行 */
+      let customNews = [];          /* 自定义图文条目 */
+      let selectedMaterial = null;  /* 当前选中/上传的图片素材 */
+      let linkOptions = [];
+      let linkTypeCache = '';
+
+      /* ---------- 表格 ---------- */
+      function currentWhere(extra) {
+        const w = Object.assign({}, extra || {});
+        if (activeTab === 'subscribe') { w.keyword = 'subscribe'; delete w.reply_type; }
+        else if (activeTab === 'default') { w.keyword = 'default'; delete w.reply_type; }
+        return w;
+      }
+
+      tableIns = table.render({
+        elem: '#arTable',
         url: RskyCMSAdmin.config.apiBaseURL + '/wechatautoreply/list',
-        headers: {
-          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
-        },
+        headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
         toolbar: '#toolbarTpl',
-        defaultToolbar: ['filter', 'exports', 'print'],
+        defaultToolbar: ['filter', 'print'],
         page: true,
         limit: 10,
         limits: [10, 20, 50, 100],
-        /* 解析后端返回数据，适配 layui table 格式 */
+        where: currentWhere(),
         parseData: function(res) {
           return {
             code: (res.code === 200 || res.code === 0) ? 0 : -1,
@@ -232,149 +252,348 @@
           };
         },
         cols: [[
-          { type: 'checkbox', fixed: 'left' },
-          { field: 'id', title: 'ID', width: 80, sort: true },
-          { field: 'keyword', title: '关键词', width: 150 },
-          { field: 'reply_type', title: '回复类型', width: 100, templet: '#replyTypeTpl' },
-          { field: 'reply_content', title: '回复内容', minWidth: 250, templet: '#contentTpl' },
-          { field: 'match_type', title: '匹配方式', width: 110, templet: '#matchTypeTpl' },
-          { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
-          { title: '操作', width: 150, fixed: 'right', toolbar: '#operateTpl' }
+          { title: '关键词', minWidth: 140, templet: '#keywordTpl' },
+          { field: 'reply_type_text', title: '回复类型', width: 90, align: 'center' },
+          { field: 'reply_content', title: '回复内容', minWidth: 200 },
+          { field: 'status', title: '状态', width: 80, align: 'center', templet: '#statusTpl' },
+          { title: '操作', width: 160, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
         ]]
       });
 
-      /**
-       * 搜索表单提交事件
-       * 将搜索条件（keyword、type）作为参数传递给表格重新加载
-       */
-      let searchParams = {};
-      form.on('submit(searchSubmit)', function(data) {
-        searchParams = data.field;
-        tableIns.reload({
-          page: { curr: 1 },
-          where: searchParams
-        });
-        return false;
-      });
-
-      /**
-       * 工具栏事件监听
-       * 支持操作：新增自动回复规则
-       */
-      table.on('toolbar(autoReplyTable)', function(obj) {
-        if (obj.event === 'add') {
-          currentMode = 'add';
-          openForm('新增自动回复规则');
+      /* 标签切换 */
+      element.on('tab(arTabs)', function(data) {
+        activeTab = $(this).attr('data-tab') || 'keyword';
+        const isKeyword = activeTab === 'keyword';
+        $('#searchForm').toggle(isKeyword);
+        if (isKeyword) {
+          tableIns.reload({ page: { curr: 1 }, where: { keyword: '', reply_type: '' } });
+        } else {
+          tableIns.reload({ page: { curr: 1 }, where: currentWhere({ keyword: '', reply_type: '' }) });
         }
       });
 
-      /**
-       * 表格行操作事件监听
-       * 支持操作：编辑、删除
-       */
-      table.on('tool(autoReplyTable)', function(obj) {
+      /* 搜索（仅关键词回复） */
+      form.on('submit(searchSubmit)', function(data) {
+        tableIns.reload({ page: { curr: 1 }, where: data.field });
+        return false;
+      });
+      $('#searchReset').on('click', function() {
+        $('input[name="keyword"]').val('');
+        $('select[name="reply_type"]').val('');
+        form.render('select', 'searchForm');
+        tableIns.reload({ page: { curr: 1 }, where: { keyword: '', reply_type: '' } });
+      });
+
+      /* 工具栏 */
+      table.on('toolbar(arTable)', function(obj) {
+        if (obj.event === 'add') openForm(true);
+      });
+
+      /* 行操作 */
+      table.on('tool(arTable)', function(obj) {
         const data = obj.data;
         if (obj.event === 'edit') {
-          currentMode = 'edit';
-          /**
-           * 编辑自动回复规则：先通过详情接口获取完整数据
-           * API接口：GET /wechatautoreply/detail/:id
-           * 路径参数：id（规则ID）
-           * 返回数据结构：{ code, data: { id, keyword, reply_type, reply_content, match_type, status } }
-           */
-          request.get('/wechatautoreply/detail/' + data.id).then(function(res) {
-            openForm('编辑自动回复规则', res.data);
-          }).catch(function(err) {
-            layer.msg(err.message || '获取详情失败', { icon: 2 });
-          });
+          openForm(false, data);
         } else if (obj.event === 'del') {
-          /* 删除自动回复规则，需二次确认 */
-          layer.confirm('确定要删除该自动回复规则吗？此操作不可恢复！', { icon: 3, title: '提示' }, function(index) {
-            /**
-             * 删除自动回复规则
-             * API接口：POST /wechatautoreply/delete/:id
-             * 路径参数：id（规则ID）
-             */
-            request.post('/wechatautoreply/delete/' + data.id).then(function(res) {
+          layer.confirm('确定要删除该自动回复吗？', { icon: 3, title: '提示' }, function(index) {
+            request.post('/wechatautoreply/delete/' + data.id).then(function() {
               layer.msg('删除成功', { icon: 1 });
-              obj.del();
-            }).catch(function(err) {
-              layer.msg(err.message || '删除失败', { icon: 2 });
-            });
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '删除失败', { icon: 2 }); });
             layer.close(index);
           });
         }
       });
 
-      /**
-       * 当前弹窗索引，用于关闭弹窗
-       */
-      let formIndex = null;
+      /* ---------- 弹窗表单 ---------- */
+      function renderTypeBlocks(type) {
+        $('.ar-type-text').toggle(type === 'text');
+        $('.ar-type-image').toggle(type === 'image');
+        $('.ar-type-news').toggle(type === 'news');
+      }
+      function renderNewsList() {
+        let html = '';
+        customNews.forEach(function(item, i) {
+          html += '<div class="ar-news-item" data-index="' + i + '">'
+            + '<div class="ar-news-head"><span>图文 ' + (i + 1) + '</span><button type="button" class="layui-btn layui-btn-danger layui-btn-xs ar-news-remove">删除</button></div>'
+            + '<div class="layui-form-item"><label class="layui-form-label" style="width:50px;">标题</label><div class="layui-input-block" style="margin-left:80px;"><input type="text" class="layui-input ar-news-title" value="' + escAttr(item.title) + '" placeholder="请输入标题"></div></div>'
+            + '<div class="layui-form-item"><label class="layui-form-label" style="width:50px;">描述</label><div class="layui-input-block" style="margin-left:80px;"><textarea class="layui-textarea ar-news-desc" placeholder="请输入描述" style="min-height:50px;">' + escHtml(item.description) + '</textarea></div></div>'
+            + '<div class="layui-form-item"><label class="layui-form-label" style="width:50px;">封面</label><div class="layui-input-block" style="margin-left:80px;"><input type="text" class="layui-input ar-news-thumb" value="' + escAttr(item.thumb) + '" placeholder="请输入封面图片URL"></div></div>'
+            + '<div class="layui-form-item"><label class="layui-form-label" style="width:50px;">链接</label><div class="layui-input-block" style="margin-left:80px;"><input type="text" class="layui-input ar-news-url" value="' + escAttr(item.url) + '" placeholder="请输入跳转链接"></div></div>'
+            + '</div>';
+        });
+        $('#arNewsList').html(html);
+      }
+      function escAttr(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+      function escHtml(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
-      /**
-       * 打开新增/编辑表单弹窗
-       * @param {string} title - 弹窗标题
-       * @param {object} data - 编辑时传入的规则数据，新增时为空
-       */
-      function openForm(title, data) {
+      /* 从 DOM 读回自定义图文条目（在增删/提交前同步） */
+      function collectNews() {
+        const arr = [];
+        $('#arNewsList .ar-news-item').each(function() {
+          arr.push({
+            title: $(this).find('.ar-news-title').val() || '',
+            description: $(this).find('.ar-news-desc').val() || '',
+            thumb: $(this).find('.ar-news-thumb').val() || '',
+            url: $(this).find('.ar-news-url').val() || ''
+          });
+        });
+        customNews = arr;
+      }
+      $(document).on('click', '#addNewsBtn', function() {
+        collectNews();
+        customNews.push({ title: '', description: '', thumb: '', url: '' });
+        renderNewsList();
+      });
+      $(document).on('click', '.ar-news-remove', function() {
+        collectNews();
+        const idx = parseInt($(this).closest('.ar-news-item').attr('data-index'), 10);
+        customNews.splice(idx, 1);
+        renderNewsList();
+      });
+
+      /* 回复类型切换：清空当前类型不需要的字段（与 /admin/ 的 onReplyTypeChange 一致） */
+      form.on('radio(arReplyType)', function(data) {
+        const t = data.value;
+        $('textarea[name="reply_content"]').val('');
+        $('input[name="media_id"]').val('');
+        selectedMaterial = null;
+        renderImagePreview();
+        customNews = [];
+        renderNewsList();
+        $('select[name="link_type"]').val('');
+        form.render('select', 'arForm');
+        toggleLinkTypeFields('');
+        renderTypeBlocks(t);
+      });
+
+      function renderImagePreview() {
+        if (selectedMaterial && (selectedMaterial.url || selectedMaterial.thumb_url)) {
+          $('#arImgPreview').show();
+          $('#arImgPreviewSrc').attr('src', selectedMaterial.url || selectedMaterial.thumb_url);
+          $('#arImgTitle').text(selectedMaterial.title || '已选图片');
+        } else {
+          $('#arImgPreview').hide();
+        }
+      }
+
+      function toggleLinkTypeFields(linkType) {
+        $('.ar-link-id').toggle(!!linkType);
+        $('#arLinkLabel').text(LINK_LABELS[linkType] || '选择');
+        $('.ar-custom-news').toggle(!linkType);
+      }
+
+      /* 关联类型变化：重置 link_id 并加载选项 */
+      form.on('select(arLinkType)', function(data) {
+        toggleLinkTypeFields(data.value);
+        $('select[name="link_id"]').empty().append('<option value="0">请选择</option>');
+        form.render('select', 'arForm');
+        linkOptions = [];
+        if (data.value) loadLinkOptions(data.value);
+      });
+
+      function loadLinkOptions(linkType) {
+        let apiUrl = '';
+        if (linkType === 'content') apiUrl = '/content/content/list';
+        else if (linkType === 'page') apiUrl = '/page/page/list';
+        else if (linkType === 'nav') apiUrl = '/nav/list';
+        if (!apiUrl) return;
+        request.get(apiUrl, { params: { page: 1, limit: 100 } }).then(function(res) {
+          const data = (res.data && (res.data.list || res.data)) || [];
+          linkOptions = data.map(function(item) {
+            return { id: item.id, title: linkType === 'nav' ? item.name : item.title };
+          });
+          const sel = $('select[name="link_id"]');
+          sel.empty().append('<option value="0">请选择</option>');
+          linkOptions.forEach(function(o) { sel.append('<option value="' + o.id + '">' + escHtml(o.title || '') + '</option>'); });
+          form.render('select', 'arForm');
+        }).catch(function() {
+          layer.msg('加载选项失败', { icon: 2 });
+        });
+      }
+
+      /* 素材库选择 */
+      let materialIndex = null;
+      $('#pickMaterialBtn').off('click').on('click', function() {
+        materialIndex = layer.open({
+          type: 1,
+          title: '选择图片素材',
+          content: $('#materialTpl').html(),
+          area: ['700px', '480px'],
+          success: function() { loadMaterials(); }
+        });
+      });
+      function loadMaterials() {
+        $('#arMaterialList').html('<div style="padding:20px;color:#909399;">加载中...</div>');
+        request.get('/wechat/material/getMaterialList', { params: { type: 'image' } }).then(function(res) {
+          const list = res.data || [];
+          if (!list.length) {
+            $('#arMaterialList').html('<div style="padding:20px;color:#909399;">暂无图片素材，请先上传或从微信同步</div>');
+            return;
+          }
+          let html = '';
+          list.forEach(function(item, i) {
+            html += '<div class="ar-material-item" data-index="' + i + '" style="width:120px;cursor:pointer;border:1px solid #eee;border-radius:4px;padding:6px;">'
+              + '<img src="' + escAttr(item.url || item.thumb_url) + '" style="width:100%;height:80px;object-fit:cover;border-radius:3px;" referrerpolicy="no-referrer">'
+              + '<div style="font-size:12px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escHtml(item.title || '') + '</div>'
+              + '</div>';
+          });
+          $('#arMaterialList').html(html).data('materials', list);
+        }).catch(function() {
+          $('#arMaterialList').html('<div style="padding:20px;color:#f56c6c;">加载素材失败</div>');
+        });
+      }
+      $(document).on('click', '.ar-material-item', function() {
+        const list = $('#arMaterialList').data('materials') || [];
+        const item = list[parseInt($(this).attr('data-index'), 10)];
+        if (!item) return;
+        selectedMaterial = item;
+        $('input[name="media_id"]').val(item.media_id || '');
+        renderImagePreview();
+        layer.close(materialIndex);
+      });
+
+      /* 上传图片 */
+      $('#uploadMaterialBtn').off('click').on('click', function() { $('#arFileInput').val('').trigger('click'); });
+      $('#arFileInput').off('change').on('change', function() {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        const allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/bmp'];
+        if (allowed.indexOf(file.type) === -1) { layer.msg('仅支持 JPG/PNG/GIF/BMP 格式', { icon: 0 }); return; }
+        if (file.size > 10 * 1024 * 1024) { layer.msg('文件大小不能超过 10MB', { icon: 0 }); return; }
+        const fd = new FormData();
+        fd.append('file', file);
+        const headers = {};
+        if (RskyCMSAdmin.store.token) headers['Authorization'] = 'Bearer ' + RskyCMSAdmin.store.token;
+        fetch(RskyCMSAdmin.config.apiBaseURL + '/wechat/material/upload', { method: 'POST', headers: headers, body: fd, credentials: 'include' })
+          .then(function(r) { return r.json().catch(function() { return {}; }); })
+          .then(function(res) {
+            if (res && (res.code === 200 || res.code === 0)) {
+              const d = res.data || {};
+              $('input[name="media_id"]').val(d.media_id || '');
+              selectedMaterial = { title: file.name, url: d.url, thumb_url: d.url, media_id: d.media_id };
+              renderImagePreview();
+              layer.msg('上传成功', { icon: 1 });
+            } else {
+              layer.msg((res && res.message) || '上传失败', { icon: 2 });
+            }
+          })
+          .catch(function() { layer.msg('上传失败', { icon: 2 }); });
+        this.value = '';
+      });
+      $(document).on('click', '#clearMaterialBtn', function() {
+        selectedMaterial = null;
+        $('input[name="media_id"]').val('');
+        renderImagePreview();
+      });
+
+      /* 打开新增/编辑弹窗 */
+      function openForm(isAdd, row) {
+        currentData = row || null;
+        selectedMaterial = null;
+        customNews = [];
+        linkOptions = [];
         formIndex = layer.open({
           type: 1,
-          title: title,
+          title: isAdd ? '添加自动回复' : '编辑自动回复',
           content: $('#formTpl').html(),
-          area: ['600px', '520px'],
-          success: function(layero, index) {
-            /* 渲染表单组件 */
-            form.render(null, 'autoReplyForm');
+          area: ['680px', '700px'],
+          success: function() {
+            let type = 'text';
+            let keyword = '';
+            if (isAdd) {
+              keyword = activeTab === 'subscribe' ? 'subscribe' : (activeTab === 'default' ? 'default' : '');
+            } else {
+              type = row.reply_type || 'text';
+              keyword = row.keyword || '';
+            }
+            form.val('arForm', {
+              id: isAdd ? 0 : row.id,
+              keyword: keyword,
+              reply_type: type,
+              reply_content: isAdd ? '' : (row.reply_content || ''),
+              media_id: isAdd ? '' : (row.media_id || ''),
+              link_type: isAdd ? '' : (row.link_type || ''),
+              link_id: isAdd ? 0 : (row.link_id || 0),
+              match_type: isAdd ? 0 : (row.match_type || 0),
+              status: isAdd ? true : (row.status == 1)
+            });
+            /* 关注回复/默认回复：关键词不可改 */
+            if (keyword === 'subscribe' || keyword === 'default') {
+              $('input[name="keyword"]').prop('readonly', true).css('background', '#f5f7fa');
+            }
+            toggleLinkTypeFields(isAdd ? '' : (row.link_type || ''));
+            renderTypeBlocks(type);
+            form.render(null, 'arForm');
 
-            /* 编辑模式：回填表单数据 */
-            if (data) {
-              form.val('autoReplyForm', {
-                id: data.id,
-                keyword: data.keyword || '',
-                reply_type: data.reply_type || '',
-                reply_content: data.reply_content || '',
-                match_type: data.match_type || '',
-                status: data.status === 1 ? true : false
-              });
+            /* 编辑图文：回填自定义图文 */
+            if (!isAdd && type === 'news' && !row.link_type && row.reply_content) {
+              try {
+                const parsed = JSON.parse(row.reply_content);
+                if (Array.isArray(parsed)) customNews = parsed.map(function(x) { return { title: x.title || '', description: x.description || '', thumb: x.thumb || '', url: x.url || '' }; });
+                else if (parsed && parsed.title) customNews = [{ title: parsed.title || '', description: parsed.description || '', thumb: parsed.thumb || '', url: parsed.url || '' }];
+              } catch (e) { customNews = []; }
+              renderNewsList();
+            }
+            /* 编辑图文：加载关联下拉 */
+            if (!isAdd && type === 'news' && row.link_type) loadLinkOptions(row.link_type);
+            /* 编辑图片：尝试加载素材信息 */
+            if (!isAdd && type === 'image' && row.media_id) {
+              request.get('/wechat/material/getMaterialList', { params: { type: 'image' } }).then(function(res) {
+                const list = res.data || [];
+                const found = list.filter(function(m) { return m.media_id === row.media_id; })[0];
+                if (found) { selectedMaterial = found; renderImagePreview(); }
+              }).catch(function() {});
             }
           }
         });
       }
 
-      /**
-       * 表单提交事件
-       * 根据 currentMode 判断是新增还是编辑操作
-       * 新增 API：POST /wechatautoreply/add
-       *   提交字段：keyword, reply_type, reply_content, match_type, status
-       * 编辑 API：POST /wechatautoreply/edit/:id
-       *   提交字段：keyword, reply_type, reply_content, match_type, status
-       */
-      form.on('submit(formSubmit)', function(data) {
-        const field = data.field;
-        /* switch 组件：on 转为 1，否则为 0 */
-        field.status = field.status === 'on' ? 1 : 0;
+      /* 提交保存 */
+      form.on('submit(arSubmit)', function(data) {
+        const f = Object.assign({}, data.field);
+        const type = f.reply_type;
 
-        if (currentMode === 'add') {
-          /* 新增模式：调用新增接口 */
-          request.post('/wechatautoreply/add', field).then(function(res) {
-            layer.msg('新增成功', { icon: 1 });
-            layer.close(formIndex);
-            tableIns.reload();
-          }).catch(function(err) {
-            layer.msg(err.message || '新增失败', { icon: 2 });
-          });
-        } else {
-          /* 编辑模式：调用编辑接口 */
-          const id = field.id;
-          delete field.id;
-          request.post('/wechatautoreply/edit/' + id, field).then(function(res) {
-            layer.msg('编辑成功', { icon: 1 });
-            layer.close(formIndex);
-            tableIns.reload();
-          }).catch(function(err) {
-            layer.msg(err.message || '编辑失败', { icon: 2 });
-          });
+        /* 自定义图文：收集条目并序列化为 JSON */
+        collectNews();
+        let replyContent = f.reply_content || '';
+        if (type === 'text') {
+          if (!replyContent) { layer.msg('请输入回复文本', { icon: 0 }); return false; }
+        } else if (type === 'image') {
+          if (!f.media_id) { layer.msg('请选择或上传图片', { icon: 0 }); return false; }
+          replyContent = '';
+        } else if (type === 'news') {
+          if (!f.link_type) {
+            if (!customNews.length) { layer.msg('请添加自定义图文或选择关联内容', { icon: 0 }); return false; }
+            replyContent = JSON.stringify(customNews.filter(function(item) { return item.title; }));
+          }
         }
+        if (!f.id && !f.keyword) { layer.msg('请输入关键词', { icon: 0 }); return false; }
+
+        const payload = {
+          id: f.id || 0,
+          keyword: f.keyword || '',
+          reply_type: type,
+          reply_content: replyContent,
+          media_id: f.media_id || '',
+          link_type: f.link_type || '',
+          link_id: parseInt(f.link_id, 10) || 0,
+          match_type: parseInt(f.match_type, 10) || 0,
+          status: f.status === 'on' ? 1 : 0
+        };
+        if (!f.id) delete payload.id;
+        const url = f.id ? '/wechatautoreply/edit/' + f.id : '/wechatautoreply/add';
+        request.post(url, payload).then(function(res) {
+          if (res && (res.code === 200 || res.code === 0)) {
+            layer.msg(f.id ? '编辑成功' : '添加成功', { icon: 1 });
+            layer.close(formIndex);
+            tableIns.reload();
+          } else {
+            layer.msg((res && res.message) || '保存失败', { icon: 2 });
+          }
+        }).catch(function(err) {
+          layer.msg(err.message || '保存失败', { icon: 2 });
+        });
         return false;
       });
     });

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
@@ -7,112 +7,347 @@
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <style>
+    .cl-thumb { width: 60px; height: 40px; object-fit: cover; border-radius: 3px; }
+    .cl-flag { display: inline-block; margin-right: 4px; padding: 0 6px; line-height: 18px; font-size: 12px; border-radius: 3px; color: #fff; }
+    .cl-flag-1 { background: #f56c6c; } /* 置顶 */
+    .cl-flag-2 { background: #e6a23c; } /* 头条 */
+    .cl-flag-3 { background: #409eff; } /* 特荐 */
+    .cl-flag-4 { background: #67c23a; } /* 推荐 */
+    .cl-flag-5 { background: #909399; } /* 热点 */
+    .cl-flag-6 { background: #b3b6bd; } /* 幻灯 */
+    .cl-flag-7 { background: #e6a23c; } /* 跳转 */
+    .cl-thumb-box { display: flex; align-items: center; gap: 10px; }
+    .cl-thumb-box img { width: 120px; height: 80px; object-fit: cover; border-radius: 4px; }
+    .cl-divider { font-weight: 600; color: #303133; margin: 6px 0 12px; }
+  </style>
 </head>
 <body>
+  <!--
+    内容管理列表页（对齐 /admin/ 的 ContentList.vue）
+    功能：
+      - 搜索：分类、关键词、状态（发布/草稿）、添加日期范围
+      - 列表：ID / 缩略图 / 标题（颜色）/ 分类 / 点击 / 标记 / 状态 / 排序 / 添加时间
+      - 批量：删除 / 移动分类 / 增加属性 / 删除属性 / 设置访问权限
+      - 新增/编辑：标题、标题颜色、分类、SEO标题、关键词、来源、描述、状态、排序、缩略图、内容、属性标记（置顶/头条/特荐/推荐/热点/幻灯/跳转）、跳转链接、访问权限设置
+      - 行操作：编辑、预览、复制链接、分享、删除
+    API接口：
+      - GET  /content/list（page、limit、catid、keyword、status、start_date、end_date）
+      - GET  /category/all
+      - GET  /content-access/get/content/:id/content（编辑时回填访问权限）
+      - GET  /user-group/list（会员组下拉）
+      - POST /content/add | /edit/:id | /delete/:id | /batchDelete
+      - POST /content/batchMoveCategory（ids、catid）、/content/batchAddFlag（ids、flag）、/content/batchRemoveFlag（ids、flag）
+      - POST /content-access/save、/content-access/batch-set
+      - POST /upload/image（multipart，字段 file）
+      - GET  /share-url/content/:id（分享链接）
+  -->
   <div class="page-container">
     <div class="layui-card">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">内容管理</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">管理文章、新闻等内容发布</span>
+      </div>
       <div class="layui-card-body">
         <form class="layui-form" lay-filter="searchForm">
-          <div class="layui-form-item">
+          <div class="layui-form-item" style="margin-bottom: 0;">
             <div class="layui-inline">
-              <label class="layui-form-label">关键词</label>
-              <div class="layui-input-inline" style="width: 200px;">
-                <input type="text" name="keyword" placeholder="请输入标题关键词" autocomplete="off" class="layui-input">
+              <div class="layui-input-inline" style="width: 150px;">
+                <select name="catid" id="searchCatid"><option value="">选择分类</option></select>
               </div>
             </div>
             <div class="layui-inline">
-              <label class="layui-form-label">分类</label>
-              <div class="layui-input-inline" style="width: 150px;">
-                <select name="catid" id="searchCatid">
-                  <option value="">全部</option>
-                </select>
+              <div class="layui-input-inline" style="width: 220px;">
+                <input type="text" name="keyword" placeholder="搜索标题、SEO标题或关键词" autocomplete="off" class="layui-input">
               </div>
             </div>
             <div class="layui-inline">
-              <label class="layui-form-label">状态</label>
-              <div class="layui-input-inline" style="width: 150px;">
+              <div class="layui-input-inline" style="width: 110px;">
                 <select name="status">
-                  <option value="">全部</option>
+                  <option value="">状态</option>
                   <option value="1">发布</option>
                   <option value="0">草稿</option>
                 </select>
               </div>
             </div>
             <div class="layui-inline">
-              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 查询</button>
-              <button type="reset" class="layui-btn layui-btn-primary"><i class="layui-icon layui-icon-refresh"></i> 重置</button>
+              <label class="layui-form-label" style="width: 70px;">添加日期</label>
+              <div class="layui-input-inline" style="width: 220px;">
+                <input type="text" name="date_range" id="dateRange" readonly placeholder="开始日期 至 结束日期" autocomplete="off" class="layui-input">
+              </div>
+            </div>
+            <div class="layui-inline">
+              <button class="layui-btn" lay-submit lay-filter="searchSubmit"><i class="layui-icon layui-icon-search"></i> 搜索</button>
+              <button type="reset" class="layui-btn layui-btn-primary" id="searchReset">重置</button>
             </div>
           </div>
         </form>
-      </div>
-    </div>
-
-    <div class="layui-card" style="margin-top: 15px;">
-      <div class="layui-card-body">
         <table id="contentTable" lay-filter="contentTable"></table>
       </div>
     </div>
   </div>
 
+  <!-- 工具栏：新增 + 批量操作 -->
   <script type="text/html" id="toolbarTpl">
     <div class="layui-btn-container">
       <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新增</button>
-      <button class="layui-btn layui-btn-sm layui-btn-danger" lay-event="batchDel"><i class="layui-icon layui-icon-delete"></i> 批量删除</button>
+      <button class="layui-btn layui-btn-sm layui-btn-danger" lay-event="batchDelete">批量删除</button>
+      <button class="layui-btn layui-btn-sm" lay-event="batchMove">移动分类</button>
+      <button class="layui-btn layui-btn-sm layui-btn-normal" lay-event="batchAddFlag">增加属性</button>
+      <button class="layui-btn layui-btn-sm layui-btn-warm" lay-event="batchRemoveFlag">删除属性</button>
+      <button class="layui-btn layui-btn-sm layui-btn-primary" lay-event="batchSetAccess">设置权限</button>
     </div>
   </script>
 
+  <!-- 缩略图 -->
+  <script type="text/html" id="thumbTpl">
+    {{# if(d.thumb){ }}<img src="{{ d.thumb }}" class="cl-thumb" referrerpolicy="no-referrer">{{# } else { }}<span style="color:#c0c4cc;">-</span>{{# } }}
+  </script>
+
+  <!-- 标题（带标题颜色） -->
+  <script type="text/html" id="titleTpl">
+    <span style="color:{{ d.color || 'inherit' }};">{{ d.title }}</span>
+  </script>
+
+  <!-- 分类 -->
+  <script type="text/html" id="catTpl">
+    {{ d._cat_name || '-' }}
+  </script>
+
+  <!-- 标记 -->
+  <script type="text/html" id="flagTpl">
+    {{# if(!d.flag){ }}<span style="color:#c0c4cc;">-</span>{{# } else { }}
+      {{# var flags = String(d.flag).split(','); }}
+      {{# for(var i=0;i<flags.length;i++){ var f=flags[i]; var name = ({'1':'置顶','2':'头条','3':'特荐','4':'推荐','5':'热点','6':'幻灯','7':'跳转'})[f] || f; }}
+        <span class="cl-flag cl-flag-{{ f }}">{{ name }}</span>
+      {{# } }}
+    {{# } }}
+  </script>
+
+  <!-- 状态 -->
   <script type="text/html" id="statusTpl">
     {{# if(d.status === 1){ }}
       <span class="layui-badge layui-bg-green">发布</span>
     {{# } else { }}
-      <span class="layui-badge">草稿</span>
+      <span class="layui-badge layui-bg-gray">草稿</span>
     {{# } }}
   </script>
 
+  <!-- 操作列 -->
   <script type="text/html" id="operateTpl">
-    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
-    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+    <button class="layui-btn layui-btn-xs" lay-event="edit">编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="preview">预览</button>
+    <button class="layui-btn layui-btn-xs layui-btn-warm" lay-event="copyLink">复制链接</button>
+    <button class="layui-btn layui-btn-xs layui-btn-primary" lay-event="share">分享</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
   </script>
 
+  <!-- 新增/编辑表单 -->
   <script type="text/html" id="formTpl">
-    <form class="layui-form" lay-filter="contentForm" style="padding: 20px;">
+    <form class="layui-form" lay-filter="contentForm" style="padding: 16px 20px 0;">
       <input type="hidden" name="id">
+      <input type="hidden" name="thumb">
       <div class="layui-form-item">
-        <label class="layui-form-label">标题<span style="color: red;">*</span></label>
-        <div class="layui-input-block">
-          <input type="text" name="title" lay-verify="required" placeholder="请输入标题" autocomplete="off" class="layui-input">
+        <div class="layui-inline" style="width: 58%;">
+          <label class="layui-form-label">标题</label>
+          <div class="layui-input-inline" style="width: 330px;">
+            <input type="text" name="title" lay-verify="required" lay-reqtext="请输入标题" placeholder="请输入标题" autocomplete="off" class="layui-input">
+          </div>
+        </div>
+        <div class="layui-inline" style="width: 18%;">
+          <label class="layui-form-label" style="width: 70px;">标题颜色</label>
+          <div class="layui-input-inline" style="width: 60px;">
+            <input type="color" name="color" value="#000000" style="width: 50px; height: 36px; padding: 2px; border: 1px solid #eee; background: #fff;">
+          </div>
+        </div>
+        <div class="layui-inline" style="width: 20%;">
+          <label class="layui-form-label" style="width: 50px;">分类</label>
+          <div class="layui-input-inline" style="width: 150px;">
+            <select name="catid" lay-verify="required" lay-reqtext="请选择分类"><option value="">请选择分类</option></select>
+          </div>
         </div>
       </div>
       <div class="layui-form-item">
-        <label class="layui-form-label">分类<span style="color: red;">*</span></label>
-        <div class="layui-input-block">
-          <select name="catid" id="formCatid" lay-verify="required">
-            <option value="">请选择分类</option>
-          </select>
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">SEO标题</label>
+          <div class="layui-input-block" style="margin-left: 0;"><input type="text" name="seo_title" placeholder="请输入SEO标题" autocomplete="off" class="layui-input"></div>
+        </div>
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">关键词</label>
+          <div class="layui-input-inline" style="width: 240px;"><input type="text" name="keywords" placeholder="请输入关键词" autocomplete="off" class="layui-input"></div>
         </div>
       </div>
       <div class="layui-form-item">
-        <label class="layui-form-label">摘要</label>
-        <div class="layui-input-block">
-          <textarea name="description" placeholder="请输入内容摘要" class="layui-textarea" style="height: 70px;"></textarea>
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">来源</label>
+          <div class="layui-input-block" style="margin-left: 0;"><input type="text" name="copyfrom" placeholder="请输入来源" autocomplete="off" class="layui-input"></div>
+        </div>
+      </div>
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">描述</label>
+        <div class="layui-input-block"><textarea name="description" placeholder="请输入描述" class="layui-textarea" style="min-height: 60px;"></textarea></div>
+      </div>
+      <div class="layui-form-item">
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">状态</label>
+          <div class="layui-input-inline" style="width: 240px;">
+            <input type="radio" name="status" value="1" title="发布" checked>
+            <input type="radio" name="status" value="0" title="草稿">
+          </div>
+        </div>
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">排序</label>
+          <div class="layui-input-inline" style="width: 200px;">
+            <input type="number" name="listorder" value="1" min="0" max="255" autocomplete="off" class="layui-input">
+          </div>
         </div>
       </div>
       <div class="layui-form-item">
-        <label class="layui-form-label">状态</label>
+        <label class="layui-form-label">缩略图</label>
         <div class="layui-input-block">
-          <input type="checkbox" name="status" lay-skin="switch" lay-text="发布|草稿" value="1" checked>
+          <div class="cl-thumb-box">
+            <img id="cfThumbImg" src="" alt="" style="display:none;">
+            <button type="button" class="layui-btn layui-btn-sm" id="cfThumbPick">上传缩略图</button>
+            <button type="button" class="layui-btn layui-btn-primary layui-btn-sm" id="cfThumbRemove">移除</button>
+            <span style="color:#909399;font-size:12px;">支持 jpg, png, gif, webp 格式，最大 10MB</span>
+          </div>
+          <input type="file" id="cfThumbFile" accept="image/*" style="display:none;">
         </div>
       </div>
       <div class="layui-form-item layui-form-text">
         <label class="layui-form-label">内容</label>
         <div class="layui-input-block">
-          <textarea name="content" placeholder="请输入内容" class="layui-textarea"></textarea>
+          <textarea name="content" lay-verify="required" lay-reqtext="请输入内容" placeholder="请输入内容（支持 HTML）" class="layui-textarea" style="min-height: 180px;"></textarea>
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">属性标记</label>
+        <div class="layui-input-block">
+          <input type="checkbox" name="flag" value="1" title="置顶" lay-filter="flagCheck">
+          <input type="checkbox" name="flag" value="2" title="头条" lay-filter="flagCheck">
+          <input type="checkbox" name="flag" value="3" title="特荐" lay-filter="flagCheck">
+          <input type="checkbox" name="flag" value="4" title="推荐" lay-filter="flagCheck">
+          <input type="checkbox" name="flag" value="5" title="热点" lay-filter="flagCheck">
+          <input type="checkbox" name="flag" value="6" title="幻灯" lay-filter="flagCheck">
+          <input type="checkbox" name="flag" value="7" title="跳转" lay-filter="flagCheck">
+        </div>
+      </div>
+      <div class="layui-form-item cl-flag7-row" style="display:none;">
+        <label class="layui-form-label">跳转链接</label>
+        <div class="layui-input-block"><input type="text" name="url" placeholder="请输入跳转链接" autocomplete="off" class="layui-input"></div>
+      </div>
+
+      <div class="cl-divider">访问权限设置</div>
+      <div class="layui-form-item">
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">访问类型</label>
+          <div class="layui-input-block" style="margin-left: 0;">
+            <select name="access_type" lay-filter="accessType">
+              <option value="free">公开（所有人可访问）</option>
+              <option value="member">登录（需要登录）</option>
+              <option value="group">会员组（指定会员组）</option>
+              <option value="user">指定用户（指定用户ID）</option>
+            </select>
+          </div>
+        </div>
+        <div class="layui-inline" style="width: 48%;">
+          <div class="cl-access-group" style="display:none;">
+            <label class="layui-form-label" style="width:70px;">会员组</label>
+            <div class="layui-input-inline" style="width:180px;">
+              <select name="access_group_ids" multiple lay-ignore id="cfGroupSelect" style="width:180px;height:36px;"></select>
+            </div>
+          </div>
+          <div class="cl-access-user" style="display:none;">
+            <label class="layui-form-label" style="width:70px;">用户ID</label>
+            <div class="layui-input-inline" style="width:180px;">
+              <input type="text" name="access_user_ids" placeholder="多个用逗号分隔" autocomplete="off" class="layui-input">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="layui-form-item cl-access-extra" style="display:none;">
+        <div class="layui-inline" style="width: 48%;">
+          <label class="layui-form-label">允许预览</label>
+          <div class="layui-input-inline" style="width: 240px;">
+            <input type="checkbox" name="allow_guest_preview" lay-skin="switch" lay-text="开启|关闭" lay-filter="allowPreview" value="1" checked>
+          </div>
+        </div>
+        <div class="layui-inline cl-preview-len" style="width: 48%;">
+          <label class="layui-form-label" style="width: 80px;">预览长度</label>
+          <div class="layui-input-inline" style="width: 160px;">
+            <input type="number" name="preview_length" value="200" min="0" max="1000" autocomplete="off" class="layui-input">
+          </div>
         </div>
       </div>
       <div class="layui-form-item">
         <div class="layui-input-block">
           <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
-          <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+          <button type="button" class="layui-btn layui-btn-primary" onclick="layui.layer.closeAll()">取消</button>
+        </div>
+      </div>
+    </form>
+  </script>
+
+  <!-- 移动分类 -->
+  <script type="text/html" id="moveTpl">
+    <form class="layui-form" style="padding: 20px 20px 0;">
+      <div class="layui-form-item">
+        <label class="layui-form-label">目标分类</label>
+        <div class="layui-input-block"><select name="catid" id="moveCatSelect"><option value="">请选择分类</option></select></div>
+      </div>
+    </form>
+  </script>
+
+  <!-- 增加/删除属性 -->
+  <script type="text/html" id="flagTplForm">
+    <form class="layui-form" style="padding: 20px 20px 0;">
+      <div class="layui-form-item">
+        <label class="layui-form-label">属性</label>
+        <div class="layui-input-block">
+          <input type="checkbox" name="flags" value="1" title="置顶">
+          <input type="checkbox" name="flags" value="2" title="头条">
+          <input type="checkbox" name="flags" value="3" title="特荐">
+          <input type="checkbox" name="flags" value="4" title="推荐">
+          <input type="checkbox" name="flags" value="5" title="热点">
+          <input type="checkbox" name="flags" value="6" title="幻灯">
+          <input type="checkbox" name="flags" value="7" title="跳转">
+        </div>
+      </div>
+    </form>
+  </script>
+
+  <!-- 批量设置访问权限 -->
+  <script type="text/html" id="accessTpl">
+    <form class="layui-form" lay-filter="batchAccessForm" style="padding: 16px 20px 0;">
+      <div style="padding: 10px 12px; margin-bottom: 14px; background: #f4f4f5; border-radius: 4px; font-size: 13px; color: #606266;">为选中的内容批量设置访问权限</div>
+      <div class="layui-form-item">
+        <label class="layui-form-label" style="width: 100px;">访问类型</label>
+        <div class="layui-input-block" style="margin-left: 130px;">
+          <select name="access_type" lay-filter="batchAccessType">
+            <option value="free">公开（所有人可访问）</option>
+            <option value="member">登录（需要登录）</option>
+            <option value="group">会员组（指定会员组）</option>
+            <option value="user">指定用户（指定用户ID）</option>
+          </select>
+        </div>
+      </div>
+      <div class="layui-form-item cl-ba-group" style="display:none;">
+        <label class="layui-form-label" style="width: 100px;">会员组</label>
+        <div class="layui-input-block" style="margin-left: 130px;">
+          <select name="group_ids" multiple lay-ignore id="baGroupSelect" style="width:100%;height:36px;"></select>
+        </div>
+      </div>
+      <div class="layui-form-item cl-ba-user" style="display:none;">
+        <label class="layui-form-label" style="width: 100px;">用户ID</label>
+        <div class="layui-input-block" style="margin-left: 130px;">
+          <input type="text" name="user_ids" placeholder="请输入用户ID，多个用逗号分隔" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item cl-ba-preview" style="display:none;">
+        <label class="layui-form-label" style="width: 100px;">允许预览</label>
+        <div class="layui-input-block" style="margin-left: 130px;">
+          <input type="checkbox" name="allow_preview" lay-skin="switch" lay-text="开启|关闭" value="1" checked>
+          <span style="margin-left: 8px; color: #909399; font-size: 12px;">开启后未登录或无权限用户可看到部分内容</span>
         </div>
       </div>
     </form>
@@ -123,181 +358,491 @@
   <script src="../js/store.js"></script>
   <script src="../js/request.js"></script>
   <script>
-    layui.use(['table', 'form', 'layer'], function() {
+    layui.use(['table', 'form', 'layer', 'laydate'], function() {
       const table = layui.table;
       const form = layui.form;
       const layer = layui.layer;
+      const laydate = layui.laydate;
       const $ = layui.$;
       const { request } = RskyCMSAdmin;
 
-      const tableIns = table.render({
-        elem: '#contentTable',
-        url: RskyCMSAdmin.config.apiBaseURL + '/content/list',
-        headers: {
-          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
-        },
-        toolbar: '#toolbarTpl',
-        defaultToolbar: ['filter', 'exports', 'print'],
-        page: true,
-        limit: 10,
-        limits: [10, 20, 50, 100],
-        parseData: function(res) {
-          return {
-            code: ((res.code === 200 || res.code === 0)) ? 0 : -1,
-            msg: res.message || '',
-            count: res.data?.total || 0,
-            data: res.data?.list || []
-          };
-        },
-        cols: [[
-          { type: 'checkbox', fixed: 'left' },
-          { field: 'id', title: 'ID', width: 80, sort: true },
-          { field: 'title', title: '标题', minWidth: 200 },
-          { field: 'catid', title: '分类', width: 130, templet: function(d) {
-            const cat = categoryMap[d.catid];
-            return cat ? cat.name : (d.catid || '--');
-          }},
-          { field: 'status', title: '状态', width: 100, templet: '#statusTpl' },
-          { field: 'inputtime', title: '创建时间', width: 180, templet: function(d) {
-            if (!d.inputtime) return '--';
-            const t = new Date(d.inputtime * 1000);
-            const pad = function(n) { return n < 10 ? '0' + n : n; };
-            return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()) + ' ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) + ':' + pad(t.getSeconds());
-          }},
-          { title: '操作', width: 150, fixed: 'right', toolbar: '#operateTpl' }
-        ]]
-      });
+      const FLAG_NAMES = { '1': '置顶', '2': '头条', '3': '特荐', '4': '推荐', '5': '热点', '6': '幻灯', '7': '跳转' };
+      let categoryList = [];
+      let groupList = [];
+      let tableIns = null;
+      let formIndex = null;
 
-      /**
-       * 分类映射表（id -> 分类对象）
-       * 页面初始化时加载，用于表格分类列显示与下拉选择
-       */
-      const categoryMap = {};
-      function loadCategories() {
-        request.get('/category/all').then(function(res) {
-          if ((res.code === 200 || res.code === 0)) {
-            const list = res.data || [];
-            const searchOptions = [];
-            const formOptions = [];
-            list.forEach(function(cat) {
-              categoryMap[cat.id] = cat;
-              searchOptions.push('<option value="' + cat.id + '">' + cat.name + '</option>');
-              formOptions.push('<option value="' + cat.id + '">' + cat.name + '</option>');
-            });
-            $('#searchCatid').append(searchOptions.join(''));
-            $('#formCatid').append(formOptions.join(''));
-            form.render('select');
-          }
-        }).catch(function() {
-          /* 分类加载失败不阻断页面，分类列回退显示 catid */
-        });
+      function esc(v) {
+        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
 
-      let searchParams = {};
-      form.on('submit(searchSubmit)', function(data) {
-        searchParams = data.field;
-        tableIns.reload({
-          page: { curr: 1 },
-          where: searchParams
-        });
-        return false;
-      });
-
-      table.on('toolbar(contentTable)', function(obj) {
-        if (obj.event === 'add') {
-          openForm('新增内容');
-        } else if (obj.event === 'batchDel') {
-          const checkStatus = table.checkStatus('contentTable');
-          const data = checkStatus.data;
-          if (data.length === 0) {
-            layer.msg('请选择要删除的数据', { icon: 0 });
-            return;
-          }
-          layer.confirm('确定要删除选中的 ' + data.length + ' 条数据吗？', { icon: 3, title: '提示' }, function(index) {
-            const ids = data.map(function(item) { return item.id; });
-            request.post('/content/batchDelete', { ids: ids }).then(function(res) {
-              if ((res.code === 200 || res.code === 0)) {
-                layer.msg('删除成功', { icon: 1 });
-                tableIns.reload();
-              } else {
-                layer.msg(res.message || '删除失败', { icon: 2 });
-              }
-            }).catch(function(err) {
-              layer.msg(err.message || '删除失败', { icon: 2 });
-            });
-            layer.close(index);
-          });
+      /* 日期范围（添加日期） */
+      let dateStart = '', dateEnd = '';
+      laydate.render({
+        elem: '#dateRange',
+        range: '至',
+        done: function(value) {
+          if (value) {
+            const parts = value.split('至');
+            dateStart = (parts[0] || '').trim();
+            dateEnd = (parts[1] || '').trim();
+          } else { dateStart = ''; dateEnd = ''; }
         }
       });
 
+      function loadCategories() {
+        return request.get('/category/all').then(function(res) {
+          categoryList = res.data || [];
+          const sel = $('#searchCatid');
+          sel.empty().append('<option value="">选择分类</option>');
+          categoryList.forEach(function(c) { sel.append('<option value="' + c.id + '">' + esc(c.name) + '</option>'); });
+          form.render('select', 'searchForm');
+        }).catch(function() {});
+      }
+
+      function loadGroups() {
+        return request.get('/user-group/list', { params: { page: 1, limit: 100 } }).then(function(res) {
+          groupList = (res.data && res.data.list) || [];
+        }).catch(function() {});
+      }
+
+      function catName(id) {
+        const c = categoryList.filter(function(x) { return x.id === id; })[0];
+        return c ? c.name : '';
+      }
+
+      function renderTable() {
+        tableIns = table.render({
+          elem: '#contentTable',
+          url: RskyCMSAdmin.config.apiBaseURL + '/content/list',
+          headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+          toolbar: '#toolbarTpl',
+          defaultToolbar: ['filter', 'exports', 'print'],
+          page: true,
+          limit: 10,
+          limits: [10, 20, 50],
+          parseData: function(res) {
+            return {
+              code: (res.code === 200 || res.code === 0) ? 0 : -1,
+              msg: res.message || '',
+              count: res.data?.total || 0,
+              data: (res.data?.list || []).map(function(row) {
+                row._cat_name = catName(row.catid);
+                return row;
+              })
+            };
+          },
+          cols: [[
+            { type: 'checkbox', fixed: 'left' },
+            { field: 'id', title: 'ID', width: 70, align: 'center' },
+            { title: '缩略图', width: 90, align: 'center', templet: '#thumbTpl' },
+            { title: '标题', minWidth: 200, templet: '#titleTpl' },
+            { title: '分类', width: 120, templet: '#catTpl' },
+            { field: 'click', title: '点击', width: 70, align: 'center' },
+            { title: '标记', width: 190, align: 'center', templet: '#flagTpl' },
+            { title: '状态', width: 90, align: 'center', templet: '#statusTpl' },
+            { field: 'listorder', title: '排序', width: 80, align: 'center' },
+            { field: 'inputtime', title: '添加时间', width: 170 },
+            { title: '操作', width: 320, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
+          ]]
+        });
+      }
+
+      /* 搜索 */
+      form.on('submit(searchSubmit)', function(data) {
+        const where = Object.assign({}, data.field);
+        delete where.date_range;
+        if (dateStart) where.start_date = dateStart;
+        if (dateEnd) where.end_date = dateEnd;
+        tableIns.reload({ page: { curr: 1 }, where: where });
+        return false;
+      });
+      $('#searchReset').on('click', function() {
+        dateStart = ''; dateEnd = '';
+        setTimeout(function() {
+          tableIns.reload({ page: { curr: 1 }, where: { catid: '', keyword: '', status: '', start_date: '', end_date: '' } });
+        }, 0);
+      });
+
+      function checkedIds() {
+        return table.checkStatus('contentTable').data.map(function(r) { return r.id; });
+      }
+
+      /* 工具栏事件 */
+      table.on('toolbar(contentTable)', function(obj) {
+        const ids = checkedIds();
+        if (obj.event === 'add') {
+          openForm(true);
+        } else if (obj.event === 'batchDelete') {
+          if (!ids.length) { layer.msg('请先选择要删除的内容', { icon: 0 }); return; }
+          layer.confirm('确定要删除选中的 ' + ids.length + ' 项内容吗？', { icon: 3, title: '提示' }, function(index) {
+            request.post('/content/batchDelete', { ids: ids }).then(function() {
+              layer.msg('批量删除成功', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '批量删除失败', { icon: 2 }); });
+            layer.close(index);
+          });
+        } else if (obj.event === 'batchMove') {
+          if (!ids.length) { layer.msg('请先选择要移动的内容', { icon: 0 }); return; }
+          openMoveDialog(ids);
+        } else if (obj.event === 'batchAddFlag') {
+          if (!ids.length) { layer.msg('请先选择要增加属性的内容', { icon: 0 }); return; }
+          openFlagDialog(ids, '增加属性', '/content/batchAddFlag', '增加属性成功');
+        } else if (obj.event === 'batchRemoveFlag') {
+          if (!ids.length) { layer.msg('请先选择要删除属性的内容', { icon: 0 }); return; }
+          openFlagDialog(ids, '删除属性', '/content/batchRemoveFlag', '删除属性成功');
+        } else if (obj.event === 'batchSetAccess') {
+          if (!ids.length) { layer.msg('请先选择要设置权限的内容', { icon: 0 }); return; }
+          openAccessDialog(ids);
+        }
+      });
+
+      /* ---------- 批量：移动分类 ---------- */
+      function openMoveDialog(ids) {
+        const idx = layer.open({
+          type: 1, title: '移动分类', area: ['400px', '250px'],
+          content: $('#moveTpl').html(),
+          btn: ['确定', '取消'],
+          success: function(layero) {
+            const sel = layero.find('#moveCatSelect');
+            sel.append(categoryList.map(function(c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join(''));
+          },
+          yes: function(index) {
+            const catid = $('form select[name="catid"]').val();
+            if (!catid) { layer.msg('请选择目标分类', { icon: 0 }); return; }
+            request.post('/content/batchMoveCategory', { ids: ids, catid: parseInt(catid, 10) }).then(function() {
+              layer.msg('移动分类成功', { icon: 1 });
+              layer.close(index);
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '移动分类失败', { icon: 2 }); });
+          }
+        });
+      }
+
+      /* ---------- 批量：增加/删除属性 ---------- */
+      function openFlagDialog(ids, title, api, okMsg) {
+        layer.open({
+          type: 1, title: title, area: ['400px', '280px'],
+          content: $('#flagTplForm').html(),
+          success: function() { form.render(null, 'flagTplForm'); },
+          btn: ['确定', '取消'],
+          yes: function(index) {
+            const flags = [];
+            $('form input[name="flags"]:checked').each(function() { flags.push($(this).val()); });
+            if (!flags.length) { layer.msg('请选择要' + (title.indexOf('增加') === 0 ? '增加' : '删除') + '的属性', { icon: 0 }); return; }
+            const tasks = flags.map(function(flag) { return request.post(api, { ids: ids, flag: flag }).catch(function() {}); });
+            Promise.all(tasks).then(function() {
+              layer.msg(okMsg, { icon: 1 });
+              layer.close(index);
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '操作失败', { icon: 2 }); });
+          }
+        });
+      }
+
+      /* ---------- 批量：设置访问权限 ---------- */
+      function openAccessDialog(ids) {
+        layer.open({
+          type: 1, title: '设置访问权限', area: ['520px', '420px'],
+          content: $('#accessTpl').html(),
+          btn: ['确定', '取消'],
+          success: function(layero) {
+            const sel = layero.find('#baGroupSelect');
+            sel.html(groupList.map(function(g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join(''));
+            form.render(null, 'batchAccessForm');
+            $('.cl-ba-group, .cl-ba-user, .cl-ba-preview').hide();
+          },
+          yes: function(index) {
+            const type = $('form[lay-filter="batchAccessForm"] select[name="access_type"]').val() || 'free';
+            if (type === 'group') {
+              const gids = [];
+              $('#baGroupSelect option:selected').each(function() { gids.push(parseInt($(this).val(), 10)); });
+              if (!gids.length) { layer.msg('请选择至少一个会员组', { icon: 0 }); return; }
+            }
+            if (type === 'user') {
+              const u = String($('form[lay-filter="batchAccessForm"] input[name="user_ids"]').val() || '');
+              if (!u.trim()) { layer.msg('请输入用户ID', { icon: 0 }); return; }
+            }
+            const gids = [];
+            $('#baGroupSelect option:selected').each(function() { gids.push(parseInt($(this).val(), 10)); });
+            const uids = String($('form[lay-filter="batchAccessForm"] input[name="user_ids"]').val() || '').split(',').map(function(x) { return parseInt(x.trim(), 10); }).filter(function(n) { return !isNaN(n); });
+            const allowPreview = $('form[lay-filter="batchAccessForm"] input[name="allow_preview"]').is(':checked');
+            request.post('/content-access/batch-set', {
+              content_type: 'content',
+              target_ids: ids,
+              target_type: 'content',
+              access_type: type,
+              access_value: type === 'group' ? gids : (type === 'user' ? uids : []),
+              allow_guest_preview: allowPreview,
+              preview_length: 200
+            }).then(function() {
+              layer.msg('权限设置成功', { icon: 1 });
+              layer.close(index);
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '权限设置失败', { icon: 2 }); });
+          }
+        });
+      }
+      form.on('select(batchAccessType)', function(data) {
+        const t = data.value;
+        $('.cl-ba-group').toggle(t === 'group');
+        $('.cl-ba-user').toggle(t === 'user');
+        $('.cl-ba-preview').toggle(t !== 'free');
+      });
+
+      /* 行操作 */
       table.on('tool(contentTable)', function(obj) {
         const data = obj.data;
         if (obj.event === 'edit') {
-          openForm('编辑内容', data);
+          openForm(false, data);
         } else if (obj.event === 'del') {
-          layer.confirm('确定要删除这条数据吗？', { icon: 3, title: '提示' }, function(index) {
-            request.post('/content/delete/' + data.id).then(function(res) {
-              if ((res.code === 200 || res.code === 0)) {
-                layer.msg('删除成功', { icon: 1 });
-                tableIns.reload();
-              } else {
-                layer.msg(res.message || '删除失败', { icon: 2 });
-              }
-            }).catch(function(err) {
-              layer.msg(err.message || '删除失败', { icon: 2 });
-            });
+          layer.confirm('确定要删除吗？', { icon: 3, title: '提示' }, function(index) {
+            request.post('/content/delete/' + data.id).then(function() {
+              layer.msg('删除成功', { icon: 1 });
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '删除失败', { icon: 2 }); });
             layer.close(index);
           });
+        } else if (obj.event === 'preview') {
+          const url = window.location.origin + '/app/module/content/content-detail/' + (data.slug || data.id);
+          window.open(url, '_blank');
+        } else if (obj.event === 'copyLink') {
+          const url = window.location.origin + '/app/module/content/content-detail/' + (data.slug || data.id);
+          copyText(url);
+        } else if (obj.event === 'share') {
+          request.get('/share-url/content/' + data.id).then(function(res) {
+            const url = (res.data && res.data.url) || '';
+            if (!url) { layer.msg('未获取到分享链接，请稍后重试', { icon: 2 }); return; }
+            layer.open({
+              type: 1,
+              title: '分享',
+              area: ['460px', '220px'],
+              content: '<div style="padding:20px;"><div style="margin-bottom:8px;font-weight:600;">' + esc(data.title || '未命名内容') + '</div>'
+                + '<div style="padding:10px;background:#f5f7fa;border-radius:4px;word-break:break-all;">' + esc(url) + '</div>'
+                + '<div style="margin-top:12px;"><button type="button" class="layui-btn layui-btn-sm" id="shareCopyBtn" data-url="' + esc(url) + '">复制链接</button></div></div>'
+            });
+          }).catch(function(err) { layer.msg(err.message || '生成分享链接失败，请重试', { icon: 2 }); });
         }
       });
 
-      let formIndex = null;
-      function openForm(title, data) {
+      $(document).on('click', '#shareCopyBtn', function() { copyText($(this).attr('data-url')); });
+
+      function copyText(url) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(function() { layer.msg('链接已复制到剪贴板', { icon: 1 }); }).catch(function() { fallbackCopy(url); });
+        } else { fallbackCopy(url); }
+      }
+      function fallbackCopy(url) {
+        const ta = document.createElement('textarea');
+        ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); layer.msg('链接已复制到剪贴板', { icon: 1 }); } catch (e) { layer.msg('复制失败，请手动复制', { icon: 2 }); }
+        document.body.removeChild(ta);
+      }
+
+      /* ---------- 访问类型联动（表单内） ---------- */
+      function toggleAccessFields(type) {
+        $('.cl-access-group').toggle(type === 'group');
+        $('.cl-access-user').toggle(type === 'user');
+        $('.cl-access-extra').toggle(type !== 'free');
+      }
+      form.on('select(accessType)', function(data) { toggleAccessFields(data.value); });
+      form.on('switch(allowPreview)', function(data) {
+        $('.cl-preview-len').toggle(data.elem.checked);
+      });
+      form.on('checkbox(flagCheck)', function() {
+        const has7 = $('input[name="flag"][value="7"]').is(':checked');
+        $('.cl-flag7-row').toggle(has7);
+      });
+
+      /* ---------- 新增/编辑表单 ---------- */
+      function openForm(isAdd, row) {
         formIndex = layer.open({
           type: 1,
-          title: title,
+          title: isAdd ? '新增内容' : '编辑内容',
           content: $('#formTpl').html(),
-          area: ['700px', '500px'],
-          success: function(layero, index) {
-            form.render(null, 'contentForm');
-            if (data) {
+          area: ['980px', '760px'],
+          success: function(layero) {
+            const catSel = layero.find('select[name="catid"]');
+            catSel.empty().append('<option value="">请选择分类</option>');
+            categoryList.forEach(function(c) { catSel.append('<option value="' + c.id + '">' + esc(c.name) + '</option>'); });
+            const grpSel = layero.find('#cfGroupSelect');
+            grpSel.html(groupList.map(function(g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join(''));
+
+            if (isAdd) {
               form.val('contentForm', {
-                id: data.id,
-                title: data.title,
-                catid: data.catid,
-                status: data.status === 1 ? true : false,
-                description: data.description || '',
-                content: data.content
+                status: '1', listorder: 1, access_type: 'free', allow_guest_preview: true, preview_length: 200,
+                color: '#000000'
               });
+              toggleAccessFields('free');
+              $('.cl-preview-len').toggle(true);
+              form.render(null, 'contentForm');
+              return;
             }
+
+            /* 编辑：先填主表字段，再取访问权限配置 */
+            const flags = row.flag ? String(row.flag).split(',') : [];
+            form.val('contentForm', {
+              id: row.id,
+              catid: row.catid,
+              title: row.title || '',
+              seo_title: row.seo_title || '',
+              color: row.color || '#000000',
+              keywords: row.keywords || '',
+              copyfrom: row.copyfrom || '',
+              description: row.description || '',
+              status: String(row.status == null ? 1 : row.status),
+              listorder: row.listorder == null ? 1 : row.listorder,
+              content: row.content || '',
+              url: row.url || '',
+              access_type: 'free',
+              access_user_ids: '',
+              allow_guest_preview: true,
+              preview_length: 200
+            });
+            $('input[name="flag"]').prop('checked', false);
+            flags.forEach(function(f) { $('input[name="flag"][value="' + f + '"]').prop('checked', true); });
+            $('.cl-flag7-row').toggle(flags.indexOf('7') !== -1);
+            /* 缩略图 */
+            $('input[name="thumb"]').val(row.thumb || '');
+            renderFormThumb(row.thumb || '');
+            /* 标题颜色：空值回退黑色（color input 不支持空） */
+
+            toggleAccessFields('free');
+            $('.cl-preview-len').toggle(true);
+            form.render(null, 'contentForm');
+
+            request.get('/content-access/get/content/' + row.id + '/content').then(function(res) {
+              const d = res.data || {};
+              if (d.access_type) {
+                const type = d.access_type || 'free';
+                form.val('contentForm', { access_type: type });
+                let ids = [];
+                if (type === 'group') {
+                  const v = d.access_value;
+                  ids = Array.isArray(v) ? v : (typeof v === 'string' ? v.split(',').map(Number).filter(function(n) { return !isNaN(n) && n; }) : []);
+                } else if (type === 'user') {
+                  const v = d.access_value;
+                  form.val('contentForm', { access_user_ids: Array.isArray(v) ? v.join(',') : (v || '') });
+                }
+                form.val('contentForm', { allow_guest_preview: !!(d.allow_guest_preview == null ? true : Number(d.allow_guest_preview)), preview_length: Number(d.preview_length) || 200 });
+                form.render(null, 'contentForm');
+                toggleAccessFields(type);
+                /* 会员组多选：lay-ignore 原生 select，直接设选中 */
+                if (type === 'group') {
+                  grpSel.find('option').each(function() { if (ids.indexOf(parseInt($(this).val(), 10)) !== -1) $(this).prop('selected', true); });
+                }
+              }
+            }).catch(function() { /* 无权限配置时用默认值 */ });
           }
         });
       }
 
-      form.on('submit(formSubmit)', function(data) {
-        const field = data.field;
-        field.catid = parseInt(field.catid, 10) || 0;
-        field.status = field.status === 'on' ? 1 : 0;
+      function renderFormThumb(url) {
+        if (url) { $('#cfThumbImg').attr('src', url).show(); }
+        else { $('#cfThumbImg').hide(); }
+      }
 
-        const req = field.id
-          ? request.post('/content/edit/' + field.id, field)
-          : request.post('/content/add', field);
-        req.then(function(res) {
-          if ((res.code === 200 || res.code === 0)) {
-            layer.msg('保存成功', { icon: 1 });
-            layer.close(formIndex);
-            tableIns.reload();
+      /* 缩略图上传 */
+      $(document).on('click', '#cfThumbPick', function() { $('#cfThumbFile').val('').trigger('click'); });
+      $(document).on('change', '#cfThumbFile', function() {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        if (!/^image\//.test(file.type)) { layer.msg('只能上传图片文件！', { icon: 0 }); return; }
+        if (file.size / 1024 / 1024 >= 10) { layer.msg('图片大小不能超过 10MB！', { icon: 0 }); return; }
+        const fd = new FormData();
+        fd.append('file', file);
+        const headers = {};
+        if (RskyCMSAdmin.store.token) headers['Authorization'] = 'Bearer ' + RskyCMSAdmin.store.token;
+        fetch(RskyCMSAdmin.config.apiBaseURL + '/upload/image', { method: 'POST', headers: headers, body: fd, credentials: 'include' })
+          .then(function(r) { return r.json().catch(function() { return {}; }); })
+          .then(function(res) {
+            if (res && (res.code === 200 || res.code === 0)) {
+              const url = (res.data && res.data.url) || '';
+              $('input[name="thumb"]').val(url);
+              renderFormThumb(url);
+              layer.msg('缩略图上传成功', { icon: 1 });
+            } else {
+              layer.msg((res && res.message) || '上传失败', { icon: 2 });
+            }
+          }).catch(function() { layer.msg('上传失败，请重试', { icon: 2 }); });
+        this.value = '';
+      });
+      $(document).on('click', '#cfThumbRemove', function() {
+        $('input[name="thumb"]').val('');
+        renderFormThumb('');
+      });
+
+      /* 表单提交 */
+      form.on('submit(formSubmit)', function(data) {
+        const f = Object.assign({}, data.field);
+        const flags = [];
+        $('input[name="flag"]:checked').each(function() { flags.push($(this).val()); });
+        const accessType = f.access_type || 'free';
+
+        /* 会员组多选（lay-ignore 原生 select） */
+        let groupIds = [];
+        $('#cfGroupSelect option:selected').each(function() { groupIds.push(parseInt($(this).val(), 10)); });
+        const userIds = accessType === 'user'
+          ? String(f.access_user_ids || '').split(',').map(function(x) { return parseInt(x.trim(), 10); }).filter(function(n) { return !isNaN(n); })
+          : [];
+
+        const payload = {
+          id: f.id || undefined,
+          catid: parseInt(f.catid, 10) || 0,
+          title: f.title,
+          seo_title: f.seo_title || '',
+          color: (f.color && f.color.toLowerCase() !== '#000000') ? f.color : '',
+          keywords: f.keywords || '',
+          copyfrom: f.copyfrom || '',
+          description: f.description || '',
+          status: parseInt(f.status, 10) || 0,
+          listorder: parseInt(f.listorder, 10) || 0,
+          thumb: f.thumb || '',
+          content: f.content || '',
+          url: f.url || '',
+          flag: flags.join(','),
+          access_type: accessType,
+          access_group_ids: groupIds,
+          access_user_ids: f.access_user_ids || '',
+          allow_guest_preview: !!f.allow_guest_preview,
+          preview_length: parseInt(f.preview_length, 10) || 0
+        };
+        if (!payload.id) delete payload.id;
+        if (!payload.title) { layer.msg('请输入标题', { icon: 0 }); return false; }
+        if (!payload.content) { layer.msg('请输入内容', { icon: 0 }); return false; }
+        if (!payload.catid) { layer.msg('请选择分类', { icon: 0 }); return false; }
+
+        const url = payload.id ? '/content/edit/' + payload.id : '/content/add';
+        request.post(url, payload).then(function(res) {
+          if (res && (res.code === 200 || res.code === 0)) {
+            const savedId = payload.id || (res.data && res.data.id);
+            /* 无论 access_type 是什么都要保存/更新权限配置（与 /admin/ 一致） */
+            if (savedId) {
+              return request.post('/content-access/save', {
+                content_type: 'content',
+                target_id: savedId,
+                target_type: 'content',
+                access_type: accessType,
+                access_value: accessType === 'group' ? groupIds : (accessType === 'user' ? userIds : []),
+                allow_guest_preview: accessType !== 'free' ? !!f.allow_guest_preview : false,
+                preview_length: accessType !== 'free' ? (parseInt(f.preview_length, 10) || 0) : 0
+              }).catch(function() {});
+            }
           } else {
-            layer.msg(res.message || '保存失败', { icon: 2 });
+            return Promise.reject(new Error((res && res.message) || '保存失败'));
           }
+        }).then(function() {
+          layer.msg('操作成功', { icon: 1 });
+          layer.close(formIndex);
+          tableIns.reload();
         }).catch(function(err) {
           layer.msg(err.message || '保存失败', { icon: 2 });
         });
         return false;
       });
 
-      /* 页面初始化：加载分类数据（搜索下拉 + 表单下拉 + 分类列显示） */
-      loadCategories();
+      loadCategories().then(loadGroups).then(renderTable);
     });
   </script>
 </body>

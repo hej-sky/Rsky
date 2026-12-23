@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>微信分组管理 - RskyCMS</title>
+  <title>分组管理 - RskyCMS</title>
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
@@ -21,6 +21,10 @@
 
     <!-- 分组数据表格 -->
     <div class="layui-card">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">分组管理</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">管理微信粉丝分组</span>
+      </div>
       <div class="layui-card-body">
         <table id="groupTable" lay-filter="groupTable"></table>
       </div>
@@ -112,8 +116,9 @@
           { type: 'checkbox', fixed: 'left' },
           { field: 'id', title: 'ID', width: 80, sort: true },
           { field: 'name', title: '分组名称', minWidth: 200 },
-          { field: 'count', title: '用户数量', width: 120, align: 'center' },
-          { title: '操作', width: 150, fixed: 'right', toolbar: '#operateTpl' }
+          { field: 'count', title: '粉丝数量', width: 120, align: 'center' },
+          { field: 'create_time', title: '创建时间', width: 180 },
+          { title: '操作', width: 160, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
         ]]
       });
 

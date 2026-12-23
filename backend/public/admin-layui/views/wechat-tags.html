@@ -30,15 +30,15 @@
     <div class="layui-btn-container">
       <button class="layui-btn layui-btn-sm layui-btn-normal" lay-event="sync"><i class="layui-icon layui-icon-refresh"></i> 同步标签</button>
       <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 创建标签</button>
-      <button class="layui-btn layui-btn-sm layui-btn-warm" lay-event="scan"><i class="layui-icon layui-icon-friends"></i> 扫码打标</button>
     </div>
   </script>
 
   <!-- 操作列模板 -->
   <script type="text/html" id="tagOperateTpl">
-    <button class="layui-btn layui-btn-xs" lay-event="edit"><i class="layui-icon layui-icon-edit"></i> 编辑</button>
-    <button class="layui-btn layui-btn-xs layui-btn-warm" lay-event="users"><i class="layui-icon layui-icon-friends"></i> 粉丝</button>
-    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+    <button class="layui-btn layui-btn-xs" lay-event="edit">编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
+    <button class="layui-btn layui-btn-xs layui-btn-warm" lay-event="users">查看粉丝</button>
+    <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="scan">扫码打标</button>
   </script>
 
   <script src="/static/libs/layui/js/layui.js"></script>
@@ -79,7 +79,7 @@
           { field: 'count', title: '粉丝数量', width: 120, align: 'center' },
           { field: 'created_at', title: '创建时间', width: 165 },
           { field: 'updated_at', title: '更新时间', width: 165 },
-          { title: '操作', width: 190, align: 'center', fixed: 'right', toolbar: '#tagOperateTpl' }
+          { title: '操作', width: 260, align: 'center', fixed: 'right', toolbar: '#tagOperateTpl' }
         ]]
       });
 
@@ -101,8 +101,6 @@
           });
         } else if (obj.event === 'add') {
           openTagForm(null);
-        } else if (obj.event === 'scan') {
-          openScanDialog(null);
         }
       });
 
@@ -113,6 +111,8 @@
           openTagForm(data);
         } else if (obj.event === 'users') {
           openUsersDialog(data);
+        } else if (obj.event === 'scan') {
+          openScanDialog(data);
         } else if (obj.event === 'del') {
           layer.confirm('确定要删除标签 "' + data.name + '" 吗？', { icon: 3, title: '确认删除' }, function(index) {
             request.post('/wechat/tag/delete', { id: data.id }).then(function(res) {

@@ -61,6 +61,10 @@
 
     <!-- 素材数据表格 -->
     <div class="layui-card" style="margin-top: 15px;">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">素材管理</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">管理微信公众号素材</span>
+      </div>
       <div class="layui-card-body">
         <table id="materialTable" lay-filter="materialTable"></table>
       </div>
@@ -75,8 +79,8 @@
       <span class="layui-badge layui-bg-orange">语音</span>
     {{# } else if(d.type === 'video'){ }}
       <span class="layui-badge layui-bg-cyan">视频</span>
-    {{# } else if(d.type === 'thumb'){ }}
-      <span class="layui-badge layui-bg-green">缩略图</span>
+    {{# } else if(d.type === 'news'){ }}
+      <span class="layui-badge layui-bg-green">图文</span>
     {{# } else { }}
       <span class="layui-badge">{{ d.type || '未知' }}</span>
     {{# } }}
@@ -187,15 +191,14 @@
           };
         },
         cols: [[
-          { type: 'checkbox', fixed: 'left' },
-          { field: 'id', title: 'ID', width: 80, sort: true },
-          { field: 'url', title: '预览', width: 90, templet: '#previewTpl', align: 'center' },
-          { field: 'name', title: '素材名称', minWidth: 180 },
-          { field: 'type', title: '类型', width: 90, templet: '#typeTpl' },
-          { field: 'url', title: 'URL', minWidth: 200 },
-          { field: 'media_id', title: 'MediaID', width: 180 },
-          { field: 'update_time', title: '更新时间', width: 170 },
-          { title: '操作', width: 100, fixed: 'right', toolbar: '#operateTpl' }
+          { field: 'id', title: 'ID', width: 80, align: 'center' },
+          { field: 'title', title: '素材名称', minWidth: 150 },
+          { field: 'type', title: '素材类型', width: 120, align: 'center', templet: '#typeTpl' },
+          { field: 'url', title: '素材地址', minWidth: 300 },
+          { field: 'media_id', title: '媒体ID', minWidth: 200 },
+          { field: 'update_time', title: '更新时间', minWidth: 180 },
+          { title: '预览', width: 100, align: 'center', templet: '#previewTpl' },
+          { title: '操作', width: 120, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
         ]]
       });
 
@@ -342,6 +345,16 @@
        * 支持操作：删除素材
        */
       table.on('tool(materialTable)', function(obj) {
+        if (obj.event === 'preview') {
+          const src = obj.data.url || obj.data.thumb_url || '';
+          layer.open({
+            type: 1,
+            title: '图片预览',
+            area: ['500px', '520px'],
+            content: '<div style="padding: 20px; text-align: center;"><img src="' + src + '" alt="预览图片" referrerpolicy="no-referrer" style="max-width: 100%; max-height: 400px; object-fit: contain;"></div>'
+          });
+          return;
+        }
         const data = obj.data;
         if (obj.event === 'del') {
           /* 删除素材，需二次确认 */

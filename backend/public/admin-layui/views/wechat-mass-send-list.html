@@ -1,81 +1,113 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>群发记录 - RskyCMS</title>
+  <title>群发消息 - RskyCMS</title>
   <link rel="stylesheet" href="/static/libs/layui/css/layui.css">
   <link rel="stylesheet" href="../css/admin.css">
   <script>try{if(localStorage.getItem("admin_dark")==="1")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
 </head>
 <body>
   <!--
-    页面说明：微信群发记录页面
-    功能描述：查看微信公众号的群发消息历史记录，包括群发类型、内容、发送时间、
-             发送状态、筛选人数和送达人数等信息。支持查看详情和删除记录操作。
-    所属模块：微信管理 - 群发记录
-    业务场景：管理员通过此页面查看所有群发消息的发送情况和效果统计，
-             了解每条群发消息的送达率，评估群发效果。
-    注意：本页面只提供查看和删除功能，新增群发消息请前往"群发消息"页面。
-    群发状态说明：
-      - pending：待发送
-      - sending：发送中
-      - success：发送成功
-      - failed：发送失败
+    群发消息列表页（对齐 /admin/ 的 MassSendList.vue）
+    功能：
+      - 列表：ID / 消息标题 / 消息类型 / 发送状态（0 待发送 1 发送中 2 已发送 3 发送失败）/ 发送时间 / 创建时间
+      - 新建/编辑群发：标题、消息类型（文本/图片/图文）、消息内容、发送方式（立即发送/定时发送）、发送时间
+      - 删除
+    API接口：
+      - GET  /masssend/list（page、limit）
+      - POST /masssend/add | /edit/:id | /delete/:id
   -->
   <div class="page-container">
-
-    <!-- 群发记录数据表格 -->
     <div class="layui-card">
+      <div class="layui-card-header">
+        <span style="font-size: 16px; font-weight: 600;">群发消息</span>
+        <span style="margin-left: 10px; font-size: 13px; color: #909399;">管理微信公众号群发消息推送</span>
+      </div>
       <div class="layui-card-body">
         <table id="massSendTable" lay-filter="massSendTable"></table>
       </div>
     </div>
   </div>
 
-  <!-- 消息类型列模板：不同类型显示不同颜色标签 -->
-  <script type="text/html" id="msgTypeTpl">
-    {{# if(d.msg_type === 'text'){ }}
-      <span class="layui-badge layui-bg-blue">文本</span>
-    {{# } else if(d.msg_type === 'image'){ }}
-      <span class="layui-badge layui-bg-green">图片</span>
-    {{# } else if(d.msg_type === 'voice'){ }}
-      <span class="layui-badge layui-bg-orange">语音</span>
-    {{# } else if(d.msg_type === 'video'){ }}
-      <span class="layui-badge layui-bg-cyan">视频</span>
-    {{# } else { }}
-      <span class="layui-badge">{{ d.msg_type || '未知' }}</span>
-    {{# } }}
+  <!-- 工具栏 -->
+  <script type="text/html" id="toolbarTpl">
+    <div class="layui-btn-container">
+      <button class="layui-btn layui-btn-sm" lay-event="add"><i class="layui-icon layui-icon-add-1"></i> 新建群发</button>
+    </div>
   </script>
 
-  <!-- 发送状态列模板：不同状态显示不同颜色徽章 -->
+  <!-- 消息类型 -->
+  <script type="text/html" id="msgTypeTpl">
+    {{ d.msg_type_text || d.msg_type || '-' }}
+  </script>
+
+  <!-- 发送状态（与 /admin/ 的 statusMap 一致：0待发送 1发送中 2已发送 3发送失败） -->
   <script type="text/html" id="statusTpl">
-    {{# if(d.status === 'pending'){ }}
-      <span class="layui-badge layui-bg-orange">待发送</span>
-    {{# } else if(d.status === 'sending'){ }}
-      <span class="layui-badge layui-bg-blue">发送中</span>
-    {{# } else if(d.status === 'success'){ }}
-      <span class="layui-badge layui-bg-green">发送成功</span>
-    {{# } else if(d.status === 'failed'){ }}
+    {{# if(Number(d.status) === 0){ }}
+      <span class="layui-badge layui-bg-gray">待发送</span>
+    {{# } else if(Number(d.status) === 1){ }}
+      <span class="layui-badge layui-bg-orange">发送中</span>
+    {{# } else if(Number(d.status) === 2){ }}
+      <span class="layui-badge layui-bg-green">已发送</span>
+    {{# } else if(Number(d.status) === 3){ }}
       <span class="layui-badge">发送失败</span>
     {{# } else { }}
-      <span class="layui-badge">{{ d.status || '未知' }}</span>
+      <span class="layui-badge layui-bg-gray">未知</span>
     {{# } }}
   </script>
 
-  <!-- 群发内容列模板：超长文本截断显示 -->
-  <script type="text/html" id="contentTpl">
-    {{# if(d.content && d.content.length > 30){ }}
-      <span title="{{ d.content }}">{{ d.content.substring(0, 30) }}...</span>
-    {{# } else { }}
-      <span>{{ d.content || '' }}</span>
-    {{# } }}
-  </script>
-
-  <!-- 操作列模板：查看详情、删除按钮 -->
+  <!-- 操作列 -->
   <script type="text/html" id="operateTpl">
-    <button class="layui-btn layui-btn-xs layui-btn-normal" lay-event="view"><i class="layui-icon layui-icon-about"></i> 详情</button>
-    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del"><i class="layui-icon layui-icon-delete"></i> 删除</button>
+    <button class="layui-btn layui-btn-xs" lay-event="edit">编辑</button>
+    <button class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</button>
+  </script>
+
+  <!-- 新建/编辑群发表单 -->
+  <script type="text/html" id="formTpl">
+    <form class="layui-form" lay-filter="msForm" style="padding: 20px;">
+      <input type="hidden" name="id">
+      <div class="layui-form-item">
+        <label class="layui-form-label">标题</label>
+        <div class="layui-input-block">
+          <input type="text" name="title" lay-verify="required" lay-reqtext="请输入消息标题" placeholder="请输入消息标题" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">消息类型</label>
+        <div class="layui-input-block">
+          <input type="radio" name="msg_type" value="text" title="文本" checked>
+          <input type="radio" name="msg_type" value="image" title="图片">
+          <input type="radio" name="msg_type" value="news" title="图文">
+        </div>
+      </div>
+      <div class="layui-form-item layui-form-text">
+        <label class="layui-form-label">消息内容</label>
+        <div class="layui-input-block">
+          <textarea name="content" lay-verify="required" lay-reqtext="请输入消息内容" placeholder="请输入消息内容" class="layui-textarea" style="min-height: 120px;"></textarea>
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <label class="layui-form-label">发送方式</label>
+        <div class="layui-input-block">
+          <input type="radio" name="send_type" value="0" title="立即发送" lay-filter="sendType" checked>
+          <input type="radio" name="send_type" value="1" title="定时发送" lay-filter="sendType">
+        </div>
+      </div>
+      <div class="layui-form-item ms-send-time" style="display: none;">
+        <label class="layui-form-label">发送时间</label>
+        <div class="layui-input-block">
+          <input type="text" name="send_time" id="msSendTime" readonly placeholder="选择发送时间" autocomplete="off" class="layui-input">
+        </div>
+      </div>
+      <div class="layui-form-item">
+        <div class="layui-input-block">
+          <button class="layui-btn" lay-submit lay-filter="formSubmit">确定</button>
+          <button type="button" class="layui-btn layui-btn-primary" onclick="layui.layer.closeAll()">取消</button>
+        </div>
+      </div>
+    </form>
   </script>
 
   <script src="/static/libs/layui/js/layui.js"></script>
@@ -83,30 +115,25 @@
   <script src="../js/store.js"></script>
   <script src="../js/request.js"></script>
   <script>
-    layui.use(['table', 'form', 'layer'], function() {
+    layui.use(['table', 'form', 'layer', 'laydate'], function() {
       const table = layui.table;
       const form = layui.form;
       const layer = layui.layer;
+      const laydate = layui.laydate;
       const $ = layui.$;
       const { request } = RskyCMSAdmin;
 
-      /**
-       * 渲染群发记录数据表格
-       * API接口：GET /masssend/list
-       * 请求参数：page（页码）、pageSize（每页条数）
-       * 返回数据结构：{ code, data: { total, list } }
-       */
+      let formIndex = null;
+
       const tableIns = table.render({
         elem: '#massSendTable',
         url: RskyCMSAdmin.config.apiBaseURL + '/masssend/list',
-        headers: {
-          'Authorization': 'Bearer ' + RskyCMSAdmin.store.token
-        },
-        defaultToolbar: ['filter', 'exports', 'print'],
+        headers: { 'Authorization': 'Bearer ' + RskyCMSAdmin.store.token },
+        toolbar: '#toolbarTpl',
+        defaultToolbar: ['filter', 'print'],
         page: true,
         limit: 10,
-        limits: [10, 20, 50, 100],
-        /* 解析后端返回数据，适配 layui table 格式 */
+        limits: [10, 20, 50],
         parseData: function(res) {
           return {
             code: (res.code === 200 || res.code === 0) ? 0 : -1,
@@ -116,105 +143,88 @@
           };
         },
         cols: [[
-          { type: 'checkbox', fixed: 'left' },
-          { field: 'id', title: 'ID', width: 80, sort: true },
-          { field: 'msg_type', title: '消息类型', width: 100, templet: '#msgTypeTpl' },
-          { field: 'content', title: '群发内容', minWidth: 250, templet: '#contentTpl' },
-          { field: 'send_time', title: '发送时间', width: 170 },
-          { field: 'status', title: '发送状态', width: 100, templet: '#statusTpl' },
-          { field: 'filter_count', title: '筛选人数', width: 100, align: 'center' },
-          { field: 'sent_count', title: '送达人数', width: 100, align: 'center' },
-          { title: '操作', width: 150, fixed: 'right', toolbar: '#operateTpl' }
+          { field: 'id', title: 'ID', width: 80, align: 'center' },
+          { field: 'title', title: '消息标题', minWidth: 200 },
+          { title: '消息类型', width: 120, align: 'center', templet: '#msgTypeTpl' },
+          { title: '发送状态', width: 120, align: 'center', templet: '#statusTpl' },
+          { field: 'send_time', title: '发送时间', width: 180 },
+          { field: 'create_time', title: '创建时间', width: 180 },
+          { title: '操作', width: 160, align: 'center', fixed: 'right', toolbar: '#operateTpl' }
         ]]
       });
 
-      /**
-       * 表格行操作事件监听
-       * 支持操作：查看详情、删除
-       */
+      table.on('toolbar(massSendTable)', function(obj) {
+        if (obj.event === 'add') openForm('新建群发');
+      });
+
       table.on('tool(massSendTable)', function(obj) {
         const data = obj.data;
-        if (obj.event === 'view') {
-          /**
-           * 查看群发记录详情
-           * 直接使用表格行数据展示，无需额外请求接口
-           */
-          let html = '<div style="padding: 20px;">';
-          html += '<div class="detail-row"><span class="detail-label">ID</span><span class="detail-value">' + (data.id || '') + '</span></div>';
-          html += '<div class="detail-row"><span class="detail-label">消息类型</span><span class="detail-value">' + getMsgTypeText(data.msg_type) + '</span></div>';
-          html += '<div class="detail-row"><span class="detail-label">发送状态</span><span class="detail-value">' + getStatusText(data.status) + '</span></div>';
-          html += '<div class="detail-row"><span class="detail-label">发送时间</span><span class="detail-value">' + (data.send_time || '未发送') + '</span></div>';
-          html += '<div class="detail-row"><span class="detail-label">筛选人数</span><span class="detail-value">' + (data.filter_count || 0) + '</span></div>';
-          html += '<div class="detail-row"><span class="detail-label">送达人数</span><span class="detail-value">' + (data.sent_count || 0) + '</span></div>';
-
-          /* 送达率计算 */
-          if (data.filter_count > 0) {
-            const rate = ((data.sent_count || 0) / data.filter_count * 100).toFixed(2);
-            html += '<div class="detail-row"><span class="detail-label">送达率</span><span class="detail-value">' + rate + '%</span></div>';
-          }
-
-          /* 群发内容展示 */
-          html += '<div style="margin-top: 15px; padding: 15px; background: #f5f7fa; border-radius: 4px;">';
-          html += '<div style="color: #909399; margin-bottom: 8px;">群发内容：</div>';
-          html += '<div style="color: #303133; line-height: 1.8; word-break: break-all;">' + (data.content || '无内容') + '</div>';
-          html += '</div>';
-
-          html += '</div>';
-
-          layer.open({
-            type: 1,
-            title: '群发记录详情',
-            content: html,
-            area: ['600px', '480px']
-          });
+        if (obj.event === 'edit') {
+          openForm('编辑群发', data);
         } else if (obj.event === 'del') {
-          /* 删除群发记录，需二次确认 */
-          layer.confirm('确定要删除该群发记录吗？此操作不可恢复！', { icon: 3, title: '提示' }, function(index) {
-            /**
-             * 删除群发记录
-             * API接口：POST /masssend/delete/:id
-             * 路径参数：id（群发记录ID）
-             */
-            request.post('/masssend/delete/' + data.id).then(function(res) {
+          layer.confirm('确定要删除吗？', { icon: 3, title: '提示' }, function(index) {
+            request.post('/masssend/delete/' + data.id).then(function() {
               layer.msg('删除成功', { icon: 1 });
-              obj.del();
-            }).catch(function(err) {
-              layer.msg(err.message || '删除失败', { icon: 2 });
-            });
+              tableIns.reload();
+            }).catch(function(err) { layer.msg(err.message || '删除失败', { icon: 2 }); });
             layer.close(index);
           });
         }
       });
 
-      /**
-       * 获取消息类型文本
-       * @param {string} type - 消息类型值
-       * @returns {string} 消息类型中文描述
-       */
-      function getMsgTypeText(type) {
-        const map = {
-          'text': '文本',
-          'image': '图片',
-          'voice': '语音',
-          'video': '视频'
-        };
-        return map[type] || '未知';
+      /* 发送方式切换：定时发送显示发送时间 */
+      form.on('radio(sendType)', function(data) {
+        $('.ms-send-time').toggle(data.value === '1');
+      });
+
+      function openForm(title, data) {
+        formIndex = layer.open({
+          type: 1,
+          title: title,
+          content: $('#formTpl').html(),
+          area: ['600px', '600px'],
+          success: function() {
+            let sendType = 0;
+            if (data) {
+              /* 已填了发送时间且晚于当前时间 → 视为定时发送，否则按立即发送回显 */
+              const st = data.send_time || '';
+              const isFuture = st ? (new Date(st.replace(/-/g, '/')) > new Date()) : false;
+              sendType = isFuture ? 1 : 0;
+              form.val('msForm', {
+                id: data.id,
+                title: data.title || '',
+                msg_type: data.msg_type || 'text',
+                content: data.content || '',
+                send_type: sendType,
+                send_time: st
+              });
+            } else {
+              form.val('msForm', { msg_type: 'text', send_type: 0 });
+            }
+            $('.ms-send-time').toggle(sendType === 1);
+            form.render(null, 'msForm');
+            laydate.render({ elem: '#msSendTime', type: 'datetime' });
+          }
+        });
       }
 
-      /**
-       * 获取发送状态文本
-       * @param {string} status - 状态值
-       * @returns {string} 状态中文描述
-       */
-      function getStatusText(status) {
-        const map = {
-          'pending': '待发送',
-          'sending': '发送中',
-          'success': '发送成功',
-          'failed': '发送失败'
+      form.on('submit(formSubmit)', function(data) {
+        const f = Object.assign({}, data.field);
+        const payload = {
+          title: f.title,
+          msg_type: f.msg_type || 'text',
+          content: f.content,
+          send_type: parseInt(f.send_type, 10) || 0,
+          send_time: f.send_type === '1' ? (f.send_time || '') : ''
         };
-        return map[status] || '未知';
-      }
+        const url = f.id ? '/masssend/edit/' + f.id : '/masssend/add';
+        request.post(url, payload).then(function() {
+          layer.msg('操作成功', { icon: 1 });
+          layer.close(formIndex);
+          tableIns.reload();
+        }).catch(function(err) { layer.msg(err.message || '保存失败', { icon: 2 }); });
+        return false;
+      });
     });
   </script>
 </body>
