@@ -77,10 +77,20 @@
                       controls-position="right"
                       style="width: 200px;"
                     />
+                    <!-- 数组/对象类型：渲染为 JSON 多行文本框（直接绑定对象会显示成 [object Object]） -->
+                    <el-input
+                      v-else-if="getFieldType(value) === 'json'"
+                      v-model="jsonTexts[key]"
+                      type="textarea"
+                      :autosize="{ minRows: 3, maxRows: 12 }"
+                      :placeholder="'请填写 JSON 格式，如 [] 或 {}'"
+                      style="font-family: Consolas, Monaco, 'Courier New', monospace;"
+                    />
                     <!-- 字符串类型：渲染为文本输入框 -->
                     <el-input
                       v-else
                       v-model="formData[key]"
+                      :disabled="key === 'code'"
                       :placeholder="'请输入' + getLabel(key)"
                     />
                   </el-form-item>
@@ -95,6 +105,8 @@
         setup() {
           /** 配置表单数据，键值对由后端API动态返回 */
           const formData = reactive({});
+          /** 对象/数组字段的 JSON 文本（供多行文本框编辑，提交前再解析回原类型） */
+          const jsonTexts = reactive({});
           /** 配置加载中状态 */
           const configLoading = ref(false);
           /** 保存按钮加载中状态 */
@@ -103,11 +115,14 @@
           /**
            * 判断字段值的类型，用于决定渲染哪种表单控件
            * @param {*} value - 字段值
-           * @returns {string} 'boolean' | 'number' | 'string'
+           * @returns {string} 'boolean' | 'number' | 'json' | 'string'
            */
           const getFieldType = (value) => {
+            if (value === null || value === undefined) return 'string';
             if (typeof value === 'boolean') return 'boolean';
             if (typeof value === 'number') return 'number';
+            /** 数组/对象（如 menus、config、dependencies）不能直接绑定到 el-input，改用 JSON 文本框 */
+            if (typeof value === 'object') return 'json';
             return 'string';
           };
 
@@ -120,6 +135,18 @@
           const getLabel = (key) => {
             /** 已知的字段名中文映射表 */
             const labelMap = {
+              code: '模块标识',
+              name: '模块名称',
+              description: '模块描述',
+              version: '版本号',
+              author: '作者',
+              icon: '图标',
+              is_system: '系统模块',
+              sort: '排序',
+              dependencies: '依赖模块',
+              menus: '后台菜单',
+              config: '模块配置',
+              route_aliases: '路由别名',
               content_per_page: '每页显示数量',
               auto_summary: '自动摘要',
               summary_length: '摘要长度',
@@ -160,7 +187,14 @@
               if (res.data) {
                 /** 清空旧数据，填入API返回的配置项 */
                 Object.keys(formData).forEach(k => delete formData[k]);
+                Object.keys(jsonTexts).forEach(k => delete jsonTexts[k]);
                 Object.assign(formData, res.data);
+                /** 对象/数组字段转成格式化 JSON 文本，供多行文本框编辑 */
+                Object.keys(formData).forEach(k => {
+                  if (getFieldType(formData[k]) === 'json') {
+                    jsonTexts[k] = JSON.stringify(formData[k], null, 2);
+                  }
+                });
               }
             } catch (e) {
               console.error('加载内容配置失败:', e);
@@ -175,6 +209,27 @@
            * 调用 POST /content/saveConfig 接口，将整个 formData 提交
            */
           const handleSubmit = async () => {
+            /** 先把 JSON 文本框的内容解析回对象/数组，格式不对就提示并中止保存 */
+            for (const key of Object.keys(jsonTexts)) {
+              const text = String(jsonTexts[key] ?? '').trim();
+              if (!text) {
+                /** 留空视为清空：数组字段给 []，对象字段给 {} */
+                formData[key] = Array.isArray(formData[key]) ? [] : {};
+                continue;
+              }
+              let parsed;
+              try {
+                parsed = JSON.parse(text);
+              } catch (err) {
+                ElMessage.error(`「${getLabel(key)}」不是合法的 JSON，请检查格式`);
+                return;
+              }
+              if (Array.isArray(formData[key]) !== Array.isArray(parsed)) {
+                ElMessage.error(`「${getLabel(key)}」应为${Array.isArray(formData[key]) ? ' JSON 数组（形如 [ ... ]）' : ' JSON 对象（形如 { ... }）'}`);
+                return;
+              }
+              formData[key] = parsed;
+            }
             submitting.value = true;
             try {
               await request.post('/content/saveConfig', { ...formData });
@@ -188,7 +243,7 @@
 
           /** 页面挂载时自动加载配置 */
           onMounted(() => { loadConfig(); });
-          return { formData, configLoading, submitting, getFieldType, getLabel, handleSubmit };
+          return { formData, jsonTexts, configLoading, submitting, getFieldType, getLabel, handleSubmit };
         }
       }).use(ElementPlus, { locale: RskyCMSAdmin.locale }).use(RskyCMSAdmin.layout.registerGlobalIcons).mount(contentContainer);
     }

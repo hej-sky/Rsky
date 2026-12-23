@@ -94,6 +94,8 @@ trait ModuleConfigTrait
      * 仅覆盖提交的字段，未提交的字段保持原值不变（增量更新）。
      *
      * 可更新的基础字段：name、description、author、icon
+     * 可更新的模块元信息：version、is_system、dependencies、menus、route_aliases
+     *   （其中 dependencies / menus / route_aliases 会校验类型，code 不可修改）
      * 可更新的排序字段：sort（强制转为整型）
      * 可更新的 config 子字段：frontend_domain、detail_path、list_path，
      *   以及通过 config 数组批量传入的自定义配置项
@@ -123,6 +125,28 @@ trait ModuleConfigTrait
         }
         // sort 需要强制转为整型，避免前端传入字符串导致类型不一致
         if (isset($data['sort'])) $moduleData['sort'] = (int)$data['sort'];
+        // 模块元信息：version / is_system / dependencies / menus / route_aliases
+        // 前端的数组/对象字段以 JSON 文本框编辑，这里先校验类型再写回，避免写坏 module.json
+        if (isset($data['version'])) {
+            if (!is_string($data['version'])) return $this->error('版本号(version)格式不正确');
+            $moduleData['version'] = $data['version'];
+        }
+        if (isset($data['is_system'])) {
+            // 兼容布尔与 '0'/'1' 字符串两种提交形式
+            $moduleData['is_system'] = filter_var($data['is_system'], FILTER_VALIDATE_BOOLEAN);
+        }
+        if (isset($data['dependencies'])) {
+            if (!is_array($data['dependencies'])) return $this->error('依赖模块(dependencies)必须是数组');
+            $moduleData['dependencies'] = array_values($data['dependencies']);
+        }
+        if (isset($data['menus'])) {
+            if (!is_array($data['menus'])) return $this->error('后台菜单(menus)必须是数组');
+            $moduleData['menus'] = array_values($data['menus']);
+        }
+        if (isset($data['route_aliases'])) {
+            if (!is_array($data['route_aliases'])) return $this->error('路由别名(route_aliases)必须是对象');
+            $moduleData['route_aliases'] = $data['route_aliases'];
+        }
         // 确保 config 节点存在，后续合并操作依赖此结构
         if (!isset($moduleData['config'])) $moduleData['config'] = [];
         // 合并 config 数组：前端可一次性提交多个自定义配置项
