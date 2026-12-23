@@ -229,12 +229,17 @@ RskyCMSAdmin.PATH_FILE_MAP = {
 
     const activeMenuPath = ref(currentMenuPath);
 
-    // 自动展开当前页面对应的父菜单
-    const initialExpandedMenus = computeExpandedMenus(menuList, currentMenuPath);
+    // 自动展开当前页面对应的分组（手风琴：仅当前页所在分组链）
+    const initialExpandedMenus = expandedForPath(menuList, currentMenuPath);
 
     const layoutApp = createApp({
       setup() {
         const menuTree = ref(menuList);
+        /* 菜单 id → 父 id 索引（手风琴展开用） */
+        const menuParentMap = {};
+        buildMenuParentIndex(menuList, 0, menuParentMap);
+        const getMenuAncestors = (menuId) => getMenuAncestorIds(menuParentMap, menuId);
+        const getMenuSubtree = (menuId) => getMenuSubtreeIds(menuTree.value, menuId);
         const isFrame = window.RSKY_FRAME === true;
         const username = ref(store.userInfo?.username || '管理员');
         const expandedMenus = ref(initialExpandedMenus);
@@ -312,14 +317,16 @@ RskyCMSAdmin.PATH_FILE_MAP = {
             isCollapse.value = false;
             try { localStorage.setItem('admin_sidebar_collapse', 'false'); } catch (e) {}
             hideGroupFlyout(true);
-            if (!expandedMenus.value.includes(menuId)) expandedMenus.value.push(menuId);
+            expandedMenus.value = Array.from(new Set(getMenuAncestors(menuId).concat([menuId])));
             return;
           }
-          const index = expandedMenus.value.indexOf(menuId);
-          if (index > -1) {
-            expandedMenus.value.splice(index, 1);
+          if (expandedMenus.value.includes(menuId)) {
+            /* 已展开 → 收起该分组及其全部子孙分组 */
+            const gone = new Set([menuId].concat(getMenuSubtree(menuId)));
+            expandedMenus.value = expandedMenus.value.filter((id) => !gone.has(id));
           } else {
-            expandedMenus.value.push(menuId);
+            /* 手风琴：同屏只展开一个子菜单——保留当前分组的祖先链，收起其余全部分组 */
+            expandedMenus.value = Array.from(new Set(getMenuAncestors(menuId).concat([menuId])));
           }
         };
 
@@ -558,10 +565,9 @@ RskyCMSAdmin.PATH_FILE_MAP = {
           /* 首页页签只显示一个“首页”，避免出现“首页/首页” */
           if (crumb.length === 1 && crumb[0] === '首页') crumb = [];
           breadcrumb.value = crumb;
-          /* 合并而非替换：切换页面时只补充目标页祖先菜单的展开，不折叠用户已展开的父菜单。
-           * 原实现直接替换，点击顶级菜单时 computeExpandedMenus 返回 [] 会把父菜单折叠（bug）。 */
-          const needExpand = computeExpandedMenus(menuTree.value, p);
-          expandedMenus.value = Array.from(new Set([...expandedMenus.value, ...needExpand]));
+          /* 手风琴：切换页面时展开态重置为「仅当前页所在分组」，与 /admin-layui/ 的
+           * syncMenuActive（先全部收起、再展开当前页父级）保持一致 */
+          expandedMenus.value = expandedForPath(menuTree.value, p);
         };
         if (window.RSKY_FRAME === true) window.setFrameContext = setFrameContext;
 
@@ -902,6 +908,73 @@ RskyCMSAdmin.PATH_FILE_MAP = {
     }
     findPath(menuList, []);
     return expanded;
+  }
+
+  /**
+   * 手风琴辅助（与 /admin-layui/ 左侧菜单 lay-shrink="all" 行为一致）：
+   * 同屏只展开一个子菜单——点击分组时保留其祖先链并收起其他全部分组。
+   */
+
+  /* 菜单 id → 父 id 索引 */
+  function buildMenuParentIndex(items, parentId, map) {
+    (items || []).forEach(function (item) {
+      map[item.id] = parentId;
+      buildMenuParentIndex(item.children || [], item.id, map);
+    });
+  }
+
+  /* 菜单 id 的祖先链（不含自身） */
+  function getMenuAncestorIds(parentMap, menuId) {
+    var chain = [];
+    var pid = parentMap[menuId];
+    while (pid) {
+      chain.push(pid);
+      pid = parentMap[pid];
+    }
+    return chain;
+  }
+
+  /* 菜单 id 的全部子孙 id（不含自身） */
+  function getMenuSubtreeIds(tree, menuId) {
+    var out = [];
+    var walk = function (items) {
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].id === menuId) {
+          var collect = function (nodes) {
+            (nodes || []).forEach(function (n) {
+              out.push(n.id);
+              collect(n.children);
+            });
+          };
+          collect(items[i].children);
+          return true;
+        }
+        if (items[i].children && walk(items[i].children)) return true;
+      }
+      return false;
+    };
+    walk(tree || []);
+    return out;
+  }
+
+  /* 当前路径应展开的分组：祖先链 + 命中的带子级分组自身（命中顶级分组时也展开它） */
+  function expandedForPath(tree, activePath) {
+    var result = [];
+    var find = function (items, chain) {
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].path === activePath) {
+          result.push.apply(result, chain);
+          if (items[i].children && items[i].children.length > 0) result.push(items[i].id);
+          return true;
+        }
+        if (items[i].children && items[i].children.length > 0) {
+          if (find(items[i].children, chain.concat([items[i].id]))) return true;
+        }
+      }
+      return false;
+    };
+    find(tree || [], []);
+    return result;
   }
 
   RskyCMSAdmin.layout = {
