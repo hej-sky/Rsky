@@ -16,7 +16,12 @@
           <router-link to="/" :class="{ active: $route.path === '/' }">首页</router-link>
           <a :href="readmeUrl" target="_blank" rel="noopener">项目介绍</a>
           <template v-for="item in navList" :key="item?.catid || Math.random()">
-            <el-dropdown v-if="item?.children && item.children.length && item.type !== 2" trigger="hover" class="nav-dropdown-wrap">
+            <el-dropdown
+              v-if="item?.children && item.children.length && item.type !== 2"
+              :trigger="isMobile ? 'click' : 'hover'"
+              :teleported="!isMobile"
+              class="nav-dropdown-wrap"
+            >
               <span class="nav-dropdown-link">
                 {{ item?.catname || '' }} <el-icon><ArrowDown /></el-icon>
               </span>
@@ -37,7 +42,11 @@
               <a v-else :href="item?.pclink || '#'" :target="item?.target === 1 ? '_blank' : '_self'" rel="noopener">{{ item?.catname || '' }}</a>
             </template>
           </template>
-          <el-dropdown trigger="hover" class="nav-dropdown-wrap">
+          <el-dropdown
+            :trigger="isMobile ? 'click' : 'hover'"
+            :teleported="!isMobile"
+            class="nav-dropdown-wrap"
+          >
             <span class="nav-dropdown-link">
               <el-icon style="margin-right: 4px"><Collection /></el-icon>
               Demo中心 <el-icon><ArrowDown /></el-icon>
@@ -73,7 +82,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowDown, Expand, Close, Collection } from '@element-plus/icons-vue'
@@ -89,6 +98,7 @@ const userStore = useUserStore()
 
 const navList = ref<any[]>([])
 const mobileOpen = ref(false)
+const isMobile = ref(false)
 const siteName = ref('RskyCMS')
 const siteCopyright = ref('All rights reserved.')
 
@@ -176,9 +186,25 @@ const loadSiteConfig = async () => {
   }
 }
 
+const syncMobile = () => {
+  isMobile.value = window.innerWidth <= 768
+  if (!isMobile.value) mobileOpen.value = false
+}
+
+// 移动端导航在路由切换后自动收起，避免遮挡内容
+watch(() => route.path, () => {
+  mobileOpen.value = false
+})
+
 onMounted(() => {
+  syncMobile()
+  window.addEventListener('resize', syncMobile)
   loadNavList()
   loadSiteConfig()
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', syncMobile)
 })
 </script>
 
@@ -344,22 +370,10 @@ onMounted(() => {
   color: #333;
 }
 
-/* 修复 hover 时的黑边问题 */
-.nav-dropdown-wrap {
-  outline: none !important;
-}
-
-.nav-dropdown-wrap *,
-.nav-dropdown-wrap *:hover,
-.nav-dropdown-wrap *:focus,
-.nav-dropdown-wrap *:focus-visible {
-  outline: none !important;
-  border: none !important;
-  box-shadow: none !important;
-  background: transparent !important;
-}
-
-.nav-dropdown-wrap :deep(.el-dropdown__trigger) {
+/* 修复 hover 时的黑边问题：仅清除触发器自身轮廓，保留 .nav-dropdown-link 悬停反馈 */
+.nav-dropdown-wrap,
+.nav-dropdown-wrap :deep(.el-dropdown__trigger),
+.nav-dropdown-wrap :deep(button) {
   outline: none !important;
   border: none !important;
   box-shadow: none !important;
@@ -369,33 +383,14 @@ onMounted(() => {
 .nav-dropdown-wrap :deep(.el-dropdown__trigger:hover),
 .nav-dropdown-wrap :deep(.el-dropdown__trigger:focus),
 .nav-dropdown-wrap :deep(.el-dropdown__trigger:focus-visible),
-.nav-dropdown-wrap :deep(.el-dropdown__trigger:active) {
-  outline: none !important;
-  border: none !important;
-  box-shadow: none !important;
-  background: transparent !important;
-}
-
-.nav-dropdown-wrap :deep(.el-dropdown-link),
-.nav-dropdown-wrap :deep(.el-dropdown-link:hover),
-.nav-dropdown-wrap :deep(.el-dropdown-link:focus),
-.nav-dropdown-wrap :deep(.el-dropdown-link:focus-visible),
-.nav-dropdown-wrap :deep(.el-dropdown-link:active) {
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  background: transparent !important;
-}
-
-.nav-dropdown-wrap :deep(button),
+.nav-dropdown-wrap :deep(.el-dropdown__trigger:active),
 .nav-dropdown-wrap :deep(button:hover),
 .nav-dropdown-wrap :deep(button:focus),
 .nav-dropdown-wrap :deep(button:focus-visible),
 .nav-dropdown-wrap :deep(button:active) {
-  border: none !important;
   outline: none !important;
+  border: none !important;
   box-shadow: none !important;
-  background: transparent !important;
 }
 
 .user-info {
@@ -457,16 +452,51 @@ onMounted(() => {
     text-align: left;
   }
 
+  .nav-dropdown-wrap {
+    display: block;
+    width: 100%;
+  }
+
+  .nav-dropdown-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
   .nav-right {
     margin-left: 0;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+    width: 100%;
   }
 
   .nav-dropdown-menu {
     position: static !important;
     box-shadow: none;
-    margin: 8px 0;
+    margin: 4px 0;
+    border: none;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+  }
+
+  .nav-dropdown-menu .el-dropdown-menu__item.divided {
+    border-top-color: rgba(255, 255, 255, 0.18) !important;
+  }
+
+  .nav-dropdown-menu .nav-dropdown-link,
+  .nav-dropdown-menu .nav-dropdown-item {
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .nav-dropdown-menu .nav-dropdown-link:hover,
+  .nav-dropdown-menu .nav-dropdown-item:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+
+  .nav-dropdown-menu .nav-dropdown-link.active {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.2);
   }
 }
 </style>

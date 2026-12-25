@@ -80,6 +80,12 @@ a {
   text-decoration: none;
 }
 
+/* 键盘导航可访问性：仅键盘焦点显示描边，不影响鼠标点击观感 */
+:focus-visible {
+  outline: 2px solid var(--rs-primary, #667eea);
+  outline-offset: 2px;
+}
+
 ::selection {
   background: var(--rs-primary-light, rgba(102, 126, 234, 0.2));
 }
@@ -522,6 +528,22 @@ html.dark .el-table {
   .page-header {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .el-card__header {
+    padding: 14px 16px !important;
+  }
+
+  .el-card__body {
+    padding: 16px !important;
+  }
+
+  .page-title {
+    font-size: 17px;
+  }
+
+  .toolbar {
+    gap: var(--rs-space-1);
   }
 }
 

@@ -481,9 +481,9 @@ const findMenuTrail = (path: string, menus: any[], trail: string[] = []): string
 // 面包屑层级（首页之后的部分，完整展示父级 / 子级）
 const breadcrumbTrail = computed(() => findMenuTrail(route.path, menuList.value) || [])
 
-// 移动端检测：窗口宽度小于768px视为移动端，自动收起侧边栏
+// 移动端检测：与下方 @media (max-width: 768px) 边界保持一致，自动收起侧边栏
 const checkMobile = () => {
-  isMobile.value = window.innerWidth < 768
+  isMobile.value = window.innerWidth <= 768
   if (isMobile.value) {
     settingsStore.sidebarCollapsed = true
   }
@@ -499,9 +499,17 @@ const loadMenus = async () => {
   try {
     const cached = sessionStorage.getItem('rskycms_menu_tree')
     if (cached) {
-      menuList.value = JSON.parse(cached)
-      prefetchCommonRoutes()
-      return
+      try {
+        const parsed = JSON.parse(cached)
+        if (Array.isArray(parsed)) {
+          menuList.value = parsed
+          prefetchCommonRoutes()
+          return
+        }
+      } catch {
+        // 缓存损坏时清除并回退到接口重新加载，避免侧边栏空白
+        sessionStorage.removeItem('rskycms_menu_tree')
+      }
     }
     const res = await request.get('/menu/authorizedTree')
     if (res.code === 0 || res.code === 200) {

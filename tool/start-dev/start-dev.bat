@@ -1,15 +1,15 @@
 @echo off
 echo 启动后端服务...
-start cmd /k "cd %~dp0..\..\backend && php think run -p 8000"
+start "后端" /d "%~dp0..\..\backend" cmd /k php think run -p 8000
 
 echo 等待后端启动...
 timeout /t 3
 
 echo 启动前台服务...
-start cmd /k "cd %~dp0..\..\frontend && npm run dev"
+start "前台" /d "%~dp0..\..\frontend" cmd /k npm run dev
 
 echo 启动后台服务...
-start cmd /k "cd %~dp0..\..\admin && npm run dev"
+start "后台" /d "%~dp0..\..\admin" cmd /k npm run dev
 
 echo 所有服务已启动！
 echo 后端 API: http://localhost:8000

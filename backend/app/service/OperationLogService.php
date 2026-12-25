@@ -2,8 +2,8 @@
 
 namespace app\service;
 
+use app\library\QueryHelper;
 use app\model\AdminOperationLog;
-use think\facade\Db;
 
 /**
  * 操作日志服务
@@ -50,9 +50,10 @@ class OperationLogService
      */
     public function getList(array $params): array
     {
-        $page = $params['page'] ?? 1;
-        $limit = $params['limit'] ?? 10;
-        
+        // 与 PaginatorTrait 保持一致的分页边界，避免非法 limit 导致大结果集查询
+        $page = max(1, (int)($params['page'] ?? 1));
+        $limit = max(1, min(100, (int)($params['limit'] ?? 10)));
+
         $query = AdminOperationLog::order('create_time', 'desc');
         
         // 筛选条件
@@ -61,7 +62,8 @@ class OperationLogService
         }
         
         if (!empty($params['admin_name'])) {
-            $query->where('admin_name', 'like', '%' . $params['admin_name'] . '%');
+            // 转义 % 与 _，避免用户输入被当作 LIKE 通配符放大查询范围
+            $query->where('admin_name', 'like', QueryHelper::contains((string) $params['admin_name']));
         }
         
         if (!empty($params['operation_type'])) {

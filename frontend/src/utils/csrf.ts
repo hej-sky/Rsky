@@ -19,7 +19,13 @@ let csrfTokenCache: string | null = null
  */
 export function getCookie(name: string): string | null {
   const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'))
-  return match ? decodeURIComponent(match[2]) : null
+  if (!match) return null
+  try {
+    return decodeURIComponent(match[2])
+  } catch {
+    // 非法百分号编码的 Cookie 不应中断请求拦截器
+    return match[2]
+  }
 }
 
 /**
@@ -75,13 +81,31 @@ export async function refreshCsrfToken(
 ): Promise<void> {
   try {
     const token = getToken()
-    await fetch(`${baseURL}/csrf-token`, {
+    const response = await fetch(`${baseURL}/csrf-token`, {
       method: 'GET',
       headers: {
         Authorization: token ? `Bearer ${token}` : '',
       },
       credentials: 'include',
     })
+    if (!response.ok) return
+    // 后端返回 { code: 200, data: { token } }；必须同步缓存，
+    // 否则 getCsrfToken() 会继续优先返回旧 Token，导致后续写操作反复 419
+    try {
+      const payload = await response.json()
+      const freshToken = payload?.data?.token
+      if (typeof freshToken === 'string' && freshToken) {
+        csrfTokenCache = freshToken
+        return
+      }
+    } catch {
+      // 非 JSON 响应时尝试从响应头读取
+    }
+    const headers = response.headers as any
+    const headerToken = typeof headers?.get === 'function'
+      ? headers.get('X-CSRF-Token')
+      : headers?.['x-csrf-token'] || headers?.['X-CSRF-Token']
+    if (headerToken) csrfTokenCache = headerToken
   } catch {
     // 刷新失败不影响主流程
   }

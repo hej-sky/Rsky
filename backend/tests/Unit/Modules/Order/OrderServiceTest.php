@@ -557,47 +557,53 @@ class OrderServiceTest extends TestCase
         $items = [['product_id' => $product->id, 'quantity' => 1]];
         $contact = ['name' => '测试', 'phone' => '13800138000'];
 
-        // 创建订单1（手动修改创建时间为31分钟前）
-        $result1 = OrderService::createOrder($items, 1, 'test_openid', $contact);
-        $order1 = OrderInfo::find($result1['data']['order_id']);
-        $order1->create_time = date('Y-m-d H:i:s', time() - 31 * 60);
-        $order1->save();
+        $orderIds = [];
+        try {
+            // 创建订单1（手动修改创建时间为31分钟前）
+            $result1 = OrderService::createOrder($items, 1, 'test_openid', $contact);
+            $order1 = OrderInfo::find($result1['data']['order_id']);
+            $orderIds[] = $order1->id;
+            $order1->create_time = date('Y-m-d H:i:s', time() - 31 * 60);
+            $order1->save();
 
-        // 创建订单2（手动修改创建时间为29分钟前）
-        $result2 = OrderService::createOrder($items, 1, 'test_openid', $contact);
-        $order2 = OrderInfo::find($result2['data']['order_id']);
-        $order2->create_time = date('Y-m-d H:i:s', time() - 29 * 60);
-        $order2->save();
+            // 创建订单2（手动修改创建时间为29分钟前）
+            $result2 = OrderService::createOrder($items, 1, 'test_openid', $contact);
+            $order2 = OrderInfo::find($result2['data']['order_id']);
+            $orderIds[] = $order2->id;
+            $order2->create_time = date('Y-m-d H:i:s', time() - 29 * 60);
+            $order2->save();
 
-        // 创建订单3（当前时间）
-        $result3 = OrderService::createOrder($items, 1, 'test_openid', $contact);
-        $order3 = OrderInfo::find($result3['data']['order_id']);
+            // 创建订单3（当前时间）
+            $result3 = OrderService::createOrder($items, 1, 'test_openid', $contact);
+            $order3 = OrderInfo::find($result3['data']['order_id']);
+            $orderIds[] = $order3->id;
 
-        // 关闭超时订单（30分钟）
-        $result = OrderService::closeTimeoutOrders(30);
-        
-        $this->assertEquals(200, $result['code'], '关闭超时订单应成功');
-        $this->assertEquals(1, $result['data']['closed_count'], '应关闭1个订单');
+            // 关闭超时订单（30分钟）
+            $result = OrderService::closeTimeoutOrders(30);
 
-        // 验证订单1已关闭
-        $order1->refresh();
-        $this->assertEquals(OrderInfo::STATUS_CLOSED, $order1->status, '订单1应已关闭');
+            $this->assertEquals(200, $result['code'], '关闭超时订单应成功');
+            $this->assertEquals(1, $result['data']['closed_count'], '应关闭1个订单');
 
-        // 验证订单2未关闭
-        $order2->refresh();
-        $this->assertEquals(OrderInfo::STATUS_PENDING, $order2->status, '订单2应保持待支付');
+            // 验证订单1已关闭
+            $order1->refresh();
+            $this->assertEquals(OrderInfo::STATUS_CLOSED, $order1->status, '订单1应已关闭');
 
-        // 验证订单3未关闭
-        $order3->refresh();
-        $this->assertEquals(OrderInfo::STATUS_PENDING, $order3->status, '订单3应保持待支付');
+            // 验证订单2未关闭
+            $order2->refresh();
+            $this->assertEquals(OrderInfo::STATUS_PENDING, $order2->status, '订单2应保持待支付');
 
-        // 验证库存恢复（只有订单1的库存恢复：100-3+1=98）
-        $product->refresh();
-        $this->assertEquals(98, $product->stock, '库存应恢复1件(100-3+1=98)');
-        $this->assertEquals(2, $product->sold, '已售应为2件(订单2和订单3仍在)');
+            // 验证订单3未关闭
+            $order3->refresh();
+            $this->assertEquals(OrderInfo::STATUS_PENDING, $order3->status, '订单3应保持待支付');
 
-        // 清理
-        $this->cleanupTestData([$order1->id, $order2->id, $order3->id], $product->id);
+            // 验证库存恢复（只有订单1的库存恢复：100-3+1=98）
+            $product->refresh();
+            $this->assertEquals(98, $product->stock, '库存应恢复1件(100-3+1=98)');
+            $this->assertEquals(2, $product->sold, '已售应为2件(订单2和订单3仍在)');
+        } finally {
+            // 断言失败时同样清理，避免超时的待支付订单污染后续测试运行
+            $this->cleanupTestData($orderIds, $product->id);
+        }
     }
 
     /**

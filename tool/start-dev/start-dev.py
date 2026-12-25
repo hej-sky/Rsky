@@ -25,9 +25,9 @@ def main():
     
     print("启动后端服务...")
     if os_name == "Windows":
-        backend_cmd = ["cmd", "/k", f"cd /d {backend_dir} && php think run -p 8000"]
+        backend_cmd = ["cmd", "/k", f'cd /d "{backend_dir}" && php think run -p 8000']
     else:
-        backend_cmd = ["bash", "-c", f"cd {backend_dir} && php think run -p 8000"]
+        backend_cmd = ["bash", "-c", f"cd '{backend_dir}' && php think run -p 8000"]
     
     try:
         if os_name == "Windows":
@@ -43,9 +43,9 @@ def main():
     
     print("启动前台服务...")
     if os_name == "Windows":
-        frontend_cmd = ["cmd", "/k", f"cd /d {frontend_dir} && npm run dev"]
+        frontend_cmd = ["cmd", "/k", f'cd /d "{frontend_dir}" && npm run dev']
     else:
-        frontend_cmd = ["bash", "-c", f"cd {frontend_dir} && npm run dev"]
+        frontend_cmd = ["bash", "-c", f"cd '{frontend_dir}' && npm run dev"]
     
     try:
         if os_name == "Windows":
@@ -58,9 +58,9 @@ def main():
     
     print("启动后台管理服务...")
     if os_name == "Windows":
-        admin_cmd = ["cmd", "/k", f"cd /d {admin_dir} && npm run dev"]
+        admin_cmd = ["cmd", "/k", f'cd /d "{admin_dir}" && npm run dev']
     else:
-        admin_cmd = ["bash", "-c", f"cd {admin_dir} && npm run dev"]
+        admin_cmd = ["bash", "-c", f"cd '{admin_dir}' && npm run dev"]
     
     try:
         if os_name == "Windows":
@@ -86,7 +86,13 @@ def main():
         print("\n正在停止所有服务...")
         for name, proc in processes:
             try:
-                proc.terminate()
+                if os_name == "Windows":
+                    # CREATE_NEW_CONSOLE 启动的 cmd /k 会派生 php/node 子进程，
+                    # 仅 terminate() 外壳会留下占用端口的孤儿进程
+                    subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+                else:
+                    proc.terminate()
                 print(f"已停止 {name}")
             except Exception as e:
                 print(f"停止 {name} 失败: {e}")

@@ -17,14 +17,15 @@ use think\facade\Env;
  */
 class FrontendDomainTest extends TestCase
 {
-    private string $origAppUrl = '';
-    private string $origBasePath = '';
+    private mixed $origAppUrl = null;
+    private mixed $origBasePath = null;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->origAppUrl = (string) (env('APP_URL') ?? '');
-        $this->origBasePath = (string) (env('FRONTEND_BASE_PATH') ?? '');
+        // 保留原始 null 语义：未配置的变量若被写回空串，会覆盖 env($name, $default) 的默认值
+        $this->origAppUrl = Env::get('APP_URL');
+        $this->origBasePath = Env::get('FRONTEND_BASE_PATH');
     }
 
     protected function tearDown(): void

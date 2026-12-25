@@ -453,6 +453,6 @@ class WechatPayService
         if ($result === false) {
             return [];
         }
-        return json_decode(json_encode($result), true);
+        return (array) json_decode(json_encode($result), true);
     }
 }

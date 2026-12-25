@@ -37,7 +37,9 @@ export function useFormPage(options: UseFormPageOptions): UseFormPageReturn {
   const isEdit = shallowRef(false)
 
   const routeId = route.params[idField]
-  if (routeId) { editId.value = Number(routeId); isEdit.value = true }
+  const parsedId = routeId ? Number(routeId) : NaN
+  // 非数字路由参数（如字符串 slug）按新增处理，避免向 /detail/NaN 发起无效请求
+  if (Number.isFinite(parsedId)) { editId.value = parsedId; isEdit.value = true }
 
   /**
    * 加载详情数据
@@ -48,7 +50,10 @@ export function useFormPage(options: UseFormPageOptions): UseFormPageReturn {
       const res = await request({ url: `${apiUrl}/detail/${id}`, method: 'GET' }) as ApiResponse<any>
       if (res.code === 200 || res.code === 0) {
         Object.keys(defaultForm).forEach((key) => { form[key] = defaultForm[key] })
-        Object.keys(res.data).forEach((key) => { form[key] = res.data[key] })
+        // 后端可能返回 null 详情，避免 Object.keys(null) 抛出未捕获异常
+        if (res.data && typeof res.data === 'object') {
+          Object.keys(res.data).forEach((key) => { form[key] = res.data[key] })
+        }
       }
     } finally { loading.value = false }
   }

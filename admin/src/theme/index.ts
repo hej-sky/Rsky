@@ -146,6 +146,22 @@ export function getThemePreset(name: string): ThemePreset {
 }
 
 /**
+ * 按比例混合两个 #RRGGBB 颜色，生成 Element Plus 所需的实心色阶
+ * 非 6 位十六进制输入时原样返回，避免破坏自定义主题
+ */
+function mixColor(hex: string, target: string, ratio: number): string {
+  const clean = hex.replace('#', '')
+  const dest = target.replace('#', '')
+  if (!/^[0-9a-fA-F]{6}$/.test(clean) || !/^[0-9a-fA-F]{6}$/.test(dest)) return hex
+  const channels = [0, 2, 4].map((i) => {
+    const from = parseInt(clean.slice(i, i + 2), 16)
+    const to = parseInt(dest.slice(i, i + 2), 16)
+    return Math.round(from + (to - from) * ratio)
+  })
+  return '#' + channels.map((v) => v.toString(16).padStart(2, '0')).join('')
+}
+
+/**
  * 将主题预设应用到 document 根元素
  * 批量设置 --rs-* 自定义 CSS 变量和 --el-* Element Plus 变量
  * 同时根据模式切换 html.dark 类名
@@ -156,12 +172,15 @@ export function applyThemeToDocument(preset: ThemePreset): void {
   const c = preset.colors
 
   // 覆盖 Element Plus 主题色变量
+  // light-3/5/7/9 与 dark-2 需要实心色阶（比例 0.3/0.5/0.7/0.9 与 0.2），
+  // 若统一填半透明 primary+'20'，组件悬停/浅色背景会退化为近乎透明
+  const lightBase = preset.mode === 'dark' ? '#141414' : '#ffffff'
   root.style.setProperty('--el-color-primary', c.primary)
-  root.style.setProperty('--el-color-primary-light-3', c.primaryLight)
-  root.style.setProperty('--el-color-primary-light-5', c.primaryLight)
-  root.style.setProperty('--el-color-primary-light-7', c.primaryLight)
-  root.style.setProperty('--el-color-primary-light-9', c.primaryLight)
-  root.style.setProperty('--el-color-primary-dark-2', c.primaryDark)
+  root.style.setProperty('--el-color-primary-light-3', mixColor(c.primary, lightBase, 0.3))
+  root.style.setProperty('--el-color-primary-light-5', mixColor(c.primary, lightBase, 0.5))
+  root.style.setProperty('--el-color-primary-light-7', mixColor(c.primary, lightBase, 0.7))
+  root.style.setProperty('--el-color-primary-light-9', mixColor(c.primary, lightBase, 0.9))
+  root.style.setProperty('--el-color-primary-dark-2', mixColor(c.primary, '#000000', 0.2))
 
   // 设置自定义主题 CSS 变量（--rs-* 前缀）
   root.style.setProperty('--rs-primary', c.primary)

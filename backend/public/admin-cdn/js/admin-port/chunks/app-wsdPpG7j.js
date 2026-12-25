@@ -103,7 +103,12 @@ var csrfTokenCache = null;
 */
 function getCookie(name) {
 	const match = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
-	return match ? decodeURIComponent(match[2]) : null;
+	if (!match) return null;
+	try {
+		return decodeURIComponent(match[2]);
+	} catch {
+		return match[2];
+	}
 }
 /**
 * 获取 CSRF Token
@@ -137,11 +142,22 @@ function updateCsrfTokenCache(token) {
 async function refreshCsrfToken(baseURL, getToken) {
 	try {
 		const token = getToken();
-		await fetch(`${baseURL}/csrf-token`, {
+		const response = await fetch(`${baseURL}/csrf-token`, {
 			method: "GET",
 			headers: { Authorization: token ? `Bearer ${token}` : "" },
 			credentials: "include"
 		});
+		if (!response.ok) return;
+		try {
+			const freshToken = (await response.json())?.data?.token;
+			if (typeof freshToken === "string" && freshToken) {
+				csrfTokenCache = freshToken;
+				return;
+			}
+		} catch {}
+		const headers = response.headers;
+		const headerToken = typeof headers?.get === "function" ? headers.get("X-CSRF-Token") : headers?.["x-csrf-token"] || headers?.["X-CSRF-Token"];
+		if (headerToken) csrfTokenCache = headerToken;
 	} catch {}
 }
 // admin/src/config/index.ts

@@ -33,8 +33,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // ============== 路径常量 ==============
 
-const WECHAT_JS_PATH = join(__dirname, '..', '..', 'public', 'static', 'lib', 'wechat', 'wechat.js');
-const WECHAT_SHARE_INIT_JS_PATH = join(__dirname, '..', '..', 'public', 'static', 'lib', 'wechat', 'wechat-share-init.js');
+const WECHAT_JS_PATH = join(__dirname, '..', '..', 'public', 'static', 'libs', 'wechat', 'wechat.js');
+const WECHAT_SHARE_INIT_JS_PATH = join(__dirname, '..', '..', 'public', 'static', 'libs', 'wechat', 'wechat-share-init.js');
 
 const WECHAT_JS_SOURCE = readFileSync(WECHAT_JS_PATH, 'utf-8');
 const WECHAT_SHARE_INIT_JS_SOURCE = readFileSync(WECHAT_SHARE_INIT_JS_PATH, 'utf-8');

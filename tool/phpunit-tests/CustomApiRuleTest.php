@@ -432,7 +432,7 @@ class CustomApiRuleTest extends TestCase
 
     public function testAttackFileWrite()
     {
-        $sql = "SELECT '<?php system($_GET[cmd]); ?>' INTO OUTFILE '/var/www/html/shell.php'";
+        $sql = "SELECT '<?php system(\$_GET[cmd]); ?>' INTO OUTFILE '/var/www/html/shell.php'";
         $result = CustomApiRule::validateSql($sql);
         $this->assertFalse($result['valid'], '文件写入攻击应该被拒绝');
     }

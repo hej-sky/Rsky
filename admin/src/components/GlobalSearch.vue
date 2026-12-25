@@ -60,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search, ArrowRight } from '@element-plus/icons-vue'
 import { resolveMenuIcon } from '@/utils/menuIcons'
@@ -95,7 +95,8 @@ const getIcon = (iconName?: string) => resolveMenuIcon(iconName)
 // 从后端加载菜单树并扁平化为搜索项
 const loadMenuItems = async () => {
   try {
-    const res = await request.get('/menu/tree')
+    // 使用权限过滤后的菜单树，避免向无权限管理员暴露菜单入口
+    const res = await request.get('/menu/authorizedTree')
     if (res.code === 0 || res.code === 200) {
       const items: SearchItem[] = []
       // 递归扁平化菜单树
@@ -140,15 +141,24 @@ const handleSelect = (item: SearchItem) => {
   router.push(item.path)
 }
 
+// 打开弹窗时重置检索状态并聚焦输入框（点击按钮与 Ctrl+K 行为一致）
+watch(visible, (open) => {
+  if (open) {
+    keyword.value = ''
+    results.value = []
+    activeIndex.value = 0
+    nextTick(() => {
+      inputRef.value?.focus()
+    })
+  }
+})
+
 // 全局键盘事件处理
 const onKeydown = (e: KeyboardEvent) => {
   // Ctrl+K 打开搜索弹窗
   if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
     e.preventDefault()
     visible.value = true
-    nextTick(() => {
-      inputRef.value?.focus()
-    })
   }
   // 下箭头：下移高亮
   if (visible.value && e.key === 'ArrowDown') {

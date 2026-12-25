@@ -21,7 +21,8 @@ export function getPermissions(): string[] {
   const permissions = localStorage.getItem(PERMISSION_STORAGE_KEY)
   if (!permissions) return []
   try {
-    return JSON.parse(permissions)
+    const parsed = JSON.parse(permissions)
+    return Array.isArray(parsed) ? parsed : []
   } catch {
     return []
   }
@@ -48,6 +49,8 @@ export function hasPermission(code: string): boolean {
  */
 export function hasAnyPermission(codes: string[]): boolean {
   const permissions = getPermissions()
+  // 与 hasPermission 保持一致：超级管理员的 '*' 通配所有权限
+  if (permissions.includes('*')) return true
   return codes.some(code => permissions.includes(code))
 }
 
@@ -58,6 +61,7 @@ export function hasAnyPermission(codes: string[]): boolean {
  */
 export function hasAllPermissions(codes: string[]): boolean {
   const permissions = getPermissions()
+  if (permissions.includes('*')) return true
   return codes.every(code => permissions.includes(code))
 }
 

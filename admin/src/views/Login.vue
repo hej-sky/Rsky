@@ -136,7 +136,7 @@
 
 <script setup lang="ts">
 import { reactive, ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 // 引入 Element Plus 图标：
 // - User / Lock / Key：登录表单输入框前缀图标
@@ -152,6 +152,7 @@ import config from '@/config'
 import ParticleBackground from '@/components/ParticleBackground.vue'
 
 // 路由实例
+const route = useRoute()
 const router = useRouter()
 // 用户状态管理
 const userStore = useUserStore()
@@ -236,10 +237,13 @@ const handleLogin = async () => {
         console.error('获取权限信息失败', err)
       }
       ElMessage.success('登录成功')
-      // 跳转到首页，使用 replace 避免历史栈问题
-      // 延迟跳转确保权限数据已保存
+      // 登录前若因 401 被重定向到 /login?redirect=...，登录后返回原页面
+      // 仅接受站内路径，防止 open redirect
+      const rawRedirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+      const redirect = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : ''
+      // 使用 replace 避免历史栈问题；延迟跳转确保权限数据已保存
       setTimeout(() => {
-        router.replace('/')
+        router.replace(redirect || '/')
       }, 100)
     }
   } catch (error: any) {

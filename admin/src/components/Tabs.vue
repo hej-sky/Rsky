@@ -127,7 +127,7 @@ const loadMenuData = async () => {
       updateTabTitles()
       return
     }
-    const res = await request.get('/menu/tree')
+    const res = await request.get('/menu/authorizedTree')
     if (res.code === 0 || res.code === 200) {
       const menus = res.data || []
       buildMenuMap(menus)

@@ -6,7 +6,13 @@
       <u-loading mode="circle" />
       <text class="loading-text">正在加载页面...</text>
     </view>
-    <view v-else id="wujie-container" :style="{ height: windowHeight + 'px' }" />
+    <view v-else-if="useWujie" id="wujie-container" :style="{ height: windowHeight + 'px' }" />
+    <!-- useWujie=false 时（如 custom 类型或未启用无界），H5 端仍需渲染页面而非空白容器 -->
+    <web-view v-else-if="h5Url" :src="h5Url" />
+    <view v-else class="loading-wrapper">
+      <u-loading mode="circle" />
+      <text class="loading-text">正在加载页面...</text>
+    </view>
     <!-- #endif -->
 
     <!-- #ifndef H5 -->
@@ -53,6 +59,7 @@ import { startApp } from 'wujie'
 
 const loading = ref(true)
 const h5Url = ref('')
+const useWujie = ref(false)
 const pageId = ref('')
 const windowHeight = ref(0)
 
@@ -69,10 +76,11 @@ onLoad(async (query) => {
     // 关键代码：从后端获取 webview URL 和无界配置
     const res = await api.get(`/miniapp/webview-resolve?page_id=${query.id}`)
     h5Url.value = res.data.url
+    useWujie.value = !!res.data.useWujie
 
     // #ifdef H5
     // 关键代码：H5端初始化无界子应用
-    if (res.data.useWujie) {
+    if (useWujie.value) {
       // 修复(2026-12-17): #wujie-container 在 v-else 分支，loading=true 时尚未挂载。
       // 必须先关闭 loading 并等待 DOM 更新，再 startApp，否则挂载节点不存在导致初始化失败。
       loading.value = false

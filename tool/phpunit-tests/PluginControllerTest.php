@@ -14,7 +14,7 @@ class PluginControllerTest extends TestCase
      */
     public function testContentIndexControllerExists()
     {
-        $controllerClass = '\\app\\modules\\content\\controller\\IndexController';
+        $controllerClass = '\\app\\modules\\content\\backend\\controller\\IndexController';
         $this->assertTrue(
             class_exists($controllerClass),
             "Content IndexController 类应该存在"
@@ -26,7 +26,7 @@ class PluginControllerTest extends TestCase
      */
     public function testContentAdminControllerExists()
     {
-        $controllerClass = '\\app\\modules\\content\\controller\\AdminController';
+        $controllerClass = '\\app\\modules\\content\\backend\\controller\\AdminController';
         $this->assertTrue(
             class_exists($controllerClass),
             "Content AdminController 类应该存在"
@@ -34,14 +34,14 @@ class PluginControllerTest extends TestCase
     }
 
     /**
-     * 测试 Content 插件的 CategoryController
+     * 测试 Content 插件的 ApiOutputController（原分类控制器已合并）
      */
     public function testContentCategoryControllerExists()
     {
-        $controllerClass = '\\app\\modules\\content\\controller\\CategoryController';
+        $controllerClass = '\\app\\modules\\content\\backend\\controller\\ApiOutputController';
         $this->assertTrue(
             class_exists($controllerClass),
-            "Content CategoryController 类应该存在"
+            "Content ApiOutputController 类应该存在"
         );
     }
 
@@ -50,7 +50,7 @@ class PluginControllerTest extends TestCase
      */
     public function testPageIndexControllerExists()
     {
-        $controllerClass = '\\app\\modules\\page\\controller\\IndexController';
+        $controllerClass = '\\app\\modules\\page\\backend\\controller\\IndexController';
         $this->assertTrue(
             class_exists($controllerClass),
             "Page IndexController 类应该存在"
@@ -62,7 +62,7 @@ class PluginControllerTest extends TestCase
      */
     public function testPageAdminControllerExists()
     {
-        $controllerClass = '\\app\\modules\\page\\controller\\AdminController';
+        $controllerClass = '\\app\\modules\\page\\backend\\controller\\AdminController';
         $this->assertTrue(
             class_exists($controllerClass),
             "Page AdminController 类应该存在"
@@ -75,7 +75,7 @@ class PluginControllerTest extends TestCase
     public function testCheckModuleFunctionExists()
     {
         // 加载路由文件以访问 checkModule 函数
-        $routeFile = dirname(__DIR__) . '/route/app.php';
+        $routeFile = dirname(__DIR__, 2) . '/backend/route/app.php';
         if (file_exists($routeFile)) {
             // 路由文件会被自动加载
             // 这个测试验证路由文件中定义了 checkModule

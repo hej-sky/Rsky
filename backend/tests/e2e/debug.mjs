@@ -32,7 +32,7 @@ dom.window.wx = {
 
 const ctx = vm.createContext(dom.window);
 
-const source = readFileSync('D:/gitee/rsky-cms/backend/public/static/lib/wechat/wechat.js', 'utf-8');
+const source = readFileSync('D:/gitee/rsky-cms/backend/public/static/libs/wechat/wechat.js', 'utf-8');
 vm.runInContext(source, ctx);
 
 console.log('Wechat loaded:', typeof dom.window.Wechat);

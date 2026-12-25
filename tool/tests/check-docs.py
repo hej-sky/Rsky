@@ -295,9 +295,10 @@ class Checker:
     def check_database_docs(self) -> None:
         bad = 0
         sql = (self.root / "backend/sql/cms_rsky_cn.sql").read_text(encoding="utf-8")
-        tables = set(re.findall(r"CREATE TABLE `([^`]+)`", sql))
+        create_re = r"CREATE TABLE (?:IF NOT EXISTS )?`([^`]+)`"
+        tables = set(re.findall(create_re, sql))
         order_sql = (self.root / "backend/modules/order/backend/sql/install.sql").read_text(encoding="utf-8")
-        tables |= set(re.findall(r"CREATE TABLE `([^`]+)`", order_sql))
+        tables |= set(re.findall(create_re, order_sql))
         doc = (self.root / "docs/数据库表结构.md").read_text(encoding="utf-8")
 
         # 文档中表名行：| `table_name` | 说明 |

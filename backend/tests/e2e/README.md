@@ -7,7 +7,7 @@
 - 模拟 `navigator.userAgent` 为 `MicroMessenger/...`，让 `Wechat.isInWechatBrowser()` 返回 `true`
 - 桩 `window.wx`（jweixin 提供的 API），记录 `updateAppMessageShareData` / `updateTimelineShareData` 等调用
 - 桩 `window.fetch`，让 `/wechat/jssdk-config` 返回预置的 JSSDK 配置
-- 加载 `backend/public/static/lib/wechat/wechat.js` 和 `wechat-share-init.js`
+- 加载 `backend/public/static/libs/wechat/wechat.js` 和 `wechat-share-init.js`
 - 触发 `Wechat.share()` / `RskyWechatShare.setData()`
 - 断言 `wx.*` 被调用了正确的参数
 
@@ -47,8 +47,8 @@ ok 7 - wechat.js: 非微信环境下 Wechat.share 不调用 wx.update*
 ok 8 - wechat-share-init.js: 读取 meta 标签 wechat-share-*
 ok 9 - wechat-share-init.js: setData 合并默认值 + meta + 运行时
 ok 10 - wechat-share-init.js: 运行时参数优先级高于 meta
-# tests 10
-# pass 10
+# tests 20
+# pass 20
 # fail 0
 ```
 

@@ -20,7 +20,7 @@ const DEFAULT_BASE_URL = '/api/v1'
 const DEFAULT_BASE_URL = ''
 // #endif
 const BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL)
-  ? import.meta.env.VITE_API_BASE_URL
+  ? String(import.meta.env.VITE_API_BASE_URL).replace(/\/+$/, '')
   : DEFAULT_BASE_URL
 
 /**
@@ -54,10 +54,13 @@ export function request(method, url, data = {}) {
         if (res.statusCode === 200) {
           const responseData = res.data
           // 后端统一响应格式：{ code: 200, message: 'success', data: {} }
-          if (responseData.code === 0 || responseData.code === 200) {
+          // 非 JSON 响应（如网关错误页）为字符串/null，直接读取 .code 会抛 TypeError 导致 Promise 永不结束
+          const isObject = responseData && typeof responseData === 'object'
+          if (isObject && (responseData.code === 0 || responseData.code === 200)) {
             resolve(responseData)
           } else {
-            uni.showToast({ title: responseData.message || responseData.msg || '请求失败', icon: 'none' })
+            const message = (isObject && (responseData.message || responseData.msg)) || '响应格式错误'
+            uni.showToast({ title: message, icon: 'none' })
             reject(responseData)
           }
         } else if (res.statusCode === 401) {

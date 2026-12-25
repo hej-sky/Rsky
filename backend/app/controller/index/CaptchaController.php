@@ -43,7 +43,8 @@ class CaptchaController extends BaseController
         $width = $this->width;
         $height = $this->height;
 
-        $img = imagecreate($width, $height);
+        // 真彩色画布：避免调色板模式下 imagettftext 抗锯齿产生杂色/黑底
+        $img = imagecreatetruecolor($width, $height);
         if (!$img) {
             return $this->createFallbackImage($code);
         }
@@ -92,6 +93,7 @@ class CaptchaController extends BaseController
         imagepng($img);
         $imageData = ob_get_contents();
         ob_end_clean();
+        imagedestroy($img);
 
         return $imageData;
     }

@@ -20,6 +20,7 @@ trait TreeBuilderTrait
      * @param string $childrenKey 子级字段名
      * @param string $parentKey 父级 ID 字段名
      * @param string $idKey 主键字段名
+     * @param array $ancestors 当前递归路径上的祖先 ID，用于阻断 parent_id 成环导致的无限递归
      * @return array 树形结构数组
      */
     protected function buildTree(
@@ -27,7 +28,8 @@ trait TreeBuilderTrait
         int $parentId = 0,
         string $childrenKey = 'children',
         string $parentKey = 'parent_id',
-        string $idKey = 'id'
+        string $idKey = 'id',
+        array $ancestors = []
     ): array {
         $tree = [];
         foreach ($data as $item) {
@@ -35,7 +37,18 @@ trait TreeBuilderTrait
             $currentId = $item[$idKey] ?? ($item['catid'] ?? 0);
 
             if ($currentParentId == $parentId) {
-                $children = $this->buildTree($data, (int)$currentId, $childrenKey, $parentKey, $idKey);
+                // 数据存在环（如 A->B->A）时跳过已出现在祖先链中的节点，避免栈溢出/内存耗尽
+                if (in_array((int)$currentId, $ancestors, true)) {
+                    continue;
+                }
+                $children = $this->buildTree(
+                    $data,
+                    (int)$currentId,
+                    $childrenKey,
+                    $parentKey,
+                    $idKey,
+                    [...$ancestors, (int)$currentId]
+                );
                 if ($children) {
                     $item[$childrenKey] = $children;
                 }
