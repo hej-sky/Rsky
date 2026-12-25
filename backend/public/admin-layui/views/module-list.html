@@ -63,9 +63,12 @@
       color: #667eea;
       flex-shrink: 0;
     }
-    .module-card.installed .module-icon {
-      background: linear-gradient(135deg, #f0f9eb 0%, #e1f3d8 100%);
-      color: #67c23a;
+    /* 与 /admin-cdn/ 模块卡片一致：使用同一套 Element Plus SVG 图标（32px、品牌紫） */
+    .module-icon svg {
+      width: 32px;
+      height: 32px;
+      display: block;
+      fill: currentColor;
     }
     /* 模块状态徽章 */
     .module-status {
@@ -207,6 +210,7 @@
   </div>
 
   <script src="/static/libs/layui/js/layui.js"></script>
+  <script src="../js/ep-icons.js"></script>
   <script src="../js/config.js"></script>
   <script src="../js/store.js"></script>
   <script src="../js/request.js"></script>
@@ -342,7 +346,7 @@
           const cardHtml =
             '<div class="module-card ' + cardClass + '">' +
               '<div class="module-header">' +
-                '<div class="module-icon"><i class="layui-icon ' + (mod.icon || 'layui-icon-app') + '"></i></div>' +
+                '<div class="module-icon">' + window.RskyCMSAdminIcons.svg(mod.icon) + '</div>' +
                 badgeHtml +
               '</div>' +
               '<div class="module-info">' +

@@ -517,6 +517,12 @@
   box-shadow: none;
 }
 
+/* 与 .login-form .layui-input 的 50px 高度保持一致，否则 layui 默认 38px 行高会让前缀/后缀图标偏上 */
+.login-form .layui-input-wrap,
+.login-form .layui-input-affix {
+  line-height: 50px;
+}
+
 .login-form .layui-input-prefix {
   background: transparent;
   color: #9ca3af;
