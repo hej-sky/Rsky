@@ -60,6 +60,7 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   '/module/customapi/list': 'views/customapi-list.html',               // 万能API规则列表
   '/module/customapi/form': 'views/customapi-form.html',               // 万能API规则表单
   '/module/user/groups': 'views/user-group-list.html',                  // 会员组管理
+  '/module/user/group/list': 'views/user-group-list.html',              // 菜单数据库路径别名
   // --- 订单模块 ---
   '/module/order/product/list': 'views/order-product-list.html',
   '/module/order/list': 'views/order-list.html',

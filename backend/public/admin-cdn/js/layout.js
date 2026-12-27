@@ -57,6 +57,7 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   '/module/customapi/list': 'customapi-list.html',               // 万能API规则列表
   '/module/customapi/form': 'customapi-form.html',               // 万能API规则表单
   '/module/user/groups': 'user-group-list.html',                 // 会员组管理
+  '/module/user/group/list': 'user-group-list.html',             // 菜单数据库路径别名
   '/module/config-base': 'module-config-base.html',               // 通用模块配置页（通过URL参数code区分模块）
   // --- 订单模块 ---
   '/module/order/product/list': 'order-product-list.html',         // 商品管理
@@ -70,7 +71,8 @@ RskyCMSAdmin.PATH_FILE_MAP = {
   '/module/governance/standard/list': 'governance-standard-list.html',     // 规范标准管理
   '/module/governance/defect/list': 'governance-defect-list.html',         // 缺陷清单管理
   '/module/governance/vulnerability/list': 'governance-vulnerability-list.html', // 漏洞清单管理
-  '/module/governance/delivery/list': 'governance-delivery-list.html'     // 交付报告管理
+  '/module/governance/delivery/list': 'governance-delivery-list.html',   // 交付报告管理
+  '/module/governance/report/list': 'governance-delivery-list.html'      // 交付报告菜单路径别名（对齐 /admin/）
 };
 
 (function() {
