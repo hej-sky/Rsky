@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-BLXQ4ufn.js";import{b as t,mt as n}from"./runtime-core.esm-bundler-BDPWcJCr.js";import{t as r}from"./_plugin-vue_export-helper-BDNMzG2s.js";var i=r({},[[`render`,function(e,r){return n(),t(`div`)}]]),a=e({IFrameView:()=>i});export{a as t};

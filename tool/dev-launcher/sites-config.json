@@ -1,18 +1,9 @@
 {
-  "_说明": "子站导航配置：dev-manager 弹窗/主页快速访问/控制台 S 菜单都读本文件，改完保存重开弹窗即生效（热加载），无需重启管理器。清单来源：主 README「4. 访问地址」表。字段：key 必填唯一；name/url 必填，url 需 http(s):// 开头；group 可选 api|admin|frontend|other（其他值归入 other）；port 可选（填了才显示运行状态圆点，全部子站依赖后端 8000）；favorite=true 进主页快速访问（最多取前 4 条）；enabled=false 临时隐藏该条。解析失败自动回退内置默认清单。",
+  "_说明": "子站导航配置：dev-manager 弹窗/主页快速访问/控制台 S 菜单都读本文件，改完保存重开弹窗即生效（热加载），无需重启管理器。清单来源：主 README「4. 访问地址」表。字段：key 必填唯一；name/url 必填，url 需 http(s):// 开头；group 可选 api|admin|frontend|other（其他值归入 other）；port 可选（填了才显示运行状态圆点，全部子站依赖后端 8000）；favorite=true 进主页快速访问（最多取前 4 条，按 sites 数组顺序显示）；enabled=false 临时隐藏该条。解析失败自动回退内置默认清单。",
   "sites": [
     {
-      "key": "backend-api",
-      "name": "后端 API",
-      "url": "http://localhost:8000",
-      "group": "api",
-      "port": 8000,
-      "favorite": true,
-      "enabled": true
-    },
-    {
       "key": "api-frontend",
-      "name": "前台API",
+      "name": "前端API",
       "url": "http://localhost:8000/api/v1/",
       "group": "api",
       "port": 8000,
@@ -29,12 +20,30 @@
       "enabled": true
     },
     {
+      "key": "frontend-vite",
+      "name": "前端地址",
+      "url": "http://localhost:8000/app/",
+      "group": "frontend",
+      "port": 8000,
+      "favorite": true,
+      "enabled": true
+    },
+    {
       "key": "admin-vite",
-      "name": "后台管理（Vite打包版）",
+      "name": "后台地址",
       "url": "http://localhost:8000/admin/",
       "group": "admin",
       "port": 8000,
       "favorite": true,
+      "enabled": true
+    },
+    {
+      "key": "backend-api",
+      "name": "后端 API",
+      "url": "http://localhost:8000",
+      "group": "api",
+      "port": 8000,
+      "favorite": false,
       "enabled": true
     },
     {
@@ -56,12 +65,12 @@
       "enabled": true
     },
     {
-      "key": "frontend-vite",
-      "name": "前端展示（Vite打包版）",
-      "url": "http://localhost:8000/app/",
-      "group": "frontend",
+      "key": "admin-vben",
+      "name": "后台管理（Vben Admin版）",
+      "url": "http://localhost:8000/vben-admin/",
+      "group": "admin",
       "port": 8000,
-      "favorite": true,
+      "favorite": false,
       "enabled": true
     },
     {
@@ -151,6 +160,15 @@
       "url": "http://localhost:5173",
       "group": "admin",
       "port": 5173,
+      "favorite": false,
+      "enabled": true
+    },
+    {
+      "key": "vben-admin-dev",
+      "name": "Vben Admin后台（开发服务器）",
+      "url": "http://localhost:5666/vben-admin/",
+      "group": "admin",
+      "port": 5666,
       "favorite": false,
       "enabled": true
     },

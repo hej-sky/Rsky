@@ -16,7 +16,7 @@
 | `dev-manager.ps1` | 核心逻辑（GUI / 控制台菜单 / 启动 / 停止 / 升级 / 配置 / 备份 / 打包），纯 PowerShell 5.1，无第三方依赖 |
 | `build-exe.ps1` | 一键编译：读 `project-config.json` 的项目名/图标/项目根，调用 ps2exe 生成根目录 `dev-manager.exe`（首次自动从 PowerShell Gallery 安装编译器；编译前需先关闭运行中的旧 exe，否则文件被锁定会失败） |
 | `project-config.json` | **项目档案（通用化核心，入库）**：项目名、项目根、图标、PATH 自愈工具清单、子站分组、默认服务/打包/备份。换项目只改它 |
-| `dev-config.json` | 个人本地配置：端口、启动命令、升级命令、默认启动项、打包任务、备份设置（**不入库**；文件缺失时按 `project-config.json` 的 defaults 自动生成） |
+| `dev-config.json` | 个人本地配置：端口、启动命令、升级命令、默认启动项、打包任务、备份设置（**不入库**；文件缺失时按 `project-config.json` 的 defaults 自动生成；已存在时按项目档案的功能顺序整理，并自动补充新增的服务/打包任务） |
 | `sites-config.json` | 子站导航配置：弹窗/主页快速访问/控制台 S 菜单共用的子站清单（**入库**；管理器只读不写，改完保存重开弹窗即生效，解析失败时按当前服务清单生成临时入口兜底） |
 | `usage.md` | 使用说明（**入库**；标题区右下角「使用说明」链接弹窗渲染显示本文件，改完保存重开弹窗即生效；也可在 `project-config.json` 的 `usageDoc` 指定其他 md 文件） |
 | `logs/` | 后台模式运行时的服务日志（`*.out.log` / `*.err.log`，已由根 `.gitignore` 的 `*.log` 忽略） |
@@ -63,10 +63,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
 ============================================================
 
   服务列表：
-    [1] 后端 API     端口 8000  [空闲]  默认启动
-    [2] 后台管理     端口 5173  [空闲]  默认启动
-    [3] 前台展示     端口 5174  [空闲]  默认启动
-    [4] 小程序H5(开发) 端口 5175  [空闲]  手动启动
+    [1] API              端口 8000  [空闲]  默认启动
+    [2] element-plus后台  端口 5173  [空闲]  默认启动
+    [3] vben-admin后台    端口 5666  [空闲]  手动启动
+    [4] 前端             端口 5174  [空闲]  默认启动
+    [5] 小程序H5         端口 5175  [空闲]  手动启动
 ------------------------------------------------------------
   A  按配置启动全部（默认启动=是）
   B  选择服务启动（可多选，如 1,3）
@@ -75,7 +76,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
   E  修改配置（端口 / 命令 / 默认启动 / 名称）
   F  查看配置文件路径
   G  备份/复制项目（源/目标路径可配置）
-  H  打包构建（小程序H5 等，可多选）
+  H  打包构建（小程序H5 / Vben Admin 等，可多选）
   S  子站导航（浏览器打开各站点，可多选）
   L  切换启动窗口模式（后台/最小化/可见）
   V  查看服务日志（后台模式）
@@ -90,7 +91,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
 
 | 选项 | 功能 |
 |------|------|
-| **A** | 启动所有在配置里标记 `startDefault=true` 的服务（小程序H5 开发服务默认不随 A 启动，按 B 单独启动） |
+| **A** | 启动所有在配置里标记 `startDefault=true` 的服务（小程序H5 开发服务与 Vben Admin 新后台默认不随 A 启动，按 B 单独启动） |
 | **B** | 输入编号（如 `1` 或 `1,3`）启动指定服务；支持空格/逗号分隔 |
 | **C** | 输入编号，按端口停止对应服务（用于清理残留进程） |
 | **D** | 输入编号或 `A`，在新窗口执行各服务的升级命令 |
@@ -150,14 +151,14 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
 | `projectName` | 项目名：窗口/弹窗/任务栏标题均显示「{projectName} 开发管理器」；缺省取项目根目录名 |
 | `projectRoot` | 项目根相对本目录路径（如 `..\\..` 或 `.`）；缺省按目录名推断 |
 | `icon` | 窗口/exe 图标（相对本目录），缺省 `dev-manager.ico` |
-| `pathHeal` | 启动时自动补 PATH 的工具清单：`php` / `composer` / `node` / `npm`；不配则不做全盘扫描（会拖慢启动） |
+| `pathHeal` | 启动时自动补 PATH 的工具清单：`php` / `composer` / `node` / `npm` / `pnpm`；不配则不做全盘扫描（会拖慢启动） |
 | `siteGroups` | 子站分组顺序与标题（`key` 供 sites-config.json 的 `group` 引用，未知分组归 `other`） |
 | `usageDoc` | 使用说明 md 文档（相对本目录，缺省 `usage.md`；找不到时退回 `README.md`） |
 | `defaults.services` | 服务默认清单（字段同原 dev-config.json 的 services） |
 | `defaults.builds` | 打包任务默认清单 |
 | `defaults.backup` | 备份默认设置（`targetRoot` 等） |
 
-> `dev-config.json` 缺失时由 `defaults` 自动生成；已有 `dev-config.json` 时以它为准（个人改过的端口/命令不会被覆盖）。`defaults` 同时是菜单 `R`「恢复默认配置」恢复出的内容。
+> `dev-config.json` 缺失时由 `defaults` 自动生成；已有 `dev-config.json` 时以它为准（个人改过的端口/命令不会被覆盖），但服务与打包任务会按 `defaults` 的功能顺序排列，并自动补充新增项。`defaults` 同时是菜单 `R`「恢复默认配置」恢复出的内容，调整服务/打包顺序只需改 `project-config.json`。
 > 单实例锁按项目根目录区分：同一个项目只能开一个管理器窗口，不同项目可以同时各开一个。
 
 ## 配置说明（`dev-config.json`）
@@ -167,6 +168,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
   "version": 2,
   "launchMode": "hidden",
   "builds": [
+    { "key": "admin", "name": "后台管理包", "dir": "admin", "cmd": "npm run build:prod", "output": "admin/dist" },
+    { "key": "vben-admin", "name": "Vben Admin新后台包", "dir": "VbenAdmin", "cmd": "pnpm -F @vben/web-antd run build", "output": "VbenAdmin/apps/web-antd/dist", "deployTo": "backend/public/vben-admin" },
+    { "key": "frontend", "name": "前台展示包", "dir": "frontend", "cmd": "npm run build:prod", "output": "frontend/dist" },
     {
       "key": "miniapp-h5",
       "name": "小程序H5包",
@@ -174,9 +178,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
       "cmd": "npm run build:h5",
       "output": "miniprogram/dist/build/h5",
       "deployTo": "backend/public/h5-mini"
-    },
-    { "key": "admin", "name": "后台管理包", "dir": "admin", "cmd": "npm run build:prod", "output": "admin/dist" },
-    { "key": "frontend", "name": "前台展示包", "dir": "frontend", "cmd": "npm run build:prod", "output": "frontend/dist" }
+    }
   ],
   "backup": {
     "sourceDir": "{projectRoot}",
@@ -187,7 +189,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
   "services": [
     {
       "key": "backend",
-      "name": "后端 API",
+      "name": "API",
       "dir": "backend",
       "port": 8000,
       "startCmd": "php think run -p {port}",
@@ -197,8 +199,41 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
       "startDefault": true
     },
     {
+      "key": "admin",
+      "name": "element-plus后台",
+      "dir": "admin",
+      "port": 5173,
+      "startCmd": "npm run dev -- --port {port}",
+      "upgradeCmd": "npm update",
+      "depsCheck": "node_modules",
+      "depsInstall": "npm ci",
+      "startDefault": true
+    },
+    {
+      "key": "vben-admin",
+      "name": "vben-admin后台",
+      "dir": "VbenAdmin",
+      "port": 5666,
+      "startCmd": "pnpm -F @vben/web-antd run dev --port {port}",
+      "upgradeCmd": "pnpm update",
+      "depsCheck": "node_modules",
+      "depsInstall": "pnpm install",
+      "startDefault": false
+    },
+    {
+      "key": "frontend",
+      "name": "前端",
+      "dir": "frontend",
+      "port": 5174,
+      "startCmd": "npm run dev -- --port {port}",
+      "upgradeCmd": "npm update",
+      "depsCheck": "node_modules",
+      "depsInstall": "npm ci",
+      "startDefault": true
+    },
+    {
       "key": "miniapp-h5-dev",
-      "name": "小程序H5(开发)",
+      "name": "小程序H5",
       "dir": "miniprogram",
       "port": 5175,
       "startCmd": "npm run dev:h5",
@@ -250,7 +285,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
 | `output` | 产物目录（相对项目根） |
 | `deployTo` | 可选。打包成功后自动用 robocopy /MIR 同步到该目录（相对项目根），方便后端直接托管 |
 
-> **GUI 打包匹配规则**：「打包选中」按勾选的服务逐个匹配——先 `key` 精确相等，其次 `dir` 同目录；未匹配的服务会在日志区列出当前可用任务名。默认配置含三个任务（小程序H5包 / 后台管理包 / 前台展示包）；后台与前台用 `build:prod` 生产构建，产物只打包不部署（未配 `deployTo`）。
+> **GUI 打包匹配规则**：「打包选中」按勾选的服务逐个匹配——先 `key` 精确相等，其次 `dir` 同目录；未匹配的服务会在日志区列出当前可用任务名。默认配置含四个任务（小程序H5包 / 后台管理包 / 前台展示包 / Vben Admin新后台包）；后台与前台用 `build:prod` 生产构建，产物只打包不部署（未配 `deployTo`）；小程序H5包与 Vben Admin新后台包配了 `deployTo`，打包成功后自动同步到 `backend/public/h5-mini` 与 `backend/public/vben-admin`。Vben Admin 是 pnpm monorepo，打包/升级/依赖安装分别走 `pnpm -F @vben/web-antd run build` / `pnpm update` / `pnpm install`。
 
 > **H5 部署注意**：`deployTo` 指向子目录（如 `backend/public/h5-mini`）时，必须把 `miniprogram/src/manifest.json` 的 `h5.router.base` 设为同名的 `/h5-mini/`，否则产物资源按根路径引用，部署后整页白屏。`backend/public/h5-mini` 属于构建产物，已在根 `.gitignore` 中忽略。
 >
@@ -278,7 +313,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
 
 ### 常用自定义示例
 
-- **改端口**：把 `admin.port` 从 `5173` 改为其他值即可，启动命令里的 `--port {port}` 会自动生效。
+- **改端口**：把 `admin.port` 从 `5173` 改为其他值即可，启动命令里的 `--port {port}` 会自动生效；Vben Admin 新后台同理（`5666` → 其他值，`--port {port}` 透传给 Vite）。
 - **开启小程序**：在 `services` 数组追加一条，`dir` 设为 `miniprogram`，`startCmd` 用 `npm run dev:h5`（或 `dev:mp-weixin`），`depsCheck` 用 `node_modules`。菜单会自动出现该服务。
 - **升级命令只装不升版本**：把 `upgradeCmd` 从 `npm update` 改成 `npm ci` / `composer install`，避免改动 lock 文件。
 

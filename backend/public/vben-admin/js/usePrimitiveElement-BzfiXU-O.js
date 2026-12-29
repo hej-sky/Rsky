@@ -1,0 +1,1 @@
+import{Pt as e,g as t,vn as n}from"./runtime-core.esm-bundler-BDPWcJCr.js";import{n as r,r as i}from"./useForwardExpose-T1aiAfxz.js";function a(t,n=`reka`){if(t)return t;let r=i({useId:void 0}),a=r.useId?r.useId():e();return n?`${n}-${a}`:a}function o(){let e=n();return{primitiveElement:e,currentElement:t(()=>r(e.value))}}export{a as n,o as t};

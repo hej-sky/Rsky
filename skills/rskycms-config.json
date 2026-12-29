@@ -53,6 +53,15 @@
       "buildTool": "vite",
       "devPort": 5173
     },
+    "vbenAdmin": {
+      "framework": "vue",
+      "ui": "ant-design-vue",
+      "base": "vben-admin",
+      "buildTool": "vite",
+      "packageManager": "pnpm",
+      "devPort": 5666,
+      "deployTo": "backend/public/vben-admin"
+    },
     "frontend": {
       "framework": "vue",
       "version": "3.x",
@@ -67,7 +76,8 @@
         "vue-cdn",
         "jquery",
         "h5",
-        "admin-cdn"
+        "admin-cdn",
+        "vben-admin"
       ]
     }
   },

@@ -1,0 +1,1 @@
+import{vn as e}from"./runtime-core.esm-bundler-BDPWcJCr.js";function t(t){let n=typeof t==`function`?t():t,r=e(n);return[r,function(e){r.value=e}]}export{t};

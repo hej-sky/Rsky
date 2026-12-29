@@ -30,6 +30,7 @@ RskyCMS 是一个功能完善的内容管理系统，采用前后端分离架构
 | [docs/项目结构.md](./docs/项目结构.md) | 完整目录树与关键路径速查 |
 | [docs/自动路由.md](./docs/自动路由.md) | 前后端自动路由原理与新增模块页面步骤 |
 | [docs/打包部署.md](./docs/打包部署.md) | 一键打包脚本与产物部署流程（环境细则见 DEPLOY.md） |
+| [docs/VbenAdmin后台接入.md](./docs/VbenAdmin后台接入.md) | Vben Admin 新后台源码、接口契约、开发与部署说明（`/vben-admin/`） |
 | [docs/项目审查报告-2026-12-19.md](./docs/项目审查报告-2026-12-19.md) | 项目体检报告：安全与 Bug 修复、缺失功能、Admin UI 完善、测试结果 |
 | [tool/tests/README.md](./tool/tests/README.md) | 全量检查 `full-check.ps1` + 文档 / Skill 校验 `check-docs.py` |
 | [code-wiki/](./code-wiki/README.md) | 代码级说明：架构、后端核心模块、前端架构、插件系统、数据库、API、安全、部署、类与函数速查 |
@@ -45,6 +46,7 @@ RskyCMS 是一个功能完善的内容管理系统，采用前后端分离架构
 RskyCMS/
 ├── backend/           # 后端项目 (ThinkPHP 8.x，app/modules 插件模块、public 前后端分离静态资源)
 ├── admin/             # 后台管理系统源文件 (Vue 3 + Element Plus)
+├── VbenAdmin/         # 新后台管理系统源文件 (Vue 3 + Vben Admin + Ant Design Vue，pnpm monorepo)
 ├── frontend/          # 前端展示系统源文件 (Vue 3 + Element Plus)
 ├── miniprogram/       # 微信小程序端（uni-app + Vue 3）
 ├── docs/              # 项目主题文档（配置说明 / 数据库 / 缓存 / 功能特性 / 项目结构 / 自动路由 / 打包部署）
@@ -188,10 +190,11 @@ npm run dev
 | 服务 | 地址 | 端口 |
 |------|------|------|
 | 后端 API | http://localhost:8000 | 8000 |
-| 后台管理（Vite打包版） | http://localhost:8000/admin/ | 8000 |
+| 后台地址 | http://localhost:8000/admin/ | 8000 |
 | 后台管理（Vue CDN版） | http://localhost:8000/admin-cdn/ | 8000 |
 | 后台管理（Layui版） | http://localhost:8000/admin-layui/ | 8000 |
-| 前端展示（Vite打包版） | http://localhost:8000/app/ | 8000 |
+| 后台管理（Vben Admin版） | http://localhost:8000/vben-admin/ | 8000 |
+| 前端地址 | http://localhost:8000/app/ | 8000 |
 | 前端展示（Vue CDN版） | http://localhost:8000/page/ | 8000 |
 | 前端展示（jQuery版） | http://localhost:8000/page-jquery/ | 8000 |
 | 微信端页面 | http://localhost:8000/wechat/ | 8000 |
@@ -200,17 +203,18 @@ npm run dev
 | 小程序H5（打包版） | http://localhost:8000/h5-mini/ | 8000 |
 | 项目文档站（README） | http://localhost:8000/readme/ | 8000 |
 | 微信分享测试页 | http://localhost:8000/h5/ | 8000 |
-| 前台API | http://localhost:8000/api/v1/ | 8000 |
+| 前端API | http://localhost:8000/api/v1/ | 8000 |
 | 后台API | http://localhost:8000/api/admin/v1/ | 8000 |
 
 ### 开发环境地址
 
 | 服务 | 地址 | 端口 |
 |------|------|------|
-| 后端 API | http://localhost:8000 | 8000 |
-| 后台管理开发 | http://localhost:5173 | 5173 |
-| 前端展示开发 | http://localhost:5174 | 5174 |
-| 小程序H5开发 | http://localhost:5175 | 5175 |
+| API | http://localhost:8000 | 8000 |
+| element-plus后台 | http://localhost:5173 | 5173 |
+| 前端 | http://localhost:5174 | 5174 |
+| 小程序H5 | http://localhost:5175 | 5175 |
+| vben-admin后台 | http://localhost:5666/vben-admin/ | 5666 |
 
 ## 配置说明
 

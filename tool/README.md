@@ -154,9 +154,10 @@ bash start-dev.sh
 
 | 服务 | 地址 | 端口 |
 |------|------|------|
-| 后端 API | http://localhost:8000 | 8000 |
-| 前台页面 | http://localhost:5174 | 5174 |
-| 后台管理 | http://localhost:5173 | 5173 |
+| API | http://localhost:8000 | 8000 |
+| 前端 | http://localhost:5174 | 5174 |
+| element-plus后台 | http://localhost:5173 | 5173 |
+| vben-admin后台 | http://localhost:5666/vben-admin/ | 5666 |
 
 #### ⚠️ 注意事项
 
@@ -165,7 +166,7 @@ bash start-dev.sh
    - Node.js 16+ 已安装
    - 三个项目目录的依赖已安装（`composer install`、`npm install`）
 
-2. **端口占用**：确保 8000、5173、5174 端口未被占用
+2. **端口占用**：确保 8000、5173、5174、5666 端口未被占用
 
 3. **停止服务**：
    - `start-dev.bat`：分别关闭弹出的命令行窗口
@@ -611,7 +612,8 @@ tool/
 │   ├── project-config.json                # 项目档案：项目名/图标/分组/默认服务·打包·备份（换项目只改它，入库）
 │   ├── dev-config.json                    # 本机个人配置（不入库，缺失时按项目档案自动生成）
 │   ├── sites-config.json                  # 子站导航清单（入库，可自行增删）
-│   └── usage.md                           # 使用说明（入库，「使用说明」链接弹窗显示）
+│   ├── usage.md                           # 使用说明（入库，「使用说明」链接弹窗显示）
+│   └── build-exe.ps1                      # 一键编译根目录 dev-manager.exe（读项目档案）
 ├── start-dev/                             # 开发环境启动工具（旧）
 │   ├── start-dev.bat                      # Windows版本
 │   ├── start-dev.py                       # Python跨平台版本

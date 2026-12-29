@@ -35,8 +35,10 @@ rsky-cms/
 │       ├── admin/      app/         # admin/frontend 构建产物
 │       ├── page/       page-jquery/ # 前台静态页（Vue CDN / jQuery）
 │       ├── h5/                      # 移动端 H5
-│       └── admin-cdn/               # CDN 版管理后台
+│       ├── admin-cdn/               # CDN 版管理后台
+│       └── vben-admin/              # Vben Admin 新后台打包产物（/vben-admin/）
 ├── admin/                            # 后台前端（Vue 3 + TS + Element Plus）
+├── VbenAdmin/                        # 新后台（Vben Admin + Ant Design Vue，pnpm monorepo，5666）
 ├── frontend/                         # 前台前端（Vue 3 + TS + Element Plus）
 ├── miniprogram/                      # 微信小程序端（uni-app + Vue 3）
 ├── tool/                             # 开发管理器（dev-launcher）、打包部署、测试脚本（tests/）

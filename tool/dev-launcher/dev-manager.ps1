@@ -560,8 +560,12 @@ function Add-ToolToPath {
     foreach ($d in $drives) {
         foreach ($sub in $SubDirs) {
             $root = Join-Path $d $sub
-            if (Test-Path $root) {
-                $candidates += Get-ChildItem -Path $root -Filter $ExeName -File -Recurse -ErrorAction SilentlyContinue
+            try {
+                if (Test-Path $root -PathType Container -ErrorAction Stop) {
+                    $candidates += @(Get-ChildItem -Path $root -Filter $ExeName -File -Recurse -ErrorAction SilentlyContinue)
+                }
+            } catch {
+                # 部分映射盘/无权限目录不可访问，忽略继续扫描
             }
         }
     }
@@ -594,6 +598,11 @@ if ($script:PathHeal -contains 'node') {
     }
     Add-ToolToPath -ExeName 'node.exe' -SubDirs @('FlyEnv\FlyEnv-Data\env', 'FlyEnv\FlyEnv-Data\app', 'nodejs', 'Program Files\nodejs') -Rank $nodeRank
     Add-ToolToPath -ExeName 'npm.cmd' -SubDirs @('FlyEnv\FlyEnv-Data\env', 'FlyEnv\FlyEnv-Data\app', 'nodejs', 'Program Files\nodejs')
+    if ($script:PathHeal -contains 'pnpm') {
+        # pnpm：Vben Admin 等 pnpm monorepo 项目需要，常见安装位置为 npm 全局目录或 Corepack
+        Add-ToolToPath -ExeName 'pnpm.cmd' -SubDirs @('FlyEnv\FlyEnv-Data\env', 'FlyEnv\FlyEnv-Data\app', 'nodejs', 'Program Files\nodejs', 'AppData\Roaming\npm', 'AppData\Local\pnpm')
+        Add-ToolToPath -ExeName 'pnpm.exe' -SubDirs @('FlyEnv\FlyEnv-Data\env', 'FlyEnv\FlyEnv-Data\app', 'nodejs', 'Program Files\nodejs')
+    }
 }
 # ---------- GUI 日志颜色映射（协调的暗色色板） ----------
 function Get-UiConsoleColor([string]$name) {
@@ -845,6 +854,28 @@ if ($script:ProjectInfo.PSObject.Properties['defaults'] -and $script:ProjectInfo
 }
 
 # ---------- 工具函数 ----------
+# 按项目档案（defaults）的功能顺序整理服务/打包任务，并补齐缺失项；保留用户自定义字段，追加用户独有项
+function Merge-ConfigListByDefaults($current, $defaults, [string]$label) {
+    $cur = @($current)
+    $def = @($defaults)
+    $curKeys = @($cur | Where-Object { $_.key } | ForEach-Object { [string]$_.key })
+    $defKeys = @($def | Where-Object { $_.key } | ForEach-Object { [string]$_.key })
+    $added = @($def | Where-Object { $_.key -and ($curKeys -notcontains [string]$_.key) })
+    $result = @()
+    foreach ($d in $def) {
+        if (-not $d.key) { continue }
+        $hit = @($cur | Where-Object { $_.key -eq $d.key } | Select-Object -First 1)
+        if ($hit.Count -gt 0) { $result += $hit[0] } else { $result += $d }
+    }
+    foreach ($c in $cur) {
+        if (-not $c.key -or ($defKeys -notcontains [string]$c.key)) { $result += $c }
+    }
+    if ($added.Count -gt 0) {
+        Write-Host "  [i] 已从项目档案补充 $($added.Count) 项默认$label：$((($added | ForEach-Object { $_.name }) -join '、'))" -ForegroundColor DarkGray
+    }
+    return $result
+}
+
 function Read-Config {
     if (-not (Test-Path $ConfigPath)) {
         Write-Config $DefaultConfig
@@ -857,6 +888,9 @@ function Read-Config {
         $cfg.services = @($cfg.services)
         # 兼容旧配置：缺字段时补默认值（用属性存在性判断，避免已有空数组/空字符串时 Add-Member 报"成员已存在"）
         if (-not $cfg.PSObject.Properties['builds']) { $cfg | Add-Member -NotePropertyName builds -NotePropertyValue $DefaultConfig.builds }
+        # 服务/打包任务按项目档案的功能顺序排列，并自动补充新增项（不覆盖用户自定义字段）
+        $cfg.services = @(Merge-ConfigListByDefaults $cfg.services $DefaultConfig.services '服务')
+        $cfg.builds = @(Merge-ConfigListByDefaults $cfg.builds $DefaultConfig.builds '打包任务')
         if (-not $cfg.PSObject.Properties['backup'] -or $null -eq $cfg.backup) {
             $cfg | Add-Member -NotePropertyName backup -NotePropertyValue $DefaultConfig.backup -Force
         } else {
@@ -1126,10 +1160,11 @@ function Show-ServiceLog($cfg) {
 function Test-Prereq($cfg, $servicesToStart) {
     $ok = $true
     # 运行命令
-    $needPhp = $false; $needNode = $false
+    $needPhp = $false; $needNode = $false; $needPnpm = $false
     foreach ($svc in $servicesToStart) {
         if ($svc.startCmd -match 'php') { $needPhp = $true }
-        if ($svc.startCmd -match 'npm|node') { $needNode = $true }
+        if ($svc.startCmd -match 'npm|node|pnpm') { $needNode = $true }
+        if ($svc.startCmd -match '\bpnpm\b') { $needPnpm = $true }
     }
     if ($needPhp -and -not (Get-Command php -ErrorAction SilentlyContinue)) {
         Write-Host '  [X] 未找到 php，请安装 PHP 8.0+ 并加入 PATH' -ForegroundColor Red; $ok = $false
@@ -1138,7 +1173,10 @@ function Test-Prereq($cfg, $servicesToStart) {
         if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Write-Host '  [X] 未找到 node' -ForegroundColor Red; $ok = $false }
         if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { Write-Host '  [X] 未找到 npm' -ForegroundColor Red; $ok = $false }
     }
-    if ($ok) { Write-Host '  [OK] 运行环境（php / node / npm）' -ForegroundColor Green }
+    if ($needPnpm -and -not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
+        Write-Host '  [X] 未找到 pnpm，请安装 pnpm >= 11 并加入 PATH' -ForegroundColor Red; $ok = $false
+    }
+    if ($ok) { Write-Host '  [OK] 运行环境（php / node / npm / pnpm）' -ForegroundColor Green }
 
     # 依赖目录
     foreach ($svc in $servicesToStart) {

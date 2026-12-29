@@ -34,6 +34,11 @@ frontend/.env
 frontend/.env.local
 frontend/.env.*.local
 
+# Vben Admin 新后台：仅含公开子路径与接口前缀，需入库保证克隆后构建出 /vben-admin/
+!VbenAdmin/apps/web-antd/.env
+!VbenAdmin/apps/web-antd/.env.development
+!VbenAdmin/apps/web-antd/.env.production
+
 # 小程序 H5 打包产物（由开发管理器打包任务自动生成/部署，不入库）
 /backend/public/h5-mini/
 
