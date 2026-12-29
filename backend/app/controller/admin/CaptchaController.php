@@ -136,4 +136,37 @@ class CaptchaController extends BaseController
 
         return $result;
     }
+
+    /**
+     * 生成滑块验证通过凭证（Vben Admin 拖动验证）
+     * 凭证绑定 IP + session，一次性、300 秒有效
+     */
+    public function slider()
+    {
+        $token = bin2hex(random_bytes(16));
+        $key = 'slider_captcha:' . md5(request()->ip() . '_' . session_id());
+        Cache::set($key, $token, 300);
+
+        return $this->success(['token' => $token]);
+    }
+
+    /**
+     * 校验滑块验证凭证并消费（一次性）
+     */
+    public static function verifySlider(string $token): bool
+    {
+        $key = 'slider_captcha:' . md5(request()->ip() . '_' . session_id());
+        $stored = Cache::get($key);
+
+        if (!$stored) {
+            return false;
+        }
+
+        $result = hash_equals((string) $stored, $token);
+        if ($result) {
+            Cache::delete($key);
+        }
+
+        return $result;
+    }
 }

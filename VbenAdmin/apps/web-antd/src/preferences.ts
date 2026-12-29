@@ -31,6 +31,8 @@ export const overridesPreferences = defineOverridesPreferences({
     companySiteLink: '',
     date: '2026',
     enable: false,
+    icp: '京ICP备10039013号',
+    icpLink: 'https://beian.miit.gov.cn/',
   },
   logo: {
     source: '/vben-admin/logo.svg',

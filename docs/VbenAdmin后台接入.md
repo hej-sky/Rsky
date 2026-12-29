@@ -36,7 +36,7 @@ cp -r VbenAdmin/apps/web-antd/dist/* backend/public/vben-admin/
 | 项目 | 说明 |
 |------|------|
 | 登录 | `POST /api/admin/v1/auth/login`，参数 `username/password/captcha`，返回 `{ token, user }` |
-| 验证码 | `GET /api/admin/v1/captcha`，登录页点击图片刷新 |
+| 验证码 | 登录页采用官方 `SliderCaptcha` 拖动验证；拖动通过后调 `POST /api/admin/v1/captcha/slider` 申请一次性凭证（绑定 IP+session、300 秒有效）作为 `captcha` 提交；原图形验证码 `GET /api/admin/v1/captcha` 仍保留，供 `/admin/` 等后台使用 |
 | 用户信息 | `GET /api/admin/v1/auth/info`，含 `permissions` 权限编码 |
 | 登出 | `POST /api/admin/v1/auth/logout` |
 | 菜单 | `GET /api/admin/v1/menu/authorizedTree`，映射为 Vben 后端模式路由 |

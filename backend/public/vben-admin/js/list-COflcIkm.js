@@ -1,1 +1,0 @@
-import{On as e,k as t,mt as n,v as r,y as i}from"./runtime-core.esm-bundler-BDPWcJCr.js";import{t as a}from"./CrudPage-DaXWtrTf.js";import{n as o}from"./configs-Ch0H5Hi7.js";var s=t({__name:`list`,setup(t){let s=o[`/module/governance/report/list`];return(t,o)=>e(s)?(n(),r(a,{key:0,config:e(s)},null,8,[`config`])):i(``,!0)}});export{s as default};

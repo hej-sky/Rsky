@@ -66,9 +66,18 @@ const qiniuRegionOptions = [
 async function loadConfig() {
   loading.value = true;
   try {
-    const data = await requestClient.get<Record<string, any>>('/config/list');
-    for (const key of Object.keys(form)) {
-      if (data && data[key] !== undefined) (form as any)[key] = data[key];
+    const data = await requestClient.get<Array<{ key: string; value: any }>>(
+      '/config/list',
+    );
+    if (Array.isArray(data)) {
+      for (const item of data) {
+        if (!item || !item.key || !(item.key in form)) continue;
+        let value: any = item.value;
+        if (item.key === 'upload_max_size') {
+          value = parseInt(value, 10) || 10;
+        }
+        (form as any)[item.key] = value;
+      }
     }
   } catch {
     // 错误提示由请求拦截器统一处理

@@ -1,0 +1,1 @@
+import{k as e,mt as t,v as n}from"./runtime-core.esm-bundler-BDPWcJCr.js";import{t as r}from"./codegen-add-3h5ltz5N.js";var i=e({__name:`add`,setup(e){return(e,i)=>(t(),n(r))}});export{i as default};

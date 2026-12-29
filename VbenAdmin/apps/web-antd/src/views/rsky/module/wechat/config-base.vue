@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import WechatConfig from '../../wechat-config.vue';
+import ModuleConfigPage from '../../components/ModuleConfigPage.vue';
+import { MODULE_CONFIGS } from '../../configs';
+
+const meta = MODULE_CONFIGS['/module/wechat/config-base'];
 </script>
 
 <template>
-  <WechatConfig />
+  <ModuleConfigPage v-bind="meta" />
 </template>

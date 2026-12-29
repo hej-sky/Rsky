@@ -131,6 +131,37 @@ function renderBool(value: any) {
     : h(Tag, {}, () => '否');
 }
 
+/** 兼容三类后端返回：分页对象 {list,total}、平铺数组、树形数组（含 children） */
+function normalizeListResponse(raw: any): { list: any[]; total: number } {
+  let rows: any[] = [];
+  let count = 0;
+  if (Array.isArray(raw)) {
+    rows = raw;
+  } else if (raw && typeof raw === 'object') {
+    const candidate = raw.list ?? raw.items ?? raw.data ?? raw.rows;
+    if (Array.isArray(candidate)) {
+      rows = candidate;
+    } else if (Array.isArray(raw.wechat_list) || Array.isArray(raw.local_list)) {
+      rows = [...(raw.wechat_list ?? []), ...(raw.local_list ?? [])];
+      count = Number(raw.wechat_total ?? 0) + Number(raw.local_total ?? 0);
+    }
+    count = count || Number(raw.total ?? raw.count ?? 0);
+  }
+  // 树形接口（如 /nav/tree、/category/tree）展开子节点，保证所有记录可见
+  const flat: any[] = [];
+  const flatten = (items: any[]) => {
+    for (const item of items) {
+      if (!item || typeof item !== 'object') continue;
+      flat.push(item);
+      if (Array.isArray(item.children) && item.children.length) {
+        flatten(item.children);
+      }
+    }
+  };
+  flatten(rows);
+  return { list: flat, total: count || flat.length };
+}
+
 function resetSearch() {
   for (const field of searchFields.value) {
     searchForm[field.field] = field.defaultValue ?? undefined;
@@ -156,10 +187,7 @@ async function loadData() {
     const raw = await requestClient.get(listUrl.value, { params });
     const parsed = props.config.transformList
       ? props.config.transformList(raw)
-      : {
-          list: raw?.list ?? raw?.data ?? raw?.items ?? [],
-          total: Number(raw?.total ?? raw?.count ?? 0),
-        };
+      : normalizeListResponse(raw);
     list.value = Array.isArray(parsed.list) ? parsed.list : [];
     total.value = parsed.total;
   } catch {
@@ -270,8 +298,11 @@ async function loadDynamicOptions() {
     if (!url) continue;
     try {
       const raw = await requestClient.get(url);
-      const arr: any[] = Array.isArray(raw) ? raw : (raw?.list ?? raw?.data ?? []);
-      cache.set(url, arr);
+      let arr: any[] = Array.isArray(raw) ? raw : (raw?.list ?? raw?.data ?? []);
+      if (!Array.isArray(arr) && raw && typeof raw === 'object') {
+        arr = Object.entries(raw).map(([value, label]) => ({ value, label }));
+      }
+      cache.set(url, Array.isArray(arr) ? arr : []);
     } catch {
       cache.set(url, []);
     }
@@ -281,10 +312,15 @@ async function loadDynamicOptions() {
     const arr = cache.get(field.optionsUrl) ?? [];
     const labelKey = field.optionsLabel || 'name';
     const valueKey = field.optionsValue || 'id';
-    field.options = arr.map((item) => ({
-      label: String(item[labelKey] ?? item.title ?? item.id ?? ''),
-      value: item[valueKey],
-    }));
+    field.options = arr.map((item) => {
+      if (typeof item === 'string' || typeof item === 'number') {
+        return { label: String(item), value: item };
+      }
+      return {
+        label: String(item[labelKey] ?? item.title ?? item.id ?? ''),
+        value: item[valueKey],
+      };
+    });
   }
 }
 

@@ -1,17 +1,20 @@
 <script lang="ts" setup>
-import type { VbenFormSchema } from '@vben/common-ui';
+import type { Recordable, VbenFormSchema } from '@vben/common-ui';
 
-import { computed, markRaw } from 'vue';
+import { computed, markRaw, useTemplateRef } from 'vue';
 
-import { AuthenticationLogin, z } from '@vben/common-ui';
+import { AuthenticationLogin, SliderCaptcha, z } from '@vben/common-ui';
 
+import { message } from 'ant-design-vue';
+
+import { getSliderTokenApi } from '#/api';
 import { useAuthStore } from '#/store';
-
-import CaptchaInput from './captcha-input.vue';
 
 defineOptions({ name: 'Login' });
 
 const authStore = useAuthStore();
+const loginRef =
+  useTemplateRef<InstanceType<typeof AuthenticationLogin>>('loginRef');
 
 const formSchema = computed((): VbenFormSchema[] => [
   {
@@ -33,16 +36,41 @@ const formSchema = computed((): VbenFormSchema[] => [
     rules: z.string().min(1, { message: '请输入密码' }),
   },
   {
-    component: markRaw(CaptchaInput),
+    component: markRaw(SliderCaptcha),
     fieldName: 'captcha',
-    label: '验证码',
-    rules: z.string().min(1, { message: '请输入图形验证码' }),
+    rules: z.boolean().refine((value) => value, {
+      message: '请拖动滑块完成验证',
+    }),
   },
 ]);
+
+async function resetSlider() {
+  const formApi = loginRef.value?.getFormApi();
+  formApi?.setFieldValue('captcha', false, false);
+  formApi
+    ?.getFieldComponentRef<InstanceType<typeof SliderCaptcha>>('captcha')
+    ?.resume();
+}
+
+async function onSubmit(params: Recordable<any>) {
+  try {
+    // 拖动验证通过后向后端申请一次性凭证，与原有图形验证码共用登录校验
+    const token = await getSliderTokenApi();
+    if (!token) {
+      message.error('验证凭证获取失败，请重试');
+      await resetSlider();
+      return;
+    }
+    await authStore.authLogin({ ...params, captcha: token });
+  } catch {
+    await resetSlider();
+  }
+}
 </script>
 
 <template>
   <AuthenticationLogin
+    ref="loginRef"
     :form-schema="formSchema"
     :loading="authStore.loginLoading"
     :show-code-login="false"
@@ -52,6 +80,6 @@ const formSchema = computed((): VbenFormSchema[] => [
     :show-third-party-login="false"
     sub-title="RskyCMS 内容管理平台"
     title="欢迎登录 RskyCMS"
-    @submit="authStore.authLogin"
+    @submit="onSubmit"
   />
 </template>

@@ -1,0 +1,1 @@
+import{$n as e,On as t,k as n,mt as r,v as i,z as a}from"./runtime-core.esm-bundler-BDPWcJCr.js";import{t as o}from"./ModuleConfigPage-BwutX7a2.js";import{t as s}from"./configs-x9cQGtlL.js";var c=n({__name:`config`,setup(n){let c=s[`/module/guestbook/config`];return(n,s)=>(r(),i(o,e(a(t(c))),null,16))}});export{c as default};

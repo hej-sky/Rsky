@@ -32,7 +32,7 @@ const appCopyrightPreferences = {
   companySiteLink: 'https://www.vben.pro',
   date: '2024',
   enable: true,
-  icp: '闽ICP备19024351号',
+  icp: '京ICP备10039013号',
   icpLink: 'https://beian.miit.gov.cn/',
   settingShow: true,
 } satisfies DeepPartial<Preferences>['copyright'];

@@ -42,6 +42,14 @@ export function getCaptchaUrl(): string {
 }
 
 /**
+ * 滑块验证通过后申请一次性登录凭证（对接 /captcha/slider）
+ */
+export async function getSliderTokenApi(): Promise<string> {
+  const res = await requestClient.post<{ token: string }>('/captcha/slider');
+  return res?.token || '';
+}
+
+/**
  * 无刷新令牌机制，保留接口以兼容旧调用
  */
 export async function refreshTokenApi(): Promise<string> {

@@ -1,0 +1,1 @@
+import{k as e,mt as t,v as n}from"./runtime-core.esm-bundler-BDPWcJCr.js";import{t as r}from"./wechat-stats-DDfM07gi.js";var i=e({__name:`stats`,setup(e){return(e,i)=>(t(),n(r))}});export{i as default};

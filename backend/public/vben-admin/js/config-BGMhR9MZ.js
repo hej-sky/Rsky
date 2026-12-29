@@ -1,1 +1,0 @@
-import{$n as e,On as t,k as n,mt as r,v as i,z as a}from"./runtime-core.esm-bundler-BDPWcJCr.js";import{t as o}from"./ModuleConfigPage-IMBKW_Ha.js";import{t as s}from"./configs-Ch0H5Hi7.js";var c=n({__name:`config`,setup(n){let c=s[`/module/advert/config`];return(n,s)=>(r(),i(o,e(a(t(c))),null,16))}});export{c as default};

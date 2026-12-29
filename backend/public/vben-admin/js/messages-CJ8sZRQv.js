@@ -1,0 +1,1 @@
+import{On as e,k as t,mt as n,v as r,y as i}from"./runtime-core.esm-bundler-BDPWcJCr.js";import{t as a}from"./CrudPage-BBNhO8Ha.js";import{n as o}from"./configs-x9cQGtlL.js";var s=t({__name:`messages`,setup(t){let s=o[`/module/wechat/messages`];return(t,o)=>e(s)?(n(),r(a,{key:0,config:e(s)},null,8,[`config`])):i(``,!0)}});export{s as default};

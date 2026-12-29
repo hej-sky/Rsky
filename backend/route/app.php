@@ -500,6 +500,11 @@ Route::group($adminPrefix, function () {
         ->middleware(\app\middleware\RateLimit::class,
             (string)Config::get('rate_limit.captcha.limit', 30),
             (string)Config::get('rate_limit.captcha.window', 60));
+    // 滑块验证通过凭证（Vben Admin 登录页拖动验证，一次性、绑定 IP+session）
+    Route::post('captcha/slider', '\\app\\controller\\admin\\CaptchaController/slider')
+        ->middleware(\app\middleware\RateLimit::class,
+            (string)Config::get('rate_limit.captcha.limit', 30),
+            (string)Config::get('rate_limit.captcha.window', 60));
     // 需要登录的接口
     Route::group(function () {
         Route::post('auth/logout', '\\app\\controller\\admin\\Auth/logout');

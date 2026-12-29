@@ -149,7 +149,11 @@ class Auth extends BaseController
             return $this->error('验证码不能为空');
         }
 
-        if (!\app\controller\index\CaptchaController::verify($captcha)) {
+        // 兼容图形验证码（/admin/ 等）与 Vben Admin 的滑块验证凭证
+        if (
+            !\app\controller\index\CaptchaController::verify($captcha)
+            && !CaptchaController::verifySlider($captcha)
+        ) {
             return $this->error('验证码错误');
         }
 

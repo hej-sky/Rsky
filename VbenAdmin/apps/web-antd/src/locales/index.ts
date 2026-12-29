@@ -57,7 +57,12 @@ async function setupI18n(app: App, options: LocaleSetupOptions = {}) {
     ...localeConfig,
     defaultLocale: preferencesManager.getInitialPreferences().app.locale,
     initialLocale: preferences.app.locale,
-    missingWarn: !import.meta.env.PROD,
+    // 后端菜单标题（如「友情链接」「模块配置」）是中文原文而非 i18n key，
+    // Vben 的侧栏/标签页/面包屑都会对标题调用 $t，缺失词条时直接展示原文即可；
+    // 这里只静默这类中文原文，真正的翻译键缺失仍保留开发期告警。
+    missingWarn: import.meta.env.PROD
+      ? false
+      : /^(?![^.]*[\u3400-\u9fff])/,
     ...options,
     onLocaleChanged(locale) {
       if (preferences.app.locale !== locale) {
