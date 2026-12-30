@@ -1,6 +1,8 @@
 {
-  "_说明": "项目档案（dev-manager 通用化配置）：换项目只改本文件（或运行 dev-manager.ps1 -Init 生成模板）。字段：projectName 窗口/提示中显示的项目名；projectRoot 相对本目录的项目根路径；icon 窗口/任务栏图标（相对本目录，缺省 dev-manager.ico）；pathHeal 启动时自动补 PATH 的工具清单（php/composer/node/npm/pnpm，不需要就写 []，配置了才会去扫描全盘，会拖慢启动）；siteGroups 子站弹窗的分组顺序与标题（键名供 sites-config.json 的 group 引用，多余未知分组归入 other）；usageDoc 使用说明 md 文档（相对本目录，缺省 usage.md）；defaults 首次生成 dev-config.json（个人本机配置，不入库）时用的默认服务 / 打包任务 / 备份设置；dev-config.json 已存在时，项目档案新增的服务与打包任务会按 key 自动补充。",
+  "_说明": "项目档案（dev-manager 通用化配置）：换项目只改本文件（或运行 dev-manager.ps1 -Init 生成模板）。字段：projectName 窗口/提示中显示的项目名；projectRoot 相对本目录的项目根路径；icon 窗口/任务栏图标（相对本目录，缺省 dev-manager.ico）；launcherVersion 开发管理器 exe 默认版本号（build-exe.ps1 不带参数编译时读取）；configVersion 本机配置同步版本（提高后，旧 dev-config.json 自动按本档案刷新服务与打包任务的显示名和排序，保留端口/启动命令/默认启动项等个人设置）；pathHeal 启动时自动补 PATH 的工具清单（php/composer/node/npm/pnpm，不需要就写 []，配置了才会去扫描全盘，会拖慢启动）；siteGroups 子站弹窗的分组顺序与标题（键名供 sites-config.json 的 group 引用，多余未知分组归入 other）；usageDoc 使用说明 md 文档（相对本目录，缺省 usage.md）；defaults 首次生成 dev-config.json（个人本机配置，不入库）时用的默认服务 / 打包任务 / 备份设置；dev-config.json 已存在时，项目档案新增的服务与打包任务会按 key 自动补充。",
   "projectName": "RskyCMS",
+  "launcherVersion": "1.3.2",
+  "configVersion": 3,
   "projectRoot": "..\\..",
   "icon": "dev-manager.ico",
   "usageDoc": "usage.md",

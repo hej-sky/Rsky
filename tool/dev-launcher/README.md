@@ -14,9 +14,9 @@
 | 项目根目录 `start-all.bat` | 兼容入口：内部转调 `start-all.vbs` |
 | 项目根目录 `dev-manager.exe` | **免环境双击入口**：编译产物（已入库随仓库分发），双击直接打开 GUI 启动器；更新代码后用 `build-exe.ps1` 重新编译 |
 | `dev-manager.ps1` | 核心逻辑（GUI / 控制台菜单 / 启动 / 停止 / 升级 / 配置 / 备份 / 打包），纯 PowerShell 5.1，无第三方依赖 |
-| `build-exe.ps1` | 一键编译：读 `project-config.json` 的项目名/图标/项目根，调用 ps2exe 生成根目录 `dev-manager.exe`（首次自动从 PowerShell Gallery 安装编译器；编译前需先关闭运行中的旧 exe，否则文件被锁定会失败） |
+| `build-exe.ps1` | 一键编译：读 `project-config.json` 的项目名/图标/项目根/`launcherVersion`（exe 默认版本号，无需手动传 `-Version`），调用 ps2exe 生成根目录 `dev-manager.exe`（首次自动从 PowerShell Gallery 安装编译器；编译前需先关闭运行中的旧 exe，否则文件被锁定会失败） |
 | `project-config.json` | **项目档案（通用化核心，入库）**：项目名、项目根、图标、PATH 自愈工具清单、子站分组、默认服务/打包/备份。换项目只改它 |
-| `dev-config.json` | 个人本地配置：端口、启动命令、升级命令、默认启动项、打包任务、备份设置（**不入库**；文件缺失时按 `project-config.json` 的 defaults 自动生成；已存在时按项目档案的功能顺序整理，并自动补充新增的服务/打包任务） |
+| `dev-config.json` | 个人本地配置：端口、启动命令、升级命令、默认启动项、打包任务、备份设置（**不入库**；文件缺失时按 `project-config.json` 的 defaults 自动生成；已存在时按项目档案的功能顺序整理、自动补充新增项；项目档案 `configVersion` 提高时按档案刷新默认名称与排序，个人端口/启动项保留） |
 | `sites-config.json` | 子站导航配置：弹窗/主页快速访问/控制台 S 菜单共用的子站清单（**入库**；管理器只读不写，改完保存重开弹窗即生效，解析失败时按当前服务清单生成临时入口兜底） |
 | `usage.md` | 使用说明（**入库**；标题区右下角「使用说明」链接弹窗渲染显示本文件，改完保存重开弹窗即生效；也可在 `project-config.json` 的 `usageDoc` 指定其他 md 文件） |
 | `logs/` | 后台模式运行时的服务日志（`*.out.log` / `*.err.log`，已由根 `.gitignore` 的 `*.log` 忽略） |
@@ -141,7 +141,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
 2. 在目录里运行 `powershell -ExecutionPolicy Bypass -File dev-manager.ps1 -Init`：自动生成 `project-config.json` / `sites-config.json` / `usage.md` 模板（已存在的文件不会被覆盖），模板带一份可直接跑的示例。
 3. 改 `project-config.json`：`projectName`（窗口标题）、`defaults.services`（要启动的服务）、`defaults.builds`（打包任务，可空）、`siteGroups`（子站分组）、`pathHeal`（需要自动补 PATH 的工具）。
 4. 改 `sites-config.json`：要展示的子站（可留空，缺省按服务清单自动生成 `http://localhost:{port}` 入口）。
-5. 双击 `dev-manager.exe` 即可；想换窗口图标/标题，可替换 `dev-manager.ico` 后运行 `build-exe.ps1`（会读 `project-config.json` 的项目名/图标/项目根）。
+5. 双击 `dev-manager.exe` 即可；想换窗口图标/标题/版本号，可替换 `dev-manager.ico` 或改 `project-config.json` 的 `launcherVersion` 后运行 `build-exe.ps1`（无需传参，会自动读取项目档案）。
 6. 把 `dev-config.json` 加进目标项目 `.gitignore`（个人本机配置不入库）。
 
 `project-config.json` 字段：
@@ -154,11 +154,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tool\dev-launcher\dev-ma
 | `pathHeal` | 启动时自动补 PATH 的工具清单：`php` / `composer` / `node` / `npm` / `pnpm`；不配则不做全盘扫描（会拖慢启动） |
 | `siteGroups` | 子站分组顺序与标题（`key` 供 sites-config.json 的 `group` 引用，未知分组归 `other`） |
 | `usageDoc` | 使用说明 md 文档（相对本目录，缺省 `usage.md`；找不到时退回 `README.md`） |
+| `launcherVersion` | 编译 `dev-manager.exe` 的默认版本号（`build-exe.ps1` 不带 `-Version` 时读取） |
+| `configVersion` | 本机配置同步版本；提高后旧 `dev-config.json` 自动按项目档案刷新服务/打包任务的显示名与排序，同时保留个人改过的端口、启动命令和默认启动项 |
 | `defaults.services` | 服务默认清单（字段同原 dev-config.json 的 services） |
 | `defaults.builds` | 打包任务默认清单 |
 | `defaults.backup` | 备份默认设置（`targetRoot` 等） |
 
-> `dev-config.json` 缺失时由 `defaults` 自动生成；已有 `dev-config.json` 时以它为准（个人改过的端口/命令不会被覆盖），但服务与打包任务会按 `defaults` 的功能顺序排列，并自动补充新增项。`defaults` 同时是菜单 `R`「恢复默认配置」恢复出的内容，调整服务/打包顺序只需改 `project-config.json`。
+> `dev-config.json` 缺失时由 `defaults` 自动生成；已有 `dev-config.json` 时以它为准（个人改过的端口/命令不会被覆盖），但服务与打包任务会按 `defaults` 的功能顺序排列，并自动补充新增项；当项目档案的 `configVersion` 高于本机配置时，还会自动同步最新的默认名称与排序（只需把新版本号写进 `project-config.json`，无需手动删除旧配置）。`defaults` 同时是菜单 `R`「恢复默认配置」恢复出的内容，调整服务/打包顺序或名称只需改 `project-config.json` 并提高 `configVersion`。
 > 单实例锁按项目根目录区分：同一个项目只能开一个管理器窗口，不同项目可以同时各开一个。
 
 ## 配置说明（`dev-config.json`）

@@ -143,6 +143,11 @@ if (Test-Path $ProjectConfigPath) {
     catch { Write-Host "  [!] project-config.json 解析失败，已按通用默认运行：$($_.Exception.Message)" -ForegroundColor Yellow }
 }
 if (-not $script:ProjectInfo) { $script:ProjectInfo = [pscustomobject]@{} }
+# 本机配置同步版本：项目档案提高 configVersion 后，自动刷新旧 dev-config.json 的默认名称与排序
+$script:ArchiveConfigVersion = 0
+if ($script:ProjectInfo.PSObject.Properties['configVersion']) {
+    try { $script:ArchiveConfigVersion = [int]$script:ProjectInfo.configVersion } catch { }
+}
 
 # ProjectRoot 定位：优先 project-config.json 的 projectRoot（相对本目录）；未配置时按目录名推断
 $resolvedRoot = $null
@@ -186,10 +191,12 @@ if ($Init) {
     if (-not (Test-Path $ProjectConfigPath)) {
         $tpl = @"
 {
-  "_说明": "项目档案（dev-manager 通用化配置）：换项目只改本文件。projectName 窗口/提示中显示的项目名；projectRoot 相对本目录的项目根路径；icon 窗口/任务栏图标（可留 dev-manager.ico）；pathHeal 启动时自动补 PATH 的工具清单（php/composer/node/npm，不需要就 []，配了才会全盘扫描）；siteGroups 子站弹窗分组顺序与标题；defaults 首次生成 dev-config.json（个人本机配置，不入库）时用的默认服务 / 打包任务 / 备份设置。",
+  "_说明": "项目档案（dev-manager 通用化配置）：换项目只改本文件。projectName 窗口/提示中显示的项目名；projectRoot 相对本目录的项目根路径；icon 窗口/任务栏图标（可留 dev-manager.ico）；launcherVersion exe 默认版本号（build-exe.ps1 读取）；configVersion 本机配置同步版本（提高后自动刷新旧 dev-config.json 的默认名称与排序）；pathHeal 启动时自动补 PATH 的工具清单（php/composer/node/npm，不需要就 []，配了才会全盘扫描）；siteGroups 子站弹窗分组顺序与标题；defaults 首次生成 dev-config.json（个人本机配置，不入库）时用的默认服务 / 打包任务 / 备份设置。",
   "projectName": "$($script:ProjectName)",
   "projectRoot": "$projRelJson",
   "icon": "dev-manager.ico",
+  "launcherVersion": "1.0.0",
+  "configVersion": 1,
   "usageDoc": "usage.md",
   "pathHeal": [],
   "siteGroups": [
@@ -831,6 +838,7 @@ if ('RskyCMS.CloseGuard' -as [type]) {
 # 通用兜底：没有项目档案时界面仍可启动，但服务/打包为空 —— 需先在 project-config.json 配好 defaults（或 -Init 生成模板）。
 $DefaultConfig = @{
     version = 2
+    configVersion = $script:ArchiveConfigVersion
     launchMode = 'hidden'
     builds = @()
     backup = @{
@@ -855,7 +863,7 @@ if ($script:ProjectInfo.PSObject.Properties['defaults'] -and $script:ProjectInfo
 
 # ---------- 工具函数 ----------
 # 按项目档案（defaults）的功能顺序整理服务/打包任务，并补齐缺失项；保留用户自定义字段，追加用户独有项
-function Merge-ConfigListByDefaults($current, $defaults, [string]$label) {
+function Merge-ConfigListByDefaults($current, $defaults, [string]$label, [switch]$SyncNames) {
     $cur = @($current)
     $def = @($defaults)
     $curKeys = @($cur | Where-Object { $_.key } | ForEach-Object { [string]$_.key })
@@ -865,7 +873,14 @@ function Merge-ConfigListByDefaults($current, $defaults, [string]$label) {
     foreach ($d in $def) {
         if (-not $d.key) { continue }
         $hit = @($cur | Where-Object { $_.key -eq $d.key } | Select-Object -First 1)
-        if ($hit.Count -gt 0) { $result += $hit[0] } else { $result += $d }
+        if ($hit.Count -gt 0) {
+            $item = $hit[0]
+            # 项目档案升级时同步最新展示名，保留用户改过的端口/命令/默认启动项等字段
+            if ($SyncNames -and $d.name -and $item.PSObject.Properties['name'] -and ([string]$item.name -ne [string]$d.name)) {
+                $item.name = [string]$d.name
+            }
+            $result += $item
+        } else { $result += $d }
     }
     foreach ($c in $cur) {
         if (-not $c.key -or ($defKeys -notcontains [string]$c.key)) { $result += $c }
@@ -888,9 +903,23 @@ function Read-Config {
         $cfg.services = @($cfg.services)
         # 兼容旧配置：缺字段时补默认值（用属性存在性判断，避免已有空数组/空字符串时 Add-Member 报"成员已存在"）
         if (-not $cfg.PSObject.Properties['builds']) { $cfg | Add-Member -NotePropertyName builds -NotePropertyValue $DefaultConfig.builds }
-        # 服务/打包任务按项目档案的功能顺序排列，并自动补充新增项（不覆盖用户自定义字段）
-        $cfg.services = @(Merge-ConfigListByDefaults $cfg.services $DefaultConfig.services '服务')
-        $cfg.builds = @(Merge-ConfigListByDefaults $cfg.builds $DefaultConfig.builds '打包任务')
+        # 服务/打包任务按项目档案的功能顺序排列，并自动补充新增项；档案版本提高时同步最新显示名
+        $cfgVersion = 0
+        if ($cfg.PSObject.Properties['configVersion']) {
+            try { $cfgVersion = [int]$cfg.configVersion } catch { }
+        }
+        $syncNames = $script:ArchiveConfigVersion -gt 0 -and $cfgVersion -lt $script:ArchiveConfigVersion
+        $cfg.services = @(Merge-ConfigListByDefaults $cfg.services $DefaultConfig.services '服务' -SyncNames:$syncNames)
+        $cfg.builds = @(Merge-ConfigListByDefaults $cfg.builds $DefaultConfig.builds '打包任务' -SyncNames:$syncNames)
+        if ($syncNames) {
+            if (-not $cfg.PSObject.Properties['configVersion']) {
+                $cfg | Add-Member -NotePropertyName configVersion -NotePropertyValue $script:ArchiveConfigVersion
+            } else {
+                $cfg.configVersion = $script:ArchiveConfigVersion
+            }
+            Write-Config $cfg
+            Write-Host "  [i] 已按项目档案同步最新服务名称与排序（配置版本 $cfgVersion -> $script:ArchiveConfigVersion），个人端口/启动项设置已保留" -ForegroundColor DarkGray
+        }
         if (-not $cfg.PSObject.Properties['backup'] -or $null -eq $cfg.backup) {
             $cfg | Add-Member -NotePropertyName backup -NotePropertyValue $DefaultConfig.backup -Force
         } else {

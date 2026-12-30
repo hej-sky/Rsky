@@ -1,13 +1,14 @@
 ﻿# build-exe.ps1 —— 一键编译开发管理器 exe（通用：项目名 / 图标 / 项目根 读 project-config.json）
 # 用法（在任意机器同步代码后执行）：
-#   powershell -ExecutionPolicy Bypass -File build-exe.ps1 [-Version 1.2.22]
+#   powershell -ExecutionPolicy Bypass -File build-exe.ps1 [-Version 1.3.2]
 # 说明：
 #   - 源码 dev-manager.ps1 与图标（project-config.json 的 icon，缺省 dev-manager.ico）均在仓库中
+#   - 默认版本号读 project-config.json 的 launcherVersion（未配置时回退 1.3.2），避免编译出的 exe 版本号与仓库不一致
 #   - 输出到项目根目录的 dev-manager.exe（项目根读 project-config.json 的 projectRoot，缺省按 ..\.. 推断）
 #   - 编译器 PS2EXE 不入库（.gitignore 已排除），本脚本自动获取：
 #     1) 优先用本目录已有的 ps2exe.ps1（之前本地编译过就会存在）
 #     2) 没有则从 PowerShell Gallery 安装 ps2exe 模块（一次性，约 100KB）
-param([string]$Version = '1.2.22')
+param([string]$Version = '')
 
 $ErrorActionPreference = 'Stop'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -24,8 +25,10 @@ if (Test-Path $pcPath) {
         if ($pc.projectName) { $projName = [string]$pc.projectName }
         if ($pc.projectRoot) { $projRootRel = [string]$pc.projectRoot }
         if ($pc.icon) { $iconRel = [string]$pc.icon }
+        if (-not $Version -and $pc.launcherVersion) { $Version = [string]$pc.launcherVersion }
     } catch { Write-Host "[!] project-config.json 解析失败，按缺省值编译：$($_.Exception.Message)" -ForegroundColor Yellow }
 }
+if (-not $Version) { $Version = '1.3.2' }
 $root = Join-Path $dir $projRootRel
 if (-not (Test-Path $root)) { $root = Split-Path -Parent (Split-Path -Parent $dir) }
 $root = (Resolve-Path $root).Path
